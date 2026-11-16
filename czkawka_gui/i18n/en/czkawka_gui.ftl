@@ -387,14 +387,6 @@ krokiet_promo_link_project = Project page
 settings_number_of_threads = Number of used threads
 settings_number_of_threads_tooltip = Number of used threads, 0 means that all available threads will be used.
 
-settings_use_rust_preview = Use external libraries instead gtk to load previews
-settings_use_rust_preview_tooltip =
-        Using gtk previews will sometimes be faster and support more formats, but sometimes this could be exactly the opposite.
-
-        If you have problems with loading previews, you may can to try to change this setting.
-
-        On non-linux systems, it is recommended to use this option, because gtk-pixbuf are not always available there so disabling this option will not load previews of some images.
-
 settings_label_restart = You need to restart app to apply settings!
 
 settings_ignore_other_filesystems = Ignore other filesystems (only Linux)

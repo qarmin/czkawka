@@ -488,7 +488,7 @@ tool.fix_items(&stop_flag, progress_sender, ());
 
 Finds image files containing EXIF metadata (GPS, camera model, creation timestamps, etc.).
 
-**How it works**: Reads EXIF tags from each image using `little_exif`. Files with any non-ignored tags are reported. A cache stores which files have already been scanned (keyed by path, size, and modification date).
+**How it works**: Reads EXIF tags from each image using `imagia`. Files with any non-ignored tags are reported. A cache stores which files have already been scanned (keyed by path, size, and modification date).
 
 **Supported formats**: jpg, jpeg, jfif, png, tiff, tif, avif, jxl, webp, heic, heif.
 

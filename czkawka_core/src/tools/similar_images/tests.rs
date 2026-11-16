@@ -2,11 +2,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use image::{DynamicImage, ImageBuffer, Rgba};
 use image_hasher::{FilterType, HashAlg};
+use imagia::{ColorType, Encode, Image};
 use tempfile::TempDir;
 
-use crate::common::image::register_image_decoding_hooks;
 use crate::common::tool_data::CommonData;
 use crate::common::traits::Search;
 use crate::tools::similar_images::{GeometricInvariance, SimilarImages, SimilarImagesParameters};
@@ -19,17 +18,23 @@ fn get_test_resources_path() -> PathBuf {
     path
 }
 
-fn create_asymmetric_test_image(path: &Path) -> DynamicImage {
-    let mut img = ImageBuffer::from_pixel(32, 24, Rgba([0_u8, 0_u8, 0_u8, 255_u8]));
-    for x in 0..32 {
-        img.put_pixel(x, 0, Rgba([255_u8, 0_u8, 0_u8, 255_u8]));
-    }
-    img.put_pixel(5, 10, Rgba([0_u8, 255_u8, 0_u8, 255_u8]));
-    img.put_pixel(20, 18, Rgba([0_u8, 0_u8, 255_u8, 255_u8]));
+fn save_png(image: &Image, path: &Path) {
+    std::fs::write(path, image.encode(Encode::Png).expect("Failed to encode test image")).expect("Failed to save test image");
+}
 
-    let dynamic = DynamicImage::ImageRgba8(img);
-    dynamic.save(path).expect("Failed to save base test image");
-    dynamic
+fn create_asymmetric_test_image(path: &Path) -> Image {
+    let (width, height) = (32_usize, 24_usize);
+    let mut samples = [0_u8, 0, 0, 255].repeat(width * height);
+    let mut set_pixel = |x: usize, y: usize, rgb: [u8; 3]| samples[(y * width + x) * 4..][..3].copy_from_slice(&rgb);
+    for x in 0..width {
+        set_pixel(x, 0, [255, 0, 0]);
+    }
+    set_pixel(5, 10, [0, 255, 0]);
+    set_pixel(20, 18, [0, 0, 255]);
+
+    let image = Image::from_u8(width as u32, height as u32, ColorType::Rgba, samples).expect("Failed to create test image");
+    save_png(&image, path);
+    image
 }
 
 #[test]
@@ -138,7 +143,7 @@ fn test_similar_images_mirror_flip_invariance() {
     let flipped_path = temp_dir.path().join("flipped.png");
 
     let base = create_asymmetric_test_image(&base_path);
-    base.fliph().save(&flipped_path).expect("Failed to save flipped image");
+    save_png(&base.flip_horizontal(), &flipped_path);
 
     let params = SimilarImagesParameters::new(0, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::MirrorFlip);
     let mut finder = SimilarImages::new(params);
@@ -165,7 +170,7 @@ fn test_similar_images_rotate_invariance() {
     let rotated_path = temp_dir.path().join("rotated.png");
 
     let base = create_asymmetric_test_image(&base_path);
-    base.rotate90().save(&rotated_path).expect("Failed to save rotated image");
+    save_png(&base.rotate90(), &rotated_path);
 
     let params = SimilarImagesParameters::new(0, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::MirrorFlipRotate90);
     let mut finder = SimilarImages::new(params);
@@ -291,7 +296,6 @@ fn get_heif_images_path() -> PathBuf {
 
 #[test]
 fn test_similar_images_avif_files_are_found() {
-    register_image_decoding_hooks();
     let test_path = get_heif_images_path();
 
     let params = SimilarImagesParameters::new(30, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::Off);
@@ -309,7 +313,6 @@ fn test_similar_images_avif_files_are_found() {
 
 #[test]
 fn test_similar_images_avif_striped_pattern_are_all_similar_under_gradient_hash() {
-    register_image_decoding_hooks();
     let test_path = get_heif_images_path();
 
     let params = SimilarImagesParameters::new(0, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::Off);

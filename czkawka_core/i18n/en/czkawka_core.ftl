@@ -80,7 +80,6 @@ core_invalid_video_optimizer_mode = Invalid video optimizer mode: '{ $mode }'. A
 core_folder_does_not_exist = Folder does not exist: { $folder }
 core_path_not_directory = Path is not a directory: { $folder }
 core_test_error_for_folder = Test error for folder: { $folder }
-core_unknown_exif_tag_group = Unknown EXIF tag group: { $tag }
 core_error_comparing_fingerprints = Error while comparing fingerprints: { $reason }
 core_failed_to_generate_thumbnail_frames_different_dimensions = Failed to generate thumbnail for "{ $file }": extracted frames have different dimensions
 core_failed_to_generate_thumbnail = Failed to generate thumbnail for "{ $file }": { $reason }

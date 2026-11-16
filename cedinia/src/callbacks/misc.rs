@@ -243,7 +243,7 @@ fn collect_log_files() -> Vec<PathBuf> {
     let mut files = Vec::new();
     if let Ok(entries) = std::fs::read_dir(&ccp.cache_folder) {
         for entry in entries.flatten() {
-            // Picks up "cedinia.log" plus the file_rotate suffixes ("cedinia.log.<timestamp>").
+            // Picks up "cedinia.log" plus the rotation suffixes ("cedinia.log.<timestamp>").
             if entry.file_name().to_string_lossy().starts_with("cedinia.log") {
                 files.push(entry.path());
             }

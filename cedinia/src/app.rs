@@ -4,7 +4,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use czkawka_core::common::config_cache_path::{print_infos_and_warnings, set_config_cache_path};
-use czkawka_core::common::image::register_image_decoding_hooks;
 #[cfg(not(target_os = "android"))]
 use czkawka_core::common::logger::setup_logger;
 use czkawka_core::common::logger::{filtering_messages, print_version_mode};
@@ -357,7 +356,6 @@ pub(crate) fn setup_logger_cache() {
         return;
     }
 
-    register_image_decoding_hooks();
     czkawka_core::common::build_runtime_info::BuildRuntimeInfo::get();
     let config_cache_path_set_result = set_config_cache_path("cedinia", "cedinia");
 

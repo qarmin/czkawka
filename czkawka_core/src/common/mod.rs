@@ -10,6 +10,7 @@ pub mod directories;
 pub mod extensions;
 pub mod ffmpeg_utils;
 pub mod image;
+pub mod image_extensions;
 pub mod items;
 pub mod logger;
 pub mod model;

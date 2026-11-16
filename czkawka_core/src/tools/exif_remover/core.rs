@@ -6,47 +6,25 @@ use std::{fs, mem, panic};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
-use little_exif::filetype::FileExtension;
-use little_exif::ifd::ExifTagGroup;
-use little_exif::metadata::Metadata;
-use log::{debug, error};
+use log::debug;
 use rayon::prelude::*;
 
-use crate::common::cache::{CACHE_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path};
+use crate::common::cache::{CACHE_EXIF_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path};
 use crate::common::dir_traversal::{DirTraversalBuilder, DirTraversalResult};
 use crate::common::model::{ToolType, WorkContinueStatus};
 use crate::common::progress_data::{CacheLoadPhase, ExifRemoverStage, ProgressData, ToolStage};
 use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
 use crate::common::tool_data::CommonToolData;
-use crate::flc;
-use crate::tools::exif_remover::{ExifEntry, ExifRemover, ExifRemoverParameters, ExifTagInfo, ExifTagsFixerParams, Info};
+use crate::tools::exif_remover::{ExifEntry, ExifRemover, ExifRemoverParameters, ExifTagInfo, ExifTagsFixerParams, Info, exif_io};
 
 impl ExifRemover {
     pub fn new(params: ExifRemoverParameters) -> Self {
-        let mut additional_excluded_tags = BTreeMap::new();
-
-        let tiff_disabled_tags = vec![
-            "ImageWidth",
-            "ImageHeight",
-            "BitsPerSample",
-            "Compression",
-            "PhotometricInterpretation",
-            "StripOffsets",
-            "SamplesPerPixel",
-            "RowsPerStrip",
-            "StripByteCounts",
-            "PlanarConfiguration",
-        ];
-        for i in ["tif", "tiff"] {
-            additional_excluded_tags.insert(i, tiff_disabled_tags.clone());
-        }
         Self {
             common_data: CommonToolData::new(ToolType::ExifRemover),
             information: Info::default(),
             exif_files: Vec::new(),
             files_to_check: Default::default(),
             params,
-            additional_excluded_tags,
         }
     }
 
@@ -169,10 +147,6 @@ impl ExifRemover {
 
         // After saving to cache, remove ignored tags - because in cache we need to store full info about tags
         for entry in &mut vec_file_entry {
-            let extension = entry.path.extension().and_then(|ext| ext.to_str()).unwrap_or("").to_lowercase();
-            if let Some(additional_ignored_tags) = self.additional_excluded_tags.get(&extension.as_str()) {
-                entry.exif_tags.retain(|tag_item| !additional_ignored_tags.contains(&tag_item.name.as_str()));
-            }
             if self.params.ignored_tags.is_empty() {
                 continue;
             }
@@ -221,37 +195,22 @@ impl ExifRemover {
 pub fn clean_exif_tags(file_path: &str, tags_to_remove: &[(u16, String)], override_file: bool) -> Result<u32, String> {
     panic::catch_unwind(|| {
         let file_path = Path::new(file_path);
-        let mut file_data = fs::read(file_path).map_err(|e| e.to_string())?;
-        let mut cursor = std::io::Cursor::new(&file_data);
-        let ext = FileExtension::auto_detect(&mut cursor).ok_or_else(|| "Failed to detect file type".to_string())?;
-        let metadata = Metadata::new_from_vec(&file_data, ext).map_err(|e| format!("Failed to read EXIF: {e}"))?;
-
-        let mut new_metadata = metadata;
-        let tags_before = (&new_metadata).into_iter().count();
-        for (tag_u16, tag_group) in tags_to_remove {
-            let Ok(tag_group) = string_to_exif_tag_group(tag_group) else {
-                error!("Unknown EXIF tag group string: {tag_group}, skipping tag removal.");
-                continue;
-            };
-
-            new_metadata.remove_tag_by_hex_group(*tag_u16, tag_group);
-        }
-        let tags_after = (&new_metadata).into_iter().count();
-        let tags_removed = tags_before.saturating_sub(tags_after) as u32;
-
-        new_metadata.write_to_vec(&mut file_data, ext).map_err(|e| e.to_string())?;
-        if override_file {
-            fs::write(file_path, file_data).map_err(|e| e.to_string())?;
-        } else {
-            let extension = file_path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
-            let new_file_path = file_path.with_extension(format!("czkawka_cleaned_exif.{extension}"));
-            fs::write(new_file_path, file_data).map_err(|e| e.to_string())?;
-        }
-
-        Ok(tags_removed)
+        let file_data = fs::read(file_path).map_err(|e| e.to_string())?;
+        let (cleaned, removed) = exif_io::clean_tags(&file_data, tags_to_remove)?;
+        write_cleaned_file(file_path, cleaned, override_file)?;
+        Ok(removed)
     })
     .map_err(|e| format!("Panic occurred while reading EXIF: {e:?}"))?
     .map_err(|e: String| format!("Failed to remove EXIF from file {file_path} - {e}"))
+}
+
+fn write_cleaned_file(file_path: &Path, data: Vec<u8>, override_file: bool) -> Result<(), String> {
+    if override_file {
+        return fs::write(file_path, data).map_err(|e| e.to_string());
+    }
+    let extension = file_path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+    let new_file_path = file_path.with_extension(format!("czkawka_cleaned_exif.{extension}"));
+    fs::write(new_file_path, data).map_err(|e| e.to_string())
 }
 
 pub fn extract_exif_tags_public(path: &Path) -> Result<Vec<(u16, String)>, String> {
@@ -261,77 +220,12 @@ pub fn extract_exif_tags_public(path: &Path) -> Result<Vec<(u16, String)>, Strin
 
 fn extract_exif_tags(path: &Path) -> Result<Vec<(String, u16, String)>, String> {
     panic::catch_unwind(|| {
-        let file_path = Path::new(path);
-        let data = fs::read(file_path).map_err(|e| e.to_string())?;
-        let mut cursor = std::io::Cursor::new(&data);
-        let ext = FileExtension::auto_detect(&mut cursor).ok_or_else(|| "Failed to detect file type".to_string())?;
-        let metadata = Metadata::new_from_vec(&data, ext).map_err(|e| format!("Failed to read EXIF: {e}"))?;
-
-        let mut tags = Vec::new();
-
-        for tag in &metadata {
-            let tag_name = format!("{tag:?}");
-            let tag_u16 = tag.as_u16();
-            let tag_group = exif_tag_group_to_string(tag.get_group());
-            if let Some(pos) = tag_name.find('(') {
-                #[expect(clippy::string_slice)] // Safe, because pos is from find
-                tags.push((tag_name[..pos].to_string(), tag_u16, tag_group));
-            } else {
-                tags.push((tag_name, tag_u16, tag_group));
-            }
-        }
-
-        Ok(tags)
+        let data = fs::read(path).map_err(|e| e.to_string())?;
+        exif_io::extract_tags(&data)
     })
     .map_err(|e| format!("Panic occurred while reading \"{}\" - EXIF: {e:?}", path.to_string_lossy()))?
 }
 
-pub fn file_extension_to_string(extension: FileExtension) -> &'static str {
-    match extension {
-        FileExtension::PNG { .. } => "PNG",
-        FileExtension::JPEG => "JPEG",
-        FileExtension::TIFF => "TIFF",
-        FileExtension::WEBP => "WEBP",
-        FileExtension::NAKED_JXL => "NAKED_JXL",
-        FileExtension::JXL => "JXL",
-        FileExtension::HEIF => "HEIF",
-    }
-}
-pub fn string_to_file_extension(s: &str) -> FileExtension {
-    match s {
-        "PNG" => FileExtension::PNG { as_zTXt_chunk: true },
-        "JPEG" => FileExtension::JPEG,
-        "TIFF" => FileExtension::TIFF,
-        "WEBP" => FileExtension::WEBP,
-        "NAKED_JXL" => FileExtension::NAKED_JXL,
-        "JXL" => FileExtension::JXL,
-        "HEIF" => FileExtension::HEIF,
-        _ => {
-            error!("Unknown file extension string: {s}, defaulting to JPEG");
-            FileExtension::JPEG
-        } // Default to JPEG
-    }
-}
-
-pub fn string_to_exif_tag_group(tag: &str) -> Result<ExifTagGroup, String> {
-    match tag {
-        "EXIF" => Ok(ExifTagGroup::EXIF),
-        "INTEROP" => Ok(ExifTagGroup::INTEROP),
-        "GPS" => Ok(ExifTagGroup::GPS),
-        "GENERIC" => Ok(ExifTagGroup::GENERIC),
-        _ => Err(flc!("core_unknown_exif_tag_group", tag = tag)),
-    }
-}
-
-pub fn exif_tag_group_to_string(tag_group: ExifTagGroup) -> String {
-    match tag_group {
-        ExifTagGroup::EXIF => "EXIF".to_string(),
-        ExifTagGroup::INTEROP => "INTEROP".to_string(),
-        ExifTagGroup::GPS => "GPS".to_string(),
-        ExifTagGroup::GENERIC => "GENERIC".to_string(),
-    }
-}
-
 pub fn get_exif_remover_cache_file() -> String {
-    format!("cache_exif_remover_{CACHE_VERSION}.bin")
+    format!("cache_exif_remover_{CACHE_EXIF_VERSION}.bin")
 }

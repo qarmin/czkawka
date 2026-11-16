@@ -31,7 +31,7 @@ czkawka_core/src/
 │   ├── directories.rs             # Directories struct (included/excluded/reference)
 │   ├── extensions.rs              # Extensions struct (allowed/excluded filtering)
 │   ├── items.rs                   # ExcludedItems (glob pattern matching)
-│   ├── consts.rs                  # Extension lists: IMAGE_RS_EXTENSIONS, …
+│   ├── consts.rs                  # Extension lists: IMAGE_EXTENSIONS, …
 │   ├── formatting.rs              # format_time and other display formatting helpers
 │   ├── path_utils.rs              # split_path, regex_check, normalize_windows_path
 │   ├── fs_ops.rs                  # make_hard_link, make_file_symlink, remove_single_file/folder
@@ -86,7 +86,7 @@ disk_usage/
 └── report.rs                    # Depth/width-limited text and JSON used by czkawka_cli
 ```
 
-The core has no pixels and no `image` dependency; frontends rasterize a [`Layout`] themselves
+The core has no pixels and no image dependency; frontends rasterize a [`Layout`] themselves
 (see `krokiet/src/disk_usage/`). Layout coordinates are on a unit square, so only the aspect ratio of
 the target area matters.
 
@@ -341,7 +341,7 @@ Tools that support reference directories: `Duplicate`, `SameMusic`,
 | `rayon` | Parallel iterators |
 | `crossbeam-channel` | Progress channels |
 | `blake3` | Fast file hashing |
-| `image` + `image_hasher` | Image loading + perceptual hash |
+| `imagia` + `image_hasher` | Image decoding, resizing, EXIF editing + perceptual hash |
 | `lofty` | Audio tag reading |
 | `symphonia` | Audio decoding |
 | `rusty-chromaprint` | Audio fingerprinting |

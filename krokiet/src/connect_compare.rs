@@ -5,9 +5,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread;
 
-use czkawka_core::common::image::{ImgResizeOptions, get_dynamic_image_from_path, resize_image_exact};
-use czkawka_core::re_exported::FirFilterType;
-use image::GenericImageView;
+use czkawka_core::common::image::{ImgResizeOptions, load_image_from_path, resize_image_exact};
+use czkawka_core::re_exported::ResizeFilter;
 use log::error;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
@@ -522,20 +521,19 @@ fn load_raw_image(path: &str, max_w: u32, max_h: u32) -> Option<RawPixels> {
     if !p.is_file() {
         return None;
     }
-    match get_dynamic_image_from_path(
+    match load_image_from_path(
         &p.to_string_lossy(),
         Some(ImgResizeOptions {
             max_width: max_w,
             max_height: max_h,
-            filter: FirFilterType::Bilinear,
         }),
     ) {
         Ok(result) => {
-            let buf = result.image.into_rgba8();
+            let (width, height) = (result.image.width(), result.image.height());
             Some(RawPixels {
-                data: buf.as_raw().clone(),
-                width: buf.width(),
-                height: buf.height(),
+                data: result.image.into_rgba8(),
+                width,
+                height,
             })
         }
         Err(e) => {
@@ -550,44 +548,35 @@ fn load_full_image(path: &str) -> Option<slint::Image> {
 }
 
 fn compute_diff_image(left_path: &str, right_path: &str) -> Option<RawPixels> {
-    let resize_opts = Some(ImgResizeOptions {
-        max_width: 1200,
-        max_height: 900,
-        filter: FirFilterType::Bilinear,
-    });
+    let resize_opts = Some(ImgResizeOptions { max_width: 1200, max_height: 900 });
 
-    let left = get_dynamic_image_from_path(left_path, resize_opts).ok()?.image;
-    let right = get_dynamic_image_from_path(right_path, resize_opts).ok()?.image;
+    let left = load_image_from_path(left_path, resize_opts).ok()?.image;
+    let right = load_image_from_path(right_path, resize_opts).ok()?.image;
 
     let (w, h) = (left.width(), left.height());
 
     let right = if (right.width(), right.height()) != (w, h) {
-        resize_image_exact(&right, w, h, FirFilterType::Lanczos3)
+        resize_image_exact(&right, w, h, ResizeFilter::Lanczos3)
     } else {
         right
     };
 
-    assert_eq!(left.dimensions(), right.dimensions());
+    assert_eq!((left.width(), left.height()), (right.width(), right.height()));
 
-    let left_rgba = left.to_rgba8();
-    let right_rgba = right.to_rgba8();
+    let left_rgba = left.into_rgba8();
+    let right_rgba = right.into_rgba8();
 
-    let mut data: Vec<u8> = Vec::with_capacity((w * h * 4) as usize);
+    let mut data: Vec<u8> = Vec::with_capacity(left_rgba.len());
 
-    for y in 0..h {
-        for x in 0..w {
-            let lp = left_rgba.get_pixel(x, y).0;
-            let rp = right_rgba.get_pixel(x, y).0;
+    for (lp, rp) in left_rgba.as_chunks::<4>().0.iter().zip(right_rgba.as_chunks::<4>().0) {
+        let dr = (lp[0] as f32 - rp[0] as f32).powi(2);
+        let dg = (lp[1] as f32 - rp[1] as f32).powi(2);
+        let db = (lp[2] as f32 - rp[2] as f32).powi(2);
 
-            let dr = (lp[0] as f32 - rp[0] as f32).powi(2);
-            let dg = (lp[1] as f32 - rp[1] as f32).powi(2);
-            let db = (lp[2] as f32 - rp[2] as f32).powi(2);
+        let val = ((dr + dg + db) / (3.0 * 255.0_f32 * 255.0_f32)).sqrt() * 255.0;
+        let val = val.clamp(0.0, 255.0) as u8;
 
-            let val = ((dr + dg + db) / (3.0 * 255.0_f32 * 255.0_f32)).sqrt() * 255.0;
-            let val = val.clamp(0.0, 255.0) as u8;
-
-            data.extend_from_slice(&[val, val, val, 255]);
-        }
+        data.extend_from_slice(&[val, val, val, 255]);
     }
 
     Some(RawPixels { data, width: w, height: h })

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use blake3::Hasher;
-use image::{GenericImage, RgbImage};
+use imagia::{ColorType, Encode, Image, Subsampling};
 use serde::{Deserialize, Serialize};
 
 use crate::common::consts::VIDEO_RESOLUTION_LIMIT;
@@ -99,7 +99,7 @@ impl VideoMetadata {
     }
 }
 
-pub(crate) fn extract_frame_ffmpeg(video_path: &Path, timestamp: f32, max_values: Option<(u32, u32)>) -> Result<RgbImage, String> {
+pub(crate) fn extract_frame_ffmpeg(video_path: &Path, timestamp: f32, max_values: Option<(u32, u32)>) -> Result<Image, String> {
     // This function returns strange status 234, when path contains non default UTF-8 characters, not sure why
     if !video_path.exists() {
         return Err(flc!("core_video_file_does_not_exist", path = video_path.to_string_lossy()));
@@ -146,9 +146,44 @@ pub(crate) fn extract_frame_ffmpeg(video_path: &Path, timestamp: f32, max_values
         ));
     }
 
-    let img = image::load_from_memory(&output.stdout).map_err(|e| flc!("core_failed_to_load_image_frame", reason = e.to_string()))?;
+    let img = imagia::decode(&output.stdout).map_err(|e| flc!("core_failed_to_load_image_frame", reason = e.to_string()))?;
 
-    Ok(img.into_rgb8())
+    let (width, height) = (img.width(), img.height());
+    Image::from_u8(width, height, ColorType::Rgb, img.to_rgb8()).map_err(|e| flc!("core_failed_to_load_image_frame", reason = e.to_string()))
+}
+
+fn build_thumbnail_grid(tiles: &[Image], tiles_per_side: usize) -> Result<Image, String> {
+    let first = tiles.first().ok_or("No frames to build the thumbnail from")?;
+    let (tile_width, tile_height) = (first.width() as usize, first.height() as usize);
+    let row_bytes = tile_width * 3;
+    let tile_rows = tiles
+        .iter()
+        .map(|tile| {
+            tile.as_u8()
+                .map(|samples| samples.chunks_exact(row_bytes).collect::<Vec<_>>())
+                .ok_or("Frame is not an 8-bit image")
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let mut grid = Vec::with_capacity(row_bytes * tiles_per_side * tile_height * tiles_per_side);
+    for tiles_in_row in tile_rows.chunks(tiles_per_side) {
+        for y in 0..tile_height {
+            for tile in tiles_in_row {
+                grid.extend_from_slice(tile.get(y).ok_or("Frame has fewer rows than expected")?);
+            }
+        }
+    }
+    Image::from_u8((tile_width * tiles_per_side) as u32, (tile_height * tiles_per_side) as u32, ColorType::Rgb, grid).map_err(|e| e.to_string())
+}
+
+fn save_thumbnail(image: &Image, path: &Path) -> Result<(), String> {
+    let bytes = image
+        .encode(Encode::Jpeg {
+            quality: 80,
+            subsampling: Subsampling::S420,
+        })
+        .map_err(|e| e.to_string())?;
+    fs::write(path, bytes).map_err(|e| e.to_string())
 }
 
 pub fn generate_thumbnail(
@@ -181,7 +216,13 @@ pub fn generate_thumbnail(
     let thumbnail_path = thumbnails_dir.join(thumbnail_filename);
 
     if thumbnail_path.exists() {
-        let _ = filetime::set_file_mtime(&thumbnail_path, filetime::FileTime::now());
+        let touched = std::fs::File::options()
+            .write(true)
+            .open(&thumbnail_path)
+            .and_then(|f| f.set_modified(std::time::SystemTime::now()));
+        if let Err(e) = touched {
+            log::trace!("Failed to refresh mtime of {}: {e}", thumbnail_path.display());
+        }
         return Ok(Some(thumbnail_path));
     }
 
@@ -221,28 +262,19 @@ pub fn generate_thumbnail(
             let _ = fs::write(&thumbnail_path, b"");
             return Err(flc!("core_failed_to_generate_thumbnail_frames_different_dimensions", file = video_path.to_string_lossy()));
         }
-        let mut new_thumbnail = RgbImage::new(
-            first_img.width() * thumbnail_grid_tiles_per_side as u32,
-            first_img.height() * thumbnail_grid_tiles_per_side as u32,
-        );
-        for (idx, img) in imgs.iter().enumerate() {
-            let x = (idx % thumbnail_grid_tiles_per_side as usize) as u32 * img.width();
-            let y = (idx / thumbnail_grid_tiles_per_side as usize) as u32 * img.height();
-            new_thumbnail
-                .copy_from(img, x, y)
-                .map_err(|e| flc!("core_failed_to_generate_thumbnail", file = video_path.to_string_lossy(), reason = e.to_string()))?;
-        }
+        let new_thumbnail = build_thumbnail_grid(&imgs, thumbnail_grid_tiles_per_side as usize)
+            .map_err(|e| flc!("core_failed_to_generate_thumbnail", file = video_path.to_string_lossy(), reason = e))?;
 
-        if let Err(e) = new_thumbnail.save(&thumbnail_path) {
+        if let Err(e) = save_thumbnail(&new_thumbnail, &thumbnail_path) {
             let _ = fs::write(&thumbnail_path, b"");
-            return Err(flc!("core_failed_to_save_thumbnail", file = video_path.to_string_lossy(), reason = e.to_string()));
+            return Err(flc!("core_failed_to_save_thumbnail", file = video_path.to_string_lossy(), reason = e));
         }
     } else {
         match extract_frame_ffmpeg(video_path, seek_time as f32, Some((max_width, max_height))) {
             Ok(img) => {
-                if let Err(e) = img.save(&thumbnail_path) {
+                if let Err(e) = save_thumbnail(&img, &thumbnail_path) {
                     let _ = fs::write(&thumbnail_path, b"");
-                    return Err(flc!("core_failed_to_save_thumbnail", file = video_path.to_string_lossy(), reason = e.to_string()));
+                    return Err(flc!("core_failed_to_save_thumbnail", file = video_path.to_string_lossy(), reason = e));
                 }
             }
             Err(e) => {

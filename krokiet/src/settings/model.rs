@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use czkawka_core::common::items::{DEFAULT_EXCLUDED_DIRECTORIES, DEFAULT_EXCLUDED_ITEMS};
 use czkawka_core::common::model::{CheckingMethod, HashType};
 use czkawka_core::localizer_core::LANGUAGE_LIST;
-use czkawka_core::re_exported::HashAlg;
+use czkawka_core::re_exported::{FilterType, HashAlg};
 use czkawka_core::tools::big_file::SearchMode;
 use czkawka_core::tools::similar_images::GeometricInvariance;
 use czkawka_core::tools::similar_videos::{
@@ -16,7 +16,6 @@ use czkawka_core::tools::similar_videos::{
 use czkawka_core::tools::temporary::DEFAULT_TEMP_EXTENSIONS_STR;
 use czkawka_core::tools::video_optimizer::{NoiseReductionMethod, VideoCodec, VideoCroppingMechanism, VideoOptimizerMode};
 use home::home_dir;
-use image::imageops::FilterType;
 use serde::{Deserialize, Serialize};
 
 use crate::connect_translation::find_the_closest_language_idx_to_system;

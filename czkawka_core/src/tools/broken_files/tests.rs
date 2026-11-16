@@ -6,7 +6,6 @@ use std::sync::atomic::AtomicBool;
 
 use tempfile::TempDir;
 
-use crate::common::image::register_image_decoding_hooks;
 use crate::common::tool_data::CommonData;
 use crate::common::traits::Search;
 use crate::tools::broken_files::{BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes, CheckedTypesSingle};
@@ -403,7 +402,6 @@ fn get_heif_images_path() -> std::path::PathBuf {
 
 #[test]
 fn test_valid_avif_not_flagged_as_broken() {
-    register_image_decoding_hooks();
     let temp_dir = TempDir::new().unwrap();
     let src = get_heif_images_path().join("small_red.avif");
     fs::copy(&src, temp_dir.path().join("small_red.avif")).unwrap();
@@ -414,7 +412,6 @@ fn test_valid_avif_not_flagged_as_broken() {
 
 #[test]
 fn test_corrupt_avif_is_flagged_as_broken() {
-    register_image_decoding_hooks();
     let temp_dir = TempDir::new().unwrap();
     let src = get_heif_images_path().join("small_red.avif");
     let dest = temp_dir.path().join("broken.avif");
@@ -427,7 +424,6 @@ fn test_corrupt_avif_is_flagged_as_broken() {
 
 #[test]
 fn test_multiple_avif_valid_and_broken() {
-    register_image_decoding_hooks();
     let temp_dir = TempDir::new().unwrap();
     let heif_path = get_heif_images_path();
 

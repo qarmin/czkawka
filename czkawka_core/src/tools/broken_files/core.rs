@@ -14,11 +14,13 @@ use rayon::prelude::*;
 
 use crate::common::cache::{CACHE_BROKEN_FILES_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path};
 use crate::common::consts::{
-    AUDIO_FILES_CONTENT_EXTENSIONS, BZ2_FILES_EXTENSIONS, FONT_FILES_EXTENSIONS, GZ_FILES_EXTENSIONS, IMAGE_RS_BROKEN_FILES_EXTENSIONS, JSON_FILES_EXTENSIONS,
-    PDF_FILES_EXTENSIONS, SEVENZ_FILES_EXTENSIONS, SVG_FILES_EXTENSIONS, TAR_FILES_EXTENSIONS, TOML_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS, XML_FILES_EXTENSIONS,
-    XZ_FILES_EXTENSIONS, YAML_FILES_EXTENSIONS, ZIP_FILES_EXTENSIONS, ZST_FILES_EXTENSIONS,
+    AUDIO_FILES_CONTENT_EXTENSIONS, BZ2_FILES_EXTENSIONS, FONT_FILES_EXTENSIONS, GZ_FILES_EXTENSIONS, JSON_FILES_EXTENSIONS, PDF_FILES_EXTENSIONS, SEVENZ_FILES_EXTENSIONS,
+    SVG_FILES_EXTENSIONS, TAR_FILES_EXTENSIONS, TOML_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS, XML_FILES_EXTENSIONS, XZ_FILES_EXTENSIONS, YAML_FILES_EXTENSIONS,
+    ZIP_FILES_EXTENSIONS, ZST_FILES_EXTENSIONS,
 };
 use crate::common::dir_traversal::{DirTraversalBuilder, DirTraversalResult};
+use crate::common::image::check_image_decodes_strictly;
+use crate::common::image_extensions::BROKEN_IMAGE_FILES_EXTENSIONS;
 use crate::common::model::{ToolType, WorkContinueStatus};
 use crate::common::process_utils::run_command_interruptible;
 use crate::common::progress_data::{ProgressData, ToolStage};
@@ -69,16 +71,7 @@ impl BrokenFiles {
     }
 
     fn check_broken_image(mut file_entry: BrokenEntry) -> BrokenEntry {
-        let error = match image::open(&file_entry.path) {
-            Ok(img) => {
-                if img.width() == 0 || img.height() == 0 {
-                    Some("Image has zero width or height".to_string())
-                } else {
-                    None
-                }
-            }
-            Err(e) => Some(normalize_error_string(&e.to_string())),
-        };
+        let error = check_image_decodes_strictly(&file_entry.path.to_string_lossy()).err().map(|e| normalize_error_string(&e));
         file_entry.errors.insert(CheckedTypesSingle::Image, error);
         file_entry
     }
@@ -225,7 +218,7 @@ impl BrokenFiles {
     fn check_broken_svg(mut file_entry: BrokenEntry) -> Option<BrokenEntry> {
         match std::fs::read(&file_entry.path) {
             Ok(data) => {
-                let error = match usvg::Tree::from_data(&data, &usvg::Options::default()) {
+                let error = match usvg::Tree::from_data(&data, &usvg::Options::default(), &usvg::Resolvers::default()) {
                     Err(e) => Some(normalize_error_string(&format!("{e:?}"))),
                     Ok(_) => None,
                 };
@@ -329,7 +322,7 @@ impl BrokenFiles {
                 let combined = format!("{}{}", output.stdout.trim(), output.stderr.trim());
 
                 if let Some((error_message, additional_message)) = ffprobe_errors.iter().find(|(err, _)| combined.contains(err)) {
-                    Some(format!("{error_message}{}", additional_message.map(|e| format!(" ({e})")).unwrap_or_default()))
+                    Some(format!("{error_message}{}", additional_message.map_or_default(|e| format!(" ({e})"))))
                 } else if !output.status.success() {
                     // debug_save_file("ffprobe_failed_output.txt", &format!("{} --- \n{}", file_entry.path.to_string_lossy(), combined));
                     Some(format!("ffprobe exited with non-zero status: {}", output.status))
@@ -394,7 +387,7 @@ impl BrokenFiles {
                 if ffmpeg_allowed_messages.iter().any(|msg| combined.contains(msg)) {
                     None
                 } else if let Some((error_message, additional_message)) = ffmpeg_message.iter().find(|(err, _)| combined.contains(err)) {
-                    Some(format!("{error_message}{}", additional_message.map(|e| format!(" ({e})")).unwrap_or_default()))
+                    Some(format!("{error_message}{}", additional_message.map_or_default(|e| format!(" ({e})"))))
                 } else if !output.status.success() {
                     // debug_save_file("ffmpeg_failed_output.txt", &format!("{} --- \n{}", file_entry.path.to_string_lossy(), combined));
                     Some(format!("ffmpeg exited with non-zero status: {}", output.status))
@@ -591,7 +584,7 @@ fn check_extension_availability(full_name: &Path) -> Option<TypeOfFile> {
 
     let extension_lowercase = extension_str.to_ascii_lowercase();
 
-    if IMAGE_RS_BROKEN_FILES_EXTENSIONS.contains(&extension_lowercase.as_str()) {
+    if BROKEN_IMAGE_FILES_EXTENSIONS.contains(&extension_lowercase.as_str()) {
         Some(TypeOfFile::Image)
     } else if ZIP_FILES_EXTENSIONS.contains(&extension_lowercase.as_str()) {
         Some(TypeOfFile::ArchiveZip)

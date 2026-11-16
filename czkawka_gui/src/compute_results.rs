@@ -1029,7 +1029,7 @@ fn similar_videos_add_to_list_store(
     let (size_str, string_date) = format_size_and_date(size, modified_date, is_header, is_reference_folder);
     let color = get_row_color(is_header);
 
-    let fps_str = fps.map(|f| format!("{f:.2}")).unwrap_or_default();
+    let fps_str = fps.map_or_default(|f| format!("{f:.2}"));
     let bitrate_str = format_bitrate_opt(bitrate);
     let codec_str = codec.unwrap_or_default();
     let dimensions = match (width, height) {
