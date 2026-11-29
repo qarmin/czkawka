@@ -1,5 +1,8 @@
 mod actions;
+mod delete;
+mod progress;
 mod report;
+mod setup;
 mod ssh;
 
 use std::fmt;
@@ -83,7 +86,7 @@ impl RemoteSettings {
     }
 
     fn validate_host(&self) -> Result<(), RemoteError> {
-        if self.host.is_empty() || self.host.starts_with('-') || self.host.chars().any(char::is_whitespace) {
+        if self.host.is_empty() || self.host.starts_with('-') || self.host.chars().any(|ch| ch.is_whitespace() || ch.is_control()) {
             return Err(RemoteError::MissingHost);
         }
         Ok(())
@@ -119,6 +122,7 @@ fn is_absolute_remote_path(path: &str) -> bool {
 }
 
 pub(crate) fn connect_toggle(app: &MainWindow) {
+    setup::connect(app);
     let weak = app.as_weak();
     app.global::<Callabler>().on_set_remote_mode(move |enabled| {
         let app = weak.upgrade().expect("Krokiet window must be live when toggling remote mode");
@@ -149,7 +153,7 @@ pub(crate) fn connect_toggle(app: &MainWindow) {
     });
 }
 
-pub(crate) fn scan(data: &ScanData) -> Result<(DuplicateGroups, ScanReport, String), RemoteError> {
+pub(crate) fn scan(data: &ScanData, progress: &(impl Fn(String) + Sync)) -> Result<(DuplicateGroups, ScanReport, String), RemoteError> {
     let config = &data.basic_settings.remote;
     config.validate_host()?;
     config.validate_mapping()?;
@@ -159,7 +163,7 @@ pub(crate) fn scan(data: &ScanData) -> Result<(DuplicateGroups, ScanReport, Stri
     let roots = ordinary_roots.chain(&settings.included_paths_referenced).collect::<Vec<_>>();
     let remote_roots = roots.iter().map(|path| config.remote_path(path)).collect::<Result<Vec<_>, _>>()?;
     let args = scan_arguments(data, &remote_roots)?;
-    let output = ssh::scan(&config.host, &remote_roots, &args, &data.stop_flag)?;
+    let output = ssh::scan(&config.host, &remote_roots, &args, &data.stop_flag, progress)?;
     let mut sections = output.stdout.splitn(roots.len() + 1, |byte| *byte == 0);
     let mut substitutions = Vec::with_capacity(roots.len());
     for local in roots {
@@ -245,15 +249,6 @@ fn append_filters(args: &mut Vec<String>, flag: &str, values: &str) {
 impl ScanReport {
     fn matches_settings(&self, settings: &Settings) -> bool {
         self.config == RemoteSettings::from_gui(settings)
-    }
-
-    pub(crate) fn remove_file(&self, path: &Path) -> Result<(), String> {
-        let remote = self
-            .paths
-            .get(path)
-            .and_then(|path| path.to_str())
-            .ok_or_else(|| flk!("rust_remote_delete_path_missing", path = path.display().to_string()))?;
-        ssh::remove_file(&self.config.host, remote).map_err(|err| format!("{remote}: {err}"))
     }
 }
 

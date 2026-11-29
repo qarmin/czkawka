@@ -10,6 +10,7 @@ use log::{debug, error};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use slint::{ComponentHandle, ModelRc, VecModel, Weak};
 
+use super::batch::{BatchOperation, process_batches};
 use crate::connect_row_selection::checker::set_number_of_enabled_items;
 use crate::connect_row_selection::reset_selection;
 use crate::model_operations::ProcessingResult;
@@ -85,6 +86,7 @@ impl MessageType {
 }
 
 pub enum ProcessFunction {
+    Batch(Box<BatchOperation>),
     // Takes as argument reference to one item on list, it is used by simple processing functions
     // that operates on single item only like deleting file, renaming file, etc
     Simple(Box<dyn Fn(&SimplerSingleMainListModel) -> Result<(), String> + Send + Sync + 'static>),
@@ -140,6 +142,11 @@ impl ModelProcessor {
         let delayed_sender = DelayedSender::new(sender, Duration::from_millis(100));
 
         let mut output: Vec<_> = match process_function {
+            ProcessFunction::Batch(operation) => {
+                let mut progress = message_type.get_base_progress();
+                progress.entries_to_check = items_queued_to_process;
+                process_batches(items_simplified, stop_flag, operation.as_ref(), size_idx, &delayed_sender, progress)
+            }
             ProcessFunction::Simple(process_simple) => {
                 let fnc = |(idx, data): (usize, SimplerSingleMainListModel)| -> (usize, SimplerSingleMainListModel, Option<Result<(), String>>) {
                     if !data.checked {
@@ -256,7 +263,7 @@ impl ModelProcessor {
             .expect("Failed to update app info text");
 
         let items_queued_to_process = match process_fnc {
-            ProcessFunction::Simple(_) => simpler_model.iter().filter(|(_idx, e)| e.checked).count(),
+            ProcessFunction::Simple(_) | ProcessFunction::Batch(_) => simpler_model.iter().filter(|(_idx, e)| e.checked).count(),
             ProcessFunction::Related(_) => {
                 let mut contains_main_item_in_group = false;
                 let mut items_number = 0;
@@ -295,7 +302,7 @@ impl ModelProcessor {
         let mut base_progress = message_type.get_base_progress();
         base_progress.entries_to_check = items_queued_to_process;
         base_progress.bytes_to_check = match &process_fnc {
-            ProcessFunction::Simple(_) => size_idx
+            ProcessFunction::Simple(_) | ProcessFunction::Batch(_) => size_idx
                 .map(|size_idx| simpler_model.iter().map(|(_idx, m)| if m.checked { m.get_size(size_idx) } else { 0 }).sum())
                 .unwrap_or_default(),
             ProcessFunction::Related(_) => {

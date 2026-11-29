@@ -1,0 +1,69 @@
+import { Button } from "std-widgets.slint";
+import { Callabler } from "../globals/callabler.slint";
+import { FontSizes } from "../globals/fonts.slint";
+import { GuiState } from "../globals/gui_state.slint";
+import { Translations } from "../globals/translations.slint";
+
+component CommandRow inherits VerticalLayout {
+    in property <string> command;
+    in property <string> action_label;
+    in property <bool> ready;
+    callback execute();
+    spacing: 4px;
+
+    Text {
+        text: root.command;
+        font-size: FontSizes.normal;
+        wrap: TextWrap.char-wrap;
+    }
+
+    HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+        if GuiState.remote_ssh_can_open_terminal: Button {
+            text: root.action_label;
+            enabled: root.ready;
+            clicked => { root.execute(); }
+        }
+        Button {
+            text: Translations.remote_ssh_copy_command_text;
+            clicked => { Callabler.copy_remote_ssh_command(root.command); }
+        }
+    }
+}
+
+export component RemoteSshSetup inherits VerticalLayout {
+    spacing: 5px;
+
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: Translations.remote_ssh_test_text;
+            enabled: !GuiState.remote_ssh_test_pending;
+            clicked => { Callabler.test_remote_ssh(); }
+        }
+    }
+
+    if GuiState.remote_ssh_status != "": Text {
+        text: GuiState.remote_ssh_status;
+        wrap: TextWrap.word-wrap;
+        font-size: FontSizes.normal;
+    }
+    if GuiState.remote_ssh_setup_notice != "": Text {
+        text: GuiState.remote_ssh_setup_notice;
+        wrap: TextWrap.word-wrap;
+        font-size: FontSizes.normal;
+    }
+    if GuiState.remote_ssh_generate_command != "": CommandRow {
+        command: GuiState.remote_ssh_generate_command;
+        action_label: Translations.remote_ssh_generate_text;
+        ready: true;
+        execute => { Callabler.run_remote_ssh_setup(true); }
+    }
+    if GuiState.remote_ssh_install_command != "": CommandRow {
+        command: GuiState.remote_ssh_install_command;
+        action_label: Translations.remote_ssh_install_text;
+        ready: GuiState.remote_ssh_install_ready;
+        execute => { Callabler.run_remote_ssh_setup(false); }
+    }
+}

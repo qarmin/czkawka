@@ -934,3 +934,20 @@ rust_remote_delete_requires_scan = Run a remote scan with the current SSH host b
 rust_remote_delete_path_missing = This path is unavailable for remote deletion: { $path }
 rust_remote_delete_target = Delete permanently on SSH host { $host }.
 rust_remote_delete_local_target = Delete through local path { $path }.
+rust_remote_scan_starting = Connecting to remote scanner...
+rust_remote_progress_unavailable = Remote scan running. This server does not provide a terminal for live progress.
+remote_ssh_test = Test SSH
+remote_ssh_generate = Generate key in Terminal
+remote_ssh_install = Install public key in Terminal
+remote_ssh_copy_command = Copy command
+rust_remote_ssh_testing = Testing SSH connection...
+rust_remote_ssh_test_ok = SSH connection succeeded.
+rust_remote_ssh_test_failed = SSH connection failed
+    { $reason }
+rust_remote_ssh_home_unavailable = Could not find your home directory to check for SSH keys.
+rust_remote_ssh_public_key_missing = An SSH key already exists. Make sure its public key is available at { $path }, then test SSH again.
+rust_remote_ssh_identity_config = The default public key was found. Check the IdentityFile setting for this host if the connection test still fails after installing the key.
+rust_remote_ssh_keygen_hint = Accept the default file path when generating the key, then test SSH again to enable installation.
+rust_remote_ssh_terminal_failed = Could not open Terminal
+    { $reason }
+rust_remote_ssh_terminal_unsupported = Copy the command and run it in your terminal.

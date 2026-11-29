@@ -6,6 +6,13 @@ import { Translations } from "translations.slint";
 export global GuiState {
     in-out property <bool> remote_mode;
     in-out property <bool> remote_check_pending;
+    in-out property <bool> remote_ssh_test_pending;
+    in-out property <bool> remote_ssh_can_open_terminal;
+    in-out property <bool> remote_ssh_install_ready;
+    in-out property <string> remote_ssh_status;
+    in-out property <string> remote_ssh_setup_notice;
+    in-out property <string> remote_ssh_generate_command;
+    in-out property <string> remote_ssh_install_command;
     in-out property <bool> has_remote_duplicate_results;
     in-out property <length> app_width;
     in-out property <length> app_height;

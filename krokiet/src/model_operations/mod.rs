@@ -1,3 +1,4 @@
+mod batch;
 pub mod model_processor;
 
 use slint::{ComponentHandle, Model, ModelRc};

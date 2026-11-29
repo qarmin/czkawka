@@ -1,5 +1,17 @@
 set -eu
 
+mode=$1
+shift
+if [ "$mode" = terminal ]; then
+    if [ ! -t 2 ]; then
+        printf '%s\n' 'KROKIET_PTY_UNAVAILABLE' >&2
+        exit 1
+    fi
+    TERM=xterm
+    export TERM
+    printf '\000KROKIET-ROOTS\n\000'
+fi
+
 if ! command -v czkawka >/dev/null; then
     printf '%s\n' 'czkawka was not found on the remote PATH.' >&2
     exit 127
@@ -50,4 +62,10 @@ if [ ! -s "$result_dir/results.json" ]; then
     printf '%s\n' 'czkawka did not produce a JSON report.' >&2
     exit 1
 fi
+if [ "$mode" = terminal ]; then
+    printf '\000'
+fi
 cat "$result_dir/results.json"
+if [ "$mode" = terminal ]; then
+    printf '\000'
+fi

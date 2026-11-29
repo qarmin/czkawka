@@ -10,7 +10,7 @@ use slint::{ComponentHandle, Weak};
 use crate::model_operations::model_processor::{MessageType, ModelProcessor, ProcessFunction};
 use crate::remote_duplicates::ScanReport;
 use crate::shared_models::SharedModels;
-use crate::simpler_model::{SimplerSingleMainListModel, ToSimplerVec};
+use crate::simpler_model::ToSimplerVec;
 use crate::{ActiveTab, Callabler, GuiState, MainWindow};
 
 pub(crate) fn connect_delete_button(app: &MainWindow, progress_sender: Sender<ProgressData>, stop_flag: Arc<AtomicBool>, shared_models: Arc<Mutex<SharedModels>>) {
@@ -71,28 +71,22 @@ impl ModelProcessor {
             let path_idx = self.active_tab.get_str_path_idx();
             let name_idx = self.active_tab.get_str_name_idx();
 
-            let remove_remotely = remote_report.is_some();
-            let dlt_fnc = move |data: &SimplerSingleMainListModel| {
-                if let Some(report) = &remote_report {
-                    let path = Path::new(&data.val_str[path_idx]).join(&data.val_str[name_idx]);
-                    return report.remove_file(&path);
-                }
-                remove_single_item(
-                    &format!("{}{MAIN_SEPARATOR}{}", data.val_str[path_idx], data.val_str[name_idx]),
-                    is_empty_folder_tab,
-                    remove_to_trash,
-                )
+            let operation = if let Some(report) = remote_report {
+                ProcessFunction::Batch(Box::new(move |items| {
+                    let paths: Vec<_> = items.iter().map(|item| Path::new(&item.val_str[path_idx]).join(&item.val_str[name_idx])).collect();
+                    report.remove_files(&paths)
+                }))
+            } else {
+                ProcessFunction::Simple(Box::new(move |item| {
+                    remove_single_item(
+                        &format!("{}{MAIN_SEPARATOR}{}", item.val_str[path_idx], item.val_str[name_idx]),
+                        is_empty_folder_tab,
+                        remove_to_trash,
+                    )
+                }))
             };
 
-            self.process_and_update_gui_state(
-                &weak_app,
-                stop_flag,
-                &progress_sender,
-                simpler_model,
-                &ProcessFunction::Simple(Box::new(dlt_fnc)),
-                MessageType::Delete,
-                remove_remotely,
-            );
+            self.process_and_update_gui_state(&weak_app, stop_flag, &progress_sender, simpler_model, &operation, MessageType::Delete, false);
         });
     }
 }
@@ -121,7 +115,7 @@ mod tests {
     use super::*;
     use crate::SingleMainListModel;
     use crate::common::create_model_from_model_vec;
-    use crate::simpler_model::ToSlintModel;
+    use crate::simpler_model::{SimplerSingleMainListModel, ToSlintModel};
     use crate::test_common::get_model_vec;
 
     impl ModelProcessor {

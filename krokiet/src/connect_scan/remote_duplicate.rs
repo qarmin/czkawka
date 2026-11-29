@@ -9,13 +9,14 @@ use slint::{ComponentHandle, Weak};
 
 use super::duplicate::{prepare_data_model_duplicates, write_duplicate_results};
 use super::{MessagesData, ScanData, grouped_rows};
-use crate::{GuiState, MainWindow, flk, remote_duplicates};
+use crate::{GuiState, MainWindow, ProgressToSend, flk, remote_duplicates};
 
 pub(super) fn scan_remote_duplicates(weak: Weak<MainWindow>, data: ScanData) {
     data.stop_flag.store(false, Ordering::Relaxed);
+    show_remote_progress(&weak, flk!("rust_remote_scan_starting"));
     std::thread::spawn(move || {
         let start = Instant::now();
-        let result = remote_duplicates::scan(&data).map(|(mut groups, report, messages)| {
+        let result = remote_duplicates::scan(&data, &|line| show_remote_progress(&weak, line)).map(|(mut groups, report, messages)| {
             let group_count = groups.len();
             let mut duplicates = 0;
             let mut lost_space = 0u64;
@@ -61,4 +62,19 @@ pub(super) fn scan_remote_duplicates(weak: Weak<MainWindow>, data: ScanData) {
             log::debug!("Krokiet window closed before remote scan finished: {err}");
         }
     });
+}
+
+fn show_remote_progress(weak: &Weak<MainWindow>, line: String) {
+    if let Err(err) = weak.upgrade_in_event_loop(move |app| {
+        if app.get_scanning() {
+            app.set_progress_datas(ProgressToSend {
+                all_progress: -1,
+                current_progress: -1,
+                current_progress_size: -1,
+                step_name: line.into(),
+            });
+        }
+    }) {
+        log::debug!("Krokiet window closed during progress update: {err}");
+    }
 }

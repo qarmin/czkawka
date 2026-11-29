@@ -5,7 +5,14 @@ export global Settings {
     in-out property <string> remote_host;
     in-out property <string> remote_local_prefix;
     in-out property <string> remote_path_prefix;
-    changed remote_host => { GuiState.remote_mode = false; }
+    changed remote_host => {
+        GuiState.remote_mode = false;
+        GuiState.remote_ssh_status = "";
+        GuiState.remote_ssh_setup_notice = "";
+        GuiState.remote_ssh_generate_command = "";
+        GuiState.remote_ssh_install_command = "";
+        GuiState.remote_ssh_install_ready = false;
+    }
     changed remote_local_prefix => { GuiState.remote_mode = false; }
     changed remote_path_prefix => { GuiState.remote_mode = false; }
     in-out property <int> settings_preset_idx: 0;

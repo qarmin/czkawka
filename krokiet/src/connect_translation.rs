@@ -79,6 +79,10 @@ fn translate_items(app: &MainWindow) {
     translation.set_scan_button_text(flk!("scan_button").into());
     translation.set_remote_mode_text(flk!("remote_mode").into());
     translation.set_remote_host_text(flk!("remote_host").into());
+    translation.set_remote_ssh_test_text(flk!("remote_ssh_test").into());
+    translation.set_remote_ssh_generate_text(flk!("remote_ssh_generate").into());
+    translation.set_remote_ssh_install_text(flk!("remote_ssh_install").into());
+    translation.set_remote_ssh_copy_command_text(flk!("remote_ssh_copy_command").into());
     translation.set_remote_local_prefix_text(flk!("remote_local_prefix").into());
     translation.set_remote_path_prefix_text(flk!("remote_path_prefix").into());
     translation.set_stop_button_text(flk!("stop_button").into());
