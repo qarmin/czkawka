@@ -6,6 +6,7 @@ import { PopupCenteredText } from "../components/popup_centered_text.slint";
 export component PopupDelete inherits Rectangle {
     private property <length> popup_width: 350px;
     private property <length> popup_min_height: 150px;
+    in property <bool> remove_remotely;
     callback show_popup();
 
     popup_window := PopupBase {
@@ -22,7 +23,7 @@ export component PopupDelete inherits Rectangle {
         }
 
         ok_clicked => {
-            Callabler.delete_selected_items();
+            Callabler.delete_selected_items(root.remove_remotely);
         }
     }
 

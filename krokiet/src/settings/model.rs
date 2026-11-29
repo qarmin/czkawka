@@ -321,6 +321,8 @@ pub struct ComboBoxItems {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BasicSettings {
     #[serde(default)]
+    pub(crate) remote: crate::remote_duplicates::RemoteSettings,
+    #[serde(default)]
     pub default_preset: i32,
     #[serde(default = "default_preset_names")]
     pub preset_names: Vec<String>,

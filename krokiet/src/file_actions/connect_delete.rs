@@ -1,6 +1,6 @@
-use std::path::MAIN_SEPARATOR;
-use std::sync::Arc;
+use std::path::{MAIN_SEPARATOR, Path};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 use crossbeam_channel::Sender;
@@ -8,12 +8,14 @@ use czkawka_core::common::progress_data::ProgressData;
 use slint::{ComponentHandle, Weak};
 
 use crate::model_operations::model_processor::{MessageType, ModelProcessor, ProcessFunction};
+use crate::remote_duplicates::ScanReport;
+use crate::shared_models::SharedModels;
 use crate::simpler_model::{SimplerSingleMainListModel, ToSimplerVec};
 use crate::{ActiveTab, Callabler, GuiState, MainWindow};
 
-pub(crate) fn connect_delete_button(app: &MainWindow, progress_sender: Sender<ProgressData>, stop_flag: Arc<AtomicBool>) {
+pub(crate) fn connect_delete_button(app: &MainWindow, progress_sender: Sender<ProgressData>, stop_flag: Arc<AtomicBool>, shared_models: Arc<Mutex<SharedModels>>) {
     let a = app.as_weak();
-    app.global::<Callabler>().on_delete_selected_items(move || {
+    app.global::<Callabler>().on_delete_selected_items(move |remove_remotely| {
         let weak_app = a.clone();
         let progress_sender = progress_sender.clone();
         let stop_flag = stop_flag.clone();
@@ -21,8 +23,20 @@ pub(crate) fn connect_delete_button(app: &MainWindow, progress_sender: Sender<Pr
         let app = a.upgrade().expect("Failed to upgrade app :(");
         let active_tab = app.global::<GuiState>().get_active_tab();
 
+        let report = if remove_remotely {
+            match crate::remote_duplicates::deletion_report(&app, &shared_models) {
+                Ok(report) => Some(report),
+                Err(message) => {
+                    app.invoke_show_error_popup(message.into());
+                    return;
+                }
+            }
+        } else {
+            None
+        };
+        app.set_processing(true);
         let processor = ModelProcessor::new(active_tab);
-        processor.delete_selected_items(false, progress_sender, weak_app, stop_flag);
+        processor.delete_selected_items(false, progress_sender, weak_app, stop_flag, report);
     });
 }
 
@@ -37,12 +51,19 @@ pub(crate) fn connect_trash_button(app: &MainWindow, progress_sender: Sender<Pro
         let active_tab = app.global::<GuiState>().get_active_tab();
 
         let processor = ModelProcessor::new(active_tab);
-        processor.delete_selected_items(true, progress_sender, weak_app, stop_flag);
+        processor.delete_selected_items(true, progress_sender, weak_app, stop_flag, None);
     });
 }
 
 impl ModelProcessor {
-    fn delete_selected_items(self, remove_to_trash: bool, progress_sender: Sender<ProgressData>, weak_app: Weak<MainWindow>, stop_flag: Arc<AtomicBool>) {
+    fn delete_selected_items(
+        self,
+        remove_to_trash: bool,
+        progress_sender: Sender<ProgressData>,
+        weak_app: Weak<MainWindow>,
+        stop_flag: Arc<AtomicBool>,
+        remote_report: Option<Arc<ScanReport>>,
+    ) {
         let is_empty_folder_tab = self.active_tab == ActiveTab::EmptyFolders;
         let model = self.active_tab.get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
         let simpler_model = model.to_simpler_enumerated_vec();
@@ -50,7 +71,12 @@ impl ModelProcessor {
             let path_idx = self.active_tab.get_str_path_idx();
             let name_idx = self.active_tab.get_str_name_idx();
 
+            let remove_remotely = remote_report.is_some();
             let dlt_fnc = move |data: &SimplerSingleMainListModel| {
+                if let Some(report) = &remote_report {
+                    let path = Path::new(&data.val_str[path_idx]).join(&data.val_str[name_idx]);
+                    return report.remove_file(&path);
+                }
                 remove_single_item(
                     &format!("{}{MAIN_SEPARATOR}{}", data.val_str[path_idx], data.val_str[name_idx]),
                     is_empty_folder_tab,
@@ -65,7 +91,7 @@ impl ModelProcessor {
                 simpler_model,
                 &ProcessFunction::Simple(Box::new(dlt_fnc)),
                 MessageType::Delete,
-                false,
+                remove_remotely,
             );
         });
     }

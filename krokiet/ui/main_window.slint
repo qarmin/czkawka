@@ -504,6 +504,7 @@ export component MainWindow inherits Window {
             move_popup_window.folder_name = data;
             move_popup_window.show_popup();
         } else if (request == PopupRequest.Delete) {
+            delete_popup_window.remove_remotely = data == "remote";
             delete_popup_window.show_popup();
         } else if (request == PopupRequest.Trash) {
             trash_popup_window.show_popup();

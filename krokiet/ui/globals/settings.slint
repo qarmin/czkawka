@@ -1,6 +1,13 @@
+import { GuiState } from "gui_state.slint";
 import { ExcludedPathsModel, IncludedPathsModel, ToolVisibilityModel } from "common.slint";
 
 export global Settings {
+    in-out property <string> remote_host;
+    in-out property <string> remote_local_prefix;
+    in-out property <string> remote_path_prefix;
+    changed remote_host => { GuiState.remote_mode = false; }
+    changed remote_local_prefix => { GuiState.remote_mode = false; }
+    changed remote_path_prefix => { GuiState.remote_mode = false; }
     in-out property <int> settings_preset_idx: 0;
     in-out property <[string]> settings_presets: ["Preset 1", "Preset 2"];
 

@@ -4,6 +4,9 @@ import { Translations } from "translations.slint";
 // State Gui state that shows the current state of the GUI
 // It extends Settings global state with settings that are not saved to the settings file
 export global GuiState {
+    in-out property <bool> remote_mode;
+    in-out property <bool> remote_check_pending;
+    in-out property <bool> has_remote_duplicate_results;
     in-out property <length> app_width;
     in-out property <length> app_height;
 

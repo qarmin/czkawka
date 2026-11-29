@@ -922,3 +922,15 @@ help_faq_troubleshooting_q15 = Can I add folders by drag and drop?
 help_faq_troubleshooting_a16 = Not yet, because the interface library does not support it. Use the add buttons or type the path.
 help_faq_troubleshooting_q17 = Where can I read more?
 help_faq_troubleshooting_a18 = In the instructions and the FAQ in the instructions folder of the repository, and on the GitHub page of the project, where you can also report problems.
+
+remote_mode = Remote
+remote_host = SSH host or alias
+remote_local_prefix = Local directory prefix
+remote_path_prefix = Remote directory prefix
+rust_remote_ssh_not_configured = SSH is not configured: { $reason }
+rust_remote_scan_failed = Remote scan failed: { $reason }
+rust_remote_scan_cancelled = Remote scan cancelled.
+rust_remote_delete_requires_scan = Run a remote scan with the current SSH host before deleting remotely.
+rust_remote_delete_path_missing = This path is unavailable for remote deletion: { $path }
+rust_remote_delete_target = Delete permanently on SSH host { $host }.
+rust_remote_delete_local_target = Delete through local path { $path }.

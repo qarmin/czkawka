@@ -1,4 +1,4 @@
-import { Button } from "std-widgets.slint";
+import { Button, CheckBox } from "std-widgets.slint";
 import { ActiveTab, BottomPanelVisibility, PopupRequest, SingleMainListModel } from "../globals/common.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { Translations } from "../globals/translations.slint";
@@ -87,9 +87,16 @@ export component ActionButtons inherits HorizontalLayout {
     height: 30px;
     spacing: 4px;
 
+    if (!scanning && !processing && active_tab == ActiveTab.DuplicateFiles): CheckBox {
+        text: Translations.remote_mode_text;
+        checked <=> GuiState.remote_mode;
+        enabled: !GuiState.remote_check_pending;
+        toggled => { Callabler.set_remote_mode(self.checked); }
+    }
+
     if (!scanning && !processing && lists_enabled): scan_button :=  Button {
         height: parent.height;
-        enabled: !scanning && !processing && lists_enabled;
+        enabled: !scanning && !processing && lists_enabled && !(active_tab == ActiveTab.DuplicateFiles && GuiState.remote_check_pending);
         text: Settings.show_only_icons ? "" : Translations.scan_button_text;
         icon: @image-url("../../icons/krokiet_search.svg");
         colorize-icon: true;
@@ -152,7 +159,7 @@ export component ActionButtons inherits HorizontalLayout {
     }
 
     trash_button := Button {
-        visible: lists_enabled;
+        visible: lists_enabled && !(active_tab == ActiveTab.DuplicateFiles && GuiState.remote_mode);
         height: parent.height;
         enabled: base_buttons_may_be_available && self.visible && checked_anything;
         text: self.visible && Settings.show_only_icons ? "" : Translations.trash_button_text;

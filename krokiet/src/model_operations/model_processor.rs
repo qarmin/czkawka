@@ -349,7 +349,16 @@ impl ModelProcessor {
 
         weak_app
             .upgrade_in_event_loop(move |app| {
-                let mut new_model_after_removing_useless_items = self.remove_single_items_in_groups(new_simple_model.to_vec_model());
+                let items = new_simple_model.to_vec_model();
+                let keep_failed = self.active_tab == ActiveTab::DuplicateFiles
+                    && app.global::<GuiState>().get_has_remote_duplicate_results()
+                    && matches!(message_type, MessageType::Delete)
+                    && (errors_len != 0 || stop_flag.load(Ordering::Relaxed));
+                let mut new_model_after_removing_useless_items = if keep_failed {
+                    crate::remote_duplicates::retain_unprocessed_groups(&items)
+                } else {
+                    self.remove_single_items_in_groups(items)
+                };
                 // Selection cache was invalidated, so we need to reset it
                 for e in &mut new_model_after_removing_useless_items {
                     e.focused_row = false;

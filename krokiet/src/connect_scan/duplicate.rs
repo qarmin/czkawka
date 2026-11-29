@@ -92,19 +92,22 @@ pub(crate) fn scan_duplicates(a: Weak<MainWindow>, sd: ScanData) {
                 CheckingMethod::SizeName => (info.number_of_duplicated_files_by_size_name, info.number_of_groups_by_size_name, info.lost_space_by_size),
                 _ => unreachable!("invalid check method {:?}", tool.get_check_method()),
             };
-            sd.shared_models.lock().expect("Mutex poisoned").shared_duplication_state = Some(tool);
-
             let messages_data = MessagesData { critical, messages };
 
             vector.reverse();
             let rows = grouped_rows(vector, prepare_data_model_duplicates);
             a.upgrade_in_event_loop(move |app| {
+                let mut models = sd.shared_models.lock().expect("Result state poisoned during a duplicate scan");
+                models.shared_duplication_state = Some(tool);
+                models.remote_duplicate_report = None;
+                drop(models);
+                app.global::<GuiState>().set_has_remote_duplicate_results(false);
                 write_duplicate_results(&app, rows, messages_data, info, sd, stopped_search, duplicates_number, groups_number, lost_space);
             })
         })
         .expect("Cannot start thread - not much we can do here");
 }
-fn write_duplicate_results(
+pub(super) fn write_duplicate_results(
     app: &MainWindow,
     rows: Vec<PlainRow>,
     messages_data: MessagesData,
@@ -148,7 +151,7 @@ fn write_duplicate_results(
     app.global::<GuiState>().set_info_text(messages_data.messages.into());
     reset_selection_at_end(app, ActiveTab::DuplicateFiles);
 }
-fn prepare_data_model_duplicates(fe: DuplicateEntry) -> RowContent {
+pub(super) fn prepare_data_model_duplicates(fe: DuplicateEntry) -> RowContent {
     let (directory, file) = split_path(fe.get_path());
     let data_model_str_arr: [SharedString; MAX_STR_DATA_DUPLICATE_FILES] = [
         format_size(fe.size, BINARY).into(),
