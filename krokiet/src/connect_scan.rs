@@ -10,6 +10,7 @@ mod empty_files;
 mod empty_folders;
 mod exif_remover;
 mod invalid_symlinks;
+mod remote_duplicate;
 mod rows;
 mod same_music;
 mod similar_images;
@@ -127,6 +128,7 @@ pub(crate) fn connect_scan_button(
         };
 
         match active_tab {
+            ActiveTab::DuplicateFiles if app.global::<GuiState>().get_remote_mode() => remote_duplicate::scan_remote_duplicates(a, scan_data),
             ActiveTab::DuplicateFiles => scan_duplicates(a, scan_data),
             ActiveTab::EmptyFolders => scan_empty_folders(a, scan_data),
             ActiveTab::BigFiles => scan_big_files(a, scan_data),

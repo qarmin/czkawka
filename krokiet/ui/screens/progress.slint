@@ -13,9 +13,10 @@ export component Progress {
             font-size: FontSizes.normal;
             text: progress-datas.step_name;
             horizontal-alignment: TextHorizontalAlignment.center;
+            wrap: progress_datas.all_progress < 0 ? TextWrap.word-wrap : TextWrap.no-wrap;
         }
 
-        HorizontalLayout {
+        if progress_datas.all_progress >= 0: HorizontalLayout {
             spacing: 5px;
             VerticalLayout {
                 spacing: 5px;

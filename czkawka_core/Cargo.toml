@@ -109,6 +109,7 @@ glibc_musl_version = "0.1.0"
 
 rand = "0.10.3"
 
+[target.'cfg(target_os = "linux")'.dependencies]
 ashpd = { version = "0.14.0", optional = true, default-features = false, features = ["async-io", "trash"] }
 async-io = { version = "2.6.0", optional = true }
 

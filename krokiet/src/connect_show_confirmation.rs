@@ -44,6 +44,14 @@ pub(crate) fn connect_show_confirmation(app: &MainWindow, shared_models: Arc<Mut
                 } else {
                     base.push_str(format!("\n{}", flk!("rust_delete_confirmation_number_simple", items = res.checked_items_number)).as_str());
                 }
+                match crate::remote_duplicates::confirm_delete(&app, &shared_models, &mut base) {
+                    Ok(true) => data = "remote".to_string(),
+                    Ok(false) => {}
+                    Err(message) => {
+                        app.invoke_show_error_popup(message.into());
+                        return;
+                    }
+                }
                 translation.set_delete_confirmation_text(base.into());
             }
             PopupRequest::Trash => {

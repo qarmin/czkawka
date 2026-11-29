@@ -38,7 +38,11 @@ export global Callabler {
     callback open_item(string);
     callback open_parent(string);
 
-    callback delete_selected_items();
+    callback delete_selected_items(bool);
+    callback set_remote_mode(bool);
+    callback test_remote_ssh();
+    callback run_remote_ssh_setup(bool);
+    callback copy_remote_ssh_command(string);
     callback trash_selected_items();
     callback select_items(SelectMode);
     callback update_select_buttons(); // rebuild select popup list after settings change

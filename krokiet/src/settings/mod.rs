@@ -285,6 +285,7 @@ pub(crate) fn set_base_settings_to_gui(app: &MainWindow, basic_settings: &BasicS
     if basic_settings.settings_load_windows_size_at_startup {
         app.window().set_size(WindowSize::Logical(LogicalSize { width, height }));
     }
+    basic_settings.remote.apply(&settings);
     settings.set_dark_theme(basic_settings.dark_theme);
     settings.set_show_only_icons(basic_settings.show_only_icons);
     apply_hidden_tools(app, &basic_settings.hidden_tools);
@@ -1009,6 +1010,7 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
     let play_audio_on_scan_completion = settings.get_play_audio_on_scan_completion();
     let show_notification_on_scan_completion = settings.get_show_notification_on_scan_completion();
     BasicSettings {
+        remote: crate::remote_duplicates::RemoteSettings::from_gui(&settings),
         language,
         default_preset,
         preset_names,

@@ -88,6 +88,7 @@ mod localizer_krokiet;
 mod macos_path;
 mod model_operations;
 mod notification_manager;
+mod remote_duplicates;
 mod renderer_selection;
 mod save_on_exit;
 mod set_initial_gui_info;
@@ -200,7 +201,8 @@ fn main() {
     connect_build_info(&app);
     start_build_info_background_probes(&app);
 
-    connect_delete_button(&app, progress_sender.clone(), stop_flag.clone());
+    remote_duplicates::connect_toggle(&app);
+    connect_delete_button(&app, progress_sender.clone(), stop_flag.clone(), Arc::clone(&shared_models));
     connect_trash_button(&app, progress_sender.clone(), stop_flag.clone());
     connect_scan_button(&app, progress_sender.clone(), stop_flag.clone(), Arc::clone(&shared_models), Arc::clone(&audio_player));
     connect_disk_usage(&app, Arc::clone(&shared_models));

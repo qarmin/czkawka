@@ -19,9 +19,11 @@ use czkawka_core::tools::temporary::Temporary;
 use czkawka_core::tools::video_optimizer::VideoOptimizer;
 
 use crate::ActiveTab;
+use crate::remote_duplicates::ScanReport;
 
 pub struct SharedModels {
     pub shared_duplication_state: Option<DuplicateFinder>,
+    pub(crate) remote_duplicate_report: Option<Arc<ScanReport>>,
     pub shared_empty_folders_state: Option<EmptyFolder>,
     pub shared_empty_files_state: Option<EmptyFiles>,
     pub shared_temporary_files_state: Option<Temporary>,
@@ -42,6 +44,7 @@ impl SharedModels {
     pub fn new() -> Self {
         Self {
             shared_duplication_state: None,
+            remote_duplicate_report: None,
             shared_empty_folders_state: None,
             shared_empty_files_state: None,
             shared_temporary_files_state: None,
@@ -64,6 +67,13 @@ impl SharedModels {
     }
 
     pub(crate) fn save_results(&self, active_tab: ActiveTab, chosen_dir: &str) -> Result<(), String> {
+        if active_tab == ActiveTab::DuplicateFiles
+            && let Some(report) = &self.remote_duplicate_report
+        {
+            return report
+                .save(std::path::Path::new(chosen_dir))
+                .map_err(|err| format!("Failed to save results to {chosen_dir}: {err}"));
+        }
         let cd = chosen_dir;
         let result = match active_tab {
             ActiveTab::DuplicateFiles => self.shared_duplication_state.as_ref().map(|x| x.save_all_in_one(cd, "results_duplicates")),
@@ -97,7 +107,11 @@ impl SharedModels {
 
     pub(crate) fn get_use_reference_folders(&self, active_tab: ActiveTab) -> bool {
         let used_reference_folder = match active_tab {
-            ActiveTab::DuplicateFiles => self.shared_duplication_state.as_ref().map(|e| e.get_use_reference_folders()),
+            ActiveTab::DuplicateFiles => self
+                .remote_duplicate_report
+                .as_ref()
+                .map(|report| report.has_references)
+                .or_else(|| self.shared_duplication_state.as_ref().map(|tool| tool.get_use_reference_folders())),
             ActiveTab::EmptyFolders => self.shared_empty_folders_state.as_ref().map(|e| e.get_use_reference_folders()),
             ActiveTab::EmptyFiles => self.shared_empty_files_state.as_ref().map(|e| e.get_use_reference_folders()),
             ActiveTab::TemporaryFiles => self.shared_temporary_files_state.as_ref().map(|e| e.get_use_reference_folders()),
