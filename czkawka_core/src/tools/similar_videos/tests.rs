@@ -141,6 +141,38 @@ fn test_similar_videos_audio_mode_ignores_non_video_files() {
     assert_eq!(info.number_of_groups, 0, "Should find no groups when only audio (MP3) files are present");
 }
 
+#[test]
+fn test_similar_videos_audio_mode_warns_about_undecodable_file() {
+    setup_cache_path();
+
+    let temp_dir = TempDir::new().unwrap();
+    let incompatible_path = temp_dir.path().join("undecodable.mp4");
+    std::fs::write(&incompatible_path, b"invalid media").unwrap();
+
+    // Audio mode filters by video extension, but the decoder probes the file contents.
+    let audio = get_audio_resources_path().join("base.mp3");
+    std::fs::copy(&audio, temp_dir.path().join("first.mp4")).unwrap();
+    std::fs::copy(&audio, temp_dir.path().join("second.mp4")).unwrap();
+
+    let mut finder = SimilarVideos::new(make_params_audio());
+    finder.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+    finder.set_use_cache(false);
+
+    let stop_flag = Arc::new(AtomicBool::new(false));
+    finder.search(&stop_flag, None);
+
+    assert_eq!(finder.get_information().number_of_groups, 1);
+    assert_eq!(finder.get_information().number_of_duplicates, 1);
+    assert!(
+        finder
+            .get_text_messages()
+            .warnings
+            .iter()
+            .any(|warning| warning.contains(incompatible_path.to_string_lossy().as_ref()) && warning.contains("unsupported format")),
+        "Expected a warning naming the undecodable file and the reason it was skipped"
+    );
+}
+
 #[cfg(target_family = "unix")]
 #[test]
 fn test_similar_videos_hide_hard_links() {

@@ -423,7 +423,7 @@ impl SimilarVideos {
         let configuration = &self.audio_config;
 
         let non_cached_vec: Vec<_> = non_cached_files_to_check.into_iter().collect();
-        let mut vec_audio_entries: Vec<VideoAudioEntry> = non_cached_vec
+        let (mut vec_audio_entries, warnings): (Vec<_>, Vec<_>) = non_cached_vec
             .into_par_iter()
             .with_max_len(2)
             .map(|(path, mut audio_entry)| {
@@ -437,23 +437,23 @@ impl SimilarVideos {
                 progress_handler.increase_items(1);
 
                 match res {
-                    Err(_e) => {
-                        // error!("Can't calculate audio fingerprint: {}", e);
-                        Some(None)
-                    }
+                    Err(e) => Some(Err(flc!("core_failed_to_calculate_audio_fingerprint", path = path, reason = e))),
                     Ok(None) => None,
                     Ok(Some((fingerprint, duration_seconds))) => {
                         audio_entry.fingerprint = fingerprint;
                         audio_entry.audio_duration_seconds = duration_seconds;
-                        Some(Some(audio_entry))
+                        Some(Ok(audio_entry))
                     }
                 }
             })
             .while_some()
-            .flatten()
-            .collect();
+            .partition_map(|result| match result {
+                Ok(entry) => itertools::Either::Left(entry),
+                Err(warning) => itertools::Either::Right(warning),
+            });
 
         progress_handler.join_thread();
+        self.common_data.text_messages.warnings.extend(warnings);
 
         let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::SimilarVideos(mode, SimilarVideosStage::SavingAudioCache), 0, 0);
 
