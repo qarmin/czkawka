@@ -78,13 +78,14 @@ export global Translations {
     in-out property <string> popup_custom_select_title_text: "Custom Select / Unselect";
     in-out property <string> popup_custom_select_button_text: "Select";
     in-out property <string> popup_custom_unselect_button_text: "Unselect";
+    in-out property <string> popup_custom_filter_groups_button_text: "Show matching groups";
     in-out property <string> popup_custom_column_name_header_text: "Column";
     in-out property <string> popup_custom_filter_value_header_text: "Filter value (wildcard / regex)";
     in-out property <string> popup_custom_case_sensitive_text: "Case sensitive";
     in-out property <string> popup_custom_leave_one_in_group_text: "Leave one unselected per group";
     in-out property <string> popup_custom_hint_str_text: "Text columns: wildcards  *name*  /home/*  *.rs";
-    in-out property <string> popup_custom_hint_int_text: "Size [KB] / numeric columns: >= 2048  < 512  = 0  (operators: >=  <=  >  <  =)";
-    in-out property <string> popup_custom_hint_date_text: "Date columns: DD-MM-YYYY or YYYY-MM-DD, optional time HH:MM:SS  e.g.  >= 2020-01-01  or  < 31-12-2022 23:59:59";
+    in-out property <string> popup_custom_hint_int_text: "Size [KB] / numeric columns: >= 2048  < 512  = 0  10 .. 20  (operators: >=  <=  >  <  =  ..)";
+    in-out property <string> popup_custom_hint_date_text: "Date columns: DD-MM-YYYY or YYYY-MM-DD, optional time HH:MM:SS  e.g.  >= 2020-01-01  or  < 31-12-2022 23:59:59  or  2024-06-01 .. 2024-06-30";
     in-out property <string> popup_custom_save_restore_text: "Save and restore filter data";
 
     // Progress
@@ -97,6 +98,8 @@ export global Translations {
     in-out property <string> subsettings_images_resize_algorithm_text: "Resize Algorithm";
     in-out property <string> subsettings_images_ignore_same_size_text: "Ignore images with same size";
     in-out property <string> subsettings_images_ignore_same_resolution_text: "Ignore images with same resolution";
+    in-out property <string> subsettings_images_group_by_capture_time_text: "Group photo bursts by capture time";
+    in-out property <string> subsettings_images_burst_max_gap_text: "Max time between photos";
     in-out property <string> subsettings_images_max_difference_text: "Max difference";
     in-out property <string> subsettings_images_geometric_invariance_text: "Geometric invariance";
 

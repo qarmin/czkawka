@@ -1,7 +1,11 @@
+pub mod burst;
 pub mod core;
 pub mod traits;
 
+use core::get_string_from_similarity;
 pub use core::return_similarity_from_similarity_preset;
+
+use burst::get_string_from_burst_offset;
 
 #[cfg(test)]
 mod tests;
@@ -113,6 +117,20 @@ impl crate::common::bk_tree::Metric<ImHash> for Hamming {
     }
 }
 
+/// How found images are split into groups.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SimilarImagesGrouping {
+    /// Groups images whose perceptual hashes are within `max_difference` of each other.
+    PerceptualHash,
+    /// Groups photos taken in quick succession (bursts), without decoding or hashing them.
+    ///
+    /// Images are sorted by capture time (EXIF `DateTimeOriginal` with sub-second precision and
+    /// time zone offset when present, otherwise the file modification time) and consecutive
+    /// images closer to each other than `max_gap` end up in the same group. Hash related
+    /// parameters are ignored in this mode.
+    CaptureTime { max_gap: Duration },
+}
+
 #[derive(Clone)]
 pub struct SimilarImagesParameters {
     pub max_difference: u32,
@@ -122,6 +140,7 @@ pub struct SimilarImagesParameters {
     pub exclude_images_with_same_size: bool,
     pub exclude_images_with_same_resolution: bool,
     pub geometric_invariance: GeometricInvariance,
+    pub grouping: SimilarImagesGrouping,
 }
 
 impl SimilarImagesParameters {
@@ -143,6 +162,22 @@ impl SimilarImagesParameters {
             exclude_images_with_same_size,
             exclude_images_with_same_resolution,
             geometric_invariance,
+            grouping: SimilarImagesGrouping::PerceptualHash,
+        }
+    }
+
+    /// Replaces the default [`SimilarImagesGrouping::PerceptualHash`] grouping.
+    #[must_use]
+    pub fn with_grouping(mut self, grouping: SimilarImagesGrouping) -> Self {
+        self.grouping = grouping;
+        self
+    }
+
+    /// Human readable form of [`ImagesEntry::difference`], which means hash distance or burst offset depending on the grouping.
+    pub fn difference_to_string(&self, difference: u32) -> String {
+        match self.grouping {
+            SimilarImagesGrouping::PerceptualHash => get_string_from_similarity(difference, self.hash_size),
+            SimilarImagesGrouping::CaptureTime { .. } => get_string_from_burst_offset(difference),
         }
     }
 }

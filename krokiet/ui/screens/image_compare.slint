@@ -1,4 +1,4 @@
-import { Button, ScrollView, Slider } from "std-widgets.slint";
+import { Button, ProgressIndicator, ScrollView, Slider } from "std-widgets.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { FontSizes } from "../globals/fonts.slint";
 import { GuiState } from "../globals/gui_state.slint";
@@ -92,7 +92,7 @@ component CompareInfoBar inherits Rectangle {
     }
 }
 
-export component ImageCompareOverlay inherits Rectangle {
+export component ImageCompareOverlay inherits FocusScope {
     private property <bool> info_visible: false;
     private property <bool> diff_mode: false;
     private property <bool> split_mode: false;
@@ -111,13 +111,57 @@ export component ImageCompareOverlay inherits Rectangle {
 
     private property <length> compare_pane_seam_padding: 1px;
 
-    background: ColorPalette.compare_main_background;
+    // Keys bubble here from any focused child, so the shortcuts work after clicking buttons too
+    init => { root.focus(); }
+    key-pressed(event) => {
+        if event.modifiers.control || event.modifiers.alt || event.modifiers.meta {
+            return reject;
+        }
+        if event.text == Key.RightArrow {
+            if GuiState.compare_has_next_group { Callabler.compare_next_group(); }
+            return accept;
+        }
+        if event.text == Key.LeftArrow {
+            if GuiState.compare_has_prev_group { Callabler.compare_prev_group(); }
+            return accept;
+        }
+        if event.text == Key.UpArrow || event.text == "w" || event.text == "W" {
+            Callabler.compare_step_left(false);
+            return accept;
+        }
+        if event.text == Key.DownArrow || event.text == "s" || event.text == "S" {
+            Callabler.compare_step_left(true);
+            return accept;
+        }
+        if event.text == "a" || event.text == "A" {
+            Callabler.compare_step_right(false);
+            return accept;
+        }
+        if event.text == "d" || event.text == "D" {
+            Callabler.compare_step_right(true);
+            return accept;
+        }
+        if event.text.is-float() && event.text.to-float() >= 1 && event.text.to-float() <= 9 {
+            if event.text.to-float() <= GuiState.compare_images.length {
+                Callabler.compare_toggle_checkbox(event.text.to-float() - 1);
+            }
+            return accept;
+        }
+        reject
+    }
+
+    Rectangle {
+        width: parent.width; height: parent.height;
+        background: ColorPalette.compare_main_background;
+    }
 
     TouchArea { width: parent.width; height: parent.height; }
 
     property <bool> _loading_watch: GuiState.compare_loading;
     changed _loading_watch => {
         if !_loading_watch && diff_mode { Callabler.compare_compute_diff(); }
+        // The loading screen took the focus, so give it back for the shortcuts
+        if !_loading_watch { root.focus(); }
     }
     property <int> _left_idx_watch: GuiState.compare_left_idx;
     changed _left_idx_watch => {
@@ -286,6 +330,21 @@ export component ImageCompareOverlay inherits Rectangle {
                 height: parent.height;
                 enabled: GuiState.compare_has_next_group;
                 clicked => { Callabler.compare_next_group(); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: GuiState.compare_group_progress_text;
+                font-size: FontSizes.normal;
+                vertical-alignment: center;
+            }
+            ProgressIndicator {
+                horizontal-stretch: 1.0;
+                height: 8px;
+                y: (parent.height - self.height) / 2;
+                progress: GuiState.compare_group_progress;
             }
         }
 
@@ -532,6 +591,18 @@ export component ImageCompareOverlay inherits Rectangle {
                             source: img.thumbnail;
                             image-fit: ImageFit.contain;
                             image-rendering: ImageRendering.smooth;
+                        }
+                        if idx < 9: Rectangle {
+                            x: 4px; y: 4px;
+                            width: 20px; height: 20px;
+                            border-radius: 4px;
+                            background: ColorPalette.compare_main_background;
+                            Text {
+                                text: idx + 1;
+                                font-size: FontSizes.small;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
                         }
                     }
 

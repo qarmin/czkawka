@@ -24,9 +24,9 @@ use crate::settings::combo_box::StringComboBoxItems;
 use crate::settings::disk_usage::{collect_disk_usage_settings, set_disk_usage_settings_to_gui};
 use crate::settings::model::{
     BasicSettings, ComboBoxItems, DEFAULT_BIGGEST_FILES, DEFAULT_MAX_VIDEO_THUMBNAIL_POSITION_PERCENT, DEFAULT_MAXIMUM_SIZE_KB, DEFAULT_MIN_VIDEO_THUMBNAIL_POSITION_PERCENT,
-    DEFAULT_MINIMUM_CACHE_SIZE, DEFAULT_MINIMUM_PREHASH_CACHE_SIZE, DEFAULT_MINIMUM_SIZE_KB, MAX_HASH_SIZE, PRESET_NAME_RESERVED, PRESET_NUMBER, RESERVER_PRESET_IDX,
-    SettingsCustom, default_video_optimizer_black_bar_min_percentage, default_video_optimizer_black_pixel_threshold, default_video_optimizer_max_samples,
-    default_video_optimizer_min_crop_size,
+    DEFAULT_MINIMUM_CACHE_SIZE, DEFAULT_MINIMUM_PREHASH_CACHE_SIZE, DEFAULT_MINIMUM_SIZE_KB, MAX_BURST_MAX_GAP_SECONDS, MAX_HASH_SIZE, MIN_BURST_MAX_GAP_SECONDS,
+    PRESET_NAME_RESERVED, PRESET_NUMBER, RESERVER_PRESET_IDX, SettingsCustom, default_video_optimizer_black_bar_min_percentage, default_video_optimizer_black_pixel_threshold,
+    default_video_optimizer_max_samples, default_video_optimizer_min_crop_size,
 };
 use crate::tools_visibility::{apply_hidden_tools, collect_hidden_tools};
 use crate::{Callabler, GuiState, MainWindow, Settings, flk};
@@ -463,6 +463,14 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
     settings.set_similar_images_sub_ignore_same_resolution(custom_settings.similar_images_sub_ignore_same_resolution);
     settings.set_similar_images_sub_max_similarity(MAX_HASH_SIZE);
     settings.set_similar_images_sub_current_similarity(custom_settings.similar_images_sub_similarity as f32);
+    settings.set_similar_images_sub_group_by_capture_time(custom_settings.similar_images_sub_group_by_capture_time);
+    settings.set_similar_images_sub_burst_max_gap_min(MIN_BURST_MAX_GAP_SECONDS);
+    settings.set_similar_images_sub_burst_max_gap_max(MAX_BURST_MAX_GAP_SECONDS);
+    settings.set_similar_images_sub_burst_max_gap(
+        custom_settings
+            .similar_images_sub_burst_max_gap_seconds
+            .clamp(MIN_BURST_MAX_GAP_SECONDS, MAX_BURST_MAX_GAP_SECONDS),
+    );
 
     settings.set_biggest_files_sub_number_of_files(custom_settings.biggest_files_sub_number_of_files.to_string().into());
 
@@ -704,6 +712,8 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
     let similar_images_sub_ignore_same_size = settings.get_similar_images_sub_ignore_same_size();
     let similar_images_sub_ignore_same_resolution = settings.get_similar_images_sub_ignore_same_resolution();
     let similar_images_sub_similarity = settings.get_similar_images_sub_current_similarity().round() as i32;
+    let similar_images_sub_group_by_capture_time = settings.get_similar_images_sub_group_by_capture_time();
+    let similar_images_sub_burst_max_gap_seconds = settings.get_similar_images_sub_burst_max_gap();
 
     let duplicates_sub_check_method = combo_box_items.duplicates_check_method.config_name.clone();
     let duplicates_sub_available_hash_type = combo_box_items.duplicates_hash_type.config_name.clone();
@@ -855,6 +865,8 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
         similar_images_sub_ignore_same_size,
         similar_images_sub_ignore_same_resolution,
         similar_images_sub_similarity,
+        similar_images_sub_group_by_capture_time,
+        similar_images_sub_burst_max_gap_seconds,
         duplicates_sub_check_method,
         duplicates_sub_available_hash_type,
         duplicates_sub_name_case_sensitive,

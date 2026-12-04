@@ -43,6 +43,7 @@ pub enum SimilarImagesStage {
     HidingHardLinks,
     CalculatingHashes,
     ComparingHashes,
+    ReadingCaptureTimes,
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -205,7 +206,7 @@ impl ToolStage {
 
             Self::SimilarImages(s) => match s {
                 SimilarImagesStage::HidingHardLinks => 1,
-                SimilarImagesStage::CalculatingHashes => 2,
+                SimilarImagesStage::CalculatingHashes | SimilarImagesStage::ReadingCaptureTimes => 2,
                 SimilarImagesStage::ComparingHashes => 3,
             },
 
@@ -402,6 +403,7 @@ impl ProgressData {
             }
             ToolStage::SimilarImages(SimilarImagesStage::CalculatingHashes) => flc!("stage_hashed_images", items_stats = items_stats, size_stats = size_stats),
             ToolStage::SimilarImages(SimilarImagesStage::ComparingHashes) => flc!("stage_compared_image_hashes", items_stats = items_stats),
+            ToolStage::SimilarImages(SimilarImagesStage::ReadingCaptureTimes) => flc!("stage_read_image_capture_times", items_stats = items_stats),
             ToolStage::SimilarVideos(_, SimilarVideosStage::CalculatingHashes) => flc!("stage_hashed_videos", items_stats = items_stats),
             ToolStage::SimilarVideos(_, SimilarVideosStage::CreatingThumbnails | SimilarVideosStage::CreatingAudioThumbnails)
             | ToolStage::VideoOptimizer(VideoOptimizerStage::CreatingThumbnails) => flc!("stage_created_thumbnails", items_stats = items_stats),

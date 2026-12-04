@@ -11,6 +11,7 @@ pub(crate) fn connect_tab_changed(app: &MainWindow, cache_task_sender: mpsc::Sen
         let app = a.upgrade().expect("Failed to upgrade app :(");
         crate::connect_select::set_select_buttons(&app);
         crate::connect_sort::set_sort_buttons(&app);
+        crate::connect_select::group_filter::refresh_hidden_groups_count(&app);
 
         let active_tab = app.global::<GuiState>().get_active_tab();
         if active_tab != ActiveTab::Settings {

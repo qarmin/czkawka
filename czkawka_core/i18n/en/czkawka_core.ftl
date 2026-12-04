@@ -142,6 +142,7 @@ stage_compared_tags = Compared tags of { $items_stats }
 stage_checked_content = Checked content of { $items_stats } ({ $size_stats })
 stage_compared_content = Compared content of { $items_stats }
 stage_hashed_images = Hashed { $items_stats } images ({ $size_stats })
+stage_read_image_capture_times = Read capture time of { $items_stats } images
 stage_compared_image_hashes = Compared image hashes of { $items_stats }
 stage_hashed_videos = Hashed { $items_stats } videos
 stage_created_thumbnails = Created thumbnails for { $items_stats } videos

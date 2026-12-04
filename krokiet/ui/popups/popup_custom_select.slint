@@ -9,7 +9,7 @@ import { GuiState } from "../globals/gui_state.slint";
 import { Settings } from "../globals/settings.slint";
 
 export component PopupCustomSelect inherits Rectangle {
-    private property <length> popup_width: 620px;
+    private property <length> popup_width: 860px;
     private property <length> popup_height: 540px;
     callback show_popup();
     private property <bool> case_sensitive: false;
@@ -201,6 +201,21 @@ export component PopupCustomSelect inherits Rectangle {
                                 leave_one_in_group: leave_one_in_group,
                                 save_restore: Settings.popup_custom_select_save_restore,
                             });
+                            popup_window.close();
+                        }
+                    }
+                    if GuiState.tool_with_groups: Button {
+                        text: Translations.popup_custom_filter_groups_button_text;
+                        clicked => {
+                            Callabler.filter_groups_custom_columns(case_sensitive);
+                            popup_window.close();
+                        }
+                    }
+                    if GuiState.tool_with_groups: Button {
+                        text: GuiState.show_all_groups_button_text;
+                        enabled: GuiState.hidden_groups_count > 0;
+                        clicked => {
+                            Callabler.show_all_groups();
                             popup_window.close();
                         }
                     }

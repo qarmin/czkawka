@@ -1,4 +1,5 @@
 pub(crate) mod custom_select;
+pub(crate) mod group_filter;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -98,6 +99,7 @@ pub(crate) fn connect_select(app: &MainWindow, shared_models: &Arc<Mutex<SharedM
         }
 
         app.global::<GuiState>().set_custom_select_columns(create_model_from_model_vec(&columns));
+        group_filter::refresh_hidden_groups_count(&app);
     });
 
     let a = app.as_weak();
