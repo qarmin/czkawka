@@ -125,6 +125,22 @@ export component ImageCompareOverlay inherits FocusScope {
             if GuiState.compare_has_prev_group { Callabler.compare_prev_group(); }
             return accept;
         }
+        if event.text == Key.UpArrow || event.text == "w" || event.text == "W" {
+            Callabler.compare_step_left(false);
+            return accept;
+        }
+        if event.text == Key.DownArrow || event.text == "s" || event.text == "S" {
+            Callabler.compare_step_left(true);
+            return accept;
+        }
+        if event.text == "a" || event.text == "A" {
+            Callabler.compare_step_right(false);
+            return accept;
+        }
+        if event.text == "d" || event.text == "D" {
+            Callabler.compare_step_right(true);
+            return accept;
+        }
         if event.text.is-float() && event.text.to-float() >= 1 && event.text.to-float() <= 9 {
             if event.text.to-float() <= GuiState.compare_images.length {
                 Callabler.compare_toggle_checkbox(event.text.to-float() - 1);

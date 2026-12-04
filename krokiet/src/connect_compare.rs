@@ -85,6 +85,7 @@ pub(crate) fn connect_compare(app: &MainWindow, _shared_models: Arc<std::sync::M
     connect_compare_set_right(app);
     connect_compare_toggle_checkbox(app);
     connect_compare_next_group(app);
+    connect_compare_step(app);
     connect_compare_prev_group(app);
     connect_compare_swap(app);
     connect_compare_cancel_load(app);
@@ -104,25 +105,17 @@ fn connect_compare_open(app: &MainWindow) {
     });
 }
 
+#[derive(Clone, Copy)]
+enum CompareSide {
+    Left,
+    Right,
+}
+
 fn connect_compare_set_left(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_compare_set_left(move |compare_idx| {
         let app = a.upgrade().expect("Failed to upgrade app");
-        let gui_state = app.global::<GuiState>();
-        let idx = compare_idx as usize;
-        if compare_idx == gui_state.get_compare_right_idx() {
-            return;
-        }
-        let images = gui_state.get_compare_images();
-        if idx >= images.row_count() {
-            return;
-        }
-        let path = images.row_data(idx).expect("compare_idx must be a valid index into compare_images").path.to_string();
-        gui_state.set_compare_left_idx(idx as i32);
-        gui_state.set_compare_diff_image(slint::Image::default());
-        if let Some(img) = load_full_image(&path) {
-            gui_state.set_compare_left_image(img);
-        }
+        show_on_side(&app, compare_idx, CompareSide::Left);
     });
 }
 
@@ -130,22 +123,74 @@ fn connect_compare_set_right(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_compare_set_right(move |compare_idx| {
         let app = a.upgrade().expect("Failed to upgrade app");
-        let gui_state = app.global::<GuiState>();
-        let idx = compare_idx as usize;
-        if compare_idx == gui_state.get_compare_left_idx() {
-            return;
-        }
-        let images = gui_state.get_compare_images();
-        if idx >= images.row_count() {
-            return;
-        }
-        let path = images.row_data(idx).expect("compare_idx must be a valid index into compare_images").path.to_string();
-        gui_state.set_compare_right_idx(idx as i32);
-        gui_state.set_compare_diff_image(slint::Image::default());
-        if let Some(img) = load_full_image(&path) {
-            gui_state.set_compare_right_image(img);
-        }
+        show_on_side(&app, compare_idx, CompareSide::Right);
     });
+}
+
+fn connect_compare_step(app: &MainWindow) {
+    let a = app.as_weak();
+    app.global::<Callabler>().on_compare_step_left(move |forward| {
+        let app = a.upgrade().expect("Failed to upgrade app");
+        step_side(&app, CompareSide::Left, forward);
+    });
+    let a = app.as_weak();
+    app.global::<Callabler>().on_compare_step_right(move |forward| {
+        let app = a.upgrade().expect("Failed to upgrade app");
+        step_side(&app, CompareSide::Right, forward);
+    });
+}
+
+fn step_side(app: &MainWindow, side: CompareSide, forward: bool) {
+    let gui_state = app.global::<GuiState>();
+    let (current, other) = match side {
+        CompareSide::Left => (gui_state.get_compare_left_idx(), gui_state.get_compare_right_idx()),
+        CompareSide::Right => (gui_state.get_compare_right_idx(), gui_state.get_compare_left_idx()),
+    };
+    let image_count = gui_state.get_compare_images().row_count();
+    if let Some(next) = next_step_index(current, other, image_count, forward) {
+        show_on_side(app, next as i32, side);
+    }
+}
+
+// Next index in the given direction, wrapping around and skipping the picture shown on the other side
+fn next_step_index(current: i32, other: i32, image_count: usize, forward: bool) -> Option<usize> {
+    let count = i32::try_from(image_count).ok()?;
+    let step = if forward { 1 } else { -1 };
+    let mut candidate = current;
+    for _ in 0..count {
+        candidate = (candidate + step).rem_euclid(count);
+        if candidate != other && candidate != current {
+            return usize::try_from(candidate).ok();
+        }
+    }
+    None
+}
+
+fn show_on_side(app: &MainWindow, compare_idx: i32, side: CompareSide) {
+    let gui_state = app.global::<GuiState>();
+    let other_idx = match side {
+        CompareSide::Left => gui_state.get_compare_right_idx(),
+        CompareSide::Right => gui_state.get_compare_left_idx(),
+    };
+    if compare_idx == other_idx {
+        return;
+    }
+    let images = gui_state.get_compare_images();
+    let Some(image) = usize::try_from(compare_idx).ok().and_then(|idx| images.row_data(idx)) else {
+        return;
+    };
+    let path = image.path.to_string();
+    gui_state.set_compare_diff_image(slint::Image::default());
+    match side {
+        CompareSide::Left => gui_state.set_compare_left_idx(compare_idx),
+        CompareSide::Right => gui_state.set_compare_right_idx(compare_idx),
+    }
+    if let Some(img) = load_full_image(&path) {
+        match side {
+            CompareSide::Left => gui_state.set_compare_left_image(img),
+            CompareSide::Right => gui_state.set_compare_right_image(img),
+        }
+    }
 }
 
 fn connect_compare_toggle_checkbox(app: &MainWindow) {
@@ -613,7 +658,7 @@ mod tests {
 
     use slint::{ModelRc, VecModel};
 
-    use super::{collect_group_data_indices, find_adjacent_group_header, find_group_header_for_current_selection, group_position};
+    use super::{collect_group_data_indices, find_adjacent_group_header, find_group_header_for_current_selection, group_position, next_step_index};
     use crate::SingleMainListModel;
 
     fn row(header: bool, filled: bool, selected: bool) -> SingleMainListModel {
@@ -668,6 +713,18 @@ mod tests {
             row(false, false, true), // selected
         ]);
         assert_eq!(find_group_header_for_current_selection(&model), 2);
+    }
+
+    #[test]
+    fn test_next_step_index_wraps_and_skips_other_side() {
+        assert_eq!(next_step_index(0, 1, 4, true), Some(2));
+        assert_eq!(next_step_index(2, 1, 4, true), Some(3));
+        assert_eq!(next_step_index(3, 1, 4, true), Some(0));
+        assert_eq!(next_step_index(0, 1, 4, false), Some(3));
+        assert_eq!(next_step_index(2, 1, 4, false), Some(0));
+        assert_eq!(next_step_index(1, 0, 3, true), Some(2));
+        assert_eq!(next_step_index(0, 1, 2, true), None);
+        assert_eq!(next_step_index(0, 1, 0, true), None);
     }
 
     #[test]
