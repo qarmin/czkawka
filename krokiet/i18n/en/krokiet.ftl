@@ -22,6 +22,8 @@ rust_no_included_paths = Cannot start scan when no included paths are set.
 rust_all_paths_referenced = Cannot start scan when all included paths are set as referenced paths, you need to disable reference checkbox next to input path.
 rust_found_empty_folders = Found { $items_found } empty folders in { $time }
 rust_found_empty_files = Found { $items_found } empty files in { $time }
+rust_groups_filtered = Showing { $visible } groups with matching files, { $hidden } groups hidden
+rust_groups_restored = Restored { $restored } hidden groups
 rust_found_similar_images = Found { $items_found } similar image files in { $groups } groups in { $time }
 rust_found_similar_videos = Found { $items_found } similar video files in { $groups } groups in { $time }
 rust_found_similar_music_files = Found { $items_found } similar music files in { $groups } groups in { $time }
@@ -476,17 +478,20 @@ softlink_confirmation_text = Are you sure you want to create softlinks (symlinks
 popup_custom_select_title_text = Custom Select / Unselect
 popup_custom_select_button_text = Select
 popup_custom_unselect_button_text = Unselect
+popup_custom_filter_groups_button_text = Show matching groups
+popup_custom_show_all_groups_button_text = Show all groups ({ $hidden } hidden)
 popup_custom_column_name_header_text = Column
 popup_custom_filter_value_header_text = Filter value (wildcard / regex)
 popup_custom_case_sensitive_text = Case sensitive
 popup_custom_leave_one_in_group_text = Select all items except one, in each group
 popup_custom_hint_str_text = Text columns: wildcards  *name*  /home/*  *.rs
-popup_custom_hint_int_text = Size [KB] / numeric columns: >= 2048  < 512  = 0  (operators: >=  <=  >  <  =)
-popup_custom_hint_date_text = Date columns: DD-MM-YYYY or YYYY-MM-DD, optional time HH:MM:SS  e.g.  >= 2020-01-01  or  < 31-12-2022 23:59:59
+popup_custom_hint_int_text = Size [KB] / numeric columns: >= 2048  < 512  = 0  10 .. 20  (operators: >=  <=  >  <  =  ..)
+popup_custom_hint_date_text = Date columns: DD-MM-YYYY or YYYY-MM-DD, optional time HH:MM:SS  e.g.  >= 2020-01-01  or  < 31-12-2022 23:59:59  or  2024-06-01 .. 2024-06-30
 popup_custom_save_restore_text = Save and restore filter data
 compare_button_text = Compare
 compare_back_text = Back
 compare_prev_group_text = Prev Group
+compare_group_progress = Group { $current } of { $total } ({ $left } left)
 compare_next_group_text = Next Group
 compare_swap_text = Swap
 compare_info_text = Info

@@ -109,6 +109,7 @@ pub(crate) fn connect_scan_button(
         let cloned_model = Arc::clone(&shared_models);
 
         app.global::<GuiState>().set_info_text("".into());
+        crate::connect_select::group_filter::clear_hidden_groups(&app, active_tab);
 
         let a = app.as_weak();
         let audio_player_clone = Arc::clone(&audio_player);

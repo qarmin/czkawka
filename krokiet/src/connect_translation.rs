@@ -441,6 +441,7 @@ fn translate_items(app: &MainWindow) {
     translation.set_popup_custom_select_title_text(flk!("popup_custom_select_title_text").into());
     translation.set_popup_custom_select_button_text(flk!("popup_custom_select_button_text").into());
     translation.set_popup_custom_unselect_button_text(flk!("popup_custom_unselect_button_text").into());
+    translation.set_popup_custom_filter_groups_button_text(flk!("popup_custom_filter_groups_button_text").into());
     translation.set_popup_custom_column_name_header_text(flk!("popup_custom_column_name_header_text").into());
     translation.set_popup_custom_filter_value_header_text(flk!("popup_custom_filter_value_header_text").into());
     translation.set_popup_custom_hint_str_text(flk!("popup_custom_hint_str_text").into());

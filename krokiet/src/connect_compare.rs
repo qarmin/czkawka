@@ -14,7 +14,7 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use crate::common::StrDataSimilarImages;
 use crate::connect_row_selection::checker::change_number_of_enabled_items;
 use crate::shared_models::SharedModels;
-use crate::{ActiveTab, Callabler, CompareImageData, GuiState, MainWindow, SingleMainListModel};
+use crate::{ActiveTab, Callabler, CompareImageData, GuiState, MainWindow, SingleMainListModel, flk};
 
 thread_local! {
     static CANCEL_TOKEN: RefCell<Arc<AtomicBool>> =
@@ -302,6 +302,7 @@ fn open_group(app: &MainWindow, header_idx: usize) {
     gui_state.set_compare_current_group_header_flat_idx(header_idx as i32);
     gui_state.set_compare_has_next_group(find_adjacent_group_header(&model, header_idx, true).is_some());
     gui_state.set_compare_has_prev_group(find_adjacent_group_header(&model, header_idx, false).is_some());
+    set_group_progress(&gui_state, &model, header_idx);
     gui_state.set_compare_loading_current(0);
     gui_state.set_compare_loading_total(total);
 
@@ -479,6 +480,19 @@ fn collect_group_data_indices(model: &ModelRc<SingleMainListModel>, header_idx: 
     indices
 }
 
+fn set_group_progress(gui_state: &GuiState, model: &ModelRc<SingleMainListModel>, header_idx: usize) {
+    let (current, total) = group_position(model, header_idx);
+    gui_state.set_compare_group_progress(if total == 0 { 0.0 } else { current as f32 / total as f32 });
+    gui_state.set_compare_group_progress_text(flk!("compare_group_progress", current = current, total = total, left = total.saturating_sub(current)).into());
+}
+
+// 1-based position of the group starting at `header_idx` and the number of all groups
+fn group_position(model: &ModelRc<SingleMainListModel>, header_idx: usize) -> (usize, usize) {
+    let headers: Vec<usize> = model.iter().enumerate().filter(|(_, row)| row.header_row).map(|(idx, _)| idx).collect();
+    let current = headers.iter().position(|&idx| idx == header_idx).map_or(0, |pos| pos + 1);
+    (current, headers.len())
+}
+
 fn find_group_header_for_current_selection(model: &ModelRc<SingleMainListModel>) -> usize {
     if let Some(sel_idx) = model.iter().enumerate().find(|(_, r)| r.focused_row && !r.header_row).map(|(i, _)| i) {
         for i in (0..=sel_idx).rev() {
@@ -599,7 +613,7 @@ mod tests {
 
     use slint::{ModelRc, VecModel};
 
-    use super::{collect_group_data_indices, find_adjacent_group_header, find_group_header_for_current_selection};
+    use super::{collect_group_data_indices, find_adjacent_group_header, find_group_header_for_current_selection, group_position};
     use crate::SingleMainListModel;
 
     fn row(header: bool, filled: bool, selected: bool) -> SingleMainListModel {
@@ -654,6 +668,21 @@ mod tests {
             row(false, false, true), // selected
         ]);
         assert_eq!(find_group_header_for_current_selection(&model), 2);
+    }
+
+    #[test]
+    fn test_group_position() {
+        let model = make_model(vec![
+            row(true, false, false),
+            row(false, false, false),
+            row(true, false, false),
+            row(false, false, false),
+            row(true, false, false),
+        ]);
+        assert_eq!(group_position(&model, 0), (1, 3));
+        assert_eq!(group_position(&model, 2), (2, 3));
+        assert_eq!(group_position(&model, 4), (3, 3));
+        assert_eq!(group_position(&model, 1), (0, 3));
     }
 
     #[test]

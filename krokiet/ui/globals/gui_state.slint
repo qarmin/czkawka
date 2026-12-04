@@ -56,6 +56,8 @@ export global GuiState {
     in-out property <[CustomSelectColumnModel]> custom_select_columns: [];
     in-out property <bool> custom_select_restored_case_sensitive: false;
     in-out property <bool> custom_select_restored_leave_one_in_group: true;
+    in-out property <int> hidden_groups_count: 0;
+    in-out property <string> show_all_groups_button_text;
 
     in-out property <[SortModel]> sort_results_list: [
         { data: SortMode.FullName, name: Translations.sort_by_full_name_text },
@@ -140,6 +142,8 @@ export global GuiState {
     in-out property <int> compare_current_group_header_flat_idx: -1;
     in-out property <bool> compare_has_next_group: false;
     in-out property <bool> compare_has_prev_group: false;
+    in-out property <float> compare_group_progress: 0;
+    in-out property <string> compare_group_progress_text;
 
     // Loading overlay: shown while thumbnails are being prepared
     in-out property <bool> compare_loading: false;
