@@ -29,6 +29,9 @@ pub const DEFAULT_MINIMUM_CACHE_SIZE: i32 = 256;
 pub const DEFAULT_MINIMUM_PREHASH_CACHE_SIZE: i32 = 256;
 pub const DEFAULT_BIGGEST_FILES: i32 = 50;
 pub const DEFAULT_IMAGE_SIMILARITY: i32 = 10;
+pub const DEFAULT_BURST_MAX_GAP_SECONDS: f32 = 2.0;
+pub const MIN_BURST_MAX_GAP_SECONDS: f32 = 0.1;
+pub const MAX_BURST_MAX_GAP_SECONDS: f32 = 10.0;
 pub const DEFAULT_VIDEO_SIMILARITY: i32 = 15;
 pub const DEFAULT_HASH_SIZE: &str = "16";
 pub const DEFAULT_MAXIMUM_DIFFERENCE_VALUE: f32 = 3.0;
@@ -103,6 +106,10 @@ pub struct SettingsCustom {
     pub similar_images_sub_ignore_same_resolution: bool,
     #[serde(default = "default_image_similarity")]
     pub similar_images_sub_similarity: i32,
+    #[serde(default)]
+    pub similar_images_sub_group_by_capture_time: bool,
+    #[serde(default = "default_similar_images_burst_max_gap_seconds")]
+    pub similar_images_sub_burst_max_gap_seconds: f32,
     #[serde(default = "default_duplicates_check_method")]
     pub duplicates_sub_check_method: String,
     #[serde(default = "default_duplicates_hash_type")]
@@ -500,6 +507,9 @@ fn default_biggest_files() -> i32 {
 
 pub(crate) fn default_image_similarity() -> i32 {
     DEFAULT_IMAGE_SIMILARITY
+}
+fn default_similar_images_burst_max_gap_seconds() -> f32 {
+    DEFAULT_BURST_MAX_GAP_SECONDS
 }
 fn default_excluded_items() -> String {
     DEFAULT_EXCLUDED_ITEMS.to_string()

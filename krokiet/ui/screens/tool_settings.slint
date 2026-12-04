@@ -130,32 +130,50 @@ export component ToolSettings inherits ScrollView {
                 hint_width: root.hint_width;
             }
 
-            ComboBoxWrapper {
-                text: Translations.subsettings_images_hash_size_text;
-                model: Settings.similar_images_sub_available_hash_size;
-                current_index <=> Settings.similar_images_sub_hash_size_index;
-                current_value <=> Settings.similar_images_sub_hash_size_value;
+            CheckBoxWrapper {
+                text: Translations.subsettings_images_group_by_capture_time_text;
+                checked <=> Settings.similar_images_sub_group_by_capture_time;
             }
 
-            ComboBoxWrapper {
-                text: Translations.subsettings_images_resize_algorithm_text;
-                model: Settings.similar_images_sub_available_resize_algorithm;
-                current_index <=> Settings.similar_images_sub_resize_algorithm_index;
-                current_value <=> Settings.similar_images_sub_resize_algorithm_value;
+            if Settings.similar_images_sub_group_by_capture_time: SliderWrapper {
+                text: Translations.subsettings_images_burst_max_gap_text;
+                end_text: "(" + Math.round(Settings.similar_images_sub_burst_max_gap * 10) / 10 + " s)";
+                max_end_text: "(" + Math.round(Settings.similar_images_sub_burst_max_gap_max * 10) / 10 + ".0 s)";
+                minimum <=> Settings.similar_images_sub_burst_max_gap_min;
+                maximum <=> Settings.similar_images_sub_burst_max_gap_max;
+                value <=> Settings.similar_images_sub_burst_max_gap;
             }
 
-            ComboBoxWrapper {
-                text: Translations.subsettings_images_duplicates_hash_type_text;
-                model: Settings.similar_images_sub_available_hash_type;
-                current_index <=> Settings.similar_images_sub_hash_alg_index;
-                current_value <=> Settings.similar_images_sub_hash_alg_value;
-            }
+            if !Settings.similar_images_sub_group_by_capture_time: VerticalLayout {
+                spacing: 5px;
 
-            ComboBoxWrapper {
-                text: Translations.subsettings_images_geometric_invariance_text;
-                model: Settings.similar_images_sub_available_geometric_invariance;
-                current_index <=> Settings.similar_images_sub_geometric_invariance_index;
-                current_value <=> Settings.similar_images_sub_geometric_invariance_value;
+                ComboBoxWrapper {
+                    text: Translations.subsettings_images_hash_size_text;
+                    model: Settings.similar_images_sub_available_hash_size;
+                    current_index <=> Settings.similar_images_sub_hash_size_index;
+                    current_value <=> Settings.similar_images_sub_hash_size_value;
+                }
+
+                ComboBoxWrapper {
+                    text: Translations.subsettings_images_resize_algorithm_text;
+                    model: Settings.similar_images_sub_available_resize_algorithm;
+                    current_index <=> Settings.similar_images_sub_resize_algorithm_index;
+                    current_value <=> Settings.similar_images_sub_resize_algorithm_value;
+                }
+
+                ComboBoxWrapper {
+                    text: Translations.subsettings_images_duplicates_hash_type_text;
+                    model: Settings.similar_images_sub_available_hash_type;
+                    current_index <=> Settings.similar_images_sub_hash_alg_index;
+                    current_value <=> Settings.similar_images_sub_hash_alg_value;
+                }
+
+                ComboBoxWrapper {
+                    text: Translations.subsettings_images_geometric_invariance_text;
+                    model: Settings.similar_images_sub_available_geometric_invariance;
+                    current_index <=> Settings.similar_images_sub_geometric_invariance_index;
+                    current_value <=> Settings.similar_images_sub_geometric_invariance_value;
+                }
             }
 
             Rectangle {
@@ -168,7 +186,7 @@ export component ToolSettings inherits ScrollView {
                 hint_width: root.hint_width;
             }
 
-            SliderWrapper {
+            if !Settings.similar_images_sub_group_by_capture_time: SliderWrapper {
                 text: Translations.subsettings_images_max_difference_text;
                 end_text: "(" + round(Settings.similar_images_sub_current_similarity) + "/" + round(Settings.similar_images_sub_max_similarity) + ")";
                 max_end_text: "(" + round(Settings.similar_images_sub_max_similarity) + "/" + round(Settings.similar_images_sub_max_similarity) + ")";

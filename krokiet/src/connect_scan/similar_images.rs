@@ -1,12 +1,12 @@
 use std::thread;
+use std::time::Duration;
 
 use czkawka_core::common::consts::DEFAULT_THREAD_SIZE;
 use czkawka_core::common::tool_data::CommonData;
 use czkawka_core::common::traits::{ResultEntry, Search};
 use czkawka_core::common::{format_time, split_path};
 use czkawka_core::tools::similar_images;
-use czkawka_core::tools::similar_images::core::get_string_from_similarity;
-use czkawka_core::tools::similar_images::{ImagesEntry, SimilarImages, SimilarImagesParameters};
+use czkawka_core::tools::similar_images::{ImagesEntry, SimilarImages, SimilarImagesGrouping, SimilarImagesParameters};
 use humansize::{BINARY, format_size};
 use rayon::prelude::*;
 use slint::{ComponentHandle, SharedString, Weak};
@@ -15,6 +15,7 @@ use crate::common::{MAX_INT_DATA_SIMILAR_IMAGES, MAX_STR_DATA_SIMILAR_IMAGES, sp
 use crate::connect_scan::{
     MessagesData, PlainRow, RowContent, ScanData, get_dt_timestamp_string, get_text_messages, grouped_rows, reset_selection_at_end, rows_into_model, set_common_settings,
 };
+use crate::settings::model::{MAX_BURST_MAX_GAP_SECONDS, MIN_BURST_MAX_GAP_SECONDS};
 use crate::{ActiveTab, GuiState, MainWindow, flk};
 
 pub(crate) fn scan_similar_images(a: Weak<MainWindow>, sd: ScanData) {
@@ -38,8 +39,9 @@ pub(crate) fn scan_similar_images(a: Weak<MainWindow>, sd: ScanData) {
                 sd.custom_settings.similar_images_sub_ignore_same_size,
                 sd.custom_settings.similar_images_sub_ignore_same_resolution,
                 geometric_invariance,
-            );
-            let mut tool = SimilarImages::new(params);
+            )
+            .with_grouping(grouping_from_settings(&sd));
+            let mut tool = SimilarImages::new(params.clone());
 
             set_common_settings(&mut tool, &sd.custom_settings, &sd.stop_flag);
 
@@ -70,12 +72,26 @@ pub(crate) fn scan_similar_images(a: Weak<MainWindow>, sd: ScanData) {
 
             let messages_data = MessagesData { critical, messages };
 
-            let rows = grouped_rows(vector, |fe| prepare_data_model_similar_images(fe, hash_size));
+            let rows = grouped_rows(vector, |fe| prepare_data_model_similar_images(fe, &params));
             a.upgrade_in_event_loop(move |app| {
-                write_similar_images_results(&app, rows, messages_data, info, sd, stopped_search, hash_size, items_found, groups);
+                write_similar_images_results(&app, rows, messages_data, info, sd, stopped_search, items_found, groups);
             })
         })
         .expect("Cannot start thread - not much we can do here");
+}
+
+fn grouping_from_settings(sd: &ScanData) -> SimilarImagesGrouping {
+    if sd.custom_settings.similar_images_sub_group_by_capture_time {
+        let max_gap_seconds = sd
+            .custom_settings
+            .similar_images_sub_burst_max_gap_seconds
+            .clamp(MIN_BURST_MAX_GAP_SECONDS, MAX_BURST_MAX_GAP_SECONDS);
+        SimilarImagesGrouping::CaptureTime {
+            max_gap: Duration::from_secs_f32(max_gap_seconds),
+        }
+    } else {
+        SimilarImagesGrouping::PerceptualHash
+    }
 }
 fn write_similar_images_results(
     app: &MainWindow,
@@ -84,7 +100,6 @@ fn write_similar_images_results(
     info: similar_images::Info,
     sd: ScanData,
     stopped_search: bool,
-    _hash_size: u8,
     items_found: usize,
     groups: usize,
 ) {
@@ -106,10 +121,10 @@ fn write_similar_images_results(
     app.global::<GuiState>().set_info_text(messages_data.messages.into());
     reset_selection_at_end(app, ActiveTab::SimilarImages);
 }
-fn prepare_data_model_similar_images(fe: ImagesEntry, hash_size: u8) -> RowContent {
+fn prepare_data_model_similar_images(fe: ImagesEntry, params: &SimilarImagesParameters) -> RowContent {
     let (directory, file) = split_path(fe.get_path());
     let data_model_str_arr: [SharedString; MAX_STR_DATA_SIMILAR_IMAGES] = [
-        get_string_from_similarity(fe.difference, hash_size).into(),
+        params.difference_to_string(fe.difference).into(),
         format_size(fe.size, BINARY).into(),
         format!("{}x{}", fe.width, fe.height).into(),
         file.into(),

@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::time::Duration;
 
 use image::{DynamicImage, ImageBuffer, Rgba};
 use image_hasher::{FilterType, HashAlg};
@@ -9,7 +10,7 @@ use tempfile::TempDir;
 use crate::common::image::register_image_decoding_hooks;
 use crate::common::tool_data::CommonData;
 use crate::common::traits::Search;
-use crate::tools::similar_images::{GeometricInvariance, SimilarImages, SimilarImagesParameters};
+use crate::tools::similar_images::{GeometricInvariance, SimilarImages, SimilarImagesGrouping, SimilarImagesParameters};
 
 fn get_test_resources_path() -> PathBuf {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_resources").join("images");
@@ -325,4 +326,39 @@ fn test_similar_images_avif_striped_pattern_are_all_similar_under_gradient_hash(
     assert_eq!(info.initial_found_files, 3);
     assert_eq!(info.number_of_groups, 1, "All striped AVIFs should be one group under gradient hash");
     assert_eq!(info.number_of_duplicates, 2);
+}
+
+#[test]
+fn test_similar_images_capture_time_groups_bursts() {
+    let temp_dir = TempDir::new().unwrap();
+    let base_time = 1_700_000_000;
+    // Generated PNGs carry no EXIF, so the modification time is used as capture time
+    for (name, offset_seconds) in [("burst_1.png", 0), ("burst_2.png", 1), ("burst_3.png", 2), ("alone.png", 100)] {
+        let path = temp_dir.path().join(name);
+        create_asymmetric_test_image(&path);
+        filetime::set_file_mtime(&path, filetime::FileTime::from_unix_time(base_time + offset_seconds, 0)).unwrap();
+    }
+
+    let params = SimilarImagesParameters::new(0, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::Off)
+        .with_grouping(SimilarImagesGrouping::CaptureTime { max_gap: Duration::from_secs(2) });
+    let mut finder = SimilarImages::new(params);
+    finder.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+    finder.set_recursive_search(true);
+    finder.set_use_cache(false);
+
+    let stop_flag = Arc::new(AtomicBool::new(false));
+    finder.search(&stop_flag, None);
+
+    let info = finder.get_information();
+    assert_eq!(info.initial_found_files, 4);
+    assert_eq!(info.number_of_groups, 1);
+    assert_eq!(info.number_of_duplicates, 2);
+
+    let burst = &finder.get_similar_images()[0];
+    let names: Vec<_> = burst.iter().map(|e| e.path.file_name().unwrap().to_string_lossy().to_string()).collect();
+    assert_eq!(names, vec!["burst_1.png", "burst_2.png", "burst_3.png"]);
+    let offsets: Vec<_> = burst.iter().map(|e| e.difference).collect();
+    assert_eq!(offsets, vec![0, 1000, 2000]);
+    assert!(burst.iter().all(|e| (e.width, e.height) == (32, 24)));
+    assert_eq!(finder.get_params().difference_to_string(burst[2].difference), "+2.000 s");
 }
