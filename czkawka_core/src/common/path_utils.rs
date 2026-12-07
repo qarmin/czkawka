@@ -62,6 +62,20 @@ pub fn regex_check(expression_item: &SingleExcludedItem, directory_name: &str) -
     true
 }
 
+/// Like `normalize_windows_path`, but keeps the case of names, for paths that end up in results and cache keys.
+#[expect(clippy::string_slice)] // Is in char boundary
+pub fn normalize_windows_root<P: AsRef<Path>>(path_to_change: P) -> PathBuf {
+    let path = path_to_change.as_ref();
+
+    match path.to_str() {
+        Some(text) if !text.starts_with('\\') && text.is_char_boundary(1) && text[1..].starts_with(':') => {
+            let replaced = text.replace('/', "\\");
+            PathBuf::from(format!("{}{}", replaced[..1].to_ascii_uppercase(), &replaced[1..]))
+        }
+        _ => path.to_path_buf(),
+    }
+}
+
 #[expect(clippy::string_slice)] // Is in char boundary
 pub fn normalize_windows_path<P: AsRef<Path>>(path_to_change: P) -> PathBuf {
     let path = path_to_change.as_ref();
