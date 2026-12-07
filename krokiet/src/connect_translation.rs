@@ -408,6 +408,7 @@ fn translate_items(app: &MainWindow) {
     translation.set_clean_exif_overwrite_files_text(flk!("clean_exif_overwrite_files_text").into());
     translation.set_stop_text(flk!("stop_text").into());
     translation.set_settings_cache_header_text(flk!("settings_cache_header_text").into());
+    translation.set_settings_file_search_header_text(flk!("settings_file_search_header_text").into());
     translation.set_settings_select_header_text(flk!("settings_select_header_text").into());
     translation.set_settings_select_group_size_text(flk!("settings_select_group_size_text").into());
     translation.set_settings_select_group_date_text(flk!("settings_select_group_date_text").into());
