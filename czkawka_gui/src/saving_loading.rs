@@ -45,7 +45,6 @@ const DEFAULT_IMAGE_REMOVE_AUTO_OUTDATED_CACHE: bool = true;
 const DEFAULT_DUPLICATE_REMOVE_AUTO_OUTDATED_CACHE: bool = true;
 const DEFAULT_DUPLICATE_CASE_SENSITIVE_NAME_CHECKING: bool = false;
 const DEFAULT_GENERAL_IGNORE_OTHER_FILESYSTEMS: bool = false;
-const DEFAULT_USING_RUST_LIBRARIES_TO_SHOW_PREVIEW: bool = true;
 
 const DEFAULT_MUSIC_APPROXIMATE_COMPARISON: bool = false;
 const DEFAULT_MUSIC_GROUP_CONTENT_BY_TITLE: bool = false;
@@ -331,9 +330,6 @@ pub struct SettingsJson {
 
     #[serde(default = "default_music_compare_by_title")]
     pub music_compare_by_title: bool,
-
-    #[serde(default = "default_use_rust_libraries_to_preview")]
-    pub use_rust_libraries_to_preview: bool,
 }
 
 // Use serde to build defaults from empty object; this uses per-field defaults above
@@ -464,9 +460,6 @@ fn default_thread_number() -> u32 {
 fn default_music_compare_by_title() -> bool {
     DEFAULT_MUSIC_GROUP_CONTENT_BY_TITLE
 }
-fn default_use_rust_libraries_to_preview() -> bool {
-    DEFAULT_USING_RUST_LIBRARIES_TO_SHOW_PREVIEW
-}
 
 fn set_included_reference_folders(tree_view_included_directories: &TreeView, included_directories: &[String], referenced_directories: &[String]) {
     let list_store = tree_view_included_directories.get_model();
@@ -546,7 +539,6 @@ fn set_configuration_to_gui_internal(upper_notebook: &GuiUpperNotebook, main_not
         settings.combo_box_settings_language.set_active(Some(lang_idx as u32));
 
         settings.check_button_settings_one_filesystem.set_active(default_config.ignore_other_filesystems);
-        settings.check_button_settings_use_rust_preview.set_active(default_config.use_rust_libraries_to_preview);
 
         // Set combo boxes and check buttons as before
         main_notebook.combo_box_duplicate_hash_type.set_active(Some(default_config.combo_box_duplicate_hash_type));
@@ -692,7 +684,6 @@ fn gui_to_settings(upper_notebook: &GuiUpperNotebook, main_notebook: &GuiMainNot
         ignore_other_filesystems: settings.check_button_settings_one_filesystem.is_active(),
         thread_number: settings.scale_settings_number_of_threads.value() as u32,
         music_compare_by_title: main_notebook.check_button_music_compare_only_in_title_group.is_active(),
-        use_rust_libraries_to_preview: settings.check_button_settings_use_rust_preview.is_active(),
     }
 }
 

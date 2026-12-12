@@ -1,9 +1,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use czkawka_core::common::image::{ImgResizeOptions, check_if_can_display_image, get_dynamic_image_from_path};
+use czkawka_core::common::image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path};
 use czkawka_core::common::traits::PrintResults;
-use czkawka_core::re_exported::FirFilterType;
 use czkawka_core::tools::bad_extensions::BadExtensions;
 use czkawka_core::tools::big_file::BigFile;
 use czkawka_core::tools::broken_files::BrokenFiles;
@@ -15,7 +14,7 @@ use czkawka_core::tools::same_music::SameMusic;
 use czkawka_core::tools::similar_images::SimilarImages;
 use czkawka_core::tools::similar_videos::SimilarVideos;
 use czkawka_core::tools::temporary::Temporary;
-use gdk4::gdk_pixbuf::{InterpType, Pixbuf};
+use gdk4::gdk_pixbuf::InterpType;
 use gtk4::prelude::*;
 use gtk4::{
     Builder, CellRendererText, CellRendererToggle, CheckButton, EventControllerKey, GestureClick, ListStore, Notebook, Picture, ScrolledWindow, SelectionMode, TextView, TreeModel,
@@ -30,7 +29,7 @@ use crate::helpers::enums::{
     ColumnsBadExtensions, ColumnsBigFiles, ColumnsBrokenFiles, ColumnsDuplicates, ColumnsEmptyFiles, ColumnsEmptyFolders, ColumnsInvalidSymlinks, ColumnsSameMusic,
     ColumnsSimilarImages, ColumnsSimilarVideos, ColumnsTemporaryFiles,
 };
-use crate::helpers::image_operations::{get_pixbuf_from_dynamic_image, resize_pixbuf_dimension};
+use crate::helpers::image_operations::{get_pixbuf_from_image, resize_pixbuf_dimension};
 use crate::notebook_enums::NotebookMainEnum;
 use crate::notebook_info::{NOTEBOOKS_INFO, NotebookObject};
 use crate::opening_selecting_records::{opening_double_click_function, opening_enter_function_ported, opening_middle_mouse_function, select_function_header};
@@ -215,7 +214,6 @@ impl SubView {
     fn _connect_show_mouse_preview(&self, gui_data: &GuiData, preview_path: &Rc<RefCell<String>>) {
         // TODO GTK 4, currently not works, connect_pressed shows previous thing - https://gitlab.gnome.org/GNOME/gtk/-/issues/4939
         // Use connect_released when it will be fixed, currently using connect_row_activated workaround
-        let use_rust_preview = gui_data.settings.check_button_settings_use_rust_preview.clone();
         let text_view_errors = gui_data.text_view_errors.clone();
         if let Some(preview_struct) = self.preview_struct.clone() {
             self.tree_view.set_property("activate-on-single-click", true);
@@ -231,13 +229,11 @@ impl SubView {
                     &preview_path,
                     nb_object.column_path,
                     nb_object.column_name,
-                    use_rust_preview.is_active(),
                 );
             });
         }
     }
     fn _connect_show_keyboard_preview(&self, gui_data: &GuiData, preview_path: &Rc<RefCell<String>>, preview_struct: &PreviewStruct) {
-        let use_rust_preview = gui_data.settings.check_button_settings_use_rust_preview.clone();
         let text_view_errors = gui_data.text_view_errors.clone();
         let check_button_settings_show_preview = preview_struct.settings_show_preview.clone();
         let image_preview = preview_struct.image_preview.clone();
@@ -261,7 +257,6 @@ impl SubView {
                     &preview_path,
                     nb_object.column_path,
                     nb_object.column_name,
-                    use_rust_preview.is_active(),
                 );
             });
     }
@@ -529,7 +524,6 @@ pub(crate) fn show_preview(
     preview_path: &Rc<RefCell<String>>,
     column_path: i32,
     column_name: i32,
-    use_rust_preview: bool,
 ) {
     let (selected_rows, tree_model) = tree_view.selection().selected_rows();
 
@@ -554,44 +548,22 @@ pub(crate) fn show_preview(
                 return; // Preview is already created, no need to recreate it
             }
 
-            let mut pixbuf = if use_rust_preview {
-                let image = match get_dynamic_image_from_path(
-                    &file_name,
-                    Some(ImgResizeOptions {
-                        max_width: 1024,
-                        max_height: 1024,
-                        filter: FirFilterType::Bilinear,
-                    }),
-                ) {
-                    Ok(t) => t.image,
-                    Err(e) => {
-                        add_text_to_text_view(text_view_errors, &flg!("preview_image_opening_failure", name = file_name, reason = e));
-                        break 'dir;
-                    }
-                };
-
-                match get_pixbuf_from_dynamic_image(image) {
-                    Ok(t) => t,
-                    Err(e) => {
-                        add_text_to_text_view(text_view_errors, &flg!("preview_image_opening_failure", name = file_name, reason = e));
-                        break 'dir;
-                    }
-                }
-            } else {
-                match Pixbuf::from_file(&file_name) {
-                    Ok(pixbuf) => pixbuf,
-                    Err(e) => {
-                        add_text_to_text_view(text_view_errors, &flg!("preview_image_opening_failure", name = file_name, reason = e.to_string()));
-                        break 'dir;
-                    }
-                }
-            };
-            pixbuf = match resize_pixbuf_dimension(&pixbuf, (800, 800), InterpType::Bilinear) {
-                None => {
-                    add_text_to_text_view(text_view_errors, &flg!("preview_image_resize_failure", name = file_name));
+            let image = match load_image_from_path(
+                &file_name,
+                Some(ImgResizeOptions {
+                    max_width: 1024,
+                    max_height: 1024,
+                }),
+            ) {
+                Ok(t) => t.image,
+                Err(e) => {
+                    add_text_to_text_view(text_view_errors, &flg!("preview_image_opening_failure", name = file_name, reason = e));
                     break 'dir;
                 }
-                Some(pixbuf) => pixbuf,
+            };
+            let Some(pixbuf) = resize_pixbuf_dimension(&get_pixbuf_from_image(image), (800, 800), InterpType::Bilinear) else {
+                add_text_to_text_view(text_view_errors, &flg!("preview_image_resize_failure", name = file_name));
+                break 'dir;
             };
 
             image_preview.set_pixbuf(Some(&pixbuf));

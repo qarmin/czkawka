@@ -215,7 +215,7 @@ Finds images that look alike but are not byte-for-byte identical (different reso
 | Ignore images with same resolution | off | Skip groups where all images have identical pixel dimensions. |
 | Max difference | 10 | Max hash distance, range 0-40 for every hash size (hash size 8 has only 64 bits, so 40 matches almost everything). Raise for more matches, lower for stricter. |
 
-Hash size, hash type, resize algorithm and geometric invariance are part of the cache key; changing them re-hashes the images. EXIF orientation is applied before hashing. Supported extensions: jpg/jpeg, png, tiff/tif, tga, ff, jif/jfi, bmp, webp, exr, qoi, jxl and RAW formats (built-in `rawler` decoder); HEIF/HEIC needs the `heif` feature and AVIF the `libavif` feature; the optional `libraw` feature only replaces the RAW decoder. GIF and ICO are not scanned.
+Hash size, hash type, resize algorithm and geometric invariance are part of the cache key; changing them re-hashes the images. EXIF orientation is applied before hashing. Supported extensions: jpg/jpeg, png, tiff/tif, tga, ff, jif/jfi, bmp, webp, exr, qoi, jxl, avif, HEIF/HEIC and RAW formats - all decoded by the pure-Rust `imagia` library. GIF and ICO are not scanned.
 
 **In global Settings (under "Similar Images tool" section):**
 - Image preview - show preview of the highlighted image

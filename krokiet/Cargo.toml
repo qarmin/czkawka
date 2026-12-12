@@ -3,7 +3,7 @@ name = "krokiet"
 version = "12.0.2"
 authors = ["Rafał Mikrut <mikrutrafal@protonmail.com>"]
 edition = "2024"
-rust-version = "1.94.1"
+rust-version = "1.99.0"
 description = "Slint frontend of Czkawka Core"
 license = "GPL-3.0-only"
 repository = "https://github.com/qarmin/czkawka"
@@ -20,7 +20,6 @@ log = "0.4.35"
 serde = "1.0"
 serde_json = "1.0"
 humansize = "2.1"
-image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 rayon = "1.12"
 fs_extra = "1.3" # TODO replace with less buggy library
 num_enum = "0.7.6"
@@ -46,7 +45,7 @@ notify-rust = { version = "4" }
 
 # Easier cross-compilation of app to e.g. 32 bit os, by using dlopen instead of linking libraries at compile time
 # Must match version used in slint
-fontique = { version = "=0.11.1", default-features = false, features = ["fontconfig-dlopen", "std"] }
+fontique = { version = "=0.12.0", default-features = false, features = ["fontconfig-dlopen", "std"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 slint = { version = "1.18.1", default-features = false, features = ["unstable-winit-030"] }

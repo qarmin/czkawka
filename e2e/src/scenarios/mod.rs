@@ -24,7 +24,7 @@ const RENDERERS: [renderers::Renderer; 3] = [
     },
     renderers::Renderer {
         backend: "vello",
-        log_marker: "unavailable",
+        log_marker: "wgpu",
     },
 ];
 const SCALES: [u32; 2] = [1, 2];

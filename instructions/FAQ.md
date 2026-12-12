@@ -301,8 +301,8 @@ Check these settings:
 Supported: JPEG, PNG, BMP, TIFF, WebP, TGA, plus the less common FF (Farbfeld), QOI, EXR, and JXL. (These are the extensions the Similar Images tool actually enumerates.)
 
 Also built in (pure-Rust decoders, no extra libraries):
-- **HEIC/HEIF** and **AVIF**: decoded by `imgalifier-heif` and `imgalifier-avif`.
-- **RAW** (CR2, NEF, ARW, etc.): RAW support is **always built in** via the pure-Rust `rawler` library, no extra library or special build is needed. Rawler reads the EXIF orientation of the file itself. Cameras that rawler does not know yet are reported as an error.
+- **HEIC/HEIF** and **AVIF**: decoded by `imagia`.
+- **RAW** (CR2, NEF, ARW, etc.): RAW support is **always built in** via the pure-Rust `imagia` library (which uses `rawler`), no extra library or special build is needed. It reads the EXIF orientation of the file itself. Cameras that rawler does not know yet are reported as an error.
 
 ### Q: Can Similar Images find duplicates across different image formats (e.g., JPEG vs WebP vs PNG)?
 

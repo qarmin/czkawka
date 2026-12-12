@@ -4,8 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 
-use czkawka_core::common::image::{ImgResizeOptions, LoadedImage, get_dynamic_image_from_path};
-use czkawka_core::re_exported::FirFilterType;
+use czkawka_core::common::image::{ImgResizeOptions, LoadedImage, decode_png_as_rgba, encode_rgba_as_png, load_image_from_path};
 use log::trace;
 
 use crate::scan_runner::FileItem;
@@ -72,22 +71,13 @@ fn cache_key(path: &str, mtime_secs: u64, file_size: u64) -> String {
 }
 
 fn try_read_png_cache(cache_path: &Path) -> Option<(Vec<u8>, u32, u32)> {
-    let data = std::fs::read(cache_path).ok()?;
-    let img = image::load_from_memory_with_format(&data, image::ImageFormat::Png).ok()?;
-    let rgba = img.into_rgba8();
-    let w = rgba.width();
-    let h = rgba.height();
-    Some((rgba.into_raw(), w, h))
+    decode_png_as_rgba(&std::fs::read(cache_path).ok()?).ok()
 }
 
 fn try_write_png_cache(cache_path: &Path, rgba: &[u8], w: u32, h: u32) {
     let tmp = cache_path.with_extension("tmp");
-    let write = || -> image::ImageResult<()> {
-        use image::ImageEncoder;
-        let f = std::fs::File::create(&tmp).map_err(image::ImageError::IoError)?;
-        image::codecs::png::PngEncoder::new(f).write_image(rgba, w, h, image::ExtendedColorType::Rgba8)
-    };
-    if write().is_ok() {
+    let written = encode_rgba_as_png(rgba.to_vec(), w, h).and_then(|png| std::fs::write(&tmp, png).map_err(|e| e.to_string()));
+    if written.is_ok() {
         let _ = std::fs::rename(&tmp, cache_path);
     } else {
         let _ = std::fs::remove_file(&tmp);
@@ -127,21 +117,18 @@ pub fn load_and_resize_thumbnail(path: &str, cache_dir: &Path) -> Option<(Vec<u8
     let cache_file = cache_dir.join(cache_key(path, mtime_secs, file_size));
 
     if let Some(cached) = try_read_png_cache(&cache_file) {
-        let now = filetime::FileTime::now();
-        let _ = filetime::set_file_mtime(&cache_file, now);
+        let touched = std::fs::File::options()
+            .write(true)
+            .open(&cache_file)
+            .and_then(|f| f.set_modified(std::time::SystemTime::now()));
+        if let Err(e) = touched {
+            trace!("Failed to refresh mtime of {}: {e}", cache_file.display());
+        }
         trace!("Loaded thumbnail from cache for {path} ({file_size} bytes)");
         return Some(cached);
     }
     trace!("Generating thumbnail for {path} ({file_size} bytes)");
-    let loaded_data = get_dynamic_image_from_path(
-        path,
-        Some(ImgResizeOptions {
-            max_width: 256,
-            max_height: 256,
-            filter: FirFilterType::Lanczos3,
-        }),
-    )
-    .ok()?;
+    let loaded_data = load_image_from_path(path, Some(ImgResizeOptions { max_width: 256, max_height: 256 })).ok()?;
 
     let LoadedImage {
         image,
@@ -151,10 +138,8 @@ pub fn load_and_resize_thumbnail(path: &str, cache_dir: &Path) -> Option<(Vec<u8
 
     let should_cache = original_width >= 256 || original_height >= 256;
 
-    let rgba = image.into_rgba8();
-    let w = rgba.width();
-    let h = rgba.height();
-    let raw = rgba.into_raw();
+    let (w, h) = (image.width(), image.height());
+    let raw = image.into_rgba8();
 
     if should_cache {
         trace!("Caching thumbnail for {path} at {w}x{h}");

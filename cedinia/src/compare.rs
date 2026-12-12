@@ -3,9 +3,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread;
 
-use czkawka_core::common::image::{ImgResizeOptions, get_dynamic_image_from_path};
-use czkawka_core::re_exported::FirFilterType;
-use image::imageops;
+use czkawka_core::common::image::{ImgResizeOptions, load_image_from_path};
+use czkawka_core::re_exported::{ColorType, Image, ResizeFilter};
 use log::error;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -94,22 +93,19 @@ fn load_raw_image(path: &str, max_w: u32, max_h: u32) -> Option<RawPixels> {
     if !meta.is_file() {
         return None;
     }
-    match get_dynamic_image_from_path(
+    match load_image_from_path(
         path,
         Some(ImgResizeOptions {
             max_width: max_w,
             max_height: max_h,
-            filter: FirFilterType::Bilinear,
         }),
     ) {
         Ok(result) => {
-            let buf = result.image.into_rgba8();
-            let w = buf.width();
-            let h = buf.height();
+            let (width, height) = (result.image.width(), result.image.height());
             Some(RawPixels {
-                data: buf.into_raw(),
-                width: w,
-                height: h,
+                data: result.image.into_rgba8(),
+                width,
+                height,
             })
         }
         Err(e) => {
@@ -126,9 +122,8 @@ fn compute_diff_image(left_path: &str, right_path: &str) -> Option<RawPixels> {
     let (w, h) = (left.width, left.height);
 
     let right_data: Vec<u8> = if (right.width, right.height) != (w, h) {
-        let right_buf = image::ImageBuffer::<image::Rgba<u8>, _>::from_raw(right.width, right.height, right.data)?;
-        let resized = imageops::resize(&right_buf, w, h, imageops::FilterType::Lanczos3);
-        resized.into_raw()
+        let right_image = Image::from_u8(right.width, right.height, ColorType::Rgba, right.data).ok()?;
+        right_image.resize(w, h, ResizeFilter::Lanczos3).ok()?.into_rgba8()
     } else {
         right.data
     };
@@ -356,8 +351,8 @@ fn wire_compare_compute_diff(app: &MainWindow) {
         let ri = state.get_compare_right_idx() as usize;
         let images = state.get_compare_images();
 
-        let left_path = images.row_data(li).map(|d| d.path.to_string()).unwrap_or_default();
-        let right_path = images.row_data(ri).map(|d| d.path.to_string()).unwrap_or_default();
+        let left_path = images.row_data(li).map_or_default(|d| d.path.to_string());
+        let right_path = images.row_data(ri).map_or_default(|d| d.path.to_string());
         if left_path.is_empty() || right_path.is_empty() {
             return;
         }
@@ -430,8 +425,8 @@ fn open_group(app: &MainWindow, group_idx: usize) {
     let total = compare_data.len() as i32;
     let left_idx = 0i32;
     let right_idx = (total - 1).min(1);
-    let left_path = compare_data.first().map(|s| s.path.to_string()).unwrap_or_default();
-    let right_path = compare_data.get(right_idx as usize).map(|s| s.path.to_string()).unwrap_or_default();
+    let left_path = compare_data.first().map_or_default(|s| s.path.to_string());
+    let right_path = compare_data.get(right_idx as usize).map_or_default(|s| s.path.to_string());
 
     state.set_compare_current_group_idx(group_idx as i32);
     state.set_compare_images(ModelRc::new(VecModel::from(compare_data)));

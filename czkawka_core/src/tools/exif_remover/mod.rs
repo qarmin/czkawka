@@ -1,4 +1,5 @@
 pub mod core;
+pub(crate) mod exif_io;
 #[cfg(test)]
 mod tests;
 pub mod traits;
@@ -68,7 +69,6 @@ pub struct ExifRemover {
     exif_files: Vec<ExifEntry>,
     files_to_check: BTreeMap<String, ExifEntry>,
     params: ExifRemoverParameters,
-    additional_excluded_tags: BTreeMap<&'static str, Vec<&'static str>>,
 }
 
 impl ExifRemover {

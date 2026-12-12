@@ -1,6 +1,5 @@
 use czkawka_core::common::build_runtime_info::BuildRuntimeInfo;
-use czkawka_core::common::consts::{HEIC_EXTENSIONS, RAW_IMAGE_EXTENSIONS};
-use czkawka_core::common::image::get_dynamic_image_from_path;
+use czkawka_core::common::image::load_image_from_path;
 use rfd::FileDialog;
 use slint::ComponentHandle;
 
@@ -92,29 +91,18 @@ fn connect_test_image_file(app: &MainWindow) {
                     return;
                 }
                 Some(path) => {
-                    let file_name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                    let ext = path.extension().unwrap_or_default().to_string_lossy().to_lowercase();
-                    let decoder = if RAW_IMAGE_EXTENSIONS.contains(&ext.as_str()) {
-                        "rawler"
-                    } else if HEIC_EXTENSIONS.contains(&ext.as_str()) {
-                        "imgalifier-heif"
-                    } else if ext == "avif" {
-                        "imgalifier-avif"
-                    } else {
-                        "image-rs"
-                    };
-
-                    match get_dynamic_image_from_path(&path.to_string_lossy(), None) {
+                    let file_name = path.file_name().map_or_default(|n| n.to_string_lossy().to_string());
+                    match load_image_from_path(&path.to_string_lossy(), None) {
                         Ok(loaded) => {
                             let text = format!(
-                                "OK - {file_name} - {}x{} {:?} - {decoder}",
+                                "OK - {file_name} - {}x{} {:?} - imagia",
                                 loaded.original_width,
                                 loaded.original_height,
                                 loaded.image.color(),
                             );
                             (text, true)
                         }
-                        Err(e) => (format!("Error - {file_name} - {e} - decoder: {decoder}"), false),
+                        Err(e) => (format!("Error - {file_name} - {e} - decoder: imagia"), false),
                     }
                 }
             };

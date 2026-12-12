@@ -2,17 +2,14 @@ use std::fs::metadata;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use czkawka_core::common::image::{ImgResizeOptions, check_if_can_display_image, get_dynamic_image_from_path};
+use czkawka_core::common::image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path};
 use czkawka_core::helpers::debug_timer::Timer;
-use czkawka_core::re_exported::FirFilterType;
-use image::{DynamicImage, Rgba, RgbaImage};
+use czkawka_core::re_exported::Image;
 use log::{debug, error};
 use slint::ComponentHandle;
 
 use crate::shared_models::SharedModels;
 use crate::{ActiveTab, Callabler, GuiState, LoadImagePreviewRequest, MainWindow, Settings};
-
-pub type ImageBufferRgba = image::ImageBuffer<image::Rgba<u8>, Vec<u8>>;
 
 pub(crate) fn connect_show_preview(app: &MainWindow, shared_models: Arc<Mutex<SharedModels>>) {
     let a = app.as_weak();
@@ -71,11 +68,13 @@ pub(crate) fn connect_show_preview(app: &MainWindow, shared_models: Arc<Mutex<Sh
         };
 
         if let Some((mut timer, img)) = load_image(path) {
-            let mut img_to_use = img.into_rgba8();
+            let (width, height) = (img.width(), img.height());
+            let mut rgba = img.into_rgba8();
 
             if crop_left != -1 && crop_top != -1 && crop_right != -1 && crop_bottom != -1 && orig_width > 0 && orig_height > 0 {
-                img_to_use = draw_crop_rectangle_on_image(
-                    img_to_use,
+                draw_crop_rectangle_on_image(
+                    &mut rgba,
+                    width,
                     crop_left,
                     crop_top,
                     crop_right,
@@ -87,7 +86,7 @@ pub(crate) fn connect_show_preview(app: &MainWindow, shared_models: Arc<Mutex<Sh
                 timer.checkpoint("cropping image");
             }
 
-            let slint_image = convert_into_slint_image(&img_to_use);
+            let slint_image = convert_into_slint_image(&rgba, width, height);
             timer.checkpoint("converting image to Slint image");
 
             gui_state.set_preview_image(slint_image);
@@ -111,24 +110,23 @@ fn set_preview_visible(gui_state: &GuiState, preview: Option<&str>) {
     }
 }
 
-fn convert_into_slint_image(img: &RgbaImage) -> slint::Image {
-    let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(img.as_raw(), img.width(), img.height());
+fn convert_into_slint_image(rgba: &[u8], width: u32, height: u32) -> slint::Image {
+    let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(rgba, width, height);
     slint::Image::from_rgba8(buffer)
 }
 
-fn load_image(image_path: &Path) -> Option<(Timer, DynamicImage)> {
+fn load_image(image_path: &Path) -> Option<(Timer, Image)> {
     if !image_path.is_file() {
         return None;
     }
 
     let mut debug_timer = Timer::new("Loading and converting image in slint");
 
-    let img = match get_dynamic_image_from_path(
+    let img = match load_image_from_path(
         &image_path.to_string_lossy(),
         Some(ImgResizeOptions {
             max_width: 1024,
             max_height: 1024,
-            filter: FirFilterType::Bilinear,
         }),
     ) {
         Ok(img) => img.image,
@@ -144,7 +142,8 @@ fn load_image(image_path: &Path) -> Option<(Timer, DynamicImage)> {
 }
 
 fn draw_crop_rectangle_on_image(
-    mut buf: ImageBufferRgba,
+    buf: &mut [u8],
+    buf_width: u32,
     crop_left: i32,
     crop_top: i32,
     crop_right: i32,
@@ -152,9 +151,9 @@ fn draw_crop_rectangle_on_image(
     original_width: u32,
     _original_height: u32,
     images_in_thumbnails_line: u32,
-) -> ImageBufferRgba {
-    let width = buf.width() / images_in_thumbnails_line;
-    let height = buf.height() / images_in_thumbnails_line;
+) {
+    let width = buf_width / images_in_thumbnails_line;
+    let height = (buf.len() / 4) as u32 / buf_width / images_in_thumbnails_line;
 
     let scale_factor = original_width as f32 / width as f32;
 
@@ -169,7 +168,7 @@ fn draw_crop_rectangle_on_image(
     let b = (crop_bottom.max(0) as u32).min(height.saturating_sub(1));
 
     if l > r || t > b {
-        return buf;
+        return;
     }
 
     let thickness = (width.max(height) / 100 * images_in_thumbnails_line).max(2);
@@ -188,7 +187,7 @@ fn draw_crop_rectangle_on_image(
                     for x in left_x..=right_x {
                         for y in [top_y, bottom_y] {
                             if (0..height).contains(&y) && (0..width).contains(&x) {
-                                buf.put_pixel(x + x_im * width, y + y_im * height, get_pixel_color(x, y));
+                                put_pixel(buf, buf_width, x + x_im * width, y + y_im * height, get_pixel_color(x, y));
                             }
                         }
                     }
@@ -201,7 +200,7 @@ fn draw_crop_rectangle_on_image(
                     for y in top_y..=bottom_y {
                         for x in [left_x, right_x] {
                             if (0..height).contains(&y) && (0..width).contains(&x) {
-                                buf.put_pixel(x + x_im * width, y + y_im * height, get_pixel_color(x, y));
+                                put_pixel(buf, buf_width, x + x_im * width, y + y_im * height, get_pixel_color(x, y));
                             }
                         }
                     }
@@ -209,22 +208,25 @@ fn draw_crop_rectangle_on_image(
             }
         }
     }
+}
 
-    buf
+fn put_pixel(buf: &mut [u8], buf_width: u32, x: u32, y: u32, color: [u8; 4]) {
+    let start = (y as usize * buf_width as usize + x as usize) * 4;
+    buf[start..start + 4].copy_from_slice(&color);
 }
 
 #[inline]
-fn get_pixel_color(x: u32, y: u32) -> Rgba<u8> {
+fn get_pixel_color(x: u32, y: u32) -> [u8; 4] {
     match (x + y) % 9 {
-        0 => Rgba([127u8, 0u8, 0u8, 255u8]),
-        1 => Rgba([0u8, 127u8, 0u8, 255u8]),
-        2 => Rgba([0u8, 0u8, 127u8, 255u8]),
-        3 => Rgba([255u8, 255u8, 0u8, 255u8]),
-        4 => Rgba([0u8, 255u8, 255u8, 255u8]),
-        5 => Rgba([255u8, 0u8, 255u8, 255u8]),
-        6 => Rgba([255u8, 255u8, 255u8, 255u8]),
-        7 => Rgba([128u8, 0u8, 128u8, 255u8]),
-        8 => Rgba([0u8, 0u8, 0u8, 255u8]),
+        0 => [127u8, 0u8, 0u8, 255u8],
+        1 => [0u8, 127u8, 0u8, 255u8],
+        2 => [0u8, 0u8, 127u8, 255u8],
+        3 => [255u8, 255u8, 0u8, 255u8],
+        4 => [0u8, 255u8, 255u8, 255u8],
+        5 => [255u8, 0u8, 255u8, 255u8],
+        6 => [255u8, 255u8, 255u8, 255u8],
+        7 => [128u8, 0u8, 128u8, 255u8],
+        8 => [0u8, 0u8, 0u8, 255u8],
         _ => unreachable!("Modulo 9 should always be in 0..8"),
     }
 }

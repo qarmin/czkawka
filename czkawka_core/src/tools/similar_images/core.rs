@@ -6,7 +6,6 @@ use std::{mem, panic};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
-use image::GenericImageView;
 use image_hasher::{FilterType, HashAlg, HasherConfig};
 use indexmap::{IndexMap, IndexSet};
 use log::{debug, error};
@@ -15,7 +14,7 @@ use rayon::prelude::*;
 use crate::common::bk_tree::BKTree;
 use crate::common::cache::{CACHE_IMAGE_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path};
 use crate::common::dir_traversal::{DirTraversalBuilder, DirTraversalResult, inode, take_1_per_inode};
-use crate::common::image::get_dynamic_image_from_path;
+use crate::common::image::load_image_from_path;
 use crate::common::model::{ToolType, WorkContinueStatus};
 use crate::common::progress_data::{ProgressData, SimilarImagesStage, ToolStage};
 use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
@@ -180,12 +179,10 @@ impl SimilarImages {
     }
 
     fn collect_image_file_entry(&self, mut file_entry: ImagesEntry) -> Result<ImagesEntry, String> {
-        let img = get_dynamic_image_from_path(&file_entry.path.to_string_lossy(), None)?.image;
+        let img = load_image_from_path(&file_entry.path.to_string_lossy(), None)?.image;
 
-        let dimensions = img.dimensions();
-
-        file_entry.width = dimensions.0;
-        file_entry.height = dimensions.1;
+        file_entry.width = img.width();
+        file_entry.height = img.height();
 
         let hasher_config = HasherConfig::new()
             .hash_size(self.get_params().hash_size as u32, self.get_params().hash_size as u32)
@@ -216,9 +213,9 @@ impl SimilarImages {
         }
     }
 
-    fn compute_hashes_for_image(&self, image: &image::DynamicImage, hasher: &image_hasher::Hasher) -> Vec<ImHash> {
+    fn compute_hashes_for_image(&self, image: &imagia::Image, hasher: &image_hasher::Hasher) -> Vec<ImHash> {
         let mut hashes: BTreeSet<ImHash> = BTreeSet::new();
-        let mut push_hash = |img: &image::DynamicImage| {
+        let mut push_hash = |img: &imagia::Image| {
             let hash = hasher.hash_image(img);
             hashes.insert(hash.as_bytes().to_vec());
         };
@@ -228,16 +225,16 @@ impl SimilarImages {
         match self.get_params().geometric_invariance {
             GeometricInvariance::Off => {}
             GeometricInvariance::MirrorFlip => {
-                push_hash(&image.fliph());
-                push_hash(&image.flipv());
+                push_hash(&image.flip_horizontal());
+                push_hash(&image.flip_vertical());
             }
             GeometricInvariance::MirrorFlipRotate90 => {
-                let flipped = image.fliph();
+                let flipped = image.flip_horizontal();
                 let flipped_rotate90 = flipped.rotate90();
                 let flipped_rotate270 = flipped.rotate270();
 
                 push_hash(&flipped);
-                push_hash(&image.flipv());
+                push_hash(&image.flip_vertical());
                 push_hash(&image.rotate90());
                 push_hash(&image.rotate180());
                 push_hash(&image.rotate270());
@@ -916,8 +913,7 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    use image::imageops::FilterType;
-    use image_hasher::HashAlg;
+    use image_hasher::{FilterType, HashAlg};
     use indexmap::IndexMap;
     use rand::RngExt;
 

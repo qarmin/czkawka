@@ -12,7 +12,7 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::common::cache::{
-    CACHE_BROKEN_FILES_VERSION, CACHE_CLEANING_INTERVAL_SECONDS, CACHE_DUPLICATE_PREHASH_VERSION, CACHE_DUPLICATE_VERSION, CACHE_IMAGE_VERSION, CACHE_VERSION,
+    CACHE_BROKEN_FILES_VERSION, CACHE_CLEANING_INTERVAL_SECONDS, CACHE_DUPLICATE_PREHASH_VERSION, CACHE_DUPLICATE_VERSION, CACHE_EXIF_VERSION, CACHE_IMAGE_VERSION, CACHE_VERSION,
     CACHE_VIDEO_OPTIMIZE_VERSION, CACHE_VIDEO_VERSION, CLEANING_TIMESTAMPS_FILE, MEMORY_LIMIT,
 };
 use crate::common::config_cache_path::get_config_cache_path;
@@ -167,7 +167,7 @@ impl CacheType {
             Some(Self::SimilarVideos)
         } else if filename == format!("cache_broken_files_{CACHE_BROKEN_FILES_VERSION}.bin") {
             Some(Self::BrokenFiles)
-        } else if filename == format!("cache_exif_remover_{CACHE_VERSION}.bin") {
+        } else if filename == format!("cache_exif_remover_{CACHE_EXIF_VERSION}.bin") {
             Some(Self::ExifRemover)
         } else if filename == format!("cache_video_transcode_{CACHE_VIDEO_OPTIMIZE_VERSION}.bin") {
             Some(Self::VideoTranscode)
@@ -593,7 +593,7 @@ mod tests {
             Some(CacheType::BrokenFiles)
         ));
         assert!(matches!(
-            CacheType::from_filename(&format!("cache_exif_remover_{CACHE_VERSION}.bin")),
+            CacheType::from_filename(&format!("cache_exif_remover_{CACHE_EXIF_VERSION}.bin")),
             Some(CacheType::ExifRemover)
         ));
         assert!(matches!(
