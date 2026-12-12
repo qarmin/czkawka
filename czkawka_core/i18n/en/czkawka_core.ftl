@@ -81,6 +81,7 @@ core_folder_does_not_exist = Folder does not exist: { $folder }
 core_path_not_directory = Path is not a directory: { $folder }
 core_test_error_for_folder = Test error for folder: { $folder }
 core_error_comparing_fingerprints = Error while comparing fingerprints: { $reason }
+core_failed_to_calculate_audio_fingerprint = Skipping { $path }: failed to calculate audio fingerprint: { $reason }
 core_failed_to_generate_thumbnail_frames_different_dimensions = Failed to generate thumbnail for "{ $file }": extracted frames have different dimensions
 core_failed_to_generate_thumbnail = Failed to generate thumbnail for "{ $file }": { $reason }
 core_failed_to_extract_frame_at_seek_time = Failed to extract frame at { $time } seconds from "{ $file }": { $reason }
