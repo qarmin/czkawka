@@ -45,6 +45,8 @@ export global Callabler {
     callback populate_custom_select_columns(); // Rust fills GuiState.custom_select_columns for active tab
     callback update_custom_select_column(UpdateCustomSelectColumnRequest);
     callback select_items_custom_columns(SelectItemsCustomColumnsRequest);
+    callback filter_groups_custom_columns(bool);
+    callback show_all_groups();
     callback validate_regex(string) -> bool;
     callback sort_items(SortMode);
 
@@ -99,6 +101,8 @@ export global Callabler {
     callback compare_open();
     callback compare_set_left(int);
     callback compare_set_right(int);
+    callback compare_step_left(bool);
+    callback compare_step_right(bool);
     callback compare_toggle_checkbox(int);
     callback compare_next_group();
     callback compare_prev_group();

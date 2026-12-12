@@ -519,6 +519,18 @@ impl SimilarImages {
         // Info about hashes is not needed anymore, so we drop this info
         self.similar_vectors = collected_similar_images.into_values().collect();
         self.merge_overlapping_groups();
+        self.finalize_groups();
+
+        // Clean unused data to save ram
+        self.image_hashes = Default::default();
+        self.images_to_check = Default::default();
+        self.bktree = BKTree::new(Hamming);
+
+        WorkContinueStatus::Continue
+    }
+
+    /// Applies exclusion filters and reference folders to `similar_vectors` and counts the results.
+    pub(crate) fn finalize_groups(&mut self) {
         Self::verify_duplicated_items(&self.similar_vectors);
 
         self.exclude_items_with_same_size();
@@ -537,13 +549,6 @@ impl SimilarImages {
                 self.information.number_of_groups += 1;
             }
         }
-
-        // Clean unused data to save ram
-        self.image_hashes = Default::default();
-        self.images_to_check = Default::default();
-        self.bktree = BKTree::new(Hamming);
-
-        WorkContinueStatus::Continue
     }
 
     #[fun_time(message = "exclude_items_with_same_size", level = "debug")]
@@ -920,7 +925,7 @@ mod tests {
     use super::*;
     use crate::common::bk_tree::BKTree;
     use crate::common::tool_data::CommonData;
-    use crate::tools::similar_images::{GeometricInvariance, Hamming, ImHash, ImagesEntry, SimilarImages, SimilarImagesParameters};
+    use crate::tools::similar_images::{GeometricInvariance, Hamming, ImHash, ImagesEntry, SimilarImages, SimilarImagesGrouping, SimilarImagesParameters};
 
     fn get_default_parameters() -> SimilarImagesParameters {
         SimilarImagesParameters {
@@ -931,6 +936,7 @@ mod tests {
             exclude_images_with_same_size: false,
             exclude_images_with_same_resolution: false,
             geometric_invariance: GeometricInvariance::Off,
+            grouping: SimilarImagesGrouping::PerceptualHash,
         }
     }
 

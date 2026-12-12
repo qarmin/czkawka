@@ -264,16 +264,27 @@ fn read_u64_pair(item: &SingleMainListModel, base_idx: usize) -> u64 {
 fn read_int_single(item: &SingleMainListModel, idx: usize) -> u64 {
     item.val_int.iter().nth(idx).expect("idx out of bounds for int single column") as u64
 }
+// "A .. B" matches values between A and B, both inclusive
+fn split_range(filter: &str) -> Option<(&str, &str)> {
+    filter.split_once("..").map(|(start, end)| (start.trim(), end.trim()))
+}
+
 fn matches_int_filter(item: &SingleMainListModel, col: &CustomSelectColumnModel) -> bool {
     let base_idx = col.column_idx as usize;
     let filter = col.filter_value.as_str().trim();
-    let Some((op, threshold)) = parse_op_and_value(filter) else { return false };
     let actual: u64 = if col.is_pair {
         let bytes = read_u64_pair(item, base_idx);
         bytes / 1024
     } else {
         read_int_single(item, base_idx)
     };
+    if let Some((start, end)) = split_range(filter) {
+        let (Ok(start), Ok(end)) = (start.parse::<u64>(), end.parse::<u64>()) else {
+            return false;
+        };
+        return (start..=end).contains(&actual);
+    }
+    let Some((op, threshold)) = parse_op_and_value(filter) else { return false };
     eval_op(actual, op, threshold)
 }
 fn parse_date(s: &str) -> Option<u64> {
@@ -304,9 +315,21 @@ fn parse_date(s: &str) -> Option<u64> {
     let ts = dt.timestamp();
     if ts >= 86400 { Some((ts - 86400) as u64) } else { Some(ts as u64) }
 }
+// A range end given without time covers that whole day
+fn parse_range_end_date(s: &str) -> Option<u64> {
+    let has_time = s.trim().contains(' ');
+    parse_date(s).map(|ts| if has_time { ts } else { ts + 86_399 })
+}
+
 fn matches_date_filter(item: &SingleMainListModel, col: &CustomSelectColumnModel) -> bool {
     let base_idx = col.column_idx as usize;
     let filter = col.filter_value.as_str().trim();
+    if let Some((start, end)) = split_range(filter) {
+        let (Some(start), Some(end)) = (parse_date(start), parse_range_end_date(end)) else {
+            return false;
+        };
+        return (start..=end).contains(&read_u64_pair(item, base_idx));
+    }
 
     let (op, date_str) = if let Some(r) = filter.strip_prefix(">=") {
         (CmpOp::Gte, r.trim())
@@ -344,6 +367,44 @@ fn matches_full_path_filter(col: &CustomSelectColumnModel, path_idx: usize, name
     matches_str_filter(&full, col.filter_value.as_str(), case_sensitive)
 }
 
+/// Checks single rows against the enabled custom select columns - a row matches when all of them match.
+pub(super) struct ItemMatcher {
+    columns: Vec<CustomSelectColumnModel>,
+    path_idx: usize,
+    name_idx: usize,
+    case_sensitive: bool,
+}
+
+impl ItemMatcher {
+    /// Returns `None` when no column is enabled with a non-empty filter.
+    pub(super) fn new(active_tab: ActiveTab, columns: &[CustomSelectColumnModel], case_sensitive: bool) -> Option<Self> {
+        let columns: Vec<CustomSelectColumnModel> = columns.iter().filter(|c| c.enabled && !c.filter_value.is_empty()).cloned().collect();
+        if columns.is_empty() {
+            return None;
+        }
+        Some(Self {
+            columns,
+            path_idx: active_tab.get_str_path_idx(),
+            name_idx: active_tab.get_str_name_idx(),
+            case_sensitive,
+        })
+    }
+
+    pub(super) fn matches(&self, item: &SingleMainListModel) -> bool {
+        let val_strs: Vec<SharedString> = item.val_str.iter().collect();
+        self.columns.iter().all(|col| match col.column_type {
+            ColumnType::Str => {
+                let idx = col.column_idx as usize;
+                let raw = val_strs.get(idx).expect("column_idx must be a valid column index").as_str();
+                matches_str_filter(raw, col.filter_value.as_str(), self.case_sensitive)
+            }
+            ColumnType::Int => matches_int_filter(item, col),
+            ColumnType::Date => matches_date_filter(item, col),
+            ColumnType::FullPath => matches_full_path_filter(col, self.path_idx, self.name_idx, self.case_sensitive, &val_strs),
+        })
+    }
+}
+
 pub(super) fn select_custom_columns(
     model: &ModelRc<SingleMainListModel>,
     active_tab: ActiveTab,
@@ -355,32 +416,11 @@ pub(super) fn select_custom_columns(
     let mut checked_items = 0u64;
     let mut unchecked_items = 0u64;
     let mut old_data = model.iter().collect::<Vec<_>>();
-    let active_columns: Vec<&CustomSelectColumnModel> = columns.iter().filter(|c| c.enabled && !c.filter_value.is_empty()).collect();
-    if active_columns.is_empty() {
+    let Some(matcher) = ItemMatcher::new(active_tab, columns, case_sensitive) else {
         return (0, 0, ModelRc::new(VecModel::from(old_data)));
-    }
-    let is_header_mode = active_tab.get_is_header_mode();
-    let path_idx = active_tab.get_str_path_idx();
-    let name_idx = active_tab.get_str_name_idx();
-    let item_matches = |item: &SingleMainListModel| -> bool {
-        let val_strs: Vec<SharedString> = item.val_str.iter().collect();
-        for col in &active_columns {
-            let matches = match col.column_type {
-                ColumnType::Str => {
-                    let idx = col.column_idx as usize;
-                    let raw = val_strs.get(idx).expect("column_idx must be a valid column index").as_str();
-                    matches_str_filter(raw, col.filter_value.as_str(), case_sensitive)
-                }
-                ColumnType::Int => matches_int_filter(item, col),
-                ColumnType::Date => matches_date_filter(item, col),
-                ColumnType::FullPath => matches_full_path_filter(col, path_idx, name_idx, case_sensitive, &val_strs),
-            };
-            if !matches {
-                return false;
-            }
-        }
-        true
     };
+    let is_header_mode = active_tab.get_is_header_mode();
+    let item_matches = |item: &SingleMainListModel| matcher.matches(item);
     if !is_header_mode {
         for item in &mut old_data {
             if item.header_row {
@@ -554,6 +594,41 @@ mod tests {
         assert!(parse_date("not-a-date").is_none());
         assert!(parse_date("32-01-2020").is_none());
         assert!(parse_date("").is_none());
+    }
+
+    fn date_col(filter: &str) -> CustomSelectColumnModel {
+        enabled_col(col_date!("date", IntDataDuplicateFiles::ModificationDatePart1), filter)
+    }
+
+    fn size_col(filter: &str) -> CustomSelectColumnModel {
+        enabled_col(col_int_pair!("size", IntDataDuplicateFiles::SizePart1), filter)
+    }
+
+    #[test]
+    fn date_range_filter_includes_whole_end_day() {
+        let start = parse_date("2020-01-15").unwrap();
+        let end_day = parse_date("2020-01-20").unwrap();
+        let col = date_col("2020-01-15 .. 2020-01-20");
+        assert!(matches_date_filter(&dup_item(1, "a", "p", start), &col));
+        assert!(matches_date_filter(&dup_item(1, "a", "p", end_day + 23 * 3600), &col));
+        assert!(!matches_date_filter(&dup_item(1, "a", "p", start - 1), &col));
+        assert!(!matches_date_filter(&dup_item(1, "a", "p", end_day + 86_400), &col));
+
+        let col = date_col("2020-01-15 10:00 .. 2020-01-15 12:00");
+        assert!(matches_date_filter(&dup_item(1, "a", "p", start + 11 * 3600), &col));
+        assert!(!matches_date_filter(&dup_item(1, "a", "p", start + 13 * 3600), &col));
+
+        assert!(!matches_date_filter(&dup_item(1, "a", "p", start), &date_col("2020-01-15 .. nonsense")));
+    }
+
+    #[test]
+    fn int_range_filter_is_inclusive() {
+        let col = size_col("10 .. 20");
+        assert!(matches_int_filter(&dup_item(10 * 1024, "a", "p", 0), &col));
+        assert!(matches_int_filter(&dup_item(20 * 1024, "a", "p", 0), &col));
+        assert!(!matches_int_filter(&dup_item(21 * 1024, "a", "p", 0), &col));
+        assert!(!matches_int_filter(&dup_item(9 * 1024, "a", "p", 0), &col));
+        assert!(!matches_int_filter(&dup_item(15 * 1024, "a", "p", 0), &size_col("10 .. x")));
     }
 
     #[test]

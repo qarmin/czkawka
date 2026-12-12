@@ -12,8 +12,7 @@ use crate::common::model::WorkContinueStatus;
 use crate::common::progress_data::ProgressData;
 use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
 use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search};
-use crate::tools::similar_images::core::get_string_from_similarity;
-use crate::tools::similar_images::{Info, SimilarImages, SimilarImagesParameters};
+use crate::tools::similar_images::{Info, SimilarImages, SimilarImagesGrouping, SimilarImagesParameters};
 
 impl AllTraits for SimilarImages {}
 
@@ -31,11 +30,7 @@ impl Search for SimilarImages {
                 self.common_data.stopped_search = true;
                 return;
             }
-            if self.hash_images(stop_flag, progress_sender) == WorkContinueStatus::Stop {
-                self.common_data.stopped_search = true;
-                return;
-            }
-            if self.find_similar_hashes(stop_flag, progress_sender) == WorkContinueStatus::Stop {
+            if self.group_images(stop_flag, progress_sender) == WorkContinueStatus::Stop {
                 self.common_data.stopped_search = true;
                 return;
             }
@@ -48,6 +43,20 @@ impl Search for SimilarImages {
 
         if !self.common_data.stopped_search {
             self.debug_print();
+        }
+    }
+}
+
+impl SimilarImages {
+    fn group_images(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+        match self.params.grouping {
+            SimilarImagesGrouping::PerceptualHash => {
+                if self.hash_images(stop_flag, progress_sender) == WorkContinueStatus::Stop {
+                    return WorkContinueStatus::Stop;
+                }
+                self.find_similar_hashes(stop_flag, progress_sender)
+            }
+            SimilarImagesGrouping::CaptureTime { max_gap } => self.find_bursts(max_gap, stop_flag, progress_sender),
         }
     }
 }
@@ -81,7 +90,7 @@ impl PrintResults for SimilarImages {
                         file_entry.width,
                         file_entry.height,
                         format_size(file_entry.size, BINARY),
-                        get_string_from_similarity(file_entry.difference, self.get_params().hash_size)
+                        self.params.difference_to_string(file_entry.difference)
                     )?;
                 }
                 writeln!(writer)?;
@@ -99,7 +108,7 @@ impl PrintResults for SimilarImages {
                     file_entry.width,
                     file_entry.height,
                     format_size(file_entry.size, BINARY),
-                    get_string_from_similarity(file_entry.difference, self.get_params().hash_size)
+                    self.params.difference_to_string(file_entry.difference)
                 )?;
                 for file_entry in vec_file_entry {
                     writeln!(
@@ -109,7 +118,7 @@ impl PrintResults for SimilarImages {
                         file_entry.width,
                         file_entry.height,
                         format_size(file_entry.size, BINARY),
-                        get_string_from_similarity(file_entry.difference, self.get_params().hash_size)
+                        self.params.difference_to_string(file_entry.difference)
                     )?;
                 }
                 writeln!(writer)?;

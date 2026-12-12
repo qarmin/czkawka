@@ -73,6 +73,10 @@ export global Settings {
     in-out property <float> similar_images_sub_current_similarity: 20;
     in-out property <bool> similar_images_sub_ignore_same_size: false;
     in-out property <bool> similar_images_sub_ignore_same_resolution: false;
+    in-out property <bool> similar_images_sub_group_by_capture_time: false;
+    in-out property <float> similar_images_sub_burst_max_gap: 2.0;
+    in-out property <float> similar_images_sub_burst_max_gap_min: 0.1;
+    in-out property <float> similar_images_sub_burst_max_gap_max: 10.0;
 
     // Duplicates
     in-out property <[string]> duplicates_sub_check_method: ["Hash", "Size", "Name", "Size and Name"];

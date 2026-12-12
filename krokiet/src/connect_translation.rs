@@ -149,6 +149,8 @@ fn translate_items(app: &MainWindow) {
     translation.set_subsettings_images_resize_algorithm_text(flk!("subsettings_images_resize_algorithm").into());
     translation.set_subsettings_images_ignore_same_size_text(flk!("subsettings_images_ignore_same_size").into());
     translation.set_subsettings_images_ignore_same_resolution_text(flk!("subsettings_images_ignore_same_resolution").into());
+    translation.set_subsettings_images_group_by_capture_time_text(flk!("subsettings_images_group_by_capture_time").into());
+    translation.set_subsettings_images_burst_max_gap_text(flk!("subsettings_images_burst_max_gap").into());
     translation.set_subsettings_images_max_difference_text(flk!("subsettings_images_max_difference").into());
     translation.set_subsettings_images_geometric_invariance_text(flk!("subsettings_images_geometric_invariance").into());
     translation.set_subsettings_images_duplicates_hash_type_text(flk!("subsettings_images_duplicates_hash_type").into());
@@ -439,6 +441,7 @@ fn translate_items(app: &MainWindow) {
     translation.set_popup_custom_select_title_text(flk!("popup_custom_select_title_text").into());
     translation.set_popup_custom_select_button_text(flk!("popup_custom_select_button_text").into());
     translation.set_popup_custom_unselect_button_text(flk!("popup_custom_unselect_button_text").into());
+    translation.set_popup_custom_filter_groups_button_text(flk!("popup_custom_filter_groups_button_text").into());
     translation.set_popup_custom_column_name_header_text(flk!("popup_custom_column_name_header_text").into());
     translation.set_popup_custom_filter_value_header_text(flk!("popup_custom_filter_value_header_text").into());
     translation.set_popup_custom_hint_str_text(flk!("popup_custom_hint_str_text").into());
