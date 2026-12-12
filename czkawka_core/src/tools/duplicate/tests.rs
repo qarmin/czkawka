@@ -92,6 +92,36 @@ fn test_find_duplicates_by_name() {
 }
 
 #[test]
+fn test_find_duplicates_by_name_with_reference_folder_inside_included_folder() {
+    let temp_dir = TempDir::new().unwrap();
+    let path = temp_dir.path();
+
+    // Uppercase letters matter on Windows, where reference paths are stored lowercased
+    let reference_dir = path.join("ReferenceDir");
+    let other_dir = path.join("OtherDir");
+    fs::create_dir(&reference_dir).unwrap();
+    fs::create_dir(&other_dir).unwrap();
+
+    fs::write(reference_dir.join("Duplicate.txt"), b"content1").unwrap();
+    fs::write(other_dir.join("Duplicate.txt"), b"content2").unwrap();
+
+    let params = DuplicateFinderParameters::new(CheckingMethod::Name, HashType::Blake3, false, 0, 0, true);
+
+    let mut finder = DuplicateFinder::new(params);
+    finder.set_recursive_search(true);
+    finder.set_included_paths(vec![path.to_path_buf()]);
+    finder.set_reference_paths(vec![reference_dir]);
+    finder.set_minimal_file_size(0);
+    finder.set_use_cache(false);
+    let stop_flag = Arc::new(AtomicBool::new(false));
+    finder.search(&stop_flag, None);
+
+    let info = finder.get_information();
+    assert_eq!(info.number_of_groups_by_name, 1, "Should find 1 group by name");
+    assert_eq!(info.number_of_duplicated_files_by_name, 1, "Should find 1 duplicate by name");
+}
+
+#[test]
 fn test_no_duplicates_found() {
     let temp_dir = TempDir::new().unwrap();
     let path = temp_dir.path();
