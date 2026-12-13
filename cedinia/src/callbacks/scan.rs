@@ -1,21 +1,30 @@
-use std::path::PathBuf;
-use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::{
+    path::PathBuf,
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU32, Ordering},
+    },
+};
 
 use crossbeam_channel::Sender;
-use czkawka_core::common::model::{CheckingMethod, HashType};
-use czkawka_core::re_exported::{FilterType, HashAlg};
-use czkawka_core::tools::big_file::SearchMode;
-use czkawka_core::tools::similar_images::{GeometricInvariance, SimilarityPreset};
+use czkawka_core::{
+    common::model::{CheckingMethod, HashType},
+    re_exported::{FilterType, HashAlg},
+    tools::{
+        big_file::SearchMode,
+        similar_images::{GeometricInvariance, SimilarityPreset},
+    },
+};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-use crate::model::count_checked;
-use crate::scan_runner::{CommonFilters, ScanRequest};
-use crate::settings::gui_settings_values::{AudioPresetParams, StringComboBoxItems};
 use crate::{
-    ActiveTool, AppState, BadNamesSettings, BigFilesSettings, BrokenFilesSettings, DiskUsageSettings, DuplicateSettings, FileEntry, GeneralSettings, MainWindow, SameMusicSettings,
-    ScanState, SimilarGroupCard, SimilarImagesSettings, SimilarVideosSettings, TemporaryFilesSettings, flc,
+    ActiveTool, AppState, BadNamesSettings, BigFilesSettings, BrokenFilesSettings, DiskUsageSettings,
+    DuplicateSettings, FileEntry, GeneralSettings, MainWindow, SameMusicSettings, ScanState, SimilarGroupCard,
+    SimilarImagesSettings, SimilarVideosSettings, TemporaryFilesSettings, flc,
+    model::count_checked,
+    scan_runner::{CommonFilters, ScanRequest},
+    settings::gui_settings_values::{AudioPresetParams, StringComboBoxItems},
 };
 
 pub(crate) fn wire_scan(
@@ -39,7 +48,8 @@ pub(crate) fn wire_scan(
             let win = weak.upgrade().expect("MainWindow dropped in on_scan_requested");
             scan_gen2.fetch_add(1, Ordering::SeqCst);
             win.global::<AppState>().set_scan_state(ScanState::Scanning);
-            win.global::<AppState>().set_status_message(SharedString::from(flc!("scanning_fallback")));
+            win.global::<AppState>()
+                .set_status_message(SharedString::from(flc!("scanning_fallback")));
             stop.store(false, Ordering::Relaxed);
             let dirs = inc.borrow().clone();
             let excluded = exc.borrow().clone();
@@ -108,12 +118,28 @@ fn clear_tool_results(win: &MainWindow, tool: ActiveTool) {
     win.global::<AppState>().set_selected_count(0);
 }
 
-fn build_common_filters(win: &MainWindow, excluded_paths: Vec<PathBuf>, referenced_dirs: Vec<PathBuf>) -> CommonFilters {
+fn build_common_filters(
+    win: &MainWindow,
+    excluded_paths: Vec<PathBuf>,
+    referenced_dirs: Vec<PathBuf>,
+) -> CommonFilters {
     let g = win.global::<GeneralSettings>();
     let items = StringComboBoxItems::new();
-    let min_file_size_bytes = items.min_file_size.get(g.get_min_file_size_idx() as usize).map_or(0, |e| e.value.to_bytes());
-    let max_file_size_bytes = items.max_file_size.get(g.get_max_file_size_idx() as usize).and_then(|e| e.value.to_bytes());
-    let split_csv = |s: slint::SharedString| -> Vec<String> { s.as_str().split(',').map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect() };
+    let min_file_size_bytes = items
+        .min_file_size
+        .get(g.get_min_file_size_idx() as usize)
+        .map_or(0, |e| e.value.to_bytes());
+    let max_file_size_bytes = items
+        .max_file_size
+        .get(g.get_max_file_size_idx() as usize)
+        .and_then(|e| e.value.to_bytes());
+    let split_csv = |s: slint::SharedString| -> Vec<String> {
+        s.as_str()
+            .split(',')
+            .map(|p| p.trim().to_string())
+            .filter(|p| !p.is_empty())
+            .collect()
+    };
     let mut excluded_items = split_csv(g.get_excluded_items());
     let cache_dir = crate::thumbnail_loader::thumbnail_cache_dir();
     if let Some(s) = cache_dir.to_str() {
@@ -139,7 +165,13 @@ fn build_common_filters(win: &MainWindow, excluded_paths: Vec<PathBuf>, referenc
     }
 }
 
-fn build_scan_request(win: &MainWindow, tool: ActiveTool, dirs: Vec<PathBuf>, excluded_paths: Vec<PathBuf>, referenced_dirs: Vec<PathBuf>) -> ScanRequest {
+fn build_scan_request(
+    win: &MainWindow,
+    tool: ActiveTool,
+    dirs: Vec<PathBuf>,
+    excluded_paths: Vec<PathBuf>,
+    referenced_dirs: Vec<PathBuf>,
+) -> ScanRequest {
     let filters = build_common_filters(win, excluded_paths, referenced_dirs);
     let items = StringComboBoxItems::new();
 
@@ -147,8 +179,16 @@ fn build_scan_request(win: &MainWindow, tool: ActiveTool, dirs: Vec<PathBuf>, ex
         let d = win.global::<DuplicateSettings>();
         ScanRequest::DuplicateFiles {
             dirs: dirs.clone(),
-            check_method: StringComboBoxItems::value_from_idx(&items.duplicates_check_method, d.get_check_method(), CheckingMethod::Hash),
-            hash_type: StringComboBoxItems::value_from_idx(&items.duplicates_hash_type, d.get_hash_type(), HashType::Blake3),
+            check_method: StringComboBoxItems::value_from_idx(
+                &items.duplicates_check_method,
+                d.get_check_method(),
+                CheckingMethod::Hash,
+            ),
+            hash_type: StringComboBoxItems::value_from_idx(
+                &items.duplicates_hash_type,
+                d.get_hash_type(),
+                HashType::Blake3,
+            ),
             filters: filters.clone(),
         }
     };
@@ -160,11 +200,23 @@ fn build_scan_request(win: &MainWindow, tool: ActiveTool, dirs: Vec<PathBuf>, ex
             let s = win.global::<SimilarImagesSettings>();
             ScanRequest::SimilarImages {
                 dirs,
-                similarity_preset: StringComboBoxItems::value_from_idx(&items.similarity_preset, s.get_similarity_preset(), SimilarityPreset::Medium),
+                similarity_preset: StringComboBoxItems::value_from_idx(
+                    &items.similarity_preset,
+                    s.get_similarity_preset(),
+                    SimilarityPreset::Medium,
+                ),
                 hash_size: StringComboBoxItems::value_from_idx(&items.hash_size, s.get_hash_size_idx(), 16),
                 hash_alg: StringComboBoxItems::value_from_idx(&items.hash_alg, s.get_hash_alg_idx(), HashAlg::Mean),
-                image_filter: StringComboBoxItems::value_from_idx(&items.image_filter, s.get_image_filter_idx(), FilterType::Triangle),
-                geometric_invariance: StringComboBoxItems::value_from_idx(&items.image_geometric_invariance, s.get_geometric_invariance_idx(), GeometricInvariance::Off),
+                image_filter: StringComboBoxItems::value_from_idx(
+                    &items.image_filter,
+                    s.get_image_filter_idx(),
+                    FilterType::Triangle,
+                ),
+                geometric_invariance: StringComboBoxItems::value_from_idx(
+                    &items.image_geometric_invariance,
+                    s.get_geometric_invariance_idx(),
+                    GeometricInvariance::Off,
+                ),
                 ignore_same_size: s.get_ignore_same_size(),
                 ignore_same_resolution: s.get_ignore_same_resolution(),
                 filters,
@@ -181,17 +233,28 @@ fn build_scan_request(win: &MainWindow, tool: ActiveTool, dirs: Vec<PathBuf>, ex
                 .filter(|s| !s.is_empty())
                 .collect();
             let extensions = if extensions.is_empty() {
-                czkawka_core::tools::temporary::TEMP_EXTENSIONS.iter().map(|s| s.to_string()).collect()
+                czkawka_core::tools::temporary::TEMP_EXTENSIONS
+                    .iter()
+                    .map(std::string::ToString::to_string)
+                    .collect()
             } else {
                 extensions
             };
-            ScanRequest::TemporaryFiles { dirs, extensions, filters }
+            ScanRequest::TemporaryFiles {
+                dirs,
+                extensions,
+                filters,
+            }
         }
         ActiveTool::BigFiles => {
             let b = win.global::<BigFilesSettings>();
             ScanRequest::BigFiles {
                 dirs,
-                search_mode: StringComboBoxItems::value_from_idx(&items.biggest_files_method, b.get_search_mode_idx(), SearchMode::BiggestFiles),
+                search_mode: StringComboBoxItems::value_from_idx(
+                    &items.biggest_files_method,
+                    b.get_search_mode_idx(),
+                    SearchMode::BiggestFiles,
+                ),
                 count: StringComboBoxItems::value_from_idx(&items.big_files_count, b.get_count_idx(), 50),
                 filters,
             }
@@ -255,7 +318,11 @@ fn build_scan_request(win: &MainWindow, tool: ActiveTool, dirs: Vec<PathBuf>, ex
                 filters,
                 music_similarity: sim.bits(),
                 approximate: m.get_approximate(),
-                check_method: StringComboBoxItems::value_from_idx(&items.same_music_check_method, m.get_check_method_idx(), CheckingMethod::AudioTags),
+                check_method: StringComboBoxItems::value_from_idx(
+                    &items.same_music_check_method,
+                    m.get_check_method_idx(),
+                    CheckingMethod::AudioTags,
+                ),
             }
         }
         ActiveTool::BadNames => {

@@ -1,3 +1,5 @@
+
+BIN_NAME := "czkawka_cli"
 set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 set export := true
 
@@ -8,6 +10,9 @@ set export := true
 adb := "adb"
 apk_package := "io.github.qarmin.cedinia"
 apk_activity := "android.app.NativeActivity"
+
+default:
+    @just --list
 
 [group('test')]
 build_all: && fix
@@ -302,12 +307,12 @@ clip:
 
 [group('fix')]
 fix:
-    grep -rl --null -F --include='*.rs' --include='*.slint' --include='*.md' --include='*.ftl' --exclude='AGENTS.md' --exclude='justfile' --exclude-dir='.git' --exclude-dir='target' -e '─' -e '–' -e '—' -e '…' . | xargs -0 -r perl -CSD -i -pe 's/[\x{2500}\x{2013}\x{2014}]/-/g; s/\x{2026}\.?/.../g' || true
+    grep -rl --null -F --include='*.rs' --include='*.slint' --include='*.md' --include='*.ftl' --exclude='AGENTS.md' --exclude='justfile' --exclude-dir='.git' --exclude-dir='target' -e '─' -e '-' -e '-' -e '…' . | xargs -0 -r perl -CSD -i -pe 's/[\x{2500}\x{2013}\x{2014}]/-/g; s/\x{2026}\.?/.../g' || true
     cp misc/pyproject.toml .
     uv sync
 
     uv run ruff format --line-length 120 --no-cache
-    uv run mypy misc --strict
+    uv run pyrefly check misc
 
     bash misc/run_checks.sh
 
@@ -543,7 +548,7 @@ android_symbolize dump:
 # Build a signed release AAB suitable for Google Play Store upload.
 # Requires gradle 8.9+ in PATH (e.g. sdk install gradle 8.9 via sdkman).
 # The libcedinia.so is compiled by cargo-apk and the DEX is already embedded
-# in the .so via include_bytes! – no separate Java compilation is needed.
+# in the .so via include_bytes! - no separate Java compilation is needed.
 [group('android')]
 android_build_aab:
     #!/usr/bin/env bash
@@ -771,3 +776,20 @@ diffs VERSION:
 		mkdir -p "DIFFS/$(dirname "$file")"; \
 		git diff {{VERSION}} HEAD -- "$file" > "DIFFS/$file"; \
 	done
+
+
+# clippy autofix without formatting, for the edit loop
+[group('fix')]
+fix-noformat:
+    cargo clippy --fix --allow-dirty --allow-staged --all-features --all-targets
+
+# checks only: formatting and clippy as errors
+[group('fix')]
+lint:
+    cargo +nightly fmt --all --check
+    cargo clippy --workspace --all-features --all-targets -- -D warnings
+
+# non-Rust dependency sync (npm/python/...), mostly empty for a pure-Rust project
+[group('setup')]
+sync:
+    # cd frontend && npm ci && npm run build

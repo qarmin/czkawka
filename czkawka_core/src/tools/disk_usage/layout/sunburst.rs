@@ -1,7 +1,9 @@
 use std::f32::consts::TAU;
 
-use crate::tools::disk_usage::layout::{LayoutItem, LayoutOptions, Measured, MeasuredChild, SUNBURST_CENTER_RADIUS, Shape, measured_children};
-use crate::tools::disk_usage::tree::DiskNode;
+use crate::tools::disk_usage::{
+    layout::{LayoutItem, LayoutOptions, Measured, MeasuredChild, SUNBURST_CENTER_RADIUS, Shape, measured_children},
+    tree::DiskNode,
+};
 
 /// Every level splits the span of its parent proportionally to the sizes of the children; level 0 is the centre, the rest are rings.
 pub(super) fn layout(roots: &[DiskNode], options: &LayoutOptions) -> Vec<LayoutItem> {
@@ -24,7 +26,14 @@ struct Builder<'a> {
 impl Builder<'_> {
     /// `span_start` and `span_end` are shares of the whole circle in `0.0..=1.0`.
     /// Returns `false` when nothing was shown, so the caller can draw the directory as a plain block.
-    fn place(&mut self, siblings: &[DiskNode], parent: Option<u32>, depth: usize, span_start: f64, span_end: f64) -> bool {
+    fn place(
+        &mut self,
+        siblings: &[DiskNode],
+        parent: Option<u32>,
+        depth: usize,
+        span_start: f64,
+        span_end: f64,
+    ) -> bool {
         let Measured { kept, mut omitted } = measured_children(siblings, self.options);
         let total = kept.iter().map(|child| child.size as f64).sum::<f64>() + omitted.size as f64;
         let mut next_start = span_start;
@@ -60,7 +69,12 @@ impl Builder<'_> {
         kept.for_each(|child| omitted.add(child.size, 1));
 
         if placed_any && omitted.count > 0 && !self.is_too_small(next_start, span_end) {
-            self.items.push(LayoutItem::omitted_block(self.shape(depth, next_start, span_end), depth, parent, omitted));
+            self.items.push(LayoutItem::omitted_block(
+                self.shape(depth, next_start, span_end),
+                depth,
+                parent,
+                omitted,
+            ));
         }
         placed_any
     }

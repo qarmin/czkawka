@@ -2,17 +2,18 @@ mod actions;
 mod list_model;
 mod scan;
 
-use std::cell::RefCell;
-use std::sync::Arc;
+use std::{cell::RefCell, sync::Arc};
 
-use czkawka_core::tools::disk_usage::Info;
-use czkawka_core::tools::disk_usage::tree::DiskTree;
+use czkawka_core::tools::disk_usage::{Info, tree::DiskTree};
 pub(crate) use scan::scan_disk_usage;
 use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel};
 
-use crate::disk_usage::list_model::{Row, RowKind, address_at_level, breadcrumb, build_rows};
-use crate::scan_runner::fmt_size;
-use crate::{DiskUsageRow, DiskUsageState, MainWindow, flc};
+use crate::{
+    DiskUsageRow, DiskUsageState, MainWindow,
+    disk_usage::list_model::{Row, RowKind, address_at_level, breadcrumb, build_rows},
+    flc,
+    scan_runner::fmt_size,
+};
 
 #[derive(Default)]
 struct View {
@@ -120,7 +121,14 @@ fn refresh(win: &MainWindow) {
             .map(SharedString::from)
             .collect::<Vec<_>>();
         state.set_breadcrumb(ModelRc::new(VecModel::from(segments)));
-        state.set_summary_text(flc!("disk_usage_summary", size = fmt_size(tree.total_size()), files = view.info.number_of_files).into());
+        state.set_summary_text(
+            flc!(
+                "disk_usage_summary",
+                size = fmt_size(tree.total_size()),
+                files = view.info.number_of_files
+            )
+            .into(),
+        );
     });
 }
 
@@ -138,6 +146,10 @@ fn to_slint_row(row: &Row) -> DiskUsageRow {
         color: Color::from_rgb_u8(red, green, blue),
         is_directory: row.kind == RowKind::Directory,
         has_menu: matches!(row.kind, RowKind::Directory | RowKind::File),
-        category: if row.kind == RowKind::Directory { 0 } else { row.category as i32 },
+        category: if row.kind == RowKind::Directory {
+            0
+        } else {
+            row.category as i32
+        },
     }
 }

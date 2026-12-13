@@ -1,7 +1,8 @@
-use czkawka_core::common::model::{CheckingMethod, HashType};
-use czkawka_core::re_exported::{FilterType, HashAlg};
-use czkawka_core::tools::big_file::SearchMode;
-use czkawka_core::tools::similar_images::GeometricInvariance;
+use czkawka_core::{
+    common::model::{CheckingMethod, HashType},
+    re_exported::{FilterType, HashAlg},
+    tools::{big_file::SearchMode, similar_images::GeometricInvariance},
+};
 
 pub struct HashTypeStruct {
     pub eng_name: &'static str,

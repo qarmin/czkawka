@@ -1,20 +1,29 @@
 use std::thread;
 
-use czkawka_core::common::consts::DEFAULT_THREAD_SIZE;
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::common::traits::{ResultEntry, Search};
-use czkawka_core::common::{format_time, split_path};
-use czkawka_core::tools::same_music;
-use czkawka_core::tools::same_music::core::format_audio_duration;
-use czkawka_core::tools::same_music::{MusicEntry, MusicSimilarity, SameMusic, SameMusicParameters};
+use czkawka_core::{
+    common::{
+        consts::DEFAULT_THREAD_SIZE,
+        format_time, split_path,
+        tool_data::CommonData,
+        traits::{ResultEntry, Search},
+    },
+    tools::{
+        same_music,
+        same_music::{MusicEntry, MusicSimilarity, SameMusic, SameMusicParameters, core::format_audio_duration},
+    },
+};
 use humansize::{BINARY, format_size};
 use slint::{ComponentHandle, SharedString, Weak};
 
-use crate::common::{MAX_INT_DATA_SIMILAR_MUSIC, MAX_STR_DATA_SIMILAR_MUSIC, split_u64_into_i32s};
-use crate::connect_scan::{
-    MessagesData, PlainRow, RowContent, ScanData, get_dt_timestamp_string, get_text_messages, grouped_rows, reset_selection_at_end, rows_into_model, set_common_settings,
+use crate::{
+    ActiveTab, GuiState, MainWindow,
+    common::{MAX_INT_DATA_SIMILAR_MUSIC, MAX_STR_DATA_SIMILAR_MUSIC, split_u64_into_i32s},
+    connect_scan::{
+        MessagesData, PlainRow, RowContent, ScanData, get_dt_timestamp_string, get_text_messages, grouped_rows,
+        reset_selection_at_end, rows_into_model, set_common_settings,
+    },
+    flk,
 };
-use crate::{ActiveTab, GuiState, MainWindow, flk};
 
 pub(crate) fn scan_similar_music(a: Weak<MainWindow>, sd: ScanData) {
     thread::Builder::new()
@@ -46,7 +55,8 @@ pub(crate) fn scan_similar_music(a: Weak<MainWindow>, sd: ScanData) {
                 sd.combo_box_items.audio_check_type.value,
                 sd.custom_settings.similar_music_sub_minimal_fragment_duration_value,
                 sd.custom_settings.similar_music_sub_maximum_difference_value as f64,
-                sd.custom_settings.similar_music_compare_fingerprints_only_with_similar_titles,
+                sd.custom_settings
+                    .similar_music_compare_fingerprints_only_with_similar_titles,
             );
             let mut tool = SameMusic::new(params);
             set_common_settings(&mut tool, &sd.custom_settings, &sd.stop_flag);
@@ -62,7 +72,11 @@ pub(crate) fn scan_similar_music(a: Weak<MainWindow>, sd: ScanData) {
                     .map(|(original, others)| (Some(original), others))
                     .collect()
             } else {
-                tool.get_duplicated_music_entries().iter().cloned().map(|items| (None, items)).collect()
+                tool.get_duplicated_music_entries()
+                    .iter()
+                    .cloned()
+                    .map(|items| (None, items))
+                    .collect()
             };
 
             vector.sort_by_cached_key(|(_, a)| u64::MAX - a.iter().map(|e| e.size).sum::<u64>());
@@ -104,7 +118,12 @@ fn write_similar_music_results(
         if !stopped_search && sd.basic_settings.play_audio_on_scan_completion {
             sd.audio_player.play_scan_completed();
         }
-        let result_message = flk!("rust_found_similar_music_files", items_found = items_found, groups = groups, time = scanning_time_str);
+        let result_message = flk!(
+            "rust_found_similar_music_files",
+            items_found = items_found,
+            groups = groups,
+            time = scanning_time_str
+        );
         if !stopped_search && sd.basic_settings.show_notification_on_scan_completion {
             crate::notification_manager::send_scan_completed_notification("Similar Music", &result_message);
         }
@@ -130,7 +149,14 @@ fn prepare_data_model_similar_music(fe: MusicEntry) -> RowContent {
     let data_model_str = data_model_str_arr.to_vec();
     let modification_split = split_u64_into_i32s(fe.get_modified_date());
     let size_split = split_u64_into_i32s(fe.size);
-    let data_model_int_arr: [i32; MAX_INT_DATA_SIMILAR_MUSIC] = [modification_split.0, modification_split.1, size_split.0, size_split.1, fe.bitrate as i32, fe.length as i32];
+    let data_model_int_arr: [i32; MAX_INT_DATA_SIMILAR_MUSIC] = [
+        modification_split.0,
+        modification_split.1,
+        size_split.0,
+        size_split.1,
+        fe.bitrate as i32,
+        fe.length as i32,
+    ];
     let data_model_int = data_model_int_arr.to_vec();
     (data_model_str, data_model_int)
 }

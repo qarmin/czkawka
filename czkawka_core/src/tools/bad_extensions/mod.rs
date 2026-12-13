@@ -4,14 +4,14 @@ mod tests;
 pub mod traits;
 mod workarounds;
 
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use serde::Serialize;
 
-use crate::common::model::FileEntry;
-use crate::common::tool_data::CommonToolData;
-use crate::common::traits::ResultEntry;
+use crate::common::{model::FileEntry, tool_data::CommonToolData, traits::ResultEntry};
 
 #[derive(Clone, Serialize, Debug)]
 pub struct BadFileEntry {

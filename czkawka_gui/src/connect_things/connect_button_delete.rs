@@ -1,16 +1,18 @@
 use czkawka_core::common::{remove_folder_if_contains_only_empty_folders, remove_single_file};
-use gtk4::prelude::*;
-use gtk4::{Align, CheckButton, Dialog, Orientation, ResponseType, TextView};
+use gtk4::{Align, CheckButton, Dialog, Orientation, ResponseType, TextView, prelude::*};
 use log::debug;
 use rayon::prelude::*;
 
-use crate::flg;
-use crate::gui_structs::common_tree_view::SubView;
-use crate::gui_structs::gui_data::GuiData;
-use crate::help_functions::get_full_name_from_path_name;
-use crate::helpers::list_store_operations::{check_how_much_elements_is_selected, clean_invalid_headers};
-use crate::helpers::model_iter::iter_list;
-use crate::notebook_enums::NotebookMainEnum;
+use crate::{
+    flg,
+    gui_structs::{common_tree_view::SubView, gui_data::GuiData},
+    help_functions::get_full_name_from_path_name,
+    helpers::{
+        list_store_operations::{check_how_much_elements_is_selected, clean_invalid_headers},
+        model_iter::iter_list,
+    },
+    notebook_enums::NotebookMainEnum,
+};
 
 // TODO add support for checking if really symlink doesn't point to correct directory/file
 
@@ -27,7 +29,8 @@ pub(crate) fn connect_button_delete(gui_data: &GuiData) {
 pub async fn delete_things(gui_data: GuiData) {
     let window_main = gui_data.window_main.clone();
     let check_button_settings_confirm_deletion = gui_data.settings.check_button_settings_confirm_deletion.clone();
-    let check_button_settings_confirm_group_deletion = gui_data.settings.check_button_settings_confirm_group_deletion.clone();
+    let check_button_settings_confirm_group_deletion =
+        gui_data.settings.check_button_settings_confirm_group_deletion.clone();
 
     let check_button_settings_use_trash = gui_data.settings.check_button_settings_use_trash.clone();
 
@@ -43,12 +46,21 @@ pub async fn delete_things(gui_data: GuiData) {
         return;
     }
 
-    if !check_if_can_delete_files(&check_button_settings_confirm_deletion, &window_main, number_of_selected_items, number_of_selected_groups).await {
+    if !check_if_can_delete_files(
+        &check_button_settings_confirm_deletion,
+        &window_main,
+        number_of_selected_items,
+        number_of_selected_groups,
+    )
+    .await
+    {
         return;
     }
 
     if let Some(column_header) = sv.nb_object.column_header {
-        if !check_button_settings_confirm_group_deletion.is_active() || !check_if_deleting_all_files_in_group(sv, &window_main, &check_button_settings_confirm_group_deletion).await
+        if !check_button_settings_confirm_group_deletion.is_active()
+            || !check_if_deleting_all_files_in_group(sv, &window_main, &check_button_settings_confirm_group_deletion)
+                .await
         {
             tree_remove(sv, column_header, &check_button_settings_use_trash, &text_view_errors);
         }
@@ -68,7 +80,8 @@ pub async fn check_if_can_delete_files(
     number_of_selected_groups: u64,
 ) -> bool {
     if check_button_settings_confirm_deletion.is_active() {
-        let (confirmation_dialog_delete, check_button) = create_dialog_ask_for_deletion(window_main, number_of_selected_items, number_of_selected_groups);
+        let (confirmation_dialog_delete, check_button) =
+            create_dialog_ask_for_deletion(window_main, number_of_selected_items, number_of_selected_groups);
 
         let response_type = confirmation_dialog_delete.run_future().await;
         if response_type == ResponseType::Ok {
@@ -86,8 +99,16 @@ pub async fn check_if_can_delete_files(
     true
 }
 
-fn create_dialog_ask_for_deletion(window_main: &gtk4::Window, number_of_selected_items: u64, number_of_selected_groups: u64) -> (Dialog, CheckButton) {
-    let dialog = Dialog::builder().title(flg!("delete_title_dialog")).transient_for(window_main).modal(true).build();
+fn create_dialog_ask_for_deletion(
+    window_main: &gtk4::Window,
+    number_of_selected_items: u64,
+    number_of_selected_groups: u64,
+) -> (Dialog, CheckButton) {
+    let dialog = Dialog::builder()
+        .title(flg!("delete_title_dialog"))
+        .transient_for(window_main)
+        .modal(true)
+        .build();
     let button_ok = dialog.add_button(&flg!("general_ok_button"), ResponseType::Ok);
     dialog.add_button(&flg!("general_close_button"), ResponseType::Cancel);
 
@@ -112,7 +133,13 @@ fn create_dialog_ask_for_deletion(window_main: &gtk4::Window, number_of_selected
 
     button_ok.grab_focus();
 
-    let parent = button_ok.parent().expect("Hack 1").parent().expect("Hack 2").downcast::<gtk4::Box>().expect("Hack 3"); // TODO Hack, but not so ugly as before
+    let parent = button_ok
+        .parent()
+        .expect("Hack 1")
+        .parent()
+        .expect("Hack 2")
+        .downcast::<gtk4::Box>()
+        .expect("Hack 3"); // TODO Hack, but not so ugly as before
     parent.set_orientation(Orientation::Vertical);
     parent.insert_child_after(&label, None::<&gtk4::Widget>);
     parent.insert_child_after(&label2, Some(&label));
@@ -133,11 +160,21 @@ fn create_dialog_group_deletion(window_main: &gtk4::Window) -> (Dialog, CheckBut
 
     let label: gtk4::Label = gtk4::Label::new(Some(&flg!("delete_all_files_in_group_label1")));
     let label2: gtk4::Label = gtk4::Label::new(Some(&flg!("delete_all_files_in_group_label2")));
-    let check_button: CheckButton = CheckButton::builder().label(flg!("dialogs_ask_next_time")).active(true).halign(Align::Center).build();
+    let check_button: CheckButton = CheckButton::builder()
+        .label(flg!("dialogs_ask_next_time"))
+        .active(true)
+        .halign(Align::Center)
+        .build();
 
     button_ok.grab_focus();
 
-    let parent = button_ok.parent().expect("Hack 1").parent().expect("Hack 2").downcast::<gtk4::Box>().expect("Hack 3"); // TODO Hack, but not so ugly as before
+    let parent = button_ok
+        .parent()
+        .expect("Hack 1")
+        .parent()
+        .expect("Hack 2")
+        .downcast::<gtk4::Box>()
+        .expect("Hack 3"); // TODO Hack, but not so ugly as before
     parent.set_orientation(Orientation::Vertical);
     parent.insert_child_after(&label, None::<&gtk4::Widget>);
     parent.insert_child_after(&label2, Some(&label));
@@ -147,7 +184,11 @@ fn create_dialog_group_deletion(window_main: &gtk4::Window) -> (Dialog, CheckBut
     (dialog, check_button)
 }
 
-pub async fn check_if_deleting_all_files_in_group(sv: &SubView, window_main: &gtk4::Window, check_button_settings_confirm_group_deletion: &CheckButton) -> bool {
+pub async fn check_if_deleting_all_files_in_group(
+    sv: &SubView,
+    window_main: &gtk4::Window,
+    check_button_settings_confirm_group_deletion: &CheckButton,
+) -> bool {
     let column_header = sv.nb_object.column_header.expect("Column header must exist here");
     let model = sv.get_model();
 
@@ -201,7 +242,11 @@ pub async fn check_if_deleting_all_files_in_group(sv: &SubView, window_main: &gt
     false
 }
 
-pub(crate) fn empty_folder_remover(sv: &SubView, check_button_settings_use_trash: &CheckButton, text_view_errors: &TextView) {
+pub(crate) fn empty_folder_remover(
+    sv: &SubView,
+    check_button_settings_use_trash: &CheckButton,
+    text_view_errors: &TextView,
+) {
     common_file_remove(sv, check_button_settings_use_trash, text_view_errors, None, false);
 }
 
@@ -209,13 +254,30 @@ pub(crate) fn basic_remove(sv: &SubView, check_button_settings_use_trash: &Check
     common_file_remove(sv, check_button_settings_use_trash, text_view_errors, None, true);
 }
 
-pub(crate) fn tree_remove(sv: &SubView, column_header: i32, check_button_settings_use_trash: &CheckButton, text_view_errors: &TextView) {
-    common_file_remove(sv, check_button_settings_use_trash, text_view_errors, Some(column_header), true);
+pub(crate) fn tree_remove(
+    sv: &SubView,
+    column_header: i32,
+    check_button_settings_use_trash: &CheckButton,
+    text_view_errors: &TextView,
+) {
+    common_file_remove(
+        sv,
+        check_button_settings_use_trash,
+        text_view_errors,
+        Some(column_header),
+        true,
+    );
 
     clean_invalid_headers(&sv.get_model(), column_header, sv.nb_object.column_path);
 }
 
-pub(crate) fn common_file_remove(sv: &SubView, check_button_settings_use_trash: &CheckButton, text_view_errors: &TextView, column_header: Option<i32>, file_remove: bool) {
+pub(crate) fn common_file_remove(
+    sv: &SubView,
+    check_button_settings_use_trash: &CheckButton,
+    text_view_errors: &TextView,
+    column_header: Option<i32>,
+    file_remove: bool,
+) {
     let use_trash = check_button_settings_use_trash.is_active();
 
     let model = sv.get_model();
@@ -227,14 +289,12 @@ pub(crate) fn common_file_remove(sv: &SubView, check_button_settings_use_trash: 
     iter_list(&model, |m, i| {
         if m.get::<bool>(i, sv.nb_object.column_selection) {
             if let Some(column_header) = column_header {
-                if !m.get::<bool>(i, column_header) {
-                    selected_rows.push(m.path(i));
-                } else {
-                    panic!("Header row shouldn't be selected, please report bug.");
-                }
-            } else {
-                selected_rows.push(m.path(i));
+                assert!(
+                    !m.get::<bool>(i, column_header),
+                    "Header row shouldn't be selected, please report bug."
+                );
             }
+            selected_rows.push(m.path(i));
         }
     });
 

@@ -1,21 +1,28 @@
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::thread;
+use std::{
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+    thread,
+};
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use czkawka_core::common::model::{CheckingMethod, HashType};
-use czkawka_core::common::progress_data::ProgressData as CoreProgress;
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::re_exported::{FilterType, HashAlg};
-use czkawka_core::tools::big_file::SearchMode;
-use czkawka_core::tools::disk_usage::Info as DiskUsageInfo;
-use czkawka_core::tools::disk_usage::tree::DiskTree;
-use czkawka_core::tools::similar_images::{GeometricInvariance, SimilarityPreset};
+use czkawka_core::{
+    common::{
+        model::{CheckingMethod, HashType},
+        progress_data::ProgressData as CoreProgress,
+        tool_data::CommonData,
+    },
+    re_exported::{FilterType, HashAlg},
+    tools::{
+        big_file::SearchMode,
+        disk_usage::{Info as DiskUsageInfo, tree::DiskTree},
+        similar_images::{GeometricInvariance, SimilarityPreset},
+    },
+};
 
 use crate::scanners::{
-    scan_bad_extensions, scan_bad_names, scan_big_files, scan_broken_files, scan_duplicate_files, scan_empty_files, scan_empty_folders, scan_exif_remover, scan_same_music,
-    scan_similar_images, scan_similar_videos, scan_temporary_files,
+    scan_bad_extensions, scan_bad_names, scan_big_files, scan_broken_files, scan_duplicate_files, scan_empty_files,
+    scan_empty_folders, scan_exif_remover, scan_same_music, scan_similar_images, scan_similar_videos,
+    scan_temporary_files,
 };
 
 #[derive(Debug, Clone)]
@@ -276,7 +283,11 @@ fn worker_loop<H: ScanResultHandler + Sync>(req_rx: &Receiver<ScanRequest>, hand
                 handler.on_result(ScanResult::EmptyFiles(items));
                 handler.on_result(ScanResult::Finished(scan_id));
             }
-            ScanRequest::TemporaryFiles { dirs, extensions, filters } => {
+            ScanRequest::TemporaryFiles {
+                dirs,
+                extensions,
+                filters,
+            } => {
                 let items = scan_temporary_files(dirs, extensions, &filters, stop_flag, &handler, scan_id);
                 handler.on_result(ScanResult::TemporaryFiles(items));
                 handler.on_result(ScanResult::Finished(scan_id));
@@ -291,7 +302,11 @@ fn worker_loop<H: ScanResultHandler + Sync>(req_rx: &Receiver<ScanRequest>, hand
                 handler.on_result(ScanResult::BigFiles(items));
                 handler.on_result(ScanResult::Finished(scan_id));
             }
-            ScanRequest::BrokenFiles { dirs, checked_types, filters } => {
+            ScanRequest::BrokenFiles {
+                dirs,
+                checked_types,
+                filters,
+            } => {
                 let items = scan_broken_files(dirs, checked_types, &filters, stop_flag, &handler, scan_id);
                 handler.on_result(ScanResult::BrokenFiles(items));
                 handler.on_result(ScanResult::Finished(scan_id));
@@ -308,7 +323,16 @@ fn worker_loop<H: ScanResultHandler + Sync>(req_rx: &Receiver<ScanRequest>, hand
                 check_method,
                 filters,
             } => {
-                let items = scan_same_music(dirs, music_similarity, approximate, check_method, &filters, stop_flag, &handler, scan_id);
+                let items = scan_same_music(
+                    dirs,
+                    music_similarity,
+                    approximate,
+                    check_method,
+                    &filters,
+                    stop_flag,
+                    &handler,
+                    scan_id,
+                );
                 handler.on_result(ScanResult::SameMusic(items));
                 handler.on_result(ScanResult::Finished(scan_id));
             }
@@ -368,7 +392,14 @@ fn worker_loop<H: ScanResultHandler + Sync>(req_rx: &Receiver<ScanRequest>, hand
                 filters,
                 accurate_categories,
             } => {
-                let (tree, info) = crate::disk_usage::scan_disk_usage(dirs, accurate_categories, &filters, stop_flag, &handler, scan_id);
+                let (tree, info) = crate::disk_usage::scan_disk_usage(
+                    dirs,
+                    accurate_categories,
+                    &filters,
+                    stop_flag,
+                    &handler,
+                    scan_id,
+                );
                 handler.on_result(ScanResult::DiskUsage(Arc::new(tree), info));
                 handler.on_result(ScanResult::Finished(scan_id));
             }
@@ -403,7 +434,10 @@ pub(crate) fn apply_filters<T: CommonData>(tool: &mut T, filters: &CommonFilters
     tool.set_reference_paths(filters.referenced_dirs.clone());
 }
 
-pub(crate) fn spawn_progress_forwarder<H: ScanResultHandler + Sync>(handler: Arc<H>, scan_id: u32) -> (Sender<CoreProgress>, thread::JoinHandle<()>) {
+pub(crate) fn spawn_progress_forwarder<H: ScanResultHandler + Sync>(
+    handler: Arc<H>,
+    scan_id: u32,
+) -> (Sender<CoreProgress>, thread::JoinHandle<()>) {
     let (ptx, prx) = unbounded::<CoreProgress>();
     let handle = thread::spawn(move || {
         while let Ok(pd) = prx.recv() {
@@ -427,7 +461,11 @@ pub(crate) fn fmt_size(bytes: u64) -> String {
 
 pub(crate) fn fmt_date(unix_secs: u64) -> String {
     use chrono::{Local, TimeZone, Utc};
-    let dt_local = Utc.timestamp_opt(unix_secs as i64, 0).single().unwrap_or_default().with_timezone(&Local);
+    let dt_local = Utc
+        .timestamp_opt(unix_secs as i64, 0)
+        .single()
+        .unwrap_or_default()
+        .with_timezone(&Local);
     dt_local.format("%Y-%m-%d %H:%M").to_string()
 }
 

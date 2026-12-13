@@ -1,15 +1,20 @@
-use std::fs::metadata;
-use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::{
+    fs::metadata,
+    path::Path,
+    sync::{Arc, Mutex},
+};
 
-use czkawka_core::common::image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path};
-use czkawka_core::helpers::debug_timer::Timer;
-use czkawka_core::re_exported::Image;
+use czkawka_core::{
+    common::image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path},
+    helpers::debug_timer::Timer,
+    re_exported::Image,
+};
 use log::{debug, error};
 use slint::ComponentHandle;
 
-use crate::shared_models::SharedModels;
-use crate::{ActiveTab, Callabler, GuiState, LoadImagePreviewRequest, MainWindow, Settings};
+use crate::{
+    ActiveTab, Callabler, GuiState, LoadImagePreviewRequest, MainWindow, Settings, shared_models::SharedModels,
+};
 
 pub(crate) fn connect_show_preview(app: &MainWindow, shared_models: Arc<Mutex<SharedModels>>) {
     let a = app.as_weak();
@@ -32,7 +37,8 @@ pub(crate) fn connect_show_preview(app: &MainWindow, shared_models: Arc<Mutex<Sh
 
         if !((active_tab == ActiveTab::SimilarImages && settings.get_similar_images_show_image_preview())
             || (active_tab == ActiveTab::DuplicateFiles && settings.get_duplicate_image_preview())
-            || ((active_tab == ActiveTab::SimilarVideos || active_tab == ActiveTab::VideoOptimizer) && settings.get_video_thumbnails_preview()))
+            || ((active_tab == ActiveTab::SimilarVideos || active_tab == ActiveTab::VideoOptimizer)
+                && settings.get_video_thumbnails_preview()))
         {
             set_preview_visible(&gui_state, None);
             return;
@@ -62,7 +68,9 @@ pub(crate) fn connect_show_preview(app: &MainWindow, shared_models: Arc<Mutex<Sh
                 .expect("Failed to lock model mutex")
                 .shared_video_optimizer_state
                 .as_ref()
-                .map_or(1, |state| state.get_params().get_generate_number_of_items_in_thumbnail_grid())
+                .map_or(1, |state| {
+                    state.get_params().get_generate_number_of_items_in_thumbnail_grid()
+                })
         } else {
             1
         };
@@ -71,7 +79,13 @@ pub(crate) fn connect_show_preview(app: &MainWindow, shared_models: Arc<Mutex<Sh
             let (width, height) = (img.width(), img.height());
             let mut rgba = img.into_rgba8();
 
-            if crop_left != -1 && crop_top != -1 && crop_right != -1 && crop_bottom != -1 && orig_width > 0 && orig_height > 0 {
+            if crop_left != -1
+                && crop_top != -1
+                && crop_right != -1
+                && crop_bottom != -1
+                && orig_width > 0
+                && orig_height > 0
+            {
                 draw_crop_rectangle_on_image(
                     &mut rgba,
                     width,
@@ -187,7 +201,13 @@ fn draw_crop_rectangle_on_image(
                     for x in left_x..=right_x {
                         for y in [top_y, bottom_y] {
                             if (0..height).contains(&y) && (0..width).contains(&x) {
-                                put_pixel(buf, buf_width, x + x_im * width, y + y_im * height, get_pixel_color(x, y));
+                                put_pixel(
+                                    buf,
+                                    buf_width,
+                                    x + x_im * width,
+                                    y + y_im * height,
+                                    get_pixel_color(x, y),
+                                );
                             }
                         }
                     }
@@ -200,7 +220,13 @@ fn draw_crop_rectangle_on_image(
                     for y in top_y..=bottom_y {
                         for x in [left_x, right_x] {
                             if (0..height).contains(&y) && (0..width).contains(&x) {
-                                put_pixel(buf, buf_width, x + x_im * width, y + y_im * height, get_pixel_color(x, y));
+                                put_pixel(
+                                    buf,
+                                    buf_width,
+                                    x + x_im * width,
+                                    y + y_im * height,
+                                    get_pixel_color(x, y),
+                                );
                             }
                         }
                     }

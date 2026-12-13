@@ -54,3 +54,5 @@ cedinia/ui/fonts
 tmp/
 test/
 temp/
+core.[0-9]*
+binaries/

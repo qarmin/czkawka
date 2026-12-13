@@ -1,14 +1,16 @@
-use std::collections::BTreeMap;
-use std::fs;
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use tempfile::TempDir;
 
-use crate::common::tool_data::CommonData;
-use crate::common::traits::Search;
-use crate::tools::broken_files::{BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes, CheckedTypesSingle};
+use crate::{
+    common::{tool_data::CommonData, traits::Search},
+    tools::broken_files::{BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes, CheckedTypesSingle},
+};
 
 fn run_check(dir: &TempDir, checked_types: CheckedTypes) -> Vec<BrokenEntry> {
     let params = BrokenFilesParameters::new(checked_types);
@@ -23,7 +25,11 @@ fn run_check(dir: &TempDir, checked_types: CheckedTypes) -> Vec<BrokenEntry> {
 
 fn get_test_resources_path() -> PathBuf {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_resources");
-    assert!(path.exists(), "Test resources not found at \"{}\"", path.to_string_lossy());
+    assert!(
+        path.exists(),
+        "Test resources not found at \"{}\"",
+        path.to_string_lossy()
+    );
     path
 }
 
@@ -181,8 +187,16 @@ fn test_empty_directory() {
 #[test]
 fn test_valid_json() {
     let dir = TempDir::new().unwrap();
-    fs::write(dir.path().join("valid.json"), r#"{"key": "value", "number": 42, "arr": [1, 2, 3]}"#).unwrap();
-    assert_eq!(run_check(&dir, CheckedTypes::MARKUP).len(), 0, "valid JSON should not be flagged");
+    fs::write(
+        dir.path().join("valid.json"),
+        r#"{"key": "value", "number": 42, "arr": [1, 2, 3]}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        run_check(&dir, CheckedTypes::MARKUP).len(),
+        0,
+        "valid JSON should not be flagged"
+    );
 }
 
 #[test]
@@ -208,8 +222,16 @@ fn test_broken_json_invalid_value() {
 #[test]
 fn test_valid_toml() {
     let dir = TempDir::new().unwrap();
-    fs::write(dir.path().join("valid.toml"), "[section]\nkey = \"value\"\nnumber = 42\n").unwrap();
-    assert_eq!(run_check(&dir, CheckedTypes::MARKUP).len(), 0, "valid TOML should not be flagged");
+    fs::write(
+        dir.path().join("valid.toml"),
+        "[section]\nkey = \"value\"\nnumber = 42\n",
+    )
+    .unwrap();
+    assert_eq!(
+        run_check(&dir, CheckedTypes::MARKUP).len(),
+        0,
+        "valid TOML should not be flagged"
+    );
 }
 
 #[test]
@@ -235,8 +257,16 @@ fn test_broken_toml_duplicate_key() {
 #[test]
 fn test_valid_yaml() {
     let dir = TempDir::new().unwrap();
-    fs::write(dir.path().join("valid.yaml"), "key: value\nnumber: 42\nlist:\n  - a\n  - b\n").unwrap();
-    assert_eq!(run_check(&dir, CheckedTypes::MARKUP).len(), 0, "valid YAML should not be flagged");
+    fs::write(
+        dir.path().join("valid.yaml"),
+        "key: value\nnumber: 42\nlist:\n  - a\n  - b\n",
+    )
+    .unwrap();
+    assert_eq!(
+        run_check(&dir, CheckedTypes::MARKUP).len(),
+        0,
+        "valid YAML should not be flagged"
+    );
 }
 
 #[test]
@@ -253,8 +283,16 @@ fn test_broken_yaml_bad_indent() {
 #[test]
 fn test_valid_xml() {
     let dir = TempDir::new().unwrap();
-    fs::write(dir.path().join("valid.xml"), r#"<?xml version="1.0"?><root><child>value</child></root>"#).unwrap();
-    assert_eq!(run_check(&dir, CheckedTypes::MARKUP).len(), 0, "valid XML should not be flagged");
+    fs::write(
+        dir.path().join("valid.xml"),
+        r#"<?xml version="1.0"?><root><child>value</child></root>"#,
+    )
+    .unwrap();
+    assert_eq!(
+        run_check(&dir, CheckedTypes::MARKUP).len(),
+        0,
+        "valid XML should not be flagged"
+    );
 }
 
 #[test]
@@ -285,7 +323,11 @@ fn test_valid_svg() {
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="10" height="10"/></svg>"#,
     )
     .unwrap();
-    assert_eq!(run_check(&dir, CheckedTypes::MARKUP).len(), 0, "valid SVG should not be flagged");
+    assert_eq!(
+        run_check(&dir, CheckedTypes::MARKUP).len(),
+        0,
+        "valid SVG should not be flagged"
+    );
 }
 
 #[test]
@@ -340,7 +382,13 @@ fn test_video_entry_checked_only_with_ffprobe_needs_recheck_when_both_methods_en
 
 #[test]
 fn test_video_entry_checked_with_both_methods_does_not_need_recheck() {
-    let entry = make_broken_entry("a.mp4", &[(CheckedTypesSingle::VideoFfprobe, None), (CheckedTypesSingle::VideoFfmpeg, None)]);
+    let entry = make_broken_entry(
+        "a.mp4",
+        &[
+            (CheckedTypesSingle::VideoFfprobe, None),
+            (CheckedTypesSingle::VideoFfmpeg, None),
+        ],
+    );
     let both = CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
     assert!(!BrokenFiles::video_entry_missing_required_checks(&entry, both));
 }
@@ -354,16 +402,32 @@ fn test_move_cached_video_entries_promotes_only_entries_missing_required_checks(
         ),
         (
             "both.mp4".to_string(),
-            make_broken_entry("both.mp4", &[(CheckedTypesSingle::VideoFfprobe, None), (CheckedTypesSingle::VideoFfmpeg, None)]),
+            make_broken_entry(
+                "both.mp4",
+                &[
+                    (CheckedTypesSingle::VideoFfprobe, None),
+                    (CheckedTypesSingle::VideoFfmpeg, None),
+                ],
+            ),
         ),
     ]);
     let mut non_cached_files_to_check = BTreeMap::new();
 
     let both = CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
-    BrokenFiles::move_cached_entries_missing_required_checks(&mut records_already_cached, &mut non_cached_files_to_check, both);
+    BrokenFiles::move_cached_entries_missing_required_checks(
+        &mut records_already_cached,
+        &mut non_cached_files_to_check,
+        both,
+    );
 
-    assert!(records_already_cached.contains_key("both.mp4"), "fully checked entry should stay cached");
-    assert!(!records_already_cached.contains_key("ffprobe_only.mp4"), "partially checked entry should be promoted");
+    assert!(
+        records_already_cached.contains_key("both.mp4"),
+        "fully checked entry should stay cached"
+    );
+    assert!(
+        !records_already_cached.contains_key("ffprobe_only.mp4"),
+        "partially checked entry should be promoted"
+    );
     assert!(non_cached_files_to_check.contains_key("ffprobe_only.mp4"));
 
     let promoted = &non_cached_files_to_check["ffprobe_only.mp4"];
@@ -381,22 +445,47 @@ fn test_non_video_entry_never_needs_recheck_when_video_modes_enabled() {
 #[test]
 fn test_move_cached_entries_keeps_non_video_entries_cached_when_video_modes_enabled() {
     let mut records_already_cached = BTreeMap::from([
-        ("image.jpg".to_string(), make_broken_entry("image.jpg", &[(CheckedTypesSingle::Image, None)])),
-        ("archive.zip".to_string(), make_broken_entry("archive.zip", &[(CheckedTypesSingle::Archive, None)])),
+        (
+            "image.jpg".to_string(),
+            make_broken_entry("image.jpg", &[(CheckedTypesSingle::Image, None)]),
+        ),
+        (
+            "archive.zip".to_string(),
+            make_broken_entry("archive.zip", &[(CheckedTypesSingle::Archive, None)]),
+        ),
     ]);
     let mut non_cached_files_to_check = BTreeMap::new();
 
     let both = CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
-    BrokenFiles::move_cached_entries_missing_required_checks(&mut records_already_cached, &mut non_cached_files_to_check, both);
+    BrokenFiles::move_cached_entries_missing_required_checks(
+        &mut records_already_cached,
+        &mut non_cached_files_to_check,
+        both,
+    );
 
-    assert!(records_already_cached.contains_key("image.jpg"), "non-video entries should stay cached");
-    assert!(records_already_cached.contains_key("archive.zip"), "non-video entries should stay cached");
-    assert!(non_cached_files_to_check.is_empty(), "no non-video entry should be promoted for recheck");
+    assert!(
+        records_already_cached.contains_key("image.jpg"),
+        "non-video entries should stay cached"
+    );
+    assert!(
+        records_already_cached.contains_key("archive.zip"),
+        "non-video entries should stay cached"
+    );
+    assert!(
+        non_cached_files_to_check.is_empty(),
+        "no non-video entry should be promoted for recheck"
+    );
 }
 
 fn get_heif_images_path() -> std::path::PathBuf {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_resources").join("heif_images");
-    assert!(path.exists(), "HEIF test resources not found at \"{}\"", path.to_string_lossy());
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("test_resources")
+        .join("heif_images");
+    assert!(
+        path.exists(),
+        "HEIF test resources not found at \"{}\"",
+        path.to_string_lossy()
+    );
     path
 }
 
@@ -429,7 +518,11 @@ fn test_multiple_avif_valid_and_broken() {
 
     fs::copy(heif_path.join("large_red.avif"), temp_dir.path().join("valid.avif")).unwrap();
     fs::copy(heif_path.join("small_blue.avif"), temp_dir.path().join("valid2.avif")).unwrap();
-    corrupt_file(&heif_path.join("small_red.avif"), &temp_dir.path().join("broken.avif"), 20);
+    corrupt_file(
+        &heif_path.join("small_red.avif"),
+        &temp_dir.path().join("broken.avif"),
+        20,
+    );
 
     let results = run_check(&temp_dir, CheckedTypes::IMAGE);
     assert_eq!(results.len(), 1, "Only the corrupted AVIF should be detected");

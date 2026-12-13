@@ -1,11 +1,12 @@
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+};
 
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::common::traits::Search;
-use czkawka_core::tools::disk_usage::tree::DiskTree;
-use czkawka_core::tools::disk_usage::{ContentDetection, DiskUsage, DiskUsageParameters, Info};
+use czkawka_core::{
+    common::{tool_data::CommonData, traits::Search},
+    tools::disk_usage::{ContentDetection, DiskUsage, DiskUsageParameters, Info, tree::DiskTree},
+};
 
 use crate::scan_runner::{CommonFilters, ScanResultHandler, apply_filters, spawn_progress_forwarder};
 

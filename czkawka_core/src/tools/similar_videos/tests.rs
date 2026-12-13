@@ -1,15 +1,18 @@
-use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Once};
+use std::{
+    path::PathBuf,
+    sync::{Arc, Once, atomic::AtomicBool},
+};
 
 use tempfile::TempDir;
 
-use crate::common::config_cache_path::set_config_cache_path_test;
-use crate::common::tool_data::CommonData;
-use crate::common::traits::Search;
-use crate::tools::similar_videos::{
-    DEFAULT_AUDIO_LENGTH_RATIO, DEFAULT_AUDIO_MAXIMUM_DIFFERENCE, DEFAULT_AUDIO_MIN_DURATION_SECONDS, DEFAULT_AUDIO_SIMILARITY_PERCENT, DEFAULT_CROP_DETECT,
-    DEFAULT_DURATION_TOLERANCE_PCT, DEFAULT_MIN_MATCHING_WINDOWS, DEFAULT_SUBCLIP_MIN_MATCH, DEFAULT_WINDOW_COUNT, SimilarVideos, SimilarVideosParameters,
+use crate::{
+    common::{config_cache_path::set_config_cache_path_test, tool_data::CommonData, traits::Search},
+    tools::similar_videos::{
+        DEFAULT_AUDIO_LENGTH_RATIO, DEFAULT_AUDIO_MAXIMUM_DIFFERENCE, DEFAULT_AUDIO_MIN_DURATION_SECONDS,
+        DEFAULT_AUDIO_SIMILARITY_PERCENT, DEFAULT_CROP_DETECT, DEFAULT_DURATION_TOLERANCE_PCT,
+        DEFAULT_MIN_MATCHING_WINDOWS, DEFAULT_SUBCLIP_MIN_MATCH, DEFAULT_WINDOW_COUNT, SimilarVideos,
+        SimilarVideosParameters,
+    },
 };
 
 static INIT: Once = Once::new();
@@ -75,7 +78,9 @@ fn make_params_audio() -> SimilarVideosParameters {
 }
 
 fn get_audio_resources_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_resources").join("audio")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("test_resources")
+        .join("audio")
 }
 
 // Tests are quite limited here, due to the needing of external ffmpeg libraries and video files.
@@ -95,7 +100,10 @@ fn test_similar_videos_empty_directory() {
     finder.search(&stop_flag, None);
 
     let info = finder.get_information();
-    assert_eq!(info.number_of_duplicates, 0, "Should find no duplicates in empty directory");
+    assert_eq!(
+        info.number_of_duplicates, 0,
+        "Should find no duplicates in empty directory"
+    );
     assert_eq!(info.number_of_groups, 0, "Should find no groups in empty directory");
 }
 
@@ -115,8 +123,14 @@ fn test_similar_videos_audio_mode_empty_directory() {
     finder.search(&stop_flag, None);
 
     let info = finder.get_information();
-    assert_eq!(info.number_of_duplicates, 0, "Should find no duplicates in empty directory (audio mode)");
-    assert_eq!(info.number_of_groups, 0, "Should find no groups in empty directory (audio mode)");
+    assert_eq!(
+        info.number_of_duplicates, 0,
+        "Should find no duplicates in empty directory (audio mode)"
+    );
+    assert_eq!(
+        info.number_of_groups, 0,
+        "Should find no groups in empty directory (audio mode)"
+    );
 }
 
 // Audio mode only processes VIDEO_FILES_EXTENSIONS, so MP3 audio test resources are invisible to it.
@@ -126,7 +140,11 @@ fn test_similar_videos_audio_mode_ignores_non_video_files() {
     setup_cache_path();
 
     let test_path = get_audio_resources_path();
-    assert!(test_path.exists(), "Test resources not found at \"{}\"", test_path.to_string_lossy());
+    assert!(
+        test_path.exists(),
+        "Test resources not found at \"{}\"",
+        test_path.to_string_lossy()
+    );
 
     let mut finder = SimilarVideos::new(make_params_audio());
     finder.set_included_paths(vec![test_path]);
@@ -137,8 +155,14 @@ fn test_similar_videos_audio_mode_ignores_non_video_files() {
     finder.search(&stop_flag, None);
 
     let info = finder.get_information();
-    assert_eq!(info.number_of_duplicates, 0, "Should find no video duplicates when only audio (MP3) files are present");
-    assert_eq!(info.number_of_groups, 0, "Should find no groups when only audio (MP3) files are present");
+    assert_eq!(
+        info.number_of_duplicates, 0,
+        "Should find no video duplicates when only audio (MP3) files are present"
+    );
+    assert_eq!(
+        info.number_of_groups, 0,
+        "Should find no groups when only audio (MP3) files are present"
+    );
 }
 
 #[cfg(target_family = "unix")]
@@ -193,12 +217,12 @@ fn test_similar_videos_hide_hard_links() {
 
 #[test]
 fn test_similar_videos_reference_mode_deletes_only_non_reference() {
-    use std::fs;
-    use std::path::Path;
+    use std::{fs, path::Path};
 
-    use crate::common::tool_data::DeleteMethod;
-    use crate::common::traits::DeletingItems;
-    use crate::tools::similar_videos::VideosEntry;
+    use crate::{
+        common::{tool_data::DeleteMethod, traits::DeletingItems},
+        tools::similar_videos::VideosEntry,
+    };
 
     let temp_dir = TempDir::new().unwrap();
     let reference = temp_dir.path().join("reference.mp4");

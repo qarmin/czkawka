@@ -1,9 +1,13 @@
 use std::fmt::Debug;
 
-use czkawka_core::common::model::{CheckingMethod, HashType};
-use czkawka_core::re_exported::{FilterType, HashAlg};
-use czkawka_core::tools::big_file::SearchMode;
-use czkawka_core::tools::similar_images::{GeometricInvariance, SimilarityPreset};
+use czkawka_core::{
+    common::model::{CheckingMethod, HashType},
+    re_exported::{FilterType, HashAlg},
+    tools::{
+        big_file::SearchMode,
+        similar_images::{GeometricInvariance, SimilarityPreset},
+    },
+};
 use log::warn;
 
 pub enum DisplaySpec {
@@ -109,7 +113,11 @@ impl Default for StringComboBoxItems {
 impl StringComboBoxItems {
     pub fn new() -> Self {
         let min_file_size = Self::convert_i18n(&[
-            ("none", MinFileSize::None, DisplaySpec::Translatable("option_min_size_none")),
+            (
+                "none",
+                MinFileSize::None,
+                DisplaySpec::Translatable("option_min_size_none"),
+            ),
             ("1kb", MinFileSize::OneKb, DisplaySpec::Const("1 KB")),
             ("8kb", MinFileSize::EightKb, DisplaySpec::Const("8 KB")),
             ("64kb", MinFileSize::SixtyFourKb, DisplaySpec::Const("64 KB")),
@@ -121,14 +129,34 @@ impl StringComboBoxItems {
             ("1mb", MaxFileSize::OneMb, DisplaySpec::Const("1 MB")),
             ("10mb", MaxFileSize::TenMb, DisplaySpec::Const("10 MB")),
             ("100mb", MaxFileSize::HundredMb, DisplaySpec::Const("100 MB")),
-            ("unlimited", MaxFileSize::Unlimited, DisplaySpec::Translatable("option_max_size_unlimited")),
+            (
+                "unlimited",
+                MaxFileSize::Unlimited,
+                DisplaySpec::Translatable("option_max_size_unlimited"),
+            ),
         ]);
 
         let duplicates_check_method = Self::convert_i18n(&[
-            ("hash", CheckingMethod::Hash, DisplaySpec::Translatable("option_check_method_hash")),
-            ("name", CheckingMethod::Name, DisplaySpec::Translatable("option_check_method_name")),
-            ("size_and_name", CheckingMethod::SizeName, DisplaySpec::Translatable("option_check_method_size_and_name")),
-            ("size", CheckingMethod::Size, DisplaySpec::Translatable("option_check_method_size")),
+            (
+                "hash",
+                CheckingMethod::Hash,
+                DisplaySpec::Translatable("option_check_method_hash"),
+            ),
+            (
+                "name",
+                CheckingMethod::Name,
+                DisplaySpec::Translatable("option_check_method_name"),
+            ),
+            (
+                "size_and_name",
+                CheckingMethod::SizeName,
+                DisplaySpec::Translatable("option_check_method_size_and_name"),
+            ),
+            (
+                "size",
+                CheckingMethod::Size,
+                DisplaySpec::Translatable("option_check_method_size"),
+            ),
         ]);
 
         let duplicates_hash_type = Self::convert(&[
@@ -140,19 +168,56 @@ impl StringComboBoxItems {
         let hash_size = Self::convert(&[("8", "8", 8u8), ("16", "16", 16), ("32", "32", 32), ("64", "64", 64)]);
 
         let biggest_files_method = Self::convert_i18n(&[
-            ("biggest", SearchMode::BiggestFiles, DisplaySpec::Translatable("option_search_mode_biggest")),
-            ("smallest", SearchMode::SmallestFiles, DisplaySpec::Translatable("option_search_mode_smallest")),
+            (
+                "biggest",
+                SearchMode::BiggestFiles,
+                DisplaySpec::Translatable("option_search_mode_biggest"),
+            ),
+            (
+                "smallest",
+                SearchMode::SmallestFiles,
+                DisplaySpec::Translatable("option_search_mode_smallest"),
+            ),
         ]);
 
-        let big_files_count = Self::convert(&[("10", "10", 10usize), ("100", "100", 100), ("1000", "1000", 1000), ("10000", "10000", 10000)]);
+        let big_files_count = Self::convert(&[
+            ("10", "10", 10usize),
+            ("100", "100", 100),
+            ("1000", "1000", 1000),
+            ("10000", "10000", 10000),
+        ]);
 
         let similarity_preset = Self::convert_i18n(&[
-            ("very_high", SimilarityPreset::VeryHigh, DisplaySpec::Translatable("option_similarity_very_high")),
-            ("high", SimilarityPreset::High, DisplaySpec::Translatable("option_similarity_high")),
-            ("medium", SimilarityPreset::Medium, DisplaySpec::Translatable("option_similarity_medium")),
-            ("low", SimilarityPreset::Small, DisplaySpec::Translatable("option_similarity_low")),
-            ("very_low", SimilarityPreset::VerySmall, DisplaySpec::Translatable("option_similarity_very_low")),
-            ("minimal", SimilarityPreset::Minimal, DisplaySpec::Translatable("option_similarity_minimal")),
+            (
+                "very_high",
+                SimilarityPreset::VeryHigh,
+                DisplaySpec::Translatable("option_similarity_very_high"),
+            ),
+            (
+                "high",
+                SimilarityPreset::High,
+                DisplaySpec::Translatable("option_similarity_high"),
+            ),
+            (
+                "medium",
+                SimilarityPreset::Medium,
+                DisplaySpec::Translatable("option_similarity_medium"),
+            ),
+            (
+                "low",
+                SimilarityPreset::Small,
+                DisplaySpec::Translatable("option_similarity_low"),
+            ),
+            (
+                "very_low",
+                SimilarityPreset::VerySmall,
+                DisplaySpec::Translatable("option_similarity_very_low"),
+            ),
+            (
+                "minimal",
+                SimilarityPreset::Minimal,
+                DisplaySpec::Translatable("option_similarity_minimal"),
+            ),
         ]);
 
         let hash_alg = Self::convert(&[
@@ -175,12 +240,24 @@ impl StringComboBoxItems {
         let image_geometric_invariance = Self::convert(&[
             ("off", "Off", GeometricInvariance::Off),
             ("mirror_flip", "Mirror + Flip", GeometricInvariance::MirrorFlip),
-            ("mirror_flip_rotate90", "Mirror + Flip + Rotate 90", GeometricInvariance::MirrorFlipRotate90),
+            (
+                "mirror_flip_rotate90",
+                "Mirror + Flip + Rotate 90",
+                GeometricInvariance::MirrorFlipRotate90,
+            ),
         ]);
 
         let same_music_check_method = Self::convert_i18n(&[
-            ("tags", CheckingMethod::AudioTags, DisplaySpec::Translatable("option_music_method_tags")),
-            ("audio", CheckingMethod::AudioContent, DisplaySpec::Translatable("option_music_method_audio")),
+            (
+                "tags",
+                CheckingMethod::AudioTags,
+                DisplaySpec::Translatable("option_music_method_tags"),
+            ),
+            (
+                "audio",
+                CheckingMethod::AudioContent,
+                DisplaySpec::Translatable("option_music_method_audio"),
+            ),
         ]);
 
         // Preset values match krokiet's apply_similar_videos_audio_preset().
@@ -271,10 +348,13 @@ impl StringComboBoxItems {
     }
 
     pub fn idx_from_config_name<T: Clone + Debug>(config_name: &str, items: &[StringComboBoxItem<T>]) -> usize {
-        items.iter().position(|e| e.config_name == config_name).unwrap_or_else(|| {
-            warn!("Unknown config_name \"{config_name}\" in {items:?}, falling back to index 0");
-            0
-        })
+        items
+            .iter()
+            .position(|e| e.config_name == config_name)
+            .unwrap_or_else(|| {
+                warn!("Unknown config_name \"{config_name}\" in {items:?}, falling back to index 0");
+                0
+            })
     }
 
     pub fn value_from_idx<T: Clone + Debug>(items: &[StringComboBoxItem<T>], idx: i32, default: T) -> T {
@@ -297,7 +377,11 @@ impl StringComboBoxItems {
         )
     }
 
-    pub fn value_from_config_name<T: Clone + Debug>(config_name: &str, items: &[StringComboBoxItem<T>], default: T) -> T {
+    pub fn value_from_config_name<T: Clone + Debug>(
+        config_name: &str,
+        items: &[StringComboBoxItem<T>],
+        default: T,
+    ) -> T {
         items.iter().find(|e| e.config_name == config_name).map_or_else(
             || {
                 warn!("Unknown config_name \"{config_name}\" in {items:?}, using default");
@@ -315,15 +399,27 @@ mod tests {
     #[test]
     fn idx_from_config_name_found() {
         let items = StringComboBoxItems::new();
-        assert_eq!(StringComboBoxItems::idx_from_config_name("blake3", &items.duplicates_hash_type), 0);
-        assert_eq!(StringComboBoxItems::idx_from_config_name("crc32", &items.duplicates_hash_type), 1);
-        assert_eq!(StringComboBoxItems::idx_from_config_name("xxh3", &items.duplicates_hash_type), 2);
+        assert_eq!(
+            StringComboBoxItems::idx_from_config_name("blake3", &items.duplicates_hash_type),
+            0
+        );
+        assert_eq!(
+            StringComboBoxItems::idx_from_config_name("crc32", &items.duplicates_hash_type),
+            1
+        );
+        assert_eq!(
+            StringComboBoxItems::idx_from_config_name("xxh3", &items.duplicates_hash_type),
+            2
+        );
     }
 
     #[test]
     fn idx_from_config_name_unknown_falls_back_to_zero() {
         let items = StringComboBoxItems::new();
-        assert_eq!(StringComboBoxItems::idx_from_config_name("nonexistent", &items.duplicates_hash_type), 0);
+        assert_eq!(
+            StringComboBoxItems::idx_from_config_name("nonexistent", &items.duplicates_hash_type),
+            0
+        );
     }
 
     #[test]
@@ -359,26 +455,41 @@ mod tests {
     #[test]
     fn config_name_from_idx_roundtrip() {
         let items = StringComboBoxItems::new();
-        assert_eq!(StringComboBoxItems::config_name_from_idx(&items.duplicates_hash_type, 1, ""), "crc32");
+        assert_eq!(
+            StringComboBoxItems::config_name_from_idx(&items.duplicates_hash_type, 1, ""),
+            "crc32"
+        );
     }
 
     #[test]
     fn config_name_from_idx_out_of_range_returns_default() {
         let items = StringComboBoxItems::new();
-        assert_eq!(StringComboBoxItems::config_name_from_idx(&items.hash_size, 99, "fallback"), "fallback");
+        assert_eq!(
+            StringComboBoxItems::config_name_from_idx(&items.hash_size, 99, "fallback"),
+            "fallback"
+        );
     }
 
     #[test]
     fn value_from_config_name_found() {
         let items = StringComboBoxItems::new();
-        assert_eq!(StringComboBoxItems::value_from_config_name("8", &items.hash_size, 0u8), 8u8);
-        assert_eq!(StringComboBoxItems::value_from_config_name("64", &items.hash_size, 0u8), 64u8);
+        assert_eq!(
+            StringComboBoxItems::value_from_config_name("8", &items.hash_size, 0u8),
+            8u8
+        );
+        assert_eq!(
+            StringComboBoxItems::value_from_config_name("64", &items.hash_size, 0u8),
+            64u8
+        );
     }
 
     #[test]
     fn value_from_config_name_unknown_returns_default() {
         let items = StringComboBoxItems::new();
-        assert_eq!(StringComboBoxItems::value_from_config_name("999kb", &items.hash_size, 0u8), 0u8);
+        assert_eq!(
+            StringComboBoxItems::value_from_config_name("999kb", &items.hash_size, 0u8),
+            0u8
+        );
     }
 
     #[test]
@@ -410,14 +521,22 @@ mod tests {
     #[test]
     fn image_geometric_invariance_config_names_are_stable() {
         let items = StringComboBoxItems::new();
-        let names: Vec<&str> = items.image_geometric_invariance.iter().map(|e| e.config_name.as_str()).collect();
+        let names: Vec<&str> = items
+            .image_geometric_invariance
+            .iter()
+            .map(|e| e.config_name.as_str())
+            .collect();
         assert_eq!(names, &["off", "mirror_flip", "mirror_flip_rotate90"]);
     }
 
     #[test]
     fn similar_videos_audio_preset_config_names_are_stable() {
         let items = StringComboBoxItems::new();
-        let names: Vec<&str> = items.similar_videos_audio_preset.iter().map(|e| e.config_name.as_str()).collect();
+        let names: Vec<&str> = items
+            .similar_videos_audio_preset
+            .iter()
+            .map(|e| e.config_name.as_str())
+            .collect();
         assert_eq!(names, &["identical", "clip_in_longer", "similar"]);
     }
 }

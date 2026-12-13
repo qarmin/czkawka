@@ -1,24 +1,30 @@
-use std::io::Write;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::Write,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 
-use crate::common::consts::{
-    AUDIO_FILES_CONTENT_EXTENSIONS, BZ2_FILES_EXTENSIONS, FONT_FILES_EXTENSIONS, GZ_FILES_EXTENSIONS, JSON_FILES_EXTENSIONS, PDF_FILES_EXTENSIONS, SEVENZ_FILES_EXTENSIONS,
-    SVG_FILES_EXTENSIONS, TAR_FILES_EXTENSIONS, TOML_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS, XML_FILES_EXTENSIONS, XZ_FILES_EXTENSIONS, YAML_FILES_EXTENSIONS,
-    ZIP_FILES_EXTENSIONS, ZST_FILES_EXTENSIONS,
+use crate::{
+    common::{
+        consts::{
+            AUDIO_FILES_CONTENT_EXTENSIONS, BZ2_FILES_EXTENSIONS, FONT_FILES_EXTENSIONS, GZ_FILES_EXTENSIONS,
+            JSON_FILES_EXTENSIONS, PDF_FILES_EXTENSIONS, SEVENZ_FILES_EXTENSIONS, SVG_FILES_EXTENSIONS,
+            TAR_FILES_EXTENSIONS, TOML_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS, XML_FILES_EXTENSIONS,
+            XZ_FILES_EXTENSIONS, YAML_FILES_EXTENSIONS, ZIP_FILES_EXTENSIONS, ZST_FILES_EXTENSIONS,
+        },
+        ffmpeg_utils::ensure_ffmpeg_programs_available,
+        image_extensions::BROKEN_IMAGE_FILES_EXTENSIONS,
+        model::WorkContinueStatus,
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
+        traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
+    },
+    flc,
+    tools::broken_files::{BrokenFiles, BrokenFilesParameters, CheckedTypes, Info},
 };
-use crate::common::ffmpeg_utils::ensure_ffmpeg_programs_available;
-use crate::common::image_extensions::BROKEN_IMAGE_FILES_EXTENSIONS;
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search};
-use crate::flc;
-use crate::tools::broken_files::{BrokenFiles, BrokenFilesParameters, CheckedTypes, Info};
 
 impl AllTraits for BrokenFiles {}
 
@@ -29,7 +35,9 @@ impl Search for BrokenFiles {
 
         let () = (|| {
             let video_types = CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
-            if self.params.checked_types.intersects(video_types) && !ensure_ffmpeg_programs_available(&mut self.common_data.text_messages) {
+            if self.params.checked_types.intersects(video_types)
+                && !ensure_ffmpeg_programs_available(&mut self.common_data.text_messages)
+            {
                 return;
             }
 
@@ -113,13 +121,22 @@ impl PrintResults for BrokenFiles {
     fn write_results<T: Write>(&self, writer: &mut T) -> std::io::Result<()> {
         self.write_base_search_paths(writer)?;
 
-        if !self.broken_files.is_empty() {
-            writeln!(writer, "Found {} broken files.", self.information.number_of_broken_files)?;
-            for file_entry in &self.broken_files {
-                writeln!(writer, "\"{}\" - {}", file_entry.path.to_string_lossy(), file_entry.get_error_string())?;
-            }
-        } else {
+        if self.broken_files.is_empty() {
             write!(writer, "Not found any broken files.")?;
+        } else {
+            writeln!(
+                writer,
+                "Found {} broken files.",
+                self.information.number_of_broken_files
+            )?;
+            for file_entry in &self.broken_files {
+                writeln!(
+                    writer,
+                    "\"{}\" - {}",
+                    file_entry.path.to_string_lossy(),
+                    file_entry.get_error_string()
+                )?;
+            }
         }
 
         Ok(())
@@ -131,9 +148,17 @@ impl PrintResults for BrokenFiles {
 }
 impl DeletingItems for BrokenFiles {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         match self.common_data.delete_method {
-            DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(stop_flag, progress_sender, DeleteItemType::DeletingFiles(self.broken_files.clone())),
+            DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(
+                stop_flag,
+                progress_sender,
+                DeleteItemType::DeletingFiles(self.broken_files.clone()),
+            ),
             DeleteMethod::None => WorkContinueStatus::Continue,
             _ => unreachable!(),
         }

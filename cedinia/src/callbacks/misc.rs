@@ -1,14 +1,20 @@
-use std::path::{Path, PathBuf};
-use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::{
+    path::{Path, PathBuf},
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use slint::ComponentHandle;
 
-use crate::settings::{collect_settings_from_gui, save_settings};
-use crate::thumbnail_loader::thumbnail_cache_dir;
-use crate::volumes::{count_files_and_dirs_stoppable, detect_storage_volumes};
-use crate::{AppState, CollectTestResult, GeneralSettings, MainWindow};
+use crate::{
+    AppState, CollectTestResult, GeneralSettings, MainWindow,
+    settings::{collect_settings_from_gui, save_settings},
+    thumbnail_loader::thumbnail_cache_dir,
+    volumes::{count_files_and_dirs_stoppable, detect_storage_volumes},
+};
 
 pub(crate) fn wire_open_path(window: &MainWindow) {
     #[cfg(not(target_os = "android"))]
@@ -59,7 +65,11 @@ fn format_duration_ms(ms: u128) -> slint::SharedString {
     } else if ms < 60_000 {
         let secs = ms / 1_000;
         let rem = ms % 1_000;
-        if rem == 0 { format!("{secs} s") } else { format!("{secs} s {rem} ms") }
+        if rem == 0 {
+            format!("{secs} s")
+        } else {
+            format!("{secs} s {rem} ms")
+        }
     } else {
         let min = ms / 60_000;
         let secs = (ms % 60_000) / 1_000;
@@ -96,7 +106,8 @@ pub(crate) fn wire_collect_test(window: &MainWindow) {
                 let mut total_folders: u64 = 0;
                 let mut stopped = false;
                 'outer: for vol in &volumes {
-                    let canonical = std::fs::canonicalize(vol.path.as_str()).unwrap_or_else(|_| std::path::PathBuf::from(vol.path.as_str()));
+                    let canonical = std::fs::canonicalize(vol.path.as_str())
+                        .unwrap_or_else(|_| std::path::PathBuf::from(vol.path.as_str()));
                     let (f, d) = count_files_and_dirs_stoppable(&canonical, &stop2, &mut stopped);
                     total_files = total_files.saturating_add(f);
                     total_folders = total_folders.saturating_add(d);
@@ -141,7 +152,11 @@ fn dir_size_recursive(path: &Path) -> u64 {
             .flatten()
             .map(|e| {
                 let p = e.path();
-                if p.is_dir() { dir_size_recursive(&p) } else { e.metadata().map_or(0, |m| m.len()) }
+                if p.is_dir() {
+                    dir_size_recursive(&p)
+                } else {
+                    e.metadata().map_or(0, |m| m.len())
+                }
             })
             .sum()
     })
@@ -163,7 +178,8 @@ pub(crate) fn wire_cache_info(window: &MainWindow) {
                 let thumb_dir = thumbnail_cache_dir();
                 let thumb_size = dir_size_recursive(&thumb_dir);
 
-                let app_cache_size = czkawka_core::common::config_cache_path::get_config_cache_path().map_or(0, |p| dir_size_recursive(&p.cache_folder));
+                let app_cache_size = czkawka_core::common::config_cache_path::get_config_cache_path()
+                    .map_or(0, |p| dir_size_recursive(&p.cache_folder));
 
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(win) = weak2.upgrade() {
@@ -261,14 +277,21 @@ fn downloads_dir() -> Option<PathBuf> {
     {
         let home = std::env::var_os("HOME")?;
         let downloads = Path::new(&home).join("Downloads");
-        Some(if downloads.is_dir() { downloads } else { PathBuf::from(home) })
+        Some(if downloads.is_dir() {
+            downloads
+        } else {
+            PathBuf::from(home)
+        })
     }
 }
 
 // Backup alongside cedinia.log: logd already filters logcat to our own UID.
 #[cfg(target_os = "android")]
 fn dump_logcat(dest: &Path) -> bool {
-    let Ok(output) = std::process::Command::new("/system/bin/logcat").args(["-d", "-v", "threadtime"]).output() else {
+    let Ok(output) = std::process::Command::new("/system/bin/logcat")
+        .args(["-d", "-v", "threadtime"])
+        .output()
+    else {
         return false;
     };
     if output.stdout.is_empty() {
@@ -280,7 +303,8 @@ fn dump_logcat(dest: &Path) -> bool {
 fn export_logs_to_downloads() -> std::io::Result<PathBuf> {
     log::logger().flush();
 
-    let downloads = downloads_dir().ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no downloads directory"))?;
+    let downloads =
+        downloads_dir().ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no downloads directory"))?;
     let dest = downloads.join("cedinia_logs");
     std::fs::create_dir_all(&dest)?;
 
@@ -303,9 +327,15 @@ fn export_logs_to_downloads() -> std::io::Result<PathBuf> {
     }
 
     if exported == 0 {
-        return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "no log content to export"));
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            "no log content to export",
+        ));
     }
-    log::info!("export_logs: exported {exported} log file(s) to \"{}\"", dest.to_string_lossy());
+    log::info!(
+        "export_logs: exported {exported} log file(s) to \"{}\"",
+        dest.to_string_lossy()
+    );
     Ok(dest)
 }
 
@@ -348,7 +378,9 @@ pub(crate) fn wire_language_change(window: &MainWindow) {
     window.global::<AppState>().on_apply_language_change(move || {
         let win = weak.upgrade().expect("MainWindow dropped in on_apply_language_change");
         let idx = win.global::<GeneralSettings>().get_language_idx() as usize;
-        let lang = czkawka_core::localizer_core::LANGUAGE_LIST.get(idx).map_or("en", |l| l.short_name);
+        let lang = czkawka_core::localizer_core::LANGUAGE_LIST
+            .get(idx)
+            .map_or("en", |l| l.short_name);
         crate::localizer_cedinia::apply_language_preference(lang);
         crate::translations::translate_items(&win);
     });
@@ -380,7 +412,9 @@ pub(crate) fn wire_open_url(window: &MainWindow) {
 
 pub(crate) fn wire_licenses_popup(window: &MainWindow) {
     let licenses_text = include_str!("../../THIRD_PARTY_LICENSES.txt");
-    window.global::<AppState>().set_licenses_text(slint::SharedString::from(licenses_text));
+    window
+        .global::<AppState>()
+        .set_licenses_text(slint::SharedString::from(licenses_text));
 
     let weak = window.as_weak();
     window.global::<AppState>().on_show_third_party_licenses(move || {
@@ -401,7 +435,11 @@ pub(crate) fn wire_save_settings_now(
         let win = weak.upgrade().expect("Failed to upgrade app :(");
         let settings = collect_settings_from_gui(&win);
         save_settings(&settings);
-        crate::settings::save_dirs(&included_dirs.borrow(), &excluded_dirs.borrow(), &referenced_dirs.borrow());
+        crate::settings::save_dirs(
+            &included_dirs.borrow(),
+            &excluded_dirs.borrow(),
+            &referenced_dirs.borrow(),
+        );
 
         #[cfg(target_os = "android")]
         crate::file_picker_android::apply_theme_to_system_bars(settings.use_dark_theme);

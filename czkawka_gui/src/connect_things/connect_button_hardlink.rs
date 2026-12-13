@@ -1,14 +1,16 @@
 use czkawka_core::common::{make_file_symlink, make_hard_link};
-use gtk4::prelude::*;
-use gtk4::{Align, CheckButton, Dialog, Orientation, ResponseType, TextView, TreeIter, TreePath};
+use gtk4::{Align, CheckButton, Dialog, Orientation, ResponseType, TextView, TreeIter, TreePath, prelude::*};
 use rayon::prelude::*;
 
-use crate::flg;
-use crate::gui_structs::common_tree_view::SubView;
-use crate::gui_structs::gui_data::GuiData;
-use crate::help_functions::{add_text_to_text_view, get_full_name_from_path_name, reset_text_view};
-use crate::helpers::list_store_operations::clean_invalid_headers;
-use crate::helpers::model_iter::{iter_list, iter_list_break_with_init};
+use crate::{
+    flg,
+    gui_structs::{common_tree_view::SubView, gui_data::GuiData},
+    help_functions::{add_text_to_text_view, get_full_name_from_path_name, reset_text_view},
+    helpers::{
+        list_store_operations::clean_invalid_headers,
+        model_iter::{iter_list, iter_list_break_with_init},
+    },
+};
 
 #[derive(PartialEq, Eq, Copy, Clone)]
 enum TypeOfTool {
@@ -75,7 +77,10 @@ async fn sym_hard_link_things(gui_data: GuiData, hardlinking: TypeOfTool) {
 fn hardlink_symlink(sv: &SubView, hardlinking: TypeOfTool, text_view_errors: &TextView) {
     reset_text_view(text_view_errors);
 
-    let column_header = sv.nb_object.column_header.expect("Linking can be only used for tree views with grouped results");
+    let column_header = sv
+        .nb_object
+        .column_header
+        .expect("Linking can be only used for tree views with grouped results");
     let model = sv.get_model();
 
     let mut vec_tree_path_to_remove: Vec<TreePath> = Vec::new(); // List of hardlinked files without its root
@@ -89,11 +94,11 @@ fn hardlink_symlink(sv: &SubView, hardlinking: TypeOfTool, text_view_errors: &Te
     let mut selected_rows = Vec::new();
     iter_list(&model, |m, i| {
         if m.get::<bool>(i, sv.nb_object.column_selection) {
-            if !m.get::<bool>(i, column_header) {
-                selected_rows.push(m.path(i));
-            } else {
-                panic!("Header row shouldn't be selected, please report bug.");
-            }
+            assert!(
+                !m.get::<bool>(i, column_header),
+                "Header row shouldn't be selected, please report bug."
+            );
+            selected_rows.push(m.path(i));
         }
     });
 
@@ -132,9 +137,7 @@ fn hardlink_symlink(sv: &SubView, hardlinking: TypeOfTool, text_view_errors: &Te
                 });
             }
 
-            if current_selected_index != selected_rows.len() - 1 {
-                current_selected_index += 1;
-            } else {
+            if current_selected_index == selected_rows.len() - 1 {
                 if let Some(current_symhardlink_data) = current_symhardlink_data
                     && !current_symhardlink_data.files_to_symhardlink.is_empty()
                 {
@@ -142,6 +145,7 @@ fn hardlink_symlink(sv: &SubView, hardlinking: TypeOfTool, text_view_errors: &Te
                 }
                 break; // There is no more selected items, so we just end checking
             }
+            current_selected_index += 1;
         }
 
         if !model.iter_next(&mut current_iter) {
@@ -210,7 +214,13 @@ fn create_dialog_non_group(window_main: &gtk4::Window) -> Dialog {
 
     button_ok.grab_focus();
 
-    let parent = button_ok.parent().expect("Hack 1").parent().expect("Hack 2").downcast::<gtk4::Box>().expect("Hack 3"); // TODO Hack, but not so ugly as before
+    let parent = button_ok
+        .parent()
+        .expect("Hack 1")
+        .parent()
+        .expect("Hack 2")
+        .downcast::<gtk4::Box>()
+        .expect("Hack 3"); // TODO Hack, but not so ugly as before
     parent.set_orientation(Orientation::Vertical);
     parent.insert_child_after(&label, None::<&gtk4::Widget>);
     parent.insert_child_after(&label2, Some(&label));
@@ -222,7 +232,10 @@ fn create_dialog_non_group(window_main: &gtk4::Window) -> Dialog {
 
 pub async fn check_if_changing_one_item_in_group_and_continue(sv: &SubView, window_main: &gtk4::Window) -> bool {
     let model = sv.get_model();
-    let column_header = sv.nb_object.column_header.expect("Column header must exists for linking");
+    let column_header = sv
+        .nb_object
+        .column_header
+        .expect("Column header must exists for linking");
 
     let mut selected_values_in_group = 0;
 
@@ -266,7 +279,10 @@ pub async fn check_if_changing_one_item_in_group_and_continue(sv: &SubView, wind
 pub(crate) fn check_if_anything_is_selected_async(sv: &SubView) -> bool {
     let model = sv.get_model();
 
-    let column_header = sv.nb_object.column_header.expect("Column header must exists for linking");
+    let column_header = sv
+        .nb_object
+        .column_header
+        .expect("Column header must exists for linking");
 
     let mut non_header_selected = false;
 
@@ -287,7 +303,10 @@ pub(crate) fn check_if_anything_is_selected_async(sv: &SubView) -> bool {
     non_header_selected
 }
 
-pub async fn check_if_can_link_files(check_button_settings_confirm_link: &CheckButton, window_main: &gtk4::Window) -> bool {
+pub async fn check_if_can_link_files(
+    check_button_settings_confirm_link: &CheckButton,
+    window_main: &gtk4::Window,
+) -> bool {
     if check_button_settings_confirm_link.is_active() {
         let (confirmation_dialog_link, check_button) = create_dialog_ask_for_linking(window_main);
 
@@ -308,16 +327,30 @@ pub async fn check_if_can_link_files(check_button_settings_confirm_link: &CheckB
 }
 
 fn create_dialog_ask_for_linking(window_main: &gtk4::Window) -> (Dialog, CheckButton) {
-    let dialog = Dialog::builder().title(flg!("hard_sym_link_title_dialog")).transient_for(window_main).modal(true).build();
+    let dialog = Dialog::builder()
+        .title(flg!("hard_sym_link_title_dialog"))
+        .transient_for(window_main)
+        .modal(true)
+        .build();
     let button_ok = dialog.add_button(&flg!("general_ok_button"), ResponseType::Ok);
     dialog.add_button(&flg!("general_close_button"), ResponseType::Cancel);
 
     let label: gtk4::Label = gtk4::Label::new(Some(&flg!("hard_sym_link_label")));
-    let check_button: CheckButton = CheckButton::builder().label(flg!("dialogs_ask_next_time")).active(true).halign(Align::Center).build();
+    let check_button: CheckButton = CheckButton::builder()
+        .label(flg!("dialogs_ask_next_time"))
+        .active(true)
+        .halign(Align::Center)
+        .build();
 
     button_ok.grab_focus();
 
-    let parent = button_ok.parent().expect("Hack 1").parent().expect("Hack 2").downcast::<gtk4::Box>().expect("Hack 3"); // TODO Hack, but not so ugly as before
+    let parent = button_ok
+        .parent()
+        .expect("Hack 1")
+        .parent()
+        .expect("Hack 2")
+        .downcast::<gtk4::Box>()
+        .expect("Hack 3"); // TODO Hack, but not so ugly as before
     parent.set_orientation(Orientation::Vertical);
     parent.insert_child_after(&label, None::<&gtk4::Widget>);
     parent.insert_child_after(&check_button, Some(&label));

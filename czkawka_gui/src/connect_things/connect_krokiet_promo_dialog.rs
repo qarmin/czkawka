@@ -1,12 +1,13 @@
-use gtk4::prelude::*;
-use gtk4::{Align, Dialog, Orientation, Picture, ResponseType};
+use gtk4::{Align, Dialog, Orientation, Picture, ResponseType, prelude::*};
 
-use crate::flg;
-use crate::gui_structs::gui_data::CZK_ICON_KROKIET;
-use crate::helpers::image_operations::svg_to_pixbuf;
+use crate::{flg, gui_structs::gui_data::CZK_ICON_KROKIET, helpers::image_operations::svg_to_pixbuf};
 
 pub fn show_krokiet_promo_dialog(window_main: &gtk4::Window) {
-    let dialog = Dialog::builder().title(flg!("krokiet_promo_title")).transient_for(window_main).modal(true).build();
+    let dialog = Dialog::builder()
+        .title(flg!("krokiet_promo_title"))
+        .transient_for(window_main)
+        .modal(true)
+        .build();
 
     let button_ok = dialog.add_button(&flg!("general_ok_button"), ResponseType::Ok);
 

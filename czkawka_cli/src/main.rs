@@ -1,43 +1,54 @@
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::thread;
+use std::{
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+    thread,
+};
 
 use clap::Parser;
 use commands::Commands;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use czkawka_core::common::config_cache_path::{print_infos_and_warnings, set_config_cache_path};
-use czkawka_core::common::consts::DEFAULT_THREAD_SIZE;
-use czkawka_core::common::logger::{filtering_messages, print_version_mode, setup_logger};
-use czkawka_core::common::progress_data::ProgressData;
-use czkawka_core::common::set_number_of_threads;
-use czkawka_core::common::tool_data::{CommonData, DeleteMethod};
-use czkawka_core::common::traits::{AllTraits, FixingItems, PrintResults, Search};
-use czkawka_core::tools::bad_extensions::{BadExtensions, BadExtensionsFixParams, BadExtensionsParameters};
-use czkawka_core::tools::bad_names::{BadNames, BadNamesParameters, NameFixerParams, NameIssues};
-use czkawka_core::tools::big_file::{BigFile, BigFileParameters, SearchMode};
-use czkawka_core::tools::broken_files::{BrokenFiles, BrokenFilesParameters, CheckedTypes};
-use czkawka_core::tools::disk_usage::{DiskUsage, DiskUsageParameters};
-use czkawka_core::tools::duplicate::{DuplicateFinder, DuplicateFinderParameters};
-use czkawka_core::tools::empty_files::{EmptyFiles, EmptyFilesParameters};
-use czkawka_core::tools::empty_folder::EmptyFolder;
-use czkawka_core::tools::exif_remover::{ExifRemover, ExifRemoverParameters, ExifTagsFixerParams};
-use czkawka_core::tools::invalid_symlinks::InvalidSymlinks;
-use czkawka_core::tools::same_music::{SameMusic, SameMusicParameters};
-use czkawka_core::tools::similar_images::{SimilarImages, SimilarImagesParameters};
-use czkawka_core::tools::similar_videos::{SimilarVideos, SimilarVideosParameters};
-use czkawka_core::tools::temporary::{Temporary, TemporaryParameters};
-use czkawka_core::tools::video_optimizer::{
-    HardwareEncoder, VideoCropFixParams, VideoCropParams, VideoCroppingMechanism, VideoOptimizer, VideoOptimizerFixParams, VideoOptimizerParameters, VideoTranscodeFixParams,
-    VideoTranscodeParams,
+use czkawka_core::{
+    common::{
+        config_cache_path::{print_infos_and_warnings, set_config_cache_path},
+        consts::DEFAULT_THREAD_SIZE,
+        logger::{filtering_messages, print_version_mode, setup_logger},
+        progress_data::ProgressData,
+        set_number_of_threads,
+        tool_data::{CommonData, DeleteMethod},
+        traits::{AllTraits, FixingItems, PrintResults, Search},
+    },
+    tools::{
+        bad_extensions::{BadExtensions, BadExtensionsFixParams, BadExtensionsParameters},
+        bad_names::{BadNames, BadNamesParameters, NameFixerParams, NameIssues},
+        big_file::{BigFile, BigFileParameters, SearchMode},
+        broken_files::{BrokenFiles, BrokenFilesParameters, CheckedTypes},
+        disk_usage::{DiskUsage, DiskUsageParameters},
+        duplicate::{DuplicateFinder, DuplicateFinderParameters},
+        empty_files::{EmptyFiles, EmptyFilesParameters},
+        empty_folder::EmptyFolder,
+        exif_remover::{ExifRemover, ExifRemoverParameters, ExifTagsFixerParams},
+        invalid_symlinks::InvalidSymlinks,
+        same_music::{SameMusic, SameMusicParameters},
+        similar_images::{SimilarImages, SimilarImagesParameters},
+        similar_videos::{SimilarVideos, SimilarVideosParameters},
+        temporary::{Temporary, TemporaryParameters},
+        video_optimizer::{
+            HardwareEncoder, VideoCropFixParams, VideoCropParams, VideoCroppingMechanism, VideoOptimizer,
+            VideoOptimizerFixParams, VideoOptimizerParameters, VideoTranscodeFixParams, VideoTranscodeParams,
+        },
+    },
 };
 use log::{debug, error, info};
 
-use crate::commands::{
-    Args, BadExtensionsArgs, BadNamesArgs, BiggestFilesArgs, BrokenFilesArgs, CommonCliItems, CompletionsArgs, DMethod, DiskUsageArgs, DuplicatesArgs, EmptyFilesArgs,
-    EmptyFoldersArgs, ExifRemoverArgs, InvalidSymlinksArgs, SDMethod, SameMusicArgs, SimilarImagesArgs, SimilarVideosArgs, TemporaryArgs, VideoOptimizerArgs, validate_file_sizes,
+use crate::{
+    commands::{
+        Args, BadExtensionsArgs, BadNamesArgs, BiggestFilesArgs, BrokenFilesArgs, CommonCliItems, CompletionsArgs,
+        DMethod, DiskUsageArgs, DuplicatesArgs, EmptyFilesArgs, EmptyFoldersArgs, ExifRemoverArgs, InvalidSymlinksArgs,
+        SDMethod, SameMusicArgs, SimilarImagesArgs, SimilarVideosArgs, TemporaryArgs, VideoOptimizerArgs,
+        validate_file_sizes,
+    },
+    progress::connect_progress,
 };
-use crate::progress::connect_progress;
 
 mod commands;
 mod parsers;
@@ -66,7 +77,10 @@ fn main() {
     let config_cache_path_set_result = set_config_cache_path("Czkawka", "Czkawka");
     setup_logger(true, "czkawka_cli", filtering_messages);
     print_version_mode("Czkawka cli");
-    print_infos_and_warnings(config_cache_path_set_result.infos, config_cache_path_set_result.warnings);
+    print_infos_and_warnings(
+        config_cache_path_set_result.infos,
+        config_cache_path_set_result.warnings,
+    );
 
     if cfg!(debug_assertions) {
         debug!("Running command - {command:?}");
@@ -80,19 +94,33 @@ fn main() {
         .stack_size(DEFAULT_THREAD_SIZE)
         .spawn(move || match command {
             Commands::Duplicates(duplicates_args) => duplicates(duplicates_args, &stop_flag, &progress_sender),
-            Commands::EmptyFolders(empty_folders_args) => empty_folders(empty_folders_args, &stop_flag, &progress_sender),
-            Commands::BiggestFiles(biggest_files_args) => biggest_files(biggest_files_args, &stop_flag, &progress_sender),
+            Commands::EmptyFolders(empty_folders_args) => {
+                empty_folders(empty_folders_args, &stop_flag, &progress_sender)
+            }
+            Commands::BiggestFiles(biggest_files_args) => {
+                biggest_files(biggest_files_args, &stop_flag, &progress_sender)
+            }
             Commands::DiskUsage(disk_usage_args) => disk_usage(disk_usage_args, &stop_flag, &progress_sender),
             Commands::EmptyFiles(empty_files_args) => empty_files(empty_files_args, &stop_flag, &progress_sender),
             Commands::Temporary(temporary_args) => temporary(temporary_args, &stop_flag, &progress_sender),
-            Commands::SimilarImages(similar_images_args) => similar_images(similar_images_args, &stop_flag, &progress_sender),
+            Commands::SimilarImages(similar_images_args) => {
+                similar_images(similar_images_args, &stop_flag, &progress_sender)
+            }
             Commands::SameMusic(same_music_args) => same_music(same_music_args, &stop_flag, &progress_sender),
-            Commands::InvalidSymlinks(invalid_symlinks_args) => invalid_symlinks(invalid_symlinks_args, &stop_flag, &progress_sender),
+            Commands::InvalidSymlinks(invalid_symlinks_args) => {
+                invalid_symlinks(invalid_symlinks_args, &stop_flag, &progress_sender)
+            }
             Commands::BrokenFiles(broken_files_args) => broken_files(broken_files_args, &stop_flag, &progress_sender),
-            Commands::SimilarVideos(similar_videos_args) => similar_videos(similar_videos_args, &stop_flag, &progress_sender),
-            Commands::BadExtensions(bad_extensions_args) => bad_extensions(bad_extensions_args, &stop_flag, &progress_sender),
+            Commands::SimilarVideos(similar_videos_args) => {
+                similar_videos(similar_videos_args, &stop_flag, &progress_sender)
+            }
+            Commands::BadExtensions(bad_extensions_args) => {
+                bad_extensions(bad_extensions_args, &stop_flag, &progress_sender)
+            }
             Commands::BadNames(bad_names_args) => bad_names(bad_names_args, &stop_flag, &progress_sender),
-            Commands::VideoOptimizer(video_optimizer_args) => video_optimizer(video_optimizer_args, &stop_flag, &progress_sender),
+            Commands::VideoOptimizer(video_optimizer_args) => {
+                video_optimizer(video_optimizer_args, &stop_flag, &progress_sender)
+            }
             Commands::ExifRemover(exif_remover_args) => exif_remover(exif_remover_args, &stop_flag, &progress_sender),
             Commands::Completions(_) => unreachable!("Completions are handled before the scan starts"),
         })
@@ -122,7 +150,11 @@ fn main() {
     std::process::exit(0);
 }
 
-fn duplicates(duplicates: DuplicatesArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn duplicates(
+    duplicates: DuplicatesArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let DuplicatesArgs {
         common_cli_items,
         reference_directories,
@@ -150,7 +182,11 @@ fn duplicates(duplicates: DuplicatesArgs, stop_flag: &Arc<AtomicBool>, progress_
     );
     let mut tool = DuplicateFinder::new(params);
 
-    set_common_settings(&mut tool, &common_cli_items, Some(reference_directories.reference_directories.as_ref()));
+    set_common_settings(
+        &mut tool,
+        &common_cli_items,
+        Some(reference_directories.reference_directories.as_ref()),
+    );
     tool.set_minimal_file_size(minimal_file_size);
     tool.set_maximal_file_size(maximal_file_size);
     tool.set_hide_hard_links(!allow_hard_links.allow_hard_links);
@@ -161,8 +197,15 @@ fn duplicates(duplicates: DuplicatesArgs, stop_flag: &Arc<AtomicBool>, progress_
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn empty_folders(empty_folders: EmptyFoldersArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
-    let EmptyFoldersArgs { common_cli_items, delete_method } = empty_folders;
+fn empty_folders(
+    empty_folders: EmptyFoldersArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
+    let EmptyFoldersArgs {
+        common_cli_items,
+        delete_method,
+    } = empty_folders;
 
     let mut tool = EmptyFolder::new();
 
@@ -174,7 +217,11 @@ fn empty_folders(empty_folders: EmptyFoldersArgs, stop_flag: &Arc<AtomicBool>, p
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn biggest_files(biggest_files: BiggestFilesArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn biggest_files(
+    biggest_files: BiggestFilesArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let BiggestFilesArgs {
         common_cli_items,
         number_of_files,
@@ -182,7 +229,11 @@ fn biggest_files(biggest_files: BiggestFilesArgs, stop_flag: &Arc<AtomicBool>, p
         smallest_mode,
     } = biggest_files;
 
-    let big_files_mode = if smallest_mode { SearchMode::SmallestFiles } else { SearchMode::BiggestFiles };
+    let big_files_mode = if smallest_mode {
+        SearchMode::SmallestFiles
+    } else {
+        SearchMode::BiggestFiles
+    };
     let params = BigFileParameters::new(number_of_files, big_files_mode);
     let mut tool = BigFile::new(params);
 
@@ -194,7 +245,11 @@ fn biggest_files(biggest_files: BiggestFilesArgs, stop_flag: &Arc<AtomicBool>, p
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn disk_usage(disk_usage: DiskUsageArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn disk_usage(
+    disk_usage: DiskUsageArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let DiskUsageArgs {
         common_cli_items,
         depth,
@@ -220,7 +275,11 @@ fn disk_usage(disk_usage: DiskUsageArgs, stop_flag: &Arc<AtomicBool>, progress_s
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn empty_files(empty_files: EmptyFilesArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn empty_files(
+    empty_files: EmptyFilesArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let EmptyFilesArgs {
         common_cli_items,
         delete_method,
@@ -242,7 +301,11 @@ fn empty_files(empty_files: EmptyFilesArgs, stop_flag: &Arc<AtomicBool>, progres
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn temporary(temporary: TemporaryArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn temporary(
+    temporary: TemporaryArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let TemporaryArgs {
         common_cli_items,
         delete_method,
@@ -264,7 +327,11 @@ fn temporary(temporary: TemporaryArgs, stop_flag: &Arc<AtomicBool>, progress_sen
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn similar_images(similar_images: SimilarImagesArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn similar_images(
+    similar_images: SimilarImagesArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let SimilarImagesArgs {
         common_cli_items,
         reference_directories,
@@ -294,7 +361,11 @@ fn similar_images(similar_images: SimilarImagesArgs, stop_flag: &Arc<AtomicBool>
     );
     let mut tool = SimilarImages::new(params);
 
-    set_common_settings(&mut tool, &common_cli_items, Some(reference_directories.reference_directories.as_ref()));
+    set_common_settings(
+        &mut tool,
+        &common_cli_items,
+        Some(reference_directories.reference_directories.as_ref()),
+    );
     tool.set_minimal_file_size(minimal_file_size);
     tool.set_maximal_file_size(maximal_file_size);
     tool.set_hide_hard_links(!allow_hard_links.allow_hard_links);
@@ -305,7 +376,11 @@ fn similar_images(similar_images: SimilarImagesArgs, stop_flag: &Arc<AtomicBool>
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn same_music(same_music: SameMusicArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn same_music(
+    same_music: SameMusicArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let SameMusicArgs {
         common_cli_items,
         reference_directories,
@@ -332,7 +407,11 @@ fn same_music(same_music: SameMusicArgs, stop_flag: &Arc<AtomicBool>, progress_s
     );
     let mut tool = SameMusic::new(params);
 
-    set_common_settings(&mut tool, &common_cli_items, Some(reference_directories.reference_directories.as_ref()));
+    set_common_settings(
+        &mut tool,
+        &common_cli_items,
+        Some(reference_directories.reference_directories.as_ref()),
+    );
     tool.set_minimal_file_size(minimal_file_size);
     tool.set_maximal_file_size(maximal_file_size);
     set_advanced_delete(&mut tool, delete_method);
@@ -342,8 +421,15 @@ fn same_music(same_music: SameMusicArgs, stop_flag: &Arc<AtomicBool>, progress_s
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn invalid_symlinks(invalid_symlinks: InvalidSymlinksArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
-    let InvalidSymlinksArgs { common_cli_items, delete_method } = invalid_symlinks;
+fn invalid_symlinks(
+    invalid_symlinks: InvalidSymlinksArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
+    let InvalidSymlinksArgs {
+        common_cli_items,
+        delete_method,
+    } = invalid_symlinks;
 
     let mut tool = InvalidSymlinks::new();
 
@@ -355,7 +441,11 @@ fn invalid_symlinks(invalid_symlinks: InvalidSymlinksArgs, stop_flag: &Arc<Atomi
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn broken_files(broken_files: BrokenFilesArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn broken_files(
+    broken_files: BrokenFilesArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let BrokenFilesArgs {
         common_cli_items,
         delete_method,
@@ -377,7 +467,11 @@ fn broken_files(broken_files: BrokenFilesArgs, stop_flag: &Arc<AtomicBool>, prog
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn similar_videos(similar_videos: SimilarVideosArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn similar_videos(
+    similar_videos: SimilarVideosArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let SimilarVideosArgs {
         reference_directories,
         common_cli_items,
@@ -431,7 +525,11 @@ fn similar_videos(similar_videos: SimilarVideosArgs, stop_flag: &Arc<AtomicBool>
     );
     let mut tool = SimilarVideos::new(params);
 
-    set_common_settings(&mut tool, &common_cli_items, Some(reference_directories.reference_directories.as_ref()));
+    set_common_settings(
+        &mut tool,
+        &common_cli_items,
+        Some(reference_directories.reference_directories.as_ref()),
+    );
     tool.set_minimal_file_size(minimal_file_size);
     tool.set_maximal_file_size(maximal_file_size);
     tool.set_hide_hard_links(!allow_hard_links.allow_hard_links);
@@ -442,8 +540,15 @@ fn similar_videos(similar_videos: SimilarVideosArgs, stop_flag: &Arc<AtomicBool>
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn bad_extensions(bad_extensions: BadExtensionsArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
-    let BadExtensionsArgs { common_cli_items, fix_extensions } = bad_extensions;
+fn bad_extensions(
+    bad_extensions: BadExtensionsArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
+    let BadExtensionsArgs {
+        common_cli_items,
+        fix_extensions,
+    } = bad_extensions;
 
     let params = BadExtensionsParameters::new();
     let mut tool = BadExtensions::new(params);
@@ -460,7 +565,11 @@ fn bad_extensions(bad_extensions: BadExtensionsArgs, stop_flag: &Arc<AtomicBool>
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn bad_names(bad_names: BadNamesArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn bad_names(
+    bad_names: BadNamesArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let BadNamesArgs {
         common_cli_items,
         delete_method,
@@ -505,7 +614,11 @@ fn bad_names(bad_names: BadNamesArgs, stop_flag: &Arc<AtomicBool>, progress_send
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn video_optimizer(video_optimizer: VideoOptimizerArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn video_optimizer(
+    video_optimizer: VideoOptimizerArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     use crate::commands::{CropArgs, TranscodeArgs, VideoOptimizerMode as CliVideoOptimizerMode};
 
     let VideoOptimizerArgs { common_cli_items, mode } = video_optimizer;
@@ -532,7 +645,14 @@ fn video_optimizer(video_optimizer: VideoOptimizerArgs, stop_flag: &Arc<AtomicBo
             } = transcode_args;
 
             let excluded_codecs_vec = excluded_codecs.map_or_else(
-                || vec!["hevc".to_string(), "h265".to_string(), "av1".to_string(), "vp9".to_string()],
+                || {
+                    vec![
+                        "hevc".to_string(),
+                        "h265".to_string(),
+                        "av1".to_string(),
+                        "vp9".to_string(),
+                    ]
+                },
                 |s| s.split(',').map(|c| c.trim().to_string()).collect(),
             );
 
@@ -621,7 +741,11 @@ fn video_optimizer(video_optimizer: VideoOptimizerArgs, stop_flag: &Arc<AtomicBo
     }
 }
 
-fn exif_remover(exif_remover: ExifRemoverArgs, stop_flag: &Arc<AtomicBool>, progress_sender: &Sender<ProgressData>) -> CliOutput {
+fn exif_remover(
+    exif_remover: ExifRemoverArgs,
+    stop_flag: &Arc<AtomicBool>,
+    progress_sender: &Sender<ProgressData>,
+) -> CliOutput {
     let ExifRemoverArgs {
         common_cli_items,
         ignored_tags,
@@ -646,7 +770,10 @@ fn exif_remover(exif_remover: ExifRemoverArgs, stop_flag: &Arc<AtomicBool>, prog
     save_and_write_results_to_writer(&tool, &common_cli_items)
 }
 
-fn save_and_write_results_to_writer<T: CommonData + PrintResults>(component: &T, common_cli_items: &CommonCliItems) -> CliOutput {
+fn save_and_write_results_to_writer<T: CommonData + PrintResults>(
+    component: &T,
+    common_cli_items: &CommonCliItems,
+) -> CliOutput {
     if let Some(file_name) = common_cli_items.file_to_save.file_name()
         && let Err(e) = component.print_results_to_file(file_name)
     {
@@ -671,9 +798,12 @@ fn save_and_write_results_to_writer<T: CommonData + PrintResults>(component: &T,
     }
 
     if !common_cli_items.do_not_print.do_not_print_messages {
-        let _ = component.get_text_messages().print_messages_to_writer(&mut buf_writer).map_err(|e| {
-            error!("Failed to print results to output: {e}");
-        });
+        let _ = component
+            .get_text_messages()
+            .print_messages_to_writer(&mut buf_writer)
+            .map_err(|e| {
+                error!("Failed to print results to output: {e}");
+            });
     }
 
     let mut cli_output = CliOutput {
@@ -711,8 +841,11 @@ where
     component.set_move_to_trash(a_delete.move_to_trash);
 }
 
-fn set_common_settings<T>(component: &mut T, common_cli_items: &CommonCliItems, reference_directories: Option<&Vec<PathBuf>>)
-where
+fn set_common_settings<T>(
+    component: &mut T,
+    common_cli_items: &CommonCliItems,
+    reference_directories: Option<&Vec<PathBuf>>,
+) where
     T: AllTraits,
 {
     set_number_of_threads(common_cli_items.thread_number);

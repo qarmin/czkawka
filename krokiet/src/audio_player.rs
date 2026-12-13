@@ -1,8 +1,10 @@
 #![allow(unused_imports)]
 #![allow(dead_code)]
 #![allow(clippy::unused_self)]
-use std::io::{BufReader, Cursor};
-use std::sync::Arc;
+use std::{
+    io::{BufReader, Cursor},
+    sync::Arc,
+};
 
 #[cfg(feature = "audio")]
 use rodio::{Decoder, DeviceSinkBuilder, Player};
@@ -71,7 +73,8 @@ impl AudioPlayer {
 
     #[cfg(feature = "audio")]
     fn play_audio_blocking(audio_data: &[u8]) -> Result<(), String> {
-        let stream_handle = DeviceSinkBuilder::open_default_sink().map_err(|e| format!("Failed to get audio output stream: {e}"))?;
+        let stream_handle =
+            DeviceSinkBuilder::open_default_sink().map_err(|e| format!("Failed to get audio output stream: {e}"))?;
 
         let sink = Player::connect_new(stream_handle.mixer());
 

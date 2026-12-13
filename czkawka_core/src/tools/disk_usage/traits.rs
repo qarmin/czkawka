@@ -1,22 +1,33 @@
-use std::io::Write;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::Write,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search};
-use crate::tools::disk_usage::report::{build_report, write_report};
-use crate::tools::disk_usage::{DiskUsage, DiskUsageParameters, Info};
+use crate::{
+    common::{
+        model::WorkContinueStatus,
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData},
+        traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
+    },
+    tools::disk_usage::{
+        DiskUsage, DiskUsageParameters, Info,
+        report::{build_report, write_report},
+    },
+};
 
 impl AllTraits for DiskUsage {}
 
 impl DeletingItems for DiskUsage {
-    fn delete_files(&mut self, _stop_flag: &Arc<AtomicBool>, _progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        _stop_flag: &Arc<AtomicBool>,
+        _progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         WorkContinueStatus::Continue
     }
 }
@@ -46,14 +57,25 @@ impl PrintResults for DiskUsage {
                 "{} files in {} directories.\n",
                 self.information.number_of_files, self.information.number_of_directories
             )?;
-            write_report(writer, &build_report(&self.tree, self.params.report_depth, self.params.report_entries_per_directory))
+            write_report(
+                writer,
+                &build_report(
+                    &self.tree,
+                    self.params.report_depth,
+                    self.params.report_entries_per_directory,
+                ),
+            )
         } else {
             writeln!(writer, "Not found any files.")
         }
     }
 
     fn save_results_to_file_as_json(&self, file_name: &str, pretty_print: bool) -> std::io::Result<()> {
-        let report = build_report(&self.tree, self.params.report_depth, self.params.report_entries_per_directory);
+        let report = build_report(
+            &self.tree,
+            self.params.report_depth,
+            self.params.report_entries_per_directory,
+        );
         self.save_results_to_file_as_json_internal(file_name, &report, pretty_print)
     }
 }

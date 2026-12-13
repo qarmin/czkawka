@@ -1,12 +1,11 @@
 use gtk4::prelude::*;
 use log::error;
 
-use crate::connect_things::connect_other_apps_dialog::show_other_apps_dialog;
-use crate::gui_structs::gui_data::GuiData;
+use crate::{connect_things::connect_other_apps_dialog::show_other_apps_dialog, gui_structs::gui_data::GuiData};
 
 const SPONSOR_SITE: &str = "https://github.com/sponsors/qarmin";
 const REPOSITORY_SITE: &str = "https://github.com/qarmin/czkawka";
-const INSTRUCTION_SITE: &str = "https://github.com/qarmin/czkawka/blob/master/instructions/Instruction.md";
+const INSTRUCTION_SITE: &str = "https://github.com/qarmin/czkawka/blob/master/instructions/INSTRUCTION.md";
 const TRANSLATION_SITE: &str = "https://crwd.in/czkawka";
 const KROKIET_SITE: &str = "https://github.com/qarmin/czkawka/tree/master/krokiet";
 

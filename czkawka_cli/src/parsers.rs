@@ -1,14 +1,20 @@
-use czkawka_core::common::model::{CheckingMethod, HashType};
-use czkawka_core::common::tool_data::DeleteMethod;
-use czkawka_core::re_exported::{FilterType, HashAlg};
-use czkawka_core::tools::broken_files::CheckedTypes;
-use czkawka_core::tools::same_music::MusicSimilarity;
-use czkawka_core::tools::similar_images::GeometricInvariance;
-use czkawka_core::tools::similar_videos::{
-    ALLOWED_AUDIO_LENGTH_RATIO, ALLOWED_AUDIO_SIMILARITY_PERCENT, ALLOWED_DURATION_TOLERANCE_PCT, ALLOWED_MATCH_FRACTION, ALLOWED_SKIP_FORWARD_AMOUNT, ALLOWED_VID_HASH_DURATION,
-    ALLOWED_WINDOW_COUNT,
+use czkawka_core::{
+    common::{
+        model::{CheckingMethod, HashType},
+        tool_data::DeleteMethod,
+    },
+    re_exported::{FilterType, HashAlg},
+    tools::{
+        broken_files::CheckedTypes,
+        same_music::MusicSimilarity,
+        similar_images::GeometricInvariance,
+        similar_videos::{
+            ALLOWED_AUDIO_LENGTH_RATIO, ALLOWED_AUDIO_SIMILARITY_PERCENT, ALLOWED_DURATION_TOLERANCE_PCT,
+            ALLOWED_MATCH_FRACTION, ALLOWED_SKIP_FORWARD_AMOUNT, ALLOWED_VID_HASH_DURATION, ALLOWED_WINDOW_COUNT,
+        },
+        video_optimizer::{NoiseReductionMethod, VideoCodec},
+    },
 };
-use czkawka_core::tools::video_optimizer::{NoiseReductionMethod, VideoCodec};
 
 /// Values above this threshold are practically meaningless for audio segment matching
 const MAX_SAME_MUSIC_DIFFERENCE: f64 = 10.0;
@@ -34,7 +40,9 @@ pub(crate) fn parse_maximum_difference(src: &str) -> Result<f64, String> {
     if maximum_difference <= 0.0 {
         Err("Maximum difference must be bigger than 0".to_string())
     } else if maximum_difference > MAX_SAME_MUSIC_DIFFERENCE {
-        Err(format!("Maximum difference must be at most {MAX_SAME_MUSIC_DIFFERENCE}"))
+        Err(format!(
+            "Maximum difference must be at most {MAX_SAME_MUSIC_DIFFERENCE}"
+        ))
     } else {
         Ok(maximum_difference)
     }
@@ -56,13 +64,19 @@ pub(crate) fn parse_audio_similarity_percent(src: &str) -> Result<f64, String> {
     if ALLOWED_AUDIO_SIMILARITY_PERCENT.contains(&v) {
         Ok(v)
     } else {
-        Err(format!("Audio similarity percent must be in range {ALLOWED_AUDIO_SIMILARITY_PERCENT:?}"))
+        Err(format!(
+            "Audio similarity percent must be in range {ALLOWED_AUDIO_SIMILARITY_PERCENT:?}"
+        ))
     }
 }
 
 pub(crate) fn parse_audio_maximum_difference(src: &str) -> Result<f64, String> {
     let v = parse_f64_finite(src)?;
-    if v >= 0.0 { Ok(v) } else { Err("Audio maximum difference must be >= 0.0".to_string()) }
+    if v >= 0.0 {
+        Ok(v)
+    } else {
+        Err("Audio maximum difference must be >= 0.0".to_string())
+    }
 }
 
 pub(crate) fn parse_audio_length_ratio(src: &str) -> Result<f64, String> {
@@ -70,7 +84,9 @@ pub(crate) fn parse_audio_length_ratio(src: &str) -> Result<f64, String> {
     if ALLOWED_AUDIO_LENGTH_RATIO.contains(&v) {
         Ok(v)
     } else {
-        Err(format!("Audio length ratio must be in range {ALLOWED_AUDIO_LENGTH_RATIO:?}"))
+        Err(format!(
+            "Audio length ratio must be in range {ALLOWED_AUDIO_LENGTH_RATIO:?}"
+        ))
     }
 }
 
@@ -105,7 +121,9 @@ pub(crate) fn parse_duration_tolerance_pct(src: &str) -> Result<f64, String> {
     if ALLOWED_DURATION_TOLERANCE_PCT.contains(&v) {
         Ok(v)
     } else {
-        Err(format!("Duration tolerance must be in range {ALLOWED_DURATION_TOLERANCE_PCT:?}"))
+        Err(format!(
+            "Duration tolerance must be in range {ALLOWED_DURATION_TOLERANCE_PCT:?}"
+        ))
     }
 }
 
@@ -121,10 +139,12 @@ pub(crate) fn parse_match_fraction(src: &str) -> Result<f64, String> {
 pub(crate) fn parse_skip_forward_amount(src: &str) -> Result<u32, String> {
     match src.parse::<u32>() {
         Ok(skip_forward_amount) => {
-            if !ALLOWED_SKIP_FORWARD_AMOUNT.contains(&skip_forward_amount) {
-                Err(format!("Skip forward amount must be one of: {ALLOWED_SKIP_FORWARD_AMOUNT:?}"))
-            } else {
+            if ALLOWED_SKIP_FORWARD_AMOUNT.contains(&skip_forward_amount) {
                 Ok(skip_forward_amount)
+            } else {
+                Err(format!(
+                    "Skip forward amount must be one of: {ALLOWED_SKIP_FORWARD_AMOUNT:?}"
+                ))
             }
         }
         Err(e) => Err(e.to_string()),
@@ -173,7 +193,9 @@ pub(crate) fn parse_broken_files(src: &str) -> Result<CheckedTypes, &'static str
         "video_ffmpeg" => Ok(CheckedTypes::VIDEO_FFMPEG),
         "font" => Ok(CheckedTypes::FONT),
         "markup" => Ok(CheckedTypes::MARKUP),
-        _ => Err("Couldn't parse the broken files type (allowed: PDF, AUDIO, IMAGE, ARCHIVE, FONT, MARKUP, VIDEO_FFPROBE, VIDEO_FFMPEG)"),
+        _ => Err(
+            "Couldn't parse the broken files type (allowed: PDF, AUDIO, IMAGE, ARCHIVE, FONT, MARKUP, VIDEO_FFPROBE, VIDEO_FFMPEG)",
+        ),
     }
 }
 
@@ -254,14 +276,18 @@ pub(crate) fn parse_maximal_file_size(src: &str) -> Result<u64, String> {
 }
 
 pub(crate) fn parse_similar_image_filter(src: &str) -> Result<FilterType, String> {
-    let filter_type = match src.to_lowercase().as_str() {
-        "lanczos3" => FilterType::Lanczos3,
-        "nearest" => FilterType::Nearest,
-        "triangle" => FilterType::Triangle,
-        "gaussian" => FilterType::Gaussian,
-        "catmullrom" => FilterType::CatmullRom,
-        _ => return Err("Couldn't parse the image resize filter (allowed: Lanczos3, Nearest, Triangle, Gaussian, Catmullrom)".to_string()),
-    };
+    let filter_type =
+        match src.to_lowercase().as_str() {
+            "lanczos3" => FilterType::Lanczos3,
+            "nearest" => FilterType::Nearest,
+            "triangle" => FilterType::Triangle,
+            "gaussian" => FilterType::Gaussian,
+            "catmullrom" => FilterType::CatmullRom,
+            _ => return Err(
+                "Couldn't parse the image resize filter (allowed: Lanczos3, Nearest, Triangle, Gaussian, Catmullrom)"
+                    .to_string(),
+            ),
+        };
     Ok(filter_type)
 }
 
@@ -294,7 +320,11 @@ pub(crate) fn parse_geometric_invariance(src: &str) -> Result<GeometricInvarianc
         "off" => GeometricInvariance::Off,
         "mirror-flip" => GeometricInvariance::MirrorFlip,
         "mirror-flip-rotate90" => GeometricInvariance::MirrorFlipRotate90,
-        _ => return Err("Couldn't parse geometric invariance (allowed: off, mirror-flip, mirror-flip-rotate90)".to_string()),
+        _ => {
+            return Err(
+                "Couldn't parse geometric invariance (allowed: off, mirror-flip, mirror-flip-rotate90)".to_string(),
+            );
+        }
     };
     Ok(geometric_invariance)
 }
@@ -328,7 +358,10 @@ pub(crate) fn parse_music_duplicate_type(src: &str) -> Result<MusicSimilarity, S
     }
 
     if similarity == MusicSimilarity::NONE {
-        return Err("Couldn't parse the music search method (allowed: track_title,track_artist,year,bitrate,genre,length)".to_string());
+        return Err(
+            "Couldn't parse the music search method (allowed: track_title,track_artist,year,bitrate,genre,length)"
+                .to_string(),
+        );
     }
 
     Ok(similarity)
@@ -352,17 +385,35 @@ mod tests {
     #[test]
     fn test_parse_geometric_invariance() {
         assert_eq!(parse_geometric_invariance("off"), Ok(GeometricInvariance::Off));
-        assert_eq!(parse_geometric_invariance("mirror-flip"), Ok(GeometricInvariance::MirrorFlip));
-        assert_eq!(parse_geometric_invariance("mirror-flip-rotate90"), Ok(GeometricInvariance::MirrorFlipRotate90));
+        assert_eq!(
+            parse_geometric_invariance("mirror-flip"),
+            Ok(GeometricInvariance::MirrorFlip)
+        );
+        assert_eq!(
+            parse_geometric_invariance("mirror-flip-rotate90"),
+            Ok(GeometricInvariance::MirrorFlipRotate90)
+        );
     }
 
     #[test]
     fn test_parse_finite_float_rejects_nan_and_inf() {
         for value in ["NaN", "nan", "inf", "+inf", "-inf", "INF", "-INF"] {
-            assert!(parse_maximum_difference(value).is_err(), "value {value:?} should be rejected");
-            assert!(parse_audio_maximum_difference(value).is_err(), "value {value:?} should be rejected");
-            assert!(parse_duration_tolerance_pct(value).is_err(), "value {value:?} should be rejected");
-            assert!(parse_match_fraction(value).is_err(), "value {value:?} should be rejected");
+            assert!(
+                parse_maximum_difference(value).is_err(),
+                "value {value:?} should be rejected"
+            );
+            assert!(
+                parse_audio_maximum_difference(value).is_err(),
+                "value {value:?} should be rejected"
+            );
+            assert!(
+                parse_duration_tolerance_pct(value).is_err(),
+                "value {value:?} should be rejected"
+            );
+            assert!(
+                parse_match_fraction(value).is_err(),
+                "value {value:?} should be rejected"
+            );
         }
 
         parse_minimum_segment_duration("-inf").unwrap_err();

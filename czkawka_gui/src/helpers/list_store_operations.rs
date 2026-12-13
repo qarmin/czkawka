@@ -1,11 +1,16 @@
 use fun_time::fun_time;
-use gtk4::prelude::*;
-use gtk4::{ListStore, TreeView};
+use gtk4::{ListStore, TreeView, prelude::*};
 
-use crate::gui_structs::common_tree_view::{SubView, TreeViewListStoreTrait};
-use crate::helpers::model_iter::{iter_list, iter_list_with_break, iter_list_with_break_init};
+use crate::{
+    gui_structs::common_tree_view::{SubView, TreeViewListStoreTrait},
+    helpers::model_iter::{iter_list, iter_list_with_break, iter_list_with_break_init},
+};
 
-pub(crate) fn get_string_from_list_store(tree_view: &TreeView, column_full_path: i32, column_selection: Option<i32>) -> Vec<String> {
+pub(crate) fn get_string_from_list_store(
+    tree_view: &TreeView,
+    column_full_path: i32,
+    column_selection: Option<i32>,
+) -> Vec<String> {
     let list_store: ListStore = tree_view.get_model();
 
     let mut string_vector: Vec<String> = Vec::new();
@@ -28,7 +33,10 @@ pub(crate) fn get_string_from_list_store(tree_view: &TreeView, column_full_path:
     string_vector
 }
 
-pub(crate) fn get_from_list_store_fnc<T>(tree_view: &TreeView, fnc: &dyn Fn(&ListStore, &gtk4::TreeIter, &mut Vec<T>)) -> Vec<T> {
+pub(crate) fn get_from_list_store_fnc<T>(
+    tree_view: &TreeView,
+    fnc: &dyn Fn(&ListStore, &gtk4::TreeIter, &mut Vec<T>),
+) -> Vec<T> {
     let list_store: ListStore = tree_view.get_model();
 
     let mut result_vector: Vec<T> = Vec::new();
@@ -48,7 +56,10 @@ pub(crate) fn clean_invalid_headers(model: &ListStore, column_header: i32, colum
         let mut vec_tree_path_to_delete: Vec<gtk4::TreePath> = Vec::new();
         let mut current_iter = first_iter;
         // First element should be header
-        assert!(model.get::<bool>(&current_iter, column_header), "First deleted element, should be a header");
+        assert!(
+            model.get::<bool>(&current_iter, column_header),
+            "First deleted element, should be a header"
+        );
 
         let mut next_iter;
         let mut next_next_iter;
@@ -57,7 +68,10 @@ pub(crate) fn clean_invalid_headers(model: &ListStore, column_header: i32, colum
         if model.get::<String>(&current_iter, column_path).is_empty() {
             'main: loop {
                 // First element should be header
-                assert!(model.get::<bool>(&current_iter, column_header), "First deleted element, should be a header");
+                assert!(
+                    model.get::<bool>(&current_iter, column_header),
+                    "First deleted element, should be a header"
+                );
 
                 next_iter = current_iter;
                 if !model.iter_next(&mut next_iter) {
@@ -106,7 +120,10 @@ pub(crate) fn clean_invalid_headers(model: &ListStore, column_header: i32, colum
         else {
             'reference: loop {
                 // First element should be header
-                assert!(model.get::<bool>(&current_iter, column_header), "First deleted element, should be a header");
+                assert!(
+                    model.get::<bool>(&current_iter, column_header),
+                    "First deleted element, should be a header"
+                );
 
                 next_iter = current_iter;
                 if !model.iter_next(&mut next_iter) {
@@ -201,7 +218,10 @@ pub(crate) fn check_how_much_elements_is_selected(sv: &SubView) -> (u64, u64) {
 
 pub(crate) fn count_number_of_groups(sv: &SubView) -> u32 {
     let mut number_of_selected_groups = 0;
-    let column_header = sv.nb_object.column_header.expect("Column header should be present to count number of groups");
+    let column_header = sv
+        .nb_object
+        .column_header
+        .expect("Column header should be present to count number of groups");
 
     let model = sv.get_model();
 
@@ -254,18 +274,15 @@ pub(crate) fn append_row_to_list_store(list_store: &ListStore, values: &[(u32, &
 
 #[cfg(test)]
 mod test {
-    use glib::Value;
-    use glib::types::Type;
+    use glib::{Value, types::Type};
     use gtk4::TreeView;
 
     use super::*;
-    use crate::notebook_enums::NotebookMainEnum;
-    use crate::notebook_info::NOTEBOOKS_INFO;
+    use crate::{notebook_enums::NotebookMainEnum, notebook_info::NOTEBOOKS_INFO};
 
     // Helper to create a minimal SubView for Duplicate notebook along with its ListStore
     fn get_test_sv_duplicate() -> (crate::gui_structs::common_tree_view::SubView, gtk4::ListStore) {
-        use std::cell::RefCell;
-        use std::rc::Rc;
+        use std::{cell::RefCell, rc::Rc};
 
         use czkawka_core::tools::duplicate::DuplicateFinder;
 
@@ -314,14 +331,20 @@ mod test {
 
         let values_to_add: &[&[(u32, &dyn ToValue)]] = &[
             &[(0, &Into::<Value>::into(true)), (1, &Into::<Value>::into("selected1"))],
-            &[(0, &Into::<Value>::into(false)), (1, &Into::<Value>::into("not_selected"))],
+            &[
+                (0, &Into::<Value>::into(false)),
+                (1, &Into::<Value>::into("not_selected")),
+            ],
             &[(0, &Into::<Value>::into(true)), (1, &Into::<Value>::into("selected2"))],
         ];
         for i in values_to_add {
             append_row_to_list_store(&list_store, i);
         }
 
-        assert_eq!(get_string_from_list_store(&tree_view, 1, Some(0)), vec!["selected1".to_string(), "selected2".to_string()]);
+        assert_eq!(
+            get_string_from_list_store(&tree_view, 1, Some(0)),
+            vec!["selected1".to_string(), "selected2".to_string()]
+        );
     }
 
     #[gtk4::test]
@@ -334,11 +357,19 @@ mod test {
         append_row_to_list_store(&list_store, &[(0, &"row2"), (1, &20)]);
         append_row_to_list_store(&list_store, &[(0, &"row3"), (1, &30)]);
 
-        let collected: Vec<(String, i32)> = get_from_list_store_fnc(&tree_view, &|m, i, vec: &mut Vec<(String, i32)>| {
-            vec.push((m.get::<String>(i, 0), m.get::<i32>(i, 1)));
-        });
+        let collected: Vec<(String, i32)> =
+            get_from_list_store_fnc(&tree_view, &|m, i, vec: &mut Vec<(String, i32)>| {
+                vec.push((m.get::<String>(i, 0), m.get::<i32>(i, 1)));
+            });
 
-        assert_eq!(collected, vec![("row1".to_string(), 10), ("row2".to_string(), 20), ("row3".to_string(), 30)]);
+        assert_eq!(
+            collected,
+            vec![
+                ("row1".to_string(), 10),
+                ("row2".to_string(), 20),
+                ("row3".to_string(), 30)
+            ]
+        );
     }
 
     #[gtk4::test]
@@ -407,32 +438,53 @@ mod test {
     fn counts_items_and_groups_correctly() {
         let (sv, list_store) = get_test_sv_duplicate();
 
-        let column_header = sv.nb_object.column_header.expect("Duplicate NB must have header column");
+        let column_header = sv
+            .nb_object
+            .column_header
+            .expect("Duplicate NB must have header column");
         let column_selection = sv.nb_object.column_selection;
 
         append_row_to_list_store(
             &list_store,
-            &[(column_header as u32, &Into::<Value>::into(true)), (column_selection as u32, &Into::<Value>::into(false))],
+            &[
+                (column_header as u32, &Into::<Value>::into(true)),
+                (column_selection as u32, &Into::<Value>::into(false)),
+            ],
         );
         append_row_to_list_store(
             &list_store,
-            &[(column_header as u32, &Into::<Value>::into(false)), (column_selection as u32, &Into::<Value>::into(true))],
+            &[
+                (column_header as u32, &Into::<Value>::into(false)),
+                (column_selection as u32, &Into::<Value>::into(true)),
+            ],
         );
         append_row_to_list_store(
             &list_store,
-            &[(column_header as u32, &Into::<Value>::into(false)), (column_selection as u32, &Into::<Value>::into(true))],
+            &[
+                (column_header as u32, &Into::<Value>::into(false)),
+                (column_selection as u32, &Into::<Value>::into(true)),
+            ],
         );
         append_row_to_list_store(
             &list_store,
-            &[(column_header as u32, &Into::<Value>::into(true)), (column_selection as u32, &Into::<Value>::into(false))],
+            &[
+                (column_header as u32, &Into::<Value>::into(true)),
+                (column_selection as u32, &Into::<Value>::into(false)),
+            ],
         );
         append_row_to_list_store(
             &list_store,
-            &[(column_header as u32, &Into::<Value>::into(false)), (column_selection as u32, &Into::<Value>::into(false))],
+            &[
+                (column_header as u32, &Into::<Value>::into(false)),
+                (column_selection as u32, &Into::<Value>::into(false)),
+            ],
         );
         append_row_to_list_store(
             &list_store,
-            &[(column_header as u32, &Into::<Value>::into(false)), (column_selection as u32, &Into::<Value>::into(true))],
+            &[
+                (column_header as u32, &Into::<Value>::into(false)),
+                (column_selection as u32, &Into::<Value>::into(true)),
+            ],
         );
 
         let (items, groups) = check_how_much_elements_is_selected(&sv);
@@ -444,16 +496,25 @@ mod test {
     fn returns_zero_when_nothing_selected() {
         let (sv, list_store) = get_test_sv_duplicate();
 
-        let column_header = sv.nb_object.column_header.expect("Duplicate NB must have header column");
+        let column_header = sv
+            .nb_object
+            .column_header
+            .expect("Duplicate NB must have header column");
         let column_selection = sv.nb_object.column_selection;
 
         append_row_to_list_store(
             &list_store,
-            &[(column_header as u32, &Into::<Value>::into(true)), (column_selection as u32, &Into::<Value>::into(false))],
+            &[
+                (column_header as u32, &Into::<Value>::into(true)),
+                (column_selection as u32, &Into::<Value>::into(false)),
+            ],
         );
         append_row_to_list_store(
             &list_store,
-            &[(column_header as u32, &Into::<Value>::into(false)), (column_selection as u32, &Into::<Value>::into(false))],
+            &[
+                (column_header as u32, &Into::<Value>::into(false)),
+                (column_selection as u32, &Into::<Value>::into(false)),
+            ],
         );
 
         let (items, groups) = check_how_much_elements_is_selected(&sv);
@@ -465,7 +526,10 @@ mod test {
     fn returns_correct_count_of_groups() {
         let (sv, list_store) = get_test_sv_duplicate();
 
-        let column_header = sv.nb_object.column_header.expect("Duplicate NB must have header column");
+        let column_header = sv
+            .nb_object
+            .column_header
+            .expect("Duplicate NB must have header column");
 
         append_row_to_list_store(&list_store, &[(column_header as u32, &Into::<Value>::into(true))]);
         append_row_to_list_store(&list_store, &[(column_header as u32, &Into::<Value>::into(false))]);
@@ -481,7 +545,11 @@ mod test {
         let columns_types: &[Type] = &[Type::STRING, Type::STRING];
         let list_store = gtk4::ListStore::new(columns_types);
 
-        let values_to_add: &[&[(u32, &dyn ToValue)]] = &[&[(0, &"key1"), (1, &"value1")], &[(0, &"key2"), (1, &"value2")], &[(0, &"key3"), (1, &"value3")]];
+        let values_to_add: &[&[(u32, &dyn ToValue)]] = &[
+            &[(0, &"key1"), (1, &"value1")],
+            &[(0, &"key2"), (1, &"value2")],
+            &[(0, &"key3"), (1, &"value3")],
+        ];
         for i in values_to_add {
             append_row_to_list_store(&list_store, i);
         }

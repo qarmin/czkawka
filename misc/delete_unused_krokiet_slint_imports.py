@@ -18,7 +18,7 @@ collected_files = [
 ]
 
 for file_path in collected_files:
-    with open(file_path, "r", encoding="utf-8") as file:
+    with open(file_path, encoding="utf-8") as file:
         content = file.read()
         lines = content.splitlines()
 

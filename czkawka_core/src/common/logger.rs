@@ -1,12 +1,14 @@
-use std::env;
-use std::path::PathBuf;
+use std::{env, path::PathBuf};
 
-use handsome_logger::{ActiveOutputs, CombinedLogger, ConfigBuilder, FormatText, Naming, RotationConfig, RotationType, TimeFormat};
+use handsome_logger::{
+    ActiveOutputs, CombinedLogger, ConfigBuilder, FormatText, Naming, RotationConfig, RotationType, TimeFormat,
+};
 use log::{LevelFilter, Record, info, warn};
 
-use crate::CZKAWKA_VERSION;
-use crate::common::config_cache_path::get_config_cache_path;
-use crate::common::get_all_available_threads;
+use crate::{
+    CZKAWKA_VERSION,
+    common::{config_cache_path::get_config_cache_path, get_all_available_threads},
+};
 
 const MAX_LOG_FILE_BYTES: u64 = 100 * 1024 * 1024;
 const MAX_ROTATED_LOG_FILES: usize = 3;
@@ -42,17 +44,23 @@ pub fn setup_logger(disabled_terminal_printing: bool, app_name: &str, filtering_
         .set_format_text(FormatText::DefaultWithThreadFile.get(), None)
         .build();
 
-    let mut builder = CombinedLogger::builder().terminal(term_config).fallback_to_terminal(true);
+    let mut builder = CombinedLogger::builder()
+        .terminal(term_config)
+        .fallback_to_terminal(true);
     let log_path = log_file_path(app_name);
     if let Some(path) = &log_path {
-        let rotation = RotationConfig::new(RotationType::Size { max_bytes: MAX_LOG_FILE_BYTES })
-            .naming(Naming::Timestamp)
-            .max_files(MAX_ROTATED_LOG_FILES);
+        let rotation = RotationConfig::new(RotationType::Size {
+            max_bytes: MAX_LOG_FILE_BYTES,
+        })
+        .naming(Naming::Timestamp)
+        .max_files(MAX_ROTATED_LOG_FILES);
         builder = builder.file(file_config, path, rotation);
     }
 
     match (builder.init(), log_path) {
-        (Ok(ActiveOutputs::TerminalAndFile), Some(path)) => info!("Logging to file \"{}\" and terminal", path.to_string_lossy()),
+        (Ok(ActiveOutputs::TerminalAndFile), Some(path)) => {
+            info!("Logging to file \"{}\" and terminal", path.to_string_lossy())
+        }
         (Ok(_), _) => info!("Logging to terminal only, file logging is disabled"),
         (Err(e), _) => warn!("Failed to initialize logger: {e}"),
     }
@@ -71,7 +79,9 @@ pub fn filtering_messages(record: &Record) -> bool {
         //     return false;
         // }
 
-        ["krokiet", "czkawka", "log_panics", "cedinia"].iter().any(|t| module_path.starts_with(t))
+        ["krokiet", "czkawka", "log_panics", "cedinia"]
+            .iter()
+            .any(|t| module_path.starts_with(t))
     } else {
         true
     }
@@ -137,16 +147,23 @@ pub fn format_version_string(app: &str) -> String {
             }
             Err(e) => {
                 warn!("Cannot get libc version: {e}");
-                "".to_string()
+                String::new()
             }
         };
-        format!(", libc {}{libc_versions_str}", option_env!("CZKAWKA_LIBC").unwrap_or("unknown(cross-compilation?)"))
+        format!(
+            ", libc {}{libc_versions_str}",
+            option_env!("CZKAWKA_LIBC").unwrap_or("unknown(cross-compilation?)")
+        )
     } else {
-        "".to_string()
+        String::new()
     };
 
     let git_commit = env!("CZKAWKA_GIT_COMMIT_SHORT");
-    let official_build = if env!("CZKAWKA_OFFICIAL_BUILD") == "1" { "O" } else { "U" };
+    let official_build = if env!("CZKAWKA_OFFICIAL_BUILD") == "1" {
+        "O"
+    } else {
+        "U"
+    };
     let git_date = env!("CZKAWKA_GIT_COMMIT_DATE");
 
     format!(
@@ -166,9 +183,13 @@ pub fn print_version_mode(app: &str) {
         warn!("You are running debug version of app which is a lot of slower than release version.");
     }
     if option_env!("USING_CRANELIFT").is_some() {
-        warn!("You are running app with cranelift which is intended only for fast compilation, not runtime performance.");
+        warn!(
+            "You are running app with cranelift which is intended only for fast compilation, not runtime performance."
+        );
     }
     if cfg!(panic = "abort") {
-        warn!("You are running app compiled with panic='abort', which may cause panics when processing untrusted data.");
+        warn!(
+            "You are running app compiled with panic='abort', which may cause panics when processing untrusted data."
+        );
     }
 }

@@ -45,7 +45,7 @@
 
 ![Czkawka](https://github.com/user-attachments/assets/b0409515-1bec-4e13-8fac-7bdfa15f5848)
 
-Changelog about each version can be found in [CHANGELOG.md](Changelog.md).
+Changelog about each version can be found in [CHANGELOG.md](CHANGELOG.md).
 
 New releases can be found in [Github releases](https://github.com/qarmin/czkawka/releases) and nightly builds also in [Nightly releases](https://github.com/qarmin/czkawka/releases/tag/Nightly)
 

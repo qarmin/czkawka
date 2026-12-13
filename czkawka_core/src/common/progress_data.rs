@@ -1,7 +1,6 @@
 use humansize::{BINARY, format_size};
 
-use crate::common::model::CheckingMethod;
-use crate::flc;
+use crate::{common::model::CheckingMethod, flc};
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub enum CacheLoadPhase {
@@ -106,7 +105,13 @@ impl ToolStage {
     pub fn is_special_non_tool_stage(self) -> bool {
         matches!(
             self,
-            Self::DeletingFiles | Self::RenamingFiles | Self::MovingFiles | Self::HardlinkingFiles | Self::SymlinkingFiles | Self::OptimizingVideos | Self::CleaningExif
+            Self::DeletingFiles
+                | Self::RenamingFiles
+                | Self::MovingFiles
+                | Self::HardlinkingFiles
+                | Self::SymlinkingFiles
+                | Self::OptimizingVideos
+                | Self::CleaningExif
         )
     }
 
@@ -118,7 +123,10 @@ impl ToolStage {
         matches!(
             self,
             Self::Duplicate(DuplicateStage::LoadingPreHashCache(_) | DuplicateStage::LoadingHashCache(_))
-                | Self::SameMusic(_, SameMusicStage::LoadingTagsCache(_) | SameMusicStage::LoadingFingerprintCache(_))
+                | Self::SameMusic(
+                    _,
+                    SameMusicStage::LoadingTagsCache(_) | SameMusicStage::LoadingFingerprintCache(_)
+                )
                 | Self::ExifRemover(ExifRemoverStage::LoadingCache(_))
                 | Self::SimilarVideos(_, SimilarVideosStage::LoadingAudioCache(_))
         )
@@ -128,7 +136,10 @@ impl ToolStage {
         matches!(
             self,
             Self::Duplicate(DuplicateStage::SavingPreHashCache | DuplicateStage::SavingHashCache)
-                | Self::SameMusic(_, SameMusicStage::SavingTagsCache | SameMusicStage::SavingFingerprintCache)
+                | Self::SameMusic(
+                    _,
+                    SameMusicStage::SavingTagsCache | SameMusicStage::SavingFingerprintCache
+                )
                 | Self::ExifRemover(ExifRemoverStage::SavingCache)
                 | Self::SimilarVideos(_, SimilarVideosStage::SavingAudioCache)
         )
@@ -152,8 +163,14 @@ impl ToolStage {
                         | SameMusicStage::SavingTagsCache
                         | SameMusicStage::SavingFingerprintCache,
                 )
-                | Self::ExifRemover(ExifRemoverStage::LoadingCache(CacheLoadPhase::Loading) | ExifRemoverStage::SavingCache)
-                | Self::SimilarVideos(_, SimilarVideosStage::LoadingAudioCache(CacheLoadPhase::Loading) | SimilarVideosStage::SavingAudioCache)
+                | Self::ExifRemover(
+                    ExifRemoverStage::LoadingCache(CacheLoadPhase::Loading) | ExifRemoverStage::SavingCache
+                )
+                | Self::SimilarVideos(
+                    _,
+                    SimilarVideosStage::LoadingAudioCache(CacheLoadPhase::Loading)
+                        | SimilarVideosStage::SavingAudioCache
+                )
         )
     }
 
@@ -236,7 +253,10 @@ impl ToolStage {
                 VideoOptimizerStage::CreatingThumbnails => 2,
             },
 
-            Self::BrokenFilesChecking | Self::BadExtensionsChecking | Self::BadNamesChecking | Self::EmptyFilesCheckingContent => 1,
+            Self::BrokenFilesChecking
+            | Self::BadExtensionsChecking
+            | Self::BadNamesChecking
+            | Self::EmptyFilesCheckingContent => 1,
         }
     }
 
@@ -256,7 +276,10 @@ impl ToolStage {
             Self::SimilarImages(_) | Self::ExifRemover(_) | Self::SimilarVideos(SimilarVideosMode::VisualHash, _) => 3,
             Self::SimilarVideos(SimilarVideosMode::AudioContent, _) => 6,
             Self::VideoOptimizer(_) => 2,
-            Self::BrokenFilesChecking | Self::BadExtensionsChecking | Self::BadNamesChecking | Self::EmptyFilesCheckingContent => 1,
+            Self::BrokenFilesChecking
+            | Self::BadExtensionsChecking
+            | Self::BadNamesChecking
+            | Self::EmptyFilesCheckingContent => 1,
         }
     }
 }
@@ -322,7 +345,11 @@ impl ProgressData {
             (self.entries_checked as u64, self.entries_to_check as u64)
         };
 
-        let fraction = if total > 0 { (checked as f64 / total as f64).min(1.0) } else { 0.0 };
+        let fraction = if total > 0 {
+            (checked as f64 / total as f64).min(1.0)
+        } else {
+            0.0
+        };
         let all = (current_idx + fraction) / (max_idx + 1.0);
         (all.min(0.99) * 100.0) as i32
     }
@@ -331,7 +358,11 @@ impl ProgressData {
     /// a fully translated label (counts included), the overall progress, and the
     /// current-stage progress. Frontends should not branch on the stage themselves.
     pub fn to_display(self) -> ProgressDisplay {
-        let all_progress = if self.stage.is_special_non_tool_stage() { -1 } else { self.all_progress() };
+        let all_progress = if self.stage.is_special_non_tool_stage() {
+            -1
+        } else {
+            self.all_progress()
+        };
         let (current_progress, current_progress_size) = if self.stage.is_indeterminate() {
             (None, None)
         } else {
@@ -351,80 +382,178 @@ impl ProgressData {
     pub fn label(&self) -> String {
         let entries_checked = self.entries_checked;
         let items_stats = format!("{}/{}", self.entries_checked, self.entries_to_check);
-        let size_stats = format!("{} / {}", format_size(self.bytes_checked, BINARY), format_size(self.bytes_to_check, BINARY));
+        let size_stats = format!(
+            "{} / {}",
+            format_size(self.bytes_checked, BINARY),
+            format_size(self.bytes_to_check, BINARY)
+        );
         let has_size = self.bytes_to_check > 0;
 
         match self.stage {
             // Collecting / scanning files (no known total yet)
             ToolStage::CollectingFolders => flc!("stage_collecting_folders", entries_checked = entries_checked),
-            ToolStage::CollectingFiles(CheckingMethod::Name) => flc!("stage_scanning_name", entries_checked = entries_checked),
-            ToolStage::CollectingFiles(CheckingMethod::SizeName) => flc!("stage_scanning_size_name", entries_checked = entries_checked),
-            ToolStage::CollectingFiles(CheckingMethod::Size) => flc!("stage_scanning_size", entries_checked = entries_checked),
+            ToolStage::CollectingFiles(CheckingMethod::Name) => {
+                flc!("stage_scanning_name", entries_checked = entries_checked)
+            }
+            ToolStage::CollectingFiles(CheckingMethod::SizeName) => {
+                flc!("stage_scanning_size_name", entries_checked = entries_checked)
+            }
+            ToolStage::CollectingFiles(CheckingMethod::Size) => {
+                flc!("stage_scanning_size", entries_checked = entries_checked)
+            }
             ToolStage::CollectingFiles(_) => flc!("stage_collecting_files", entries_checked = entries_checked),
 
             // Cache load/save (granular per cache kind, indeterminate)
-            ToolStage::Duplicate(DuplicateStage::LoadingPreHashCache(CacheLoadPhase::Loading)) => flc!("stage_loading_prehash_cache"),
+            ToolStage::Duplicate(DuplicateStage::LoadingPreHashCache(CacheLoadPhase::Loading)) => {
+                flc!("stage_loading_prehash_cache")
+            }
             ToolStage::Duplicate(DuplicateStage::SavingPreHashCache) => flc!("stage_saving_prehash_cache"),
-            ToolStage::Duplicate(DuplicateStage::LoadingHashCache(CacheLoadPhase::Loading)) => flc!("stage_loading_hash_cache"),
+            ToolStage::Duplicate(DuplicateStage::LoadingHashCache(CacheLoadPhase::Loading)) => {
+                flc!("stage_loading_hash_cache")
+            }
             ToolStage::Duplicate(DuplicateStage::SavingHashCache) => flc!("stage_saving_hash_cache"),
-            ToolStage::SameMusic(_, SameMusicStage::LoadingTagsCache(CacheLoadPhase::Loading)) => flc!("stage_loading_tags_cache"),
+            ToolStage::SameMusic(_, SameMusicStage::LoadingTagsCache(CacheLoadPhase::Loading)) => {
+                flc!("stage_loading_tags_cache")
+            }
             ToolStage::SameMusic(_, SameMusicStage::SavingTagsCache) => flc!("stage_saving_tags_cache"),
             ToolStage::SameMusic(_, SameMusicStage::LoadingFingerprintCache(CacheLoadPhase::Loading))
-            | ToolStage::SimilarVideos(_, SimilarVideosStage::LoadingAudioCache(CacheLoadPhase::Loading)) => flc!("stage_loading_fingerprints_cache"),
-            ToolStage::SameMusic(_, SameMusicStage::SavingFingerprintCache) | ToolStage::SimilarVideos(_, SimilarVideosStage::SavingAudioCache) => {
+            | ToolStage::SimilarVideos(_, SimilarVideosStage::LoadingAudioCache(CacheLoadPhase::Loading)) => {
+                flc!("stage_loading_fingerprints_cache")
+            }
+            ToolStage::SameMusic(_, SameMusicStage::SavingFingerprintCache)
+            | ToolStage::SimilarVideos(_, SimilarVideosStage::SavingAudioCache) => {
                 flc!("stage_saving_fingerprints_cache")
             }
-            ToolStage::ExifRemover(ExifRemoverStage::LoadingCache(CacheLoadPhase::Loading)) => flc!("stage_loading_exif_cache"),
+            ToolStage::ExifRemover(ExifRemoverStage::LoadingCache(CacheLoadPhase::Loading)) => {
+                flc!("stage_loading_exif_cache")
+            }
             ToolStage::ExifRemover(ExifRemoverStage::SavingCache) => flc!("stage_saving_exif_cache"),
 
             // Filtering outdated cache entries (determinate sub-phase of any cache load)
-            ToolStage::Duplicate(DuplicateStage::LoadingPreHashCache(CacheLoadPhase::FilteringOutdated) | DuplicateStage::LoadingHashCache(CacheLoadPhase::FilteringOutdated))
+            ToolStage::Duplicate(
+                DuplicateStage::LoadingPreHashCache(CacheLoadPhase::FilteringOutdated)
+                | DuplicateStage::LoadingHashCache(CacheLoadPhase::FilteringOutdated),
+            )
             | ToolStage::SameMusic(
                 _,
-                SameMusicStage::LoadingTagsCache(CacheLoadPhase::FilteringOutdated) | SameMusicStage::LoadingFingerprintCache(CacheLoadPhase::FilteringOutdated),
+                SameMusicStage::LoadingTagsCache(CacheLoadPhase::FilteringOutdated)
+                | SameMusicStage::LoadingFingerprintCache(CacheLoadPhase::FilteringOutdated),
             )
             | ToolStage::SimilarVideos(_, SimilarVideosStage::LoadingAudioCache(CacheLoadPhase::FilteringOutdated))
-            | ToolStage::ExifRemover(ExifRemoverStage::LoadingCache(CacheLoadPhase::FilteringOutdated)) => flc!("stage_filtering_outdated_cache"),
+            | ToolStage::ExifRemover(ExifRemoverStage::LoadingCache(CacheLoadPhase::FilteringOutdated)) => {
+                flc!("stage_filtering_outdated_cache")
+            }
 
             // Per-tool work stages
             ToolStage::Duplicate(DuplicateStage::HidingHardLinks)
             | ToolStage::SimilarImages(SimilarImagesStage::HidingHardLinks)
-            | ToolStage::SimilarVideos(_, SimilarVideosStage::HidingHardLinks) => flc!("stage_hiding_links", items_stats = items_stats),
-            ToolStage::Duplicate(DuplicateStage::PreHashing) => flc!("stage_analyzed_partial_hash", items_stats = items_stats, size_stats = size_stats),
-            ToolStage::Duplicate(DuplicateStage::FullHashing) => flc!("stage_analyzed_full_hash", items_stats = items_stats, size_stats = size_stats),
-            ToolStage::SameMusic(_, SameMusicStage::ReadingTags) => flc!("stage_checked_tags", items_stats = items_stats),
-            ToolStage::SameMusic(_, SameMusicStage::ComparingTags) => flc!("stage_compared_tags", items_stats = items_stats),
-            ToolStage::SameMusic(_, SameMusicStage::CalculatingFingerprints) | ToolStage::SimilarVideos(_, SimilarVideosStage::CalculatingAudioFingerprints) => {
-                flc!("stage_checked_content", items_stats = items_stats, size_stats = size_stats)
+            | ToolStage::SimilarVideos(_, SimilarVideosStage::HidingHardLinks) => {
+                flc!("stage_hiding_links", items_stats = items_stats)
             }
-            ToolStage::SameMusic(_, SameMusicStage::ComparingFingerprints) | ToolStage::SimilarVideos(_, SimilarVideosStage::ComparingAudioFingerprints) => {
+            ToolStage::Duplicate(DuplicateStage::PreHashing) => flc!(
+                "stage_analyzed_partial_hash",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
+            ToolStage::Duplicate(DuplicateStage::FullHashing) => flc!(
+                "stage_analyzed_full_hash",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
+            ToolStage::SameMusic(_, SameMusicStage::ReadingTags) => {
+                flc!("stage_checked_tags", items_stats = items_stats)
+            }
+            ToolStage::SameMusic(_, SameMusicStage::ComparingTags) => {
+                flc!("stage_compared_tags", items_stats = items_stats)
+            }
+            ToolStage::SameMusic(_, SameMusicStage::CalculatingFingerprints)
+            | ToolStage::SimilarVideos(_, SimilarVideosStage::CalculatingAudioFingerprints) => {
+                flc!(
+                    "stage_checked_content",
+                    items_stats = items_stats,
+                    size_stats = size_stats
+                )
+            }
+            ToolStage::SameMusic(_, SameMusicStage::ComparingFingerprints)
+            | ToolStage::SimilarVideos(_, SimilarVideosStage::ComparingAudioFingerprints) => {
                 flc!("stage_compared_content", items_stats = items_stats)
             }
-            ToolStage::SimilarImages(SimilarImagesStage::CalculatingHashes) => flc!("stage_hashed_images", items_stats = items_stats, size_stats = size_stats),
-            ToolStage::SimilarImages(SimilarImagesStage::ComparingHashes) => flc!("stage_compared_image_hashes", items_stats = items_stats),
-            ToolStage::SimilarVideos(_, SimilarVideosStage::CalculatingHashes) => flc!("stage_hashed_videos", items_stats = items_stats),
-            ToolStage::SimilarVideos(_, SimilarVideosStage::CreatingThumbnails | SimilarVideosStage::CreatingAudioThumbnails)
-            | ToolStage::VideoOptimizer(VideoOptimizerStage::CreatingThumbnails) => flc!("stage_created_thumbnails", items_stats = items_stats),
-            ToolStage::VideoOptimizer(VideoOptimizerStage::ProcessingVideos) => flc!("stage_checked_videos", items_stats = items_stats, size_stats = size_stats),
-            ToolStage::ExifRemover(ExifRemoverStage::ExtractingTags) => flc!("stage_extracted_exif_tags", items_stats = items_stats, size_stats = size_stats),
-            ToolStage::BrokenFilesChecking => flc!("stage_checked_files", items_stats = items_stats, size_stats = size_stats),
+            ToolStage::SimilarImages(SimilarImagesStage::CalculatingHashes) => flc!(
+                "stage_hashed_images",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
+            ToolStage::SimilarImages(SimilarImagesStage::ComparingHashes) => {
+                flc!("stage_compared_image_hashes", items_stats = items_stats)
+            }
+            ToolStage::SimilarVideos(_, SimilarVideosStage::CalculatingHashes) => {
+                flc!("stage_hashed_videos", items_stats = items_stats)
+            }
+            ToolStage::SimilarVideos(
+                _,
+                SimilarVideosStage::CreatingThumbnails | SimilarVideosStage::CreatingAudioThumbnails,
+            )
+            | ToolStage::VideoOptimizer(VideoOptimizerStage::CreatingThumbnails) => {
+                flc!("stage_created_thumbnails", items_stats = items_stats)
+            }
+            ToolStage::VideoOptimizer(VideoOptimizerStage::ProcessingVideos) => flc!(
+                "stage_checked_videos",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
+            ToolStage::ExifRemover(ExifRemoverStage::ExtractingTags) => flc!(
+                "stage_extracted_exif_tags",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
+            ToolStage::BrokenFilesChecking => flc!(
+                "stage_checked_files",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
             ToolStage::BadExtensionsChecking => flc!("stage_checked_files_bad_extensions", items_stats = items_stats),
             ToolStage::BadNamesChecking => flc!("stage_checked_files_bad_names", items_stats = items_stats),
-            ToolStage::EmptyFilesCheckingContent => flc!("stage_checking_empty_files_content", items_stats = items_stats, size_stats = size_stats),
+            ToolStage::EmptyFilesCheckingContent => flc!(
+                "stage_checking_empty_files_content",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
 
             // File operations
-            ToolStage::DeletingFiles if has_size => flc!("stage_deleting_files", items_stats = items_stats, size_stats = size_stats),
+            ToolStage::DeletingFiles if has_size => flc!(
+                "stage_deleting_files",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
             ToolStage::DeletingFiles => flc!("stage_deleting_no_size_files", items_stats = items_stats),
             ToolStage::RenamingFiles => flc!("stage_renaming_files", items_stats = items_stats),
-            ToolStage::MovingFiles if has_size => flc!("stage_moving_files", items_stats = items_stats, size_stats = size_stats),
+            ToolStage::MovingFiles if has_size => {
+                flc!("stage_moving_files", items_stats = items_stats, size_stats = size_stats)
+            }
             ToolStage::MovingFiles => flc!("stage_moving_no_size_files", items_stats = items_stats),
-            ToolStage::HardlinkingFiles if has_size => flc!("stage_hardlinking_files", items_stats = items_stats, size_stats = size_stats),
+            ToolStage::HardlinkingFiles if has_size => flc!(
+                "stage_hardlinking_files",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
             ToolStage::HardlinkingFiles => flc!("stage_hardlinking_no_size_files", items_stats = items_stats),
-            ToolStage::SymlinkingFiles if has_size => flc!("stage_symlinking_files", items_stats = items_stats, size_stats = size_stats),
+            ToolStage::SymlinkingFiles if has_size => flc!(
+                "stage_symlinking_files",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
             ToolStage::SymlinkingFiles => flc!("stage_symlinking_no_size_files", items_stats = items_stats),
-            ToolStage::OptimizingVideos if has_size => flc!("stage_optimizing_videos", items_stats = items_stats, size_stats = size_stats),
+            ToolStage::OptimizingVideos if has_size => flc!(
+                "stage_optimizing_videos",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
             ToolStage::OptimizingVideos => flc!("stage_optimizing_no_size_videos", items_stats = items_stats),
-            ToolStage::CleaningExif if has_size => flc!("stage_cleaning_exif", items_stats = items_stats, size_stats = size_stats),
+            ToolStage::CleaningExif if has_size => flc!(
+                "stage_cleaning_exif",
+                items_stats = items_stats,
+                size_stats = size_stats
+            ),
             ToolStage::CleaningExif => flc!("stage_cleaning_no_size_exif", items_stats = items_stats),
         }
     }
@@ -439,12 +568,22 @@ mod tests {
         assert_eq!(ToolStage::Duplicate(DuplicateStage::FullHashing).current_stage_idx(), 6);
         assert_eq!(ToolStage::Duplicate(DuplicateStage::FullHashing).max_stage_idx(), 7);
         assert_eq!(
-            ToolStage::SameMusic(SameMusicMode::AudioContent, SameMusicStage::ComparingFingerprints).current_stage_idx(),
+            ToolStage::SameMusic(SameMusicMode::AudioContent, SameMusicStage::ComparingFingerprints)
+                .current_stage_idx(),
             7
         );
-        assert_eq!(ToolStage::SameMusic(SameMusicMode::AudioTags, SameMusicStage::ComparingTags).current_stage_idx(), 4);
-        assert_eq!(ToolStage::SameMusic(SameMusicMode::AudioTags, SameMusicStage::ComparingTags).max_stage_idx(), 4);
-        assert_eq!(ToolStage::SimilarImages(SimilarImagesStage::ComparingHashes).current_stage_idx(), 3);
+        assert_eq!(
+            ToolStage::SameMusic(SameMusicMode::AudioTags, SameMusicStage::ComparingTags).current_stage_idx(),
+            4
+        );
+        assert_eq!(
+            ToolStage::SameMusic(SameMusicMode::AudioTags, SameMusicStage::ComparingTags).max_stage_idx(),
+            4
+        );
+        assert_eq!(
+            ToolStage::SimilarImages(SimilarImagesStage::ComparingHashes).current_stage_idx(),
+            3
+        );
     }
 
     #[test]
@@ -452,7 +591,10 @@ mod tests {
         assert!(ToolStage::CollectingFiles(CheckingMethod::None).is_indeterminate());
         assert!(ToolStage::CollectingFolders.is_indeterminate());
         assert!(ToolStage::Duplicate(DuplicateStage::LoadingPreHashCache(CacheLoadPhase::Loading)).is_indeterminate());
-        assert!(!ToolStage::Duplicate(DuplicateStage::LoadingPreHashCache(CacheLoadPhase::FilteringOutdated)).is_indeterminate());
+        assert!(
+            !ToolStage::Duplicate(DuplicateStage::LoadingPreHashCache(CacheLoadPhase::FilteringOutdated))
+                .is_indeterminate()
+        );
         assert!(!ToolStage::Duplicate(DuplicateStage::PreHashing).is_indeterminate());
     }
 
@@ -480,8 +622,16 @@ mod tests {
             bytes_to_check: 0,
         };
         let display = pd.to_display();
-        assert!(display.label.contains("50/100"), "label should embed live counts: {}", display.label);
-        assert!(!display.label.contains('['), "label should not contain a stage-counter prefix: {}", display.label);
+        assert!(
+            display.label.contains("50/100"),
+            "label should embed live counts: {}",
+            display.label
+        );
+        assert!(
+            !display.label.contains('['),
+            "label should not contain a stage-counter prefix: {}",
+            display.label
+        );
         assert_eq!(display.current_progress, Some(50));
         assert_eq!(display.current_progress_size, None);
         assert!((0..=99).contains(&display.all_progress));
@@ -496,24 +646,51 @@ mod tests {
     fn test_label_descriptive_wording() {
         let mut pd = ProgressData::new(ToolStage::Duplicate(DuplicateStage::PreHashing), 100, 4096);
         pd.entries_checked = 50;
-        assert!(strip_isolates(&pd.label()).starts_with("Analyzed partial hash of 50/100 files"), "{}", pd.label());
+        assert!(
+            strip_isolates(&pd.label()).starts_with("Analyzed partial hash of 50/100 files"),
+            "{}",
+            pd.label()
+        );
 
-        let pd = ProgressData::new(ToolStage::SameMusic(SameMusicMode::AudioTags, SameMusicStage::ReadingTags), 100, 0);
-        assert!(strip_isolates(&pd.label()).starts_with("Checked tags of"), "{}", pd.label());
+        let pd = ProgressData::new(
+            ToolStage::SameMusic(SameMusicMode::AudioTags, SameMusicStage::ReadingTags),
+            100,
+            0,
+        );
+        assert!(
+            strip_isolates(&pd.label()).starts_with("Checked tags of"),
+            "{}",
+            pd.label()
+        );
     }
 
     #[test]
     fn test_label_granular_cache_and_collecting() {
         assert_eq!(
-            ProgressData::new(ToolStage::Duplicate(DuplicateStage::LoadingPreHashCache(CacheLoadPhase::Loading)), 0, 0).label(),
+            ProgressData::new(
+                ToolStage::Duplicate(DuplicateStage::LoadingPreHashCache(CacheLoadPhase::Loading)),
+                0,
+                0
+            )
+            .label(),
             "Loading prehash cache"
         );
         assert_eq!(
-            ProgressData::new(ToolStage::Duplicate(DuplicateStage::LoadingHashCache(CacheLoadPhase::Loading)), 0, 0).label(),
+            ProgressData::new(
+                ToolStage::Duplicate(DuplicateStage::LoadingHashCache(CacheLoadPhase::Loading)),
+                0,
+                0
+            )
+            .label(),
             "Loading hash cache"
         );
         assert_eq!(
-            ProgressData::new(ToolStage::SameMusic(SameMusicMode::AudioContent, SameMusicStage::SavingFingerprintCache), 0, 0).label(),
+            ProgressData::new(
+                ToolStage::SameMusic(SameMusicMode::AudioContent, SameMusicStage::SavingFingerprintCache),
+                0,
+                0
+            )
+            .label(),
             "Saving fingerprints cache"
         );
 
@@ -538,7 +715,11 @@ mod tests {
         let display = pd.to_display();
         assert_eq!(display.all_progress, -1);
         assert_eq!(display.current_progress, Some(30));
-        assert!(!display.label.contains('['), "single-step ops have no stage prefix: {}", display.label);
+        assert!(
+            !display.label.contains('['),
+            "single-step ops have no stage prefix: {}",
+            display.label
+        );
     }
 
     #[test]
@@ -552,7 +733,11 @@ mod tests {
         };
         let display = pd.to_display();
         assert!(display.label.contains("1/2"), "{}", display.label);
-        assert!(display.label.contains("KiB"), "byte stages show sizes: {}", display.label);
+        assert!(
+            display.label.contains("KiB"),
+            "byte stages show sizes: {}",
+            display.label
+        );
         assert_eq!(display.current_progress_size, Some(25));
     }
 

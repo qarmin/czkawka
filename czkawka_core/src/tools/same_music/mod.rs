@@ -5,19 +5,23 @@ pub mod traits;
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use rusty_chromaprint::Configuration;
 use serde::{Deserialize, Serialize};
 
-use crate::common::model::{CheckingMethod, FileEntry};
-use crate::common::tool_data::CommonToolData;
-use crate::common::traits::ResultEntry;
+use crate::common::{
+    model::{CheckingMethod, FileEntry},
+    tool_data::CommonToolData,
+    traits::ResultEntry,
+};
 
 bitflags! {
-    #[derive(PartialEq, Copy, Clone, Debug)]
+    #[derive(PartialEq, Eq, Copy, Clone, Debug)]
     pub struct MusicSimilarity : u32 {
         const NONE = 0;
 

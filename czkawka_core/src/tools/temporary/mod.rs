@@ -1,13 +1,14 @@
 pub mod core;
 pub mod traits;
 
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use serde::Serialize;
 
-use crate::common::tool_data::CommonToolData;
-use crate::common::traits::ResultEntry;
+use crate::common::{tool_data::CommonToolData, traits::ResultEntry};
 
 pub const TEMP_EXTENSIONS: &[&str] = &[
     "#",
@@ -27,7 +28,8 @@ pub const TEMP_EXTENSIONS: &[&str] = &[
 
 /// Default extensions as a comma-separated string (mirrors `TEMP_EXTENSIONS`).
 /// Used by UIs to pre-populate the extensions field and as the reset value.
-pub const DEFAULT_TEMP_EXTENSIONS_STR: &str = "#,thumbs.db,.bak,~,.tmp,.temp,.ds_store,.crdownload,.part,.cache,.dmp,.download,.partial";
+pub const DEFAULT_TEMP_EXTENSIONS_STR: &str =
+    "#,thumbs.db,.bak,~,.tmp,.temp,.ds_store,.crdownload,.part,.cache,.dmp,.download,.partial";
 
 #[derive(Clone, Serialize, Debug)]
 pub struct TemporaryFileEntry {
@@ -66,7 +68,7 @@ pub struct TemporaryParameters {
 impl Default for TemporaryParameters {
     fn default() -> Self {
         Self {
-            extensions: TEMP_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
+            extensions: TEMP_EXTENSIONS.iter().map(std::string::ToString::to_string).collect(),
         }
     }
 }

@@ -2,13 +2,79 @@
 name = "test"
 version = "1.0.0"
 requires-python = "==3.13.*"
+# uv.lock is not committed in this repository, so every dependency is pinned exactly
 dependencies = [
     "ruff==0.15.8",
-    "mypy==1.19.1",
-    "ty==0.0.26",
-    "pandas-stubs",
-    "fluent.syntax",
-    "ollama",
-    "fonttools>=4.55.0",
+    "pyrefly==1.5.3",
+    "pandas-stubs==3.0.0.260204",
+    "fluent.syntax==0.19.0",
+    "ollama==0.6.1",
+    "fonttools==4.63.0",
 ]
 
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",       # docstrings: only where the project wants them
+    "COM812",  # conflicts with the formatter
+    "ISC001",  # conflicts with the formatter
+    "T201",    # print is fine in scripts; use logging in libraries
+    "PLR2004",  # 14 sites at adoption, fix gradually (magic-value-comparison)
+    "PTH123",  # 13 sites at adoption, fix gradually (builtin-open)
+    "E501",  # 11 sites at adoption, fix gradually (line-too-long)
+    "C901",  # 8 sites at adoption, fix gradually (complex-structure)
+    "PLR0912",  # 7 sites at adoption, fix gradually (too-many-branches)
+    "RUF001",  # 6 sites at adoption, fix gradually (ambiguous-unicode-character-string)
+    "RUF002",  # 6 sites at adoption, fix gradually (ambiguous-unicode-character-docstring)
+    "BLE001",  # 5 sites at adoption, fix gradually (blind-except)
+    "EXE001",  # 5 sites at adoption, fix gradually (shebang-not-executable)
+    "PERF401",  # 5 sites at adoption, fix gradually (manual-list-comprehension)
+    "PLC0415",  # 5 sites at adoption, fix gradually (import-outside-top-level)
+    "PLR0915",  # 5 sites at adoption, fix gradually (too-many-statements)
+    "PTH118",  # 5 sites at adoption, fix gradually (os-path-join)
+    "PLW1510",  # 4 sites at adoption, fix gradually (subprocess-run-without-check)
+    "ARG001",  # 3 sites at adoption, fix gradually (unused-function-argument)
+    "ERA001",  # 3 sites at adoption, fix gradually (commented-out-code)
+    "FBT001",  # 3 sites at adoption, fix gradually (boolean-type-hint-positional-argument)
+    "FBT002",  # 3 sites at adoption, fix gradually (boolean-default-value-positional-argument)
+    "PGH003",  # 3 sites at adoption, fix gradually (blanket-type-ignore)
+    "S603",  # 3 sites at adoption, fix gradually (subprocess-without-shell-equals-true)
+    "S607",  # 3 sites at adoption, fix gradually (start-process-with-partial-path)
+    "INP001",  # 2 sites at adoption, fix gradually (implicit-namespace-package)
+    "PLW2901",  # 2 sites at adoption, fix gradually (redefined-loop-name)
+    "PTH110",  # 2 sites at adoption, fix gradually (os-path-exists)
+    "PTH119",  # 2 sites at adoption, fix gradually (os-path-basename)
+    "RUF003",  # 2 sites at adoption, fix gradually (ambiguous-unicode-character-comment)
+    "RUF005",  # 2 sites at adoption, fix gradually (collection-literal-concatenation)
+    "SIM102",  # 2 sites at adoption, fix gradually (collapsible-if)
+    "SIM108",  # 2 sites at adoption, fix gradually (if-else-block-instead-of-if-exp)
+    "DTZ011",  # 1 sites at adoption, fix gradually (call-date-today)
+    "EM102",  # 1 sites at adoption, fix gradually (f-string-in-exception)
+    "F401",  # 1 sites at adoption, fix gradually (unused-import)
+    "F841",  # 1 sites at adoption, fix gradually (unused-variable)
+    "ICN001",  # 1 sites at adoption, fix gradually (unconventional-import-alias)
+    "PERF402",  # 1 sites at adoption, fix gradually (manual-list-copy)
+    "PLR0913",  # 1 sites at adoption, fix gradually (too-many-arguments)
+    "PLR1722",  # 1 sites at adoption, fix gradually (sys-exit-alias)
+    "PTH100",  # 1 sites at adoption, fix gradually (os-path-abspath)
+    "PTH103",  # 1 sites at adoption, fix gradually (os-makedirs)
+    "PTH120",  # 1 sites at adoption, fix gradually (os-path-dirname)
+    "RET504",  # 1 sites at adoption, fix gradually (unnecessary-assign)
+    "RUF059",  # 1 sites at adoption, fix gradually (unused-unpacked-variable)
+    "SIM115",  # 1 sites at adoption, fix gradually (open-file-with-context-handler)
+    "TRY003",  # 1 sites at adoption, fix gradually (raise-vanilla-args)
+    "TRY300",  # 1 sites at adoption, fix gradually (try-consider-else)
+    "UP022",  # 1 sites at adoption, fix gradually (replace-stdout-stderr)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]
+
+[tool.pyrefly]
+python-version = "3.13"
+search-path = ["ai_translate"]
+replace-imports-with-any = ["cairosvg.*", "matplotlib.*"]

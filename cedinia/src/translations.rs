@@ -1,7 +1,9 @@
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-use crate::settings::gui_settings_values::StringComboBoxItems;
-use crate::{BigFilesSettings, DuplicateSettings, GeneralSettings, MainWindow, SameMusicSettings, SimilarImagesSettings, SimilarVideosSettings, Translations, flc};
+use crate::{
+    BigFilesSettings, DuplicateSettings, GeneralSettings, MainWindow, SameMusicSettings, SimilarImagesSettings,
+    SimilarVideosSettings, Translations, flc, settings::gui_settings_values::StringComboBoxItems,
+};
 
 pub(crate) fn translate_items(app: &MainWindow) {
     let t = app.global::<Translations>();
@@ -140,7 +142,9 @@ pub(crate) fn translate_items(app: &MainWindow) {
     t.set_settings_music_approx_text(flc!("settings_music_approx").into());
     t.set_settings_temporary_files_header_text(flc!("settings_temporary_files_header").into());
     t.set_settings_temporary_files_extensions_label_text(flc!("settings_temporary_files_extensions_label").into());
-    t.set_settings_temporary_files_extensions_placeholder_text(flc!("settings_temporary_files_extensions_placeholder").into());
+    t.set_settings_temporary_files_extensions_placeholder_text(
+        flc!("settings_temporary_files_extensions_placeholder").into(),
+    );
     t.set_settings_temporary_files_reset_text(flc!("settings_temporary_files_reset").into());
     t.set_settings_broken_files_header_text(flc!("settings_broken_files_header").into());
     t.set_settings_broken_files_note_text(flc!("settings_broken_files_note").into());
@@ -287,7 +291,12 @@ pub(crate) fn translate_items(app: &MainWindow) {
     use crate::settings::gui_settings_values::StringComboBoxItem;
 
     fn make_options<T: Clone + Debug>(items: &[StringComboBoxItem<T>]) -> ModelRc<SharedString> {
-        ModelRc::new(VecModel::from(items.iter().map(|i| SharedString::from(i.translated_display_name())).collect::<Vec<_>>()))
+        ModelRc::new(VecModel::from(
+            items
+                .iter()
+                .map(|i| SharedString::from(i.translated_display_name()))
+                .collect::<Vec<_>>(),
+        ))
     }
 
     let combo_items = StringComboBoxItems::new();

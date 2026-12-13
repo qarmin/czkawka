@@ -1,8 +1,6 @@
-use gtk4::prelude::*;
-use gtk4::{Builder, Window};
+use gtk4::{Builder, Window, prelude::*};
 
-use crate::flg;
-use crate::gtk_traits::WidgetTraits;
+use crate::{flg, gtk_traits::WidgetTraits};
 
 #[derive(Clone)]
 pub struct GuiSettings {
@@ -69,52 +67,108 @@ impl GuiSettings {
         let notebook_settings: gtk4::Notebook = builder.object("notebook_settings").expect("Cambalache");
 
         // General
-        let check_button_settings_one_filesystem: gtk4::CheckButton = builder.object("check_button_settings_one_filesystem").expect("Cambalache");
-        let check_button_settings_save_at_exit: gtk4::CheckButton = builder.object("check_button_settings_save_at_exit").expect("Cambalache");
-        let check_button_settings_load_at_start: gtk4::CheckButton = builder.object("check_button_settings_load_at_start").expect("Cambalache");
-        let check_button_settings_confirm_deletion: gtk4::CheckButton = builder.object("check_button_settings_confirm_deletion").expect("Cambalache");
-        let check_button_settings_confirm_link: gtk4::CheckButton = builder.object("check_button_settings_confirm_link").expect("Cambalache");
-        let check_button_settings_confirm_group_deletion: gtk4::CheckButton = builder.object("check_button_settings_confirm_group_deletion").expect("Cambalache");
-        let check_button_settings_show_text_view: gtk4::CheckButton = builder.object("check_button_settings_show_text_view").expect("Cambalache");
-        let check_button_settings_use_cache: gtk4::CheckButton = builder.object("check_button_settings_use_cache").expect("Cambalache");
-        let check_button_settings_save_also_json: gtk4::CheckButton = builder.object("check_button_settings_save_also_json").expect("Cambalache");
-        let check_button_settings_use_trash: gtk4::CheckButton = builder.object("check_button_settings_use_trash").expect("Cambalache");
-        let label_settings_general_language: gtk4::Label = builder.object("label_settings_general_language").expect("Cambalache");
-        let combo_box_settings_language: gtk4::ComboBoxText = builder.object("combo_box_settings_language").expect("Cambalache");
-        let label_settings_number_of_threads: gtk4::Label = builder.object("label_settings_number_of_threads").expect("Cambalache");
-        let scale_settings_number_of_threads: gtk4::Scale = builder.object("scale_settings_number_of_threads").expect("Cambalache");
+        let check_button_settings_one_filesystem: gtk4::CheckButton = builder
+            .object("check_button_settings_one_filesystem")
+            .expect("Cambalache");
+        let check_button_settings_save_at_exit: gtk4::CheckButton = builder
+            .object("check_button_settings_save_at_exit")
+            .expect("Cambalache");
+        let check_button_settings_load_at_start: gtk4::CheckButton = builder
+            .object("check_button_settings_load_at_start")
+            .expect("Cambalache");
+        let check_button_settings_confirm_deletion: gtk4::CheckButton = builder
+            .object("check_button_settings_confirm_deletion")
+            .expect("Cambalache");
+        let check_button_settings_confirm_link: gtk4::CheckButton = builder
+            .object("check_button_settings_confirm_link")
+            .expect("Cambalache");
+        let check_button_settings_confirm_group_deletion: gtk4::CheckButton = builder
+            .object("check_button_settings_confirm_group_deletion")
+            .expect("Cambalache");
+        let check_button_settings_show_text_view: gtk4::CheckButton = builder
+            .object("check_button_settings_show_text_view")
+            .expect("Cambalache");
+        let check_button_settings_use_cache: gtk4::CheckButton =
+            builder.object("check_button_settings_use_cache").expect("Cambalache");
+        let check_button_settings_save_also_json: gtk4::CheckButton = builder
+            .object("check_button_settings_save_also_json")
+            .expect("Cambalache");
+        let check_button_settings_use_trash: gtk4::CheckButton =
+            builder.object("check_button_settings_use_trash").expect("Cambalache");
+        let label_settings_general_language: gtk4::Label =
+            builder.object("label_settings_general_language").expect("Cambalache");
+        let combo_box_settings_language: gtk4::ComboBoxText =
+            builder.object("combo_box_settings_language").expect("Cambalache");
+        let label_settings_number_of_threads: gtk4::Label =
+            builder.object("label_settings_number_of_threads").expect("Cambalache");
+        let scale_settings_number_of_threads: gtk4::Scale =
+            builder.object("scale_settings_number_of_threads").expect("Cambalache");
         let label_restart_needed: gtk4::Label = builder.object("label_restart_needed").expect("Cambalache");
 
         // Duplicates
-        let check_button_settings_hide_hard_links: gtk4::CheckButton = builder.object("check_button_settings_hide_hard_links").expect("Cambalache");
-        let entry_settings_cache_file_minimal_size: gtk4::Entry = builder.object("entry_settings_cache_file_minimal_size").expect("Cambalache");
-        let check_button_settings_show_preview_duplicates: gtk4::CheckButton = builder.object("check_button_settings_show_preview_duplicates").expect("Cambalache");
-        let check_button_settings_duplicates_delete_outdated_cache: gtk4::CheckButton =
-            builder.object("check_button_settings_duplicates_delete_outdated_cache").expect("Cambalache");
-        let button_settings_duplicates_clear_cache: gtk4::Button = builder.object("button_settings_duplicates_clear_cache").expect("Cambalache");
-        let check_button_duplicates_use_prehash_cache: gtk4::CheckButton = builder.object("check_button_duplicates_use_prehash_cache").expect("Cambalache");
-        let entry_settings_prehash_cache_file_minimal_size: gtk4::Entry = builder.object("entry_settings_prehash_cache_file_minimal_size").expect("Cambalache");
-        let label_settings_duplicate_minimal_size_cache: gtk4::Label = builder.object("label_settings_duplicate_minimal_size_cache").expect("Cambalache");
-        let label_settings_duplicate_minimal_size_cache_prehash: gtk4::Label = builder.object("label_settings_duplicate_minimal_size_cache_prehash").expect("Cambalache");
+        let check_button_settings_hide_hard_links: gtk4::CheckButton = builder
+            .object("check_button_settings_hide_hard_links")
+            .expect("Cambalache");
+        let entry_settings_cache_file_minimal_size: gtk4::Entry = builder
+            .object("entry_settings_cache_file_minimal_size")
+            .expect("Cambalache");
+        let check_button_settings_show_preview_duplicates: gtk4::CheckButton = builder
+            .object("check_button_settings_show_preview_duplicates")
+            .expect("Cambalache");
+        let check_button_settings_duplicates_delete_outdated_cache: gtk4::CheckButton = builder
+            .object("check_button_settings_duplicates_delete_outdated_cache")
+            .expect("Cambalache");
+        let button_settings_duplicates_clear_cache: gtk4::Button = builder
+            .object("button_settings_duplicates_clear_cache")
+            .expect("Cambalache");
+        let check_button_duplicates_use_prehash_cache: gtk4::CheckButton = builder
+            .object("check_button_duplicates_use_prehash_cache")
+            .expect("Cambalache");
+        let entry_settings_prehash_cache_file_minimal_size: gtk4::Entry = builder
+            .object("entry_settings_prehash_cache_file_minimal_size")
+            .expect("Cambalache");
+        let label_settings_duplicate_minimal_size_cache: gtk4::Label = builder
+            .object("label_settings_duplicate_minimal_size_cache")
+            .expect("Cambalache");
+        let label_settings_duplicate_minimal_size_cache_prehash: gtk4::Label = builder
+            .object("label_settings_duplicate_minimal_size_cache_prehash")
+            .expect("Cambalache");
 
         // Similar Images
-        let check_button_settings_show_preview_similar_images: gtk4::CheckButton = builder.object("check_button_settings_show_preview_similar_images").expect("Cambalache");
-        let check_button_settings_similar_images_delete_outdated_cache: gtk4::CheckButton =
-            builder.object("check_button_settings_similar_images_delete_outdated_cache").expect("Cambalache");
-        let button_settings_similar_images_clear_cache: gtk4::Button = builder.object("button_settings_similar_images_clear_cache").expect("Cambalache");
+        let check_button_settings_show_preview_similar_images: gtk4::CheckButton = builder
+            .object("check_button_settings_show_preview_similar_images")
+            .expect("Cambalache");
+        let check_button_settings_similar_images_delete_outdated_cache: gtk4::CheckButton = builder
+            .object("check_button_settings_similar_images_delete_outdated_cache")
+            .expect("Cambalache");
+        let button_settings_similar_images_clear_cache: gtk4::Button = builder
+            .object("button_settings_similar_images_clear_cache")
+            .expect("Cambalache");
 
         // Similar Videos
-        let check_button_settings_similar_videos_delete_outdated_cache: gtk4::CheckButton =
-            builder.object("check_button_settings_similar_videos_delete_outdated_cache").expect("Cambalache");
-        let button_settings_similar_videos_clear_cache: gtk4::Button = builder.object("button_settings_similar_videos_clear_cache").expect("Cambalache");
+        let check_button_settings_similar_videos_delete_outdated_cache: gtk4::CheckButton = builder
+            .object("check_button_settings_similar_videos_delete_outdated_cache")
+            .expect("Cambalache");
+        let button_settings_similar_videos_clear_cache: gtk4::Button = builder
+            .object("button_settings_similar_videos_clear_cache")
+            .expect("Cambalache");
 
         // Saving/Loading/Resetting configuration
-        let button_settings_save_configuration: gtk4::Button = builder.object("button_settings_save_configuration").expect("Cambalache");
-        let button_settings_load_configuration: gtk4::Button = builder.object("button_settings_load_configuration").expect("Cambalache");
-        let button_settings_reset_configuration: gtk4::Button = builder.object("button_settings_reset_configuration").expect("Cambalache");
+        let button_settings_save_configuration: gtk4::Button = builder
+            .object("button_settings_save_configuration")
+            .expect("Cambalache");
+        let button_settings_load_configuration: gtk4::Button = builder
+            .object("button_settings_load_configuration")
+            .expect("Cambalache");
+        let button_settings_reset_configuration: gtk4::Button = builder
+            .object("button_settings_reset_configuration")
+            .expect("Cambalache");
 
-        let button_settings_open_cache_folder: gtk4::Button = builder.object("button_settings_open_cache_folder").expect("Cambalache");
-        let button_settings_open_settings_folder: gtk4::Button = builder.object("button_settings_open_settings_folder").expect("Cambalache");
+        let button_settings_open_cache_folder: gtk4::Button =
+            builder.object("button_settings_open_cache_folder").expect("Cambalache");
+        let button_settings_open_settings_folder: gtk4::Button = builder
+            .object("button_settings_open_settings_folder")
+            .expect("Cambalache");
 
         Self {
             window_settings,
@@ -163,19 +217,30 @@ impl GuiSettings {
             self.label_restart_needed.set_label(&flg!("settings_label_restart"));
         }
 
-        self.check_button_settings_save_at_exit.set_label(Some(&flg!("settings_save_at_exit_button")));
-        self.check_button_settings_load_at_start.set_label(Some(&flg!("settings_load_at_start_button")));
-        self.check_button_settings_confirm_deletion.set_label(Some(&flg!("settings_confirm_deletion_button")));
-        self.check_button_settings_confirm_link.set_label(Some(&flg!("settings_confirm_link_button")));
+        self.check_button_settings_save_at_exit
+            .set_label(Some(&flg!("settings_save_at_exit_button")));
+        self.check_button_settings_load_at_start
+            .set_label(Some(&flg!("settings_load_at_start_button")));
+        self.check_button_settings_confirm_deletion
+            .set_label(Some(&flg!("settings_confirm_deletion_button")));
+        self.check_button_settings_confirm_link
+            .set_label(Some(&flg!("settings_confirm_link_button")));
         self.check_button_settings_confirm_group_deletion
             .set_label(Some(&flg!("settings_confirm_group_deletion_button")));
-        self.check_button_settings_show_text_view.set_label(Some(&flg!("settings_show_text_view_button")));
-        self.check_button_settings_use_cache.set_label(Some(&flg!("settings_use_cache_button")));
-        self.check_button_settings_save_also_json.set_label(Some(&flg!("settings_save_also_as_json_button")));
-        self.check_button_settings_use_trash.set_label(Some(&flg!("settings_use_trash_button")));
-        self.label_settings_general_language.set_label(&flg!("settings_language_label"));
-        self.check_button_settings_one_filesystem.set_label(Some(&flg!("settings_ignore_other_filesystems")));
-        self.label_settings_number_of_threads.set_label(&flg!("settings_number_of_threads"));
+        self.check_button_settings_show_text_view
+            .set_label(Some(&flg!("settings_show_text_view_button")));
+        self.check_button_settings_use_cache
+            .set_label(Some(&flg!("settings_use_cache_button")));
+        self.check_button_settings_save_also_json
+            .set_label(Some(&flg!("settings_save_also_as_json_button")));
+        self.check_button_settings_use_trash
+            .set_label(Some(&flg!("settings_use_trash_button")));
+        self.label_settings_general_language
+            .set_label(&flg!("settings_language_label"));
+        self.check_button_settings_one_filesystem
+            .set_label(Some(&flg!("settings_ignore_other_filesystems")));
+        self.label_settings_number_of_threads
+            .set_label(&flg!("settings_number_of_threads"));
 
         self.check_button_settings_save_at_exit
             .set_tooltip_text(Some(&flg!("settings_save_at_exit_button_tooltip")));
@@ -191,12 +256,16 @@ impl GuiSettings {
             .set_tooltip_text(Some(&flg!("settings_show_text_view_button_tooltip")));
         self.check_button_settings_save_also_json
             .set_tooltip_text(Some(&flg!("settings_save_also_as_json_button_tooltip")));
-        self.check_button_settings_use_cache.set_tooltip_text(Some(&flg!("settings_use_cache_button_tooltip")));
-        self.check_button_settings_use_trash.set_tooltip_text(Some(&flg!("settings_use_trash_button_tooltip")));
-        self.label_settings_general_language.set_tooltip_text(Some(&flg!("settings_language_label_tooltip")));
+        self.check_button_settings_use_cache
+            .set_tooltip_text(Some(&flg!("settings_use_cache_button_tooltip")));
+        self.check_button_settings_use_trash
+            .set_tooltip_text(Some(&flg!("settings_use_trash_button_tooltip")));
+        self.label_settings_general_language
+            .set_tooltip_text(Some(&flg!("settings_language_label_tooltip")));
         self.check_button_settings_one_filesystem
             .set_tooltip_text(Some(&flg!("settings_ignore_other_filesystems_tooltip")));
-        self.scale_settings_number_of_threads.set_tooltip_text(Some(&flg!("settings_number_of_threads_tooltip")));
+        self.scale_settings_number_of_threads
+            .set_tooltip_text(Some(&flg!("settings_number_of_threads_tooltip")));
 
         self.check_button_settings_hide_hard_links
             .set_label(Some(&flg!("settings_duplicates_hide_hard_link_button")));
@@ -204,7 +273,8 @@ impl GuiSettings {
             .set_label(Some(&flg!("settings_multiple_image_preview_checkbutton")));
         self.check_button_settings_duplicates_delete_outdated_cache
             .set_label(Some(&flg!("settings_multiple_delete_outdated_cache_checkbutton")));
-        self.button_settings_duplicates_clear_cache.set_label(&flg!("settings_multiple_clear_cache_button"));
+        self.button_settings_duplicates_clear_cache
+            .set_label(&flg!("settings_multiple_clear_cache_button"));
         self.check_button_duplicates_use_prehash_cache
             .set_label(Some(&flg!("settings_duplicates_prehash_checkbutton")));
         self.label_settings_duplicate_minimal_size_cache
@@ -219,7 +289,9 @@ impl GuiSettings {
         self.check_button_settings_show_preview_duplicates
             .set_tooltip_text(Some(&flg!("settings_multiple_image_preview_checkbutton_tooltip")));
         self.check_button_settings_duplicates_delete_outdated_cache
-            .set_tooltip_text(Some(&flg!("settings_multiple_delete_outdated_cache_checkbutton_tooltip")));
+            .set_tooltip_text(Some(&flg!(
+                "settings_multiple_delete_outdated_cache_checkbutton_tooltip"
+            )));
         self.button_settings_duplicates_clear_cache
             .set_tooltip_text(Some(&flg!("settings_multiple_clear_cache_button_tooltip")));
         self.check_button_duplicates_use_prehash_cache
@@ -231,36 +303,51 @@ impl GuiSettings {
             .set_label(Some(&flg!("settings_multiple_image_preview_checkbutton")));
         self.check_button_settings_similar_images_delete_outdated_cache
             .set_label(Some(&flg!("settings_multiple_delete_outdated_cache_checkbutton")));
-        self.button_settings_similar_images_clear_cache.set_label(&flg!("settings_multiple_clear_cache_button"));
+        self.button_settings_similar_images_clear_cache
+            .set_label(&flg!("settings_multiple_clear_cache_button"));
 
         self.check_button_settings_show_preview_similar_images
             .set_tooltip_text(Some(&flg!("settings_multiple_image_preview_checkbutton_tooltip")));
         self.check_button_settings_similar_images_delete_outdated_cache
-            .set_tooltip_text(Some(&flg!("settings_multiple_delete_outdated_cache_checkbutton_tooltip")));
+            .set_tooltip_text(Some(&flg!(
+                "settings_multiple_delete_outdated_cache_checkbutton_tooltip"
+            )));
         self.button_settings_similar_images_clear_cache
             .set_tooltip_text(Some(&flg!("settings_multiple_clear_cache_button_tooltip")));
 
         self.check_button_settings_similar_videos_delete_outdated_cache
             .set_label(Some(&flg!("settings_multiple_delete_outdated_cache_checkbutton")));
-        self.button_settings_similar_videos_clear_cache.set_label(&flg!("settings_multiple_clear_cache_button"));
+        self.button_settings_similar_videos_clear_cache
+            .set_label(&flg!("settings_multiple_clear_cache_button"));
 
         self.check_button_settings_similar_videos_delete_outdated_cache
-            .set_tooltip_text(Some(&flg!("settings_multiple_delete_outdated_cache_checkbutton_tooltip")));
+            .set_tooltip_text(Some(&flg!(
+                "settings_multiple_delete_outdated_cache_checkbutton_tooltip"
+            )));
         self.button_settings_similar_videos_clear_cache
             .set_tooltip_text(Some(&flg!("settings_multiple_clear_cache_button_tooltip")));
 
-        self.button_settings_save_configuration.set_label(&flg!("settings_saving_button"));
-        self.button_settings_load_configuration.set_label(&flg!("settings_loading_button"));
-        self.button_settings_reset_configuration.set_label(&flg!("settings_reset_button"));
+        self.button_settings_save_configuration
+            .set_label(&flg!("settings_saving_button"));
+        self.button_settings_load_configuration
+            .set_label(&flg!("settings_loading_button"));
+        self.button_settings_reset_configuration
+            .set_label(&flg!("settings_reset_button"));
 
-        self.button_settings_save_configuration.set_tooltip_text(Some(&flg!("settings_saving_button_tooltip")));
-        self.button_settings_load_configuration.set_tooltip_text(Some(&flg!("settings_loading_button_tooltip")));
-        self.button_settings_reset_configuration.set_tooltip_text(Some(&flg!("settings_reset_button_tooltip")));
+        self.button_settings_save_configuration
+            .set_tooltip_text(Some(&flg!("settings_saving_button_tooltip")));
+        self.button_settings_load_configuration
+            .set_tooltip_text(Some(&flg!("settings_loading_button_tooltip")));
+        self.button_settings_reset_configuration
+            .set_tooltip_text(Some(&flg!("settings_reset_button_tooltip")));
 
-        self.button_settings_open_cache_folder.set_label(&flg!("settings_folder_cache_open"));
-        self.button_settings_open_settings_folder.set_label(&flg!("settings_folder_settings_open"));
+        self.button_settings_open_cache_folder
+            .set_label(&flg!("settings_folder_cache_open"));
+        self.button_settings_open_settings_folder
+            .set_label(&flg!("settings_folder_settings_open"));
 
-        self.button_settings_open_cache_folder.set_tooltip_text(Some(&flg!("settings_folder_cache_open_tooltip")));
+        self.button_settings_open_cache_folder
+            .set_tooltip_text(Some(&flg!("settings_folder_cache_open_tooltip")));
         self.button_settings_open_settings_folder
             .set_tooltip_text(Some(&flg!("settings_folder_settings_open_tooltip")));
 

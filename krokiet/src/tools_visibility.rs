@@ -4,10 +4,11 @@ use crate::{ActiveTab, Callabler, GuiState, MainWindow, Settings, ToolVisibility
 
 pub(crate) fn connect_tools_visibility(app: &MainWindow) {
     let a = app.as_weak();
-    app.global::<Callabler>().on_tool_visibility_toggled(move |idx, visible| {
-        let app = a.upgrade().expect("MainWindow dropped");
-        set_tool_visibility(&app, idx as usize, visible);
-    });
+    app.global::<Callabler>()
+        .on_tool_visibility_toggled(move |idx, visible| {
+            let app = a.upgrade().expect("MainWindow dropped");
+            set_tool_visibility(&app, idx as usize, visible);
+        });
 }
 
 pub(crate) fn set_tools_names(app: &MainWindow, tools: Vec<(SharedString, ActiveTab)>) {
@@ -19,7 +20,8 @@ pub(crate) fn set_tools_names(app: &MainWindow, tools: Vec<(SharedString, Active
             ToolVisibilityModel { name, tab, visible }
         })
         .collect::<Vec<_>>();
-    app.global::<Settings>().set_tools_visibility(ModelRc::new(VecModel::from(rows)));
+    app.global::<Settings>()
+        .set_tools_visibility(ModelRc::new(VecModel::from(rows)));
     refresh_left_panel(app);
 }
 
@@ -78,7 +80,8 @@ fn refresh_left_panel(app: &MainWindow) {
     settings.set_visible_tools_count(visible_tools.len() as i32);
 
     let active_tab = gui_state.get_active_tab();
-    let active_is_hidden_tool = !matches!(active_tab, ActiveTab::Settings | ActiveTab::About) && !visible_tools.iter().any(|(_, tab)| *tab == active_tab);
+    let active_is_hidden_tool = !matches!(active_tab, ActiveTab::Settings | ActiveTab::About)
+        && !visible_tools.iter().any(|(_, tab)| *tab == active_tab);
     let first_visible = visible_tools.first().map(|(_, tab)| *tab);
     gui_state.set_tools_model(ModelRc::new(VecModel::from(visible_tools)));
 

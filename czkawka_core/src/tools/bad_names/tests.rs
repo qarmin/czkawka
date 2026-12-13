@@ -1,12 +1,14 @@
 #[cfg(test)]
 mod tests2 {
-    use std::fs;
-    use std::sync::Arc;
-    use std::sync::atomic::AtomicBool;
+    use std::{
+        fs,
+        sync::{Arc, atomic::AtomicBool},
+    };
 
-    use crate::common::tool_data::CommonData;
-    use crate::common::traits::Search;
-    use crate::tools::bad_names::{BadNames, BadNamesParameters, NameIssues};
+    use crate::{
+        common::{tool_data::CommonData, traits::Search},
+        tools::bad_names::{BadNames, BadNamesParameters, NameIssues},
+    };
 
     #[test]
     fn test_uppercase_extension_detection() {
@@ -23,7 +25,10 @@ mod tests2 {
             remove_duplicated_non_alphanumeric: false,
         });
         let mut bad_names = BadNames::new(params);
-        bad_names.get_cd_mut().directories.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
 
         let stop_flag = Arc::new(AtomicBool::new(false));
         bad_names.search(&stop_flag, None);
@@ -47,7 +52,10 @@ mod tests2 {
             remove_duplicated_non_alphanumeric: false,
         });
         let mut bad_names = BadNames::new(params);
-        bad_names.get_cd_mut().directories.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
 
         let stop_flag = Arc::new(AtomicBool::new(false));
         bad_names.search(&stop_flag, None);
@@ -71,7 +79,10 @@ mod tests2 {
             remove_duplicated_non_alphanumeric: false,
         });
         let mut bad_names = BadNames::new(params);
-        bad_names.get_cd_mut().directories.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
 
         let stop_flag = Arc::new(AtomicBool::new(false));
         bad_names.search(&stop_flag, None);
@@ -95,7 +106,10 @@ mod tests2 {
             remove_duplicated_non_alphanumeric: false,
         });
         let mut bad_names = BadNames::new(params);
-        bad_names.get_cd_mut().directories.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
 
         let stop_flag = Arc::new(AtomicBool::new(false));
         bad_names.search(&stop_flag, None);
@@ -119,7 +133,10 @@ mod tests2 {
             remove_duplicated_non_alphanumeric: false,
         });
         let mut bad_names = BadNames::new(params);
-        bad_names.get_cd_mut().directories.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
 
         let stop_flag = Arc::new(AtomicBool::new(false));
         bad_names.search(&stop_flag, None);
@@ -143,7 +160,10 @@ mod tests2 {
             remove_duplicated_non_alphanumeric: false,
         });
         let mut bad_names = BadNames::new(params);
-        bad_names.get_cd_mut().directories.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
 
         let stop_flag = Arc::new(AtomicBool::new(false));
         bad_names.search(&stop_flag, None);
@@ -167,7 +187,10 @@ mod tests2 {
             remove_duplicated_non_alphanumeric: true,
         });
         let mut bad_names = BadNames::new(params);
-        bad_names.get_cd_mut().directories.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
 
         let stop_flag = Arc::new(AtomicBool::new(false));
         bad_names.search(&stop_flag, None);
@@ -183,7 +206,10 @@ mod tests2 {
         fs::write(&test_file, "test").unwrap();
 
         let mut bad_names = BadNames::new(BadNamesParameters::new(NameIssues::all()));
-        bad_names.get_cd_mut().directories.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
 
         let stop_flag = Arc::new(AtomicBool::new(false));
         bad_names.search(&stop_flag, None);
@@ -231,7 +257,9 @@ mod tests2 {
             let path = Path::new(input);
             if let Some(new_name) = check_and_generate_new_name(path, &check_params) {
                 if new_name != expected_output {
-                    errors.push(format!("Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"));
+                    errors.push(format!(
+                        "Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"
+                    ));
                 }
 
                 let fixed_path = Path::new(&new_name);
@@ -243,7 +271,11 @@ mod tests2 {
             }
         }
 
-        assert!(errors.is_empty(), "Uppercase extension tests failed:\n{}", errors.join("\n"));
+        assert!(
+            errors.is_empty(),
+            "Uppercase extension tests failed:\n{}",
+            errors.join("\n")
+        );
     }
 
     #[test]
@@ -279,7 +311,9 @@ mod tests2 {
             let path = Path::new(input);
             if let Some(new_name) = check_and_generate_new_name(path, &check_params) {
                 if new_name != expected_output {
-                    errors.push(format!("Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"));
+                    errors.push(format!(
+                        "Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"
+                    ));
                 }
 
                 let fixed_path = Path::new(&new_name);
@@ -328,7 +362,9 @@ mod tests2 {
             let path = Path::new(input);
             if let Some(new_name) = check_and_generate_new_name(path, &check_params) {
                 if new_name != expected_output {
-                    errors.push(format!("Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"));
+                    errors.push(format!(
+                        "Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"
+                    ));
                 }
 
                 let fixed_path = Path::new(&new_name);
@@ -340,7 +376,11 @@ mod tests2 {
             }
         }
 
-        assert!(errors.is_empty(), "Space at start/end tests failed:\n{}", errors.join("\n"));
+        assert!(
+            errors.is_empty(),
+            "Space at start/end tests failed:\n{}",
+            errors.join("\n")
+        );
     }
 
     #[test]
@@ -384,7 +424,9 @@ mod tests2 {
             let path = Path::new(input);
             if let Some(new_name) = check_and_generate_new_name(path, &check_params) {
                 if new_name != expected_output {
-                    errors.push(format!("Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"));
+                    errors.push(format!(
+                        "Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"
+                    ));
                 }
 
                 let fixed_path = Path::new(&new_name);
@@ -396,7 +438,11 @@ mod tests2 {
             }
         }
 
-        assert!(errors.is_empty(), "Non-ASCII graphical tests failed:\n{}", errors.join("\n"));
+        assert!(
+            errors.is_empty(),
+            "Non-ASCII graphical tests failed:\n{}",
+            errors.join("\n")
+        );
     }
 
     #[test]
@@ -433,7 +479,9 @@ mod tests2 {
             let path = Path::new(input);
             if let Some(new_name) = check_and_generate_new_name(path, &check_params) {
                 if new_name != expected_output {
-                    errors.push(format!("Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"));
+                    errors.push(format!(
+                        "Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"
+                    ));
                 }
 
                 let fixed_path = Path::new(&new_name);
@@ -445,7 +493,11 @@ mod tests2 {
             }
         }
 
-        assert!(errors.is_empty(), "Restricted charset tests failed:\n{}", errors.join("\n"));
+        assert!(
+            errors.is_empty(),
+            "Restricted charset tests failed:\n{}",
+            errors.join("\n")
+        );
     }
 
     #[test]
@@ -491,7 +543,9 @@ mod tests2 {
                 // Change expected
                 if let Some(new_name) = result {
                     if new_name != expected_output {
-                        errors.push(format!("Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"));
+                        errors.push(format!(
+                            "Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"
+                        ));
                     }
 
                     let fixed_path = Path::new(&new_name);
@@ -504,7 +558,11 @@ mod tests2 {
             }
         }
 
-        assert!(errors.is_empty(), "Duplicated non-alphanumeric tests failed:\n{}", errors.join("\n"));
+        assert!(
+            errors.is_empty(),
+            "Duplicated non-alphanumeric tests failed:\n{}",
+            errors.join("\n")
+        );
     }
 
     #[test]
@@ -541,7 +599,9 @@ mod tests2 {
             let path = Path::new(input);
             if let Some(new_name) = check_and_generate_new_name(path, &check_params) {
                 if new_name != expected_output {
-                    errors.push(format!("Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"));
+                    errors.push(format!(
+                        "Input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"
+                    ));
                 }
 
                 let fixed_path = Path::new(&new_name);
@@ -553,7 +613,11 @@ mod tests2 {
             }
         }
 
-        assert!(errors.is_empty(), "Combined all issues tests failed:\n{}", errors.join("\n"));
+        assert!(
+            errors.is_empty(),
+            "Combined all issues tests failed:\n{}",
+            errors.join("\n")
+        );
     }
 
     #[test]
@@ -581,7 +645,11 @@ mod tests2 {
             }
         }
 
-        assert!(errors.is_empty(), "No issues no changes tests failed:\n{}", errors.join("\n"));
+        assert!(
+            errors.is_empty(),
+            "No issues no changes tests failed:\n{}",
+            errors.join("\n")
+        );
     }
 
     #[test]
@@ -608,12 +676,16 @@ mod tests2 {
 
             if input == expected_output {
                 if let Some(new_name) = result {
-                    errors.push(format!("Edge case input: '{input}' should not be modified but got: '{new_name}'"));
+                    errors.push(format!(
+                        "Edge case input: '{input}' should not be modified but got: '{new_name}'"
+                    ));
                 }
             } else {
                 if let Some(new_name) = result {
                     if new_name != expected_output {
-                        errors.push(format!("Edge case input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"));
+                        errors.push(format!(
+                            "Edge case input: '{input}', Expected: '{expected_output}', Got: '{new_name}'"
+                        ));
                     }
                 } else {
                     errors.push(format!("Edge case input: '{input}' was not fixed"));

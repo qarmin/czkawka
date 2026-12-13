@@ -1,15 +1,21 @@
-use std::path::MAIN_SEPARATOR;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
+use std::{
+    path::MAIN_SEPARATOR,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+};
 
 use crossbeam_channel::Sender;
 use czkawka_core::common::progress_data::ProgressData;
 use slint::{ComponentHandle, Weak};
 
-use crate::model_operations::model_processor::{MessageType, ModelProcessor, ProcessFunction};
-use crate::simpler_model::{SimplerSingleMainListModel, ToSimplerVec};
-use crate::{Callabler, GuiState, MainWindow};
+use crate::{
+    Callabler, GuiState, MainWindow,
+    model_operations::model_processor::{MessageType, ModelProcessor, ProcessFunction},
+    simpler_model::{SimplerSingleMainListModel, ToSimplerVec},
+};
 
 pub(crate) fn connect_symlink(app: &MainWindow, progress_sender: Sender<ProgressData>, stop_flag: Arc<AtomicBool>) {
     let a = app.as_weak();
@@ -27,8 +33,15 @@ pub(crate) fn connect_symlink(app: &MainWindow, progress_sender: Sender<Progress
 }
 
 impl ModelProcessor {
-    fn symlink_selected_items(self, progress_sender: Sender<ProgressData>, weak_app: Weak<MainWindow>, stop_flag: Arc<AtomicBool>) {
-        let model = self.active_tab.get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
+    fn symlink_selected_items(
+        self,
+        progress_sender: Sender<ProgressData>,
+        weak_app: Weak<MainWindow>,
+        stop_flag: Arc<AtomicBool>,
+    ) {
+        let model = self
+            .active_tab
+            .get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
         let simpler_model = model.to_simpler_enumerated_vec();
         thread::spawn(move || {
             let path_idx = self.active_tab.get_str_path_idx();
@@ -36,8 +49,14 @@ impl ModelProcessor {
 
             let symlink_fnc = move |original: &SimplerSingleMainListModel, derived: &SimplerSingleMainListModel| {
                 symlink_single_item(
-                    &format!("{}{MAIN_SEPARATOR}{}", original.val_str[path_idx], original.val_str[name_idx]),
-                    &format!("{}{MAIN_SEPARATOR}{}", derived.val_str[path_idx], derived.val_str[name_idx]),
+                    &format!(
+                        "{}{MAIN_SEPARATOR}{}",
+                        original.val_str[path_idx], original.val_str[name_idx]
+                    ),
+                    &format!(
+                        "{}{MAIN_SEPARATOR}{}",
+                        derived.val_str[path_idx], derived.val_str[name_idx]
+                    ),
                 )
             };
 
@@ -56,8 +75,14 @@ impl ModelProcessor {
 
 #[cfg(not(test))]
 fn symlink_single_item(original_path: &str, derived_path: &str) -> Result<(), String> {
-    czkawka_core::common::make_file_symlink(original_path, derived_path)
-        .map_err(|e| crate::flk!("rust_symlink_failed", name = original_path, target = derived_path, reason = e.to_string()))
+    czkawka_core::common::make_file_symlink(original_path, derived_path).map_err(|e| {
+        crate::flk!(
+            "rust_symlink_failed",
+            name = original_path,
+            target = derived_path,
+            reason = e.to_string()
+        )
+    })
 }
 
 #[cfg(test)]

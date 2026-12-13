@@ -1,16 +1,23 @@
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+};
 
-use crate::common::model::CheckingMethod;
-use crate::common::tool_data::CommonData;
-use crate::common::traits::Search;
-use crate::tools::same_music::{MusicSimilarity, SameMusic, SameMusicParameters};
+use crate::{
+    common::{model::CheckingMethod, tool_data::CommonData, traits::Search},
+    tools::same_music::{MusicSimilarity, SameMusic, SameMusicParameters},
+};
 
 fn get_test_resources_path() -> PathBuf {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_resources").join("audio");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("test_resources")
+        .join("audio");
 
-    assert!(path.exists(), "Test resources not found at \"{}\"", path.to_string_lossy());
+    assert!(
+        path.exists(),
+        "Test resources not found at \"{}\"",
+        path.to_string_lossy()
+    );
 
     path
 }
@@ -19,7 +26,14 @@ fn get_test_resources_path() -> PathBuf {
 fn test_same_music_by_content_high_similarity() {
     let test_path = get_test_resources_path();
 
-    let params = SameMusicParameters::new(MusicSimilarity::TRACK_TITLE, false, CheckingMethod::AudioContent, 10.0, 0.2, false);
+    let params = SameMusicParameters::new(
+        MusicSimilarity::TRACK_TITLE,
+        false,
+        CheckingMethod::AudioContent,
+        10.0,
+        0.2,
+        false,
+    );
 
     let mut finder = SameMusic::new(params);
     finder.set_included_paths(vec![test_path]);
@@ -35,14 +49,21 @@ fn test_same_music_by_content_high_similarity() {
     assert_eq!(info.number_of_duplicates, 1);
     assert_eq!(info.number_of_groups, 1);
     assert_eq!(duplicates.len(), 1);
-    assert_eq!(duplicates.iter().map(|e| e.len()).sum::<usize>(), 2);
+    assert_eq!(duplicates.iter().map(std::vec::Vec::len).sum::<usize>(), 2);
 }
 
 #[test]
 fn test_same_music_by_content_medium_similarity() {
     let test_path = get_test_resources_path();
 
-    let params = SameMusicParameters::new(MusicSimilarity::TRACK_TITLE, false, CheckingMethod::AudioContent, 10.0, 0.5, false);
+    let params = SameMusicParameters::new(
+        MusicSimilarity::TRACK_TITLE,
+        false,
+        CheckingMethod::AudioContent,
+        10.0,
+        0.5,
+        false,
+    );
 
     let mut finder = SameMusic::new(params);
     finder.set_included_paths(vec![test_path]);
@@ -58,14 +79,21 @@ fn test_same_music_by_content_medium_similarity() {
     assert_eq!(info.number_of_duplicates, 2);
     assert_eq!(info.number_of_groups, 1);
     assert_eq!(duplicates.len(), 1);
-    assert_eq!(duplicates.iter().map(|e| e.len()).sum::<usize>(), 3);
+    assert_eq!(duplicates.iter().map(std::vec::Vec::len).sum::<usize>(), 3);
 }
 
 #[test]
 fn test_same_music_by_content_low_similarity() {
     let test_path = get_test_resources_path();
 
-    let params = SameMusicParameters::new(MusicSimilarity::TRACK_TITLE, false, CheckingMethod::AudioContent, 10.0, 0.8, false);
+    let params = SameMusicParameters::new(
+        MusicSimilarity::TRACK_TITLE,
+        false,
+        CheckingMethod::AudioContent,
+        10.0,
+        0.8,
+        false,
+    );
 
     let mut finder = SameMusic::new(params);
     finder.set_included_paths(vec![test_path]);
@@ -81,7 +109,7 @@ fn test_same_music_by_content_low_similarity() {
     assert_eq!(info.number_of_duplicates, 3);
     assert_eq!(info.number_of_groups, 1);
     assert_eq!(duplicates.len(), 1);
-    assert_eq!(duplicates.iter().map(|e| e.len()).sum::<usize>(), 4);
+    assert_eq!(duplicates.iter().map(std::vec::Vec::len).sum::<usize>(), 4);
 }
 
 #[test]
@@ -118,7 +146,14 @@ fn test_same_music_by_tags_title_artist() {
 fn test_same_music_by_tags_year() {
     let test_path = get_test_resources_path();
 
-    let params = SameMusicParameters::new(MusicSimilarity::YEAR, false, CheckingMethod::AudioTags, 10.0, 0.2, false);
+    let params = SameMusicParameters::new(
+        MusicSimilarity::YEAR,
+        false,
+        CheckingMethod::AudioTags,
+        10.0,
+        0.2,
+        false,
+    );
 
     let mut finder = SameMusic::new(params);
     finder.set_included_paths(vec![test_path]);
@@ -140,7 +175,14 @@ fn test_same_music_by_tags_year() {
 fn test_same_music_by_tags_genre() {
     let test_path = get_test_resources_path();
 
-    let params = SameMusicParameters::new(MusicSimilarity::GENRE, false, CheckingMethod::AudioTags, 10.0, 0.2, false);
+    let params = SameMusicParameters::new(
+        MusicSimilarity::GENRE,
+        false,
+        CheckingMethod::AudioTags,
+        10.0,
+        0.2,
+        false,
+    );
 
     let mut finder = SameMusic::new(params);
     finder.set_included_paths(vec![test_path]);
@@ -163,7 +205,14 @@ fn test_same_music_by_tags_genre() {
 fn test_same_music_by_tags_bitrate() {
     let test_path = get_test_resources_path();
 
-    let params = SameMusicParameters::new(MusicSimilarity::BITRATE, false, CheckingMethod::AudioTags, 10.0, 0.2, false);
+    let params = SameMusicParameters::new(
+        MusicSimilarity::BITRATE,
+        false,
+        CheckingMethod::AudioTags,
+        10.0,
+        0.2,
+        false,
+    );
 
     let mut finder = SameMusic::new(params);
     finder.set_included_paths(vec![test_path]);
@@ -179,7 +228,7 @@ fn test_same_music_by_tags_bitrate() {
     assert_eq!(info.number_of_duplicates, 2);
     assert_eq!(info.number_of_groups, 1);
     assert_eq!(duplicates.len(), 1);
-    assert_eq!(duplicates.iter().map(|e| e.len()).sum::<usize>(), 3);
+    assert_eq!(duplicates.iter().map(std::vec::Vec::len).sum::<usize>(), 3);
 }
 
 #[test]
@@ -248,7 +297,14 @@ fn test_same_music_empty_directory() {
     let temp_dir = TempDir::new().unwrap();
     let path = temp_dir.path();
 
-    let params = SameMusicParameters::new(MusicSimilarity::TRACK_TITLE, false, CheckingMethod::AudioTags, 10.0, 0.2, false);
+    let params = SameMusicParameters::new(
+        MusicSimilarity::TRACK_TITLE,
+        false,
+        CheckingMethod::AudioTags,
+        10.0,
+        0.2,
+        false,
+    );
 
     let mut finder = SameMusic::new(params);
     finder.set_included_paths(vec![path.to_path_buf()]);
@@ -268,14 +324,14 @@ fn test_same_music_empty_directory() {
 
 #[test]
 fn test_same_music_reference_mode_deletes_only_non_reference() {
-    use std::fs;
-    use std::path::Path;
+    use std::{fs, path::Path};
 
     use tempfile::TempDir;
 
-    use crate::common::tool_data::DeleteMethod;
-    use crate::common::traits::DeletingItems;
-    use crate::tools::same_music::MusicEntry;
+    use crate::{
+        common::{tool_data::DeleteMethod, traits::DeletingItems},
+        tools::same_music::MusicEntry,
+    };
 
     let temp_dir = TempDir::new().unwrap();
     let reference = temp_dir.path().join("reference.mp3");
@@ -296,7 +352,14 @@ fn test_same_music_reference_mode_deletes_only_non_reference() {
         bitrate: 0,
     };
 
-    let params = SameMusicParameters::new(MusicSimilarity::TRACK_TITLE, false, CheckingMethod::AudioTags, 10.0, 0.2, false);
+    let params = SameMusicParameters::new(
+        MusicSimilarity::TRACK_TITLE,
+        false,
+        CheckingMethod::AudioTags,
+        10.0,
+        0.2,
+        false,
+    );
     let mut finder = SameMusic::new(params);
     finder.set_delete_method(DeleteMethod::Delete);
     finder.set_move_to_trash(false);

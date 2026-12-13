@@ -1,11 +1,10 @@
 # sudo apt install python3-matplotlib python3-pandas python3-tabulate
+import os
 from typing import Any
 
-import pandas as pd
-import matplotlib.pyplot as plt  # type: ignore[import-not-found]
 import matplotlib
-import os
-
+import matplotlib.pyplot as plt  # type: ignore[import-not-found]
+import pandas as pd
 from pandas import Series
 
 df = pd.read_csv("compilation_results.txt", sep="|", engine="python")
@@ -36,7 +35,7 @@ os.makedirs("charts", exist_ok=True)
 def bold_labels(labels: Series[Any]) -> list[str]:
     return [
         r"$\bf{" + str(label) + "}$"
-        if ("debug" == str(label).lower() or "release" == str(label).lower())
+        if (str(label).lower() == "debug" or str(label).lower() == "release")
         else str(label)
         for label in labels
     ]

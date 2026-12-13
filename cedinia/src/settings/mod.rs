@@ -300,8 +300,8 @@ pub fn save_settings(settings: &CediniaSettings) {
 use slint::ComponentHandle;
 
 use crate::{
-    BadNamesSettings, BigFilesSettings, BrokenFilesSettings, DiskUsageSettings, DuplicateSettings, GeneralSettings, MainWindow, SameMusicSettings, SimilarImagesSettings,
-    SimilarVideosSettings,
+    BadNamesSettings, BigFilesSettings, BrokenFilesSettings, DiskUsageSettings, DuplicateSettings, GeneralSettings,
+    MainWindow, SameMusicSettings, SimilarImagesSettings, SimilarVideosSettings,
 };
 
 pub fn apply_settings_to_gui(win: &MainWindow, s: &CediniaSettings) {
@@ -309,8 +309,10 @@ pub fn apply_settings_to_gui(win: &MainWindow, s: &CediniaSettings) {
 
     win.global::<GeneralSettings>().set_use_cache(s.use_cache);
     win.global::<GeneralSettings>().set_ignore_hidden(s.ignore_hidden);
-    win.global::<GeneralSettings>().set_show_notification(s.show_notification);
-    win.global::<GeneralSettings>().set_notify_only_background(s.notify_only_background);
+    win.global::<GeneralSettings>()
+        .set_show_notification(s.show_notification);
+    win.global::<GeneralSettings>()
+        .set_notify_only_background(s.notify_only_background);
     let min_idx = StringComboBoxItems::idx_from_config_name(&s.min_file_size, &items.min_file_size);
     win.global::<GeneralSettings>().set_min_file_size_idx(min_idx as i32);
     let max_idx = StringComboBoxItems::idx_from_config_name(&s.max_file_size, &items.max_file_size);
@@ -320,52 +322,72 @@ pub fn apply_settings_to_gui(win: &MainWindow, s: &CediniaSettings) {
         .position(|l| l.short_name == s.language.as_str())
         .unwrap_or_else(|| crate::localizer_cedinia::detect_os_language_idx() as usize) as i32;
     win.global::<GeneralSettings>().set_language_idx(lang_idx);
-    win.global::<GeneralSettings>().set_excluded_items(s.excluded_items.clone().into());
-    win.global::<GeneralSettings>().set_allowed_extensions(s.allowed_extensions.clone().into());
-    win.global::<GeneralSettings>().set_excluded_extensions(s.excluded_extensions.clone().into());
+    win.global::<GeneralSettings>()
+        .set_excluded_items(s.excluded_items.clone().into());
+    win.global::<GeneralSettings>()
+        .set_allowed_extensions(s.allowed_extensions.clone().into());
+    win.global::<GeneralSettings>()
+        .set_excluded_extensions(s.excluded_extensions.clone().into());
     win.global::<GeneralSettings>().set_use_dark_theme(s.use_dark_theme);
 
     let cm_idx = StringComboBoxItems::idx_from_config_name(&s.duplicates_check_method, &items.duplicates_check_method);
     win.global::<DuplicateSettings>().set_check_method(cm_idx as i32);
-    win.global::<DuplicateSettings>().set_check_method_value(s.duplicates_check_method.clone().into());
+    win.global::<DuplicateSettings>()
+        .set_check_method_value(s.duplicates_check_method.clone().into());
 
     let ht_idx = StringComboBoxItems::idx_from_config_name(&s.duplicates_hash_type, &items.duplicates_hash_type);
     win.global::<DuplicateSettings>().set_hash_type(ht_idx as i32);
-    win.global::<DuplicateSettings>().set_hash_type_value(s.duplicates_hash_type.clone().into());
+    win.global::<DuplicateSettings>()
+        .set_hash_type_value(s.duplicates_hash_type.clone().into());
 
-    let sp_idx = StringComboBoxItems::idx_from_config_name(&s.similar_images_similarity_preset, &items.similarity_preset);
-    win.global::<SimilarImagesSettings>().set_similarity_preset(sp_idx as i32);
+    let sp_idx =
+        StringComboBoxItems::idx_from_config_name(&s.similar_images_similarity_preset, &items.similarity_preset);
+    win.global::<SimilarImagesSettings>()
+        .set_similarity_preset(sp_idx as i32);
     win.global::<SimilarImagesSettings>()
         .set_similarity_preset_value(s.similar_images_similarity_preset.clone().into());
 
     let hs_idx = StringComboBoxItems::idx_from_config_name(&s.similar_images_hash_size, &items.hash_size);
     win.global::<SimilarImagesSettings>().set_hash_size_idx(hs_idx as i32);
-    win.global::<SimilarImagesSettings>().set_hash_size_value(s.similar_images_hash_size.clone().into());
+    win.global::<SimilarImagesSettings>()
+        .set_hash_size_value(s.similar_images_hash_size.clone().into());
 
     let ha_idx = StringComboBoxItems::idx_from_config_name(&s.similar_images_hash_alg, &items.hash_alg);
     win.global::<SimilarImagesSettings>().set_hash_alg_idx(ha_idx as i32);
-    win.global::<SimilarImagesSettings>().set_hash_alg_value(s.similar_images_hash_alg.clone().into());
+    win.global::<SimilarImagesSettings>()
+        .set_hash_alg_value(s.similar_images_hash_alg.clone().into());
 
     let if_idx = StringComboBoxItems::idx_from_config_name(&s.similar_images_image_filter, &items.image_filter);
-    win.global::<SimilarImagesSettings>().set_image_filter_idx(if_idx as i32);
-    win.global::<SimilarImagesSettings>().set_image_filter_value(s.similar_images_image_filter.clone().into());
+    win.global::<SimilarImagesSettings>()
+        .set_image_filter_idx(if_idx as i32);
+    win.global::<SimilarImagesSettings>()
+        .set_image_filter_value(s.similar_images_image_filter.clone().into());
 
-    let gi_idx = StringComboBoxItems::idx_from_config_name(&s.similar_images_geometric_invariance, &items.image_geometric_invariance);
-    win.global::<SimilarImagesSettings>().set_geometric_invariance_idx(gi_idx as i32);
+    let gi_idx = StringComboBoxItems::idx_from_config_name(
+        &s.similar_images_geometric_invariance,
+        &items.image_geometric_invariance,
+    );
+    win.global::<SimilarImagesSettings>()
+        .set_geometric_invariance_idx(gi_idx as i32);
     win.global::<SimilarImagesSettings>()
         .set_geometric_invariance_value(s.similar_images_geometric_invariance.clone().into());
 
-    win.global::<SimilarImagesSettings>().set_ignore_same_size(s.similar_images_ignore_same_size);
-    win.global::<SimilarImagesSettings>().set_ignore_same_resolution(s.similar_images_ignore_same_resolution);
-    win.global::<SimilarImagesSettings>().set_gallery_image_fit_cover(s.gallery_image_fit_cover);
+    win.global::<SimilarImagesSettings>()
+        .set_ignore_same_size(s.similar_images_ignore_same_size);
+    win.global::<SimilarImagesSettings>()
+        .set_ignore_same_resolution(s.similar_images_ignore_same_resolution);
+    win.global::<SimilarImagesSettings>()
+        .set_gallery_image_fit_cover(s.gallery_image_fit_cover);
 
     let sm_idx = StringComboBoxItems::idx_from_config_name(&s.big_files_search_mode, &items.biggest_files_method);
     win.global::<BigFilesSettings>().set_search_mode_idx(sm_idx as i32);
-    win.global::<BigFilesSettings>().set_search_mode_value(s.big_files_search_mode.clone().into());
+    win.global::<BigFilesSettings>()
+        .set_search_mode_value(s.big_files_search_mode.clone().into());
 
     let cnt_idx = StringComboBoxItems::idx_from_config_name(&s.big_files_count, &items.big_files_count);
     win.global::<BigFilesSettings>().set_count_idx(cnt_idx as i32);
-    win.global::<BigFilesSettings>().set_count_value(s.big_files_count.clone().into());
+    win.global::<BigFilesSettings>()
+        .set_count_value(s.big_files_count.clone().into());
 
     let sm = win.global::<SameMusicSettings>();
     sm.set_title(s.same_music_title);
@@ -394,11 +416,15 @@ pub fn apply_settings_to_gui(win: &MainWindow, s: &CediniaSettings) {
     bn.set_non_ascii_graphical(s.bad_names_non_ascii_graphical);
     bn.set_remove_duplicated_non_alpha(s.bad_names_remove_duplicated_non_alpha);
 
-    win.global::<DiskUsageSettings>().set_accurate_categories(s.disk_usage_accurate_categories);
+    win.global::<DiskUsageSettings>()
+        .set_accurate_categories(s.disk_usage_accurate_categories);
 
-    let sv_idx = StringComboBoxItems::idx_from_config_name(&s.similar_videos_audio_preset, &items.similar_videos_audio_preset);
-    win.global::<SimilarVideosSettings>().set_audio_preset_idx(sv_idx as i32);
-    win.global::<SimilarVideosSettings>().set_audio_preset_value(s.similar_videos_audio_preset.clone().into());
+    let sv_idx =
+        StringComboBoxItems::idx_from_config_name(&s.similar_videos_audio_preset, &items.similar_videos_audio_preset);
+    win.global::<SimilarVideosSettings>()
+        .set_audio_preset_idx(sv_idx as i32);
+    win.global::<SimilarVideosSettings>()
+        .set_audio_preset_value(s.similar_videos_audio_preset.clone().into());
 }
 
 pub fn collect_settings_from_gui(win: &MainWindow) -> CediniaSettings {
@@ -417,8 +443,16 @@ pub fn collect_settings_from_gui(win: &MainWindow) -> CediniaSettings {
         ignore_hidden: g.get_ignore_hidden(),
         show_notification: g.get_show_notification(),
         notify_only_background: g.get_notify_only_background(),
-        min_file_size: StringComboBoxItems::config_name_from_idx(&items.min_file_size, g.get_min_file_size_idx(), "none"),
-        max_file_size: StringComboBoxItems::config_name_from_idx(&items.max_file_size, g.get_max_file_size_idx(), "unlimited"),
+        min_file_size: StringComboBoxItems::config_name_from_idx(
+            &items.min_file_size,
+            g.get_min_file_size_idx(),
+            "none",
+        ),
+        max_file_size: StringComboBoxItems::config_name_from_idx(
+            &items.max_file_size,
+            g.get_max_file_size_idx(),
+            "unlimited",
+        ),
         language: czkawka_core::localizer_core::LANGUAGE_LIST
             .get(g.get_language_idx() as usize)
             .map_or_else(|| "en".to_string(), |l| l.short_name.to_string()),
@@ -429,42 +463,59 @@ pub fn collect_settings_from_gui(win: &MainWindow) -> CediniaSettings {
         duplicates_check_method: items
             .duplicates_check_method
             .get(d.get_check_method() as usize)
-            .map_or_else(|| panic!("Invalid check_method idx {} in GUI", d.get_check_method()), |e| e.config_name.clone()),
-        duplicates_hash_type: items
-            .duplicates_hash_type
-            .get(d.get_hash_type() as usize)
-            .map_or_else(|| panic!("Invalid hash_type idx {} in GUI", d.get_hash_type()), |e| e.config_name.clone()),
+            .map_or_else(
+                || panic!("Invalid check_method idx {} in GUI", d.get_check_method()),
+                |e| e.config_name.clone(),
+            ),
+        duplicates_hash_type: items.duplicates_hash_type.get(d.get_hash_type() as usize).map_or_else(
+            || panic!("Invalid hash_type idx {} in GUI", d.get_hash_type()),
+            |e| e.config_name.clone(),
+        ),
         similar_images_similarity_preset: items
             .similarity_preset
             .get(si.get_similarity_preset() as usize)
-            .map_or_else(|| panic!("Invalid similarity_preset idx {} in GUI", si.get_similarity_preset()), |e| e.config_name.clone()),
-        similar_images_hash_size: items
-            .hash_size
-            .get(si.get_hash_size_idx() as usize)
-            .map_or_else(|| panic!("Invalid hash_size_idx {} in GUI", si.get_hash_size_idx()), |e| e.config_name.clone()),
-        similar_images_hash_alg: items
-            .hash_alg
-            .get(si.get_hash_alg_idx() as usize)
-            .map_or_else(|| panic!("Invalid hash_alg_idx {} in GUI", si.get_hash_alg_idx()), |e| e.config_name.clone()),
-        similar_images_image_filter: items
-            .image_filter
-            .get(si.get_image_filter_idx() as usize)
-            .map_or_else(|| panic!("Invalid image_filter_idx {} in GUI", si.get_image_filter_idx()), |e| e.config_name.clone()),
-        similar_images_geometric_invariance: items.image_geometric_invariance.get(si.get_geometric_invariance_idx() as usize).map_or_else(
-            || panic!("Invalid geometric_invariance_idx {} in GUI", si.get_geometric_invariance_idx()),
+            .map_or_else(
+                || panic!("Invalid similarity_preset idx {} in GUI", si.get_similarity_preset()),
+                |e| e.config_name.clone(),
+            ),
+        similar_images_hash_size: items.hash_size.get(si.get_hash_size_idx() as usize).map_or_else(
+            || panic!("Invalid hash_size_idx {} in GUI", si.get_hash_size_idx()),
             |e| e.config_name.clone(),
         ),
+        similar_images_hash_alg: items.hash_alg.get(si.get_hash_alg_idx() as usize).map_or_else(
+            || panic!("Invalid hash_alg_idx {} in GUI", si.get_hash_alg_idx()),
+            |e| e.config_name.clone(),
+        ),
+        similar_images_image_filter: items.image_filter.get(si.get_image_filter_idx() as usize).map_or_else(
+            || panic!("Invalid image_filter_idx {} in GUI", si.get_image_filter_idx()),
+            |e| e.config_name.clone(),
+        ),
+        similar_images_geometric_invariance: items
+            .image_geometric_invariance
+            .get(si.get_geometric_invariance_idx() as usize)
+            .map_or_else(
+                || {
+                    panic!(
+                        "Invalid geometric_invariance_idx {} in GUI",
+                        si.get_geometric_invariance_idx()
+                    )
+                },
+                |e| e.config_name.clone(),
+            ),
         similar_images_ignore_same_size: si.get_ignore_same_size(),
         similar_images_ignore_same_resolution: si.get_ignore_same_resolution(),
         gallery_image_fit_cover: si.get_gallery_image_fit_cover(),
         big_files_search_mode: items
             .biggest_files_method
             .get(bfiles.get_search_mode_idx() as usize)
-            .map_or_else(|| panic!("Invalid search_mode_idx {} in GUI", bfiles.get_search_mode_idx()), |e| e.config_name.clone()),
-        big_files_count: items
-            .big_files_count
-            .get(bfiles.get_count_idx() as usize)
-            .map_or_else(|| panic!("Invalid count_idx {} in GUI", bfiles.get_count_idx()), |e| e.config_name.clone()),
+            .map_or_else(
+                || panic!("Invalid search_mode_idx {} in GUI", bfiles.get_search_mode_idx()),
+                |e| e.config_name.clone(),
+            ),
+        big_files_count: items.big_files_count.get(bfiles.get_count_idx() as usize).map_or_else(
+            || panic!("Invalid count_idx {} in GUI", bfiles.get_count_idx()),
+            |e| e.config_name.clone(),
+        ),
         same_music_title: sm.get_title(),
         same_music_artist: sm.get_artist(),
         same_music_year: sm.get_year(),
@@ -472,10 +523,18 @@ pub fn collect_settings_from_gui(win: &MainWindow) -> CediniaSettings {
         same_music_genre: sm.get_genre(),
         same_music_bitrate: sm.get_bitrate(),
         same_music_approximate: sm.get_approximate(),
-        same_music_check_method: items.same_music_check_method.get(sm.get_check_method_idx() as usize).map_or_else(
-            || panic!("Invalid same_music_check_method_idx {} in GUI", sm.get_check_method_idx()),
-            |e| e.config_name.clone(),
-        ),
+        same_music_check_method: items
+            .same_music_check_method
+            .get(sm.get_check_method_idx() as usize)
+            .map_or_else(
+                || {
+                    panic!(
+                        "Invalid same_music_check_method_idx {} in GUI",
+                        sm.get_check_method_idx()
+                    )
+                },
+                |e| e.config_name.clone(),
+            ),
         broken_files_audio: bf.get_check_audio(),
         broken_files_pdf: bf.get_check_pdf(),
         broken_files_archive: bf.get_check_archive(),
@@ -488,6 +547,10 @@ pub fn collect_settings_from_gui(win: &MainWindow) -> CediniaSettings {
         bad_names_non_ascii_graphical: bn.get_non_ascii_graphical(),
         bad_names_remove_duplicated_non_alpha: bn.get_remove_duplicated_non_alpha(),
         disk_usage_accurate_categories: win.global::<DiskUsageSettings>().get_accurate_categories(),
-        similar_videos_audio_preset: StringComboBoxItems::config_name_from_idx(&items.similar_videos_audio_preset, sv.get_audio_preset_idx(), "clip_in_longer"),
+        similar_videos_audio_preset: StringComboBoxItems::config_name_from_idx(
+            &items.similar_videos_audio_preset,
+            sv.get_audio_preset_idx(),
+            "clip_in_longer",
+        ),
     }
 }

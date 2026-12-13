@@ -1,10 +1,11 @@
-use czkawka_core::common::build_runtime_info::BuildRuntimeInfo;
-use czkawka_core::common::image::load_image_from_path;
+use czkawka_core::common::{build_runtime_info::BuildRuntimeInfo, image::load_image_from_path};
 use rfd::FileDialog;
 use slint::ComponentHandle;
 
-use crate::connect_rfd::{hide_file_dialog_overlay, show_file_dialog_overlay};
-use crate::{Callabler, GuiState, MainWindow};
+use crate::{
+    Callabler, GuiState, MainWindow,
+    connect_rfd::{hide_file_dialog_overlay, show_file_dialog_overlay},
+};
 
 pub(crate) fn apply_build_info(app: &MainWindow) {
     set_all_build_info_properties(&app.global::<GuiState>(), &BuildRuntimeInfo::get());

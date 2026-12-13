@@ -1,12 +1,19 @@
 use gdk4::{Key, ModifierType};
-use gtk4::prelude::*;
-use gtk4::{GestureClick, TreeModel, TreePath, TreeSelection};
+use gtk4::{GestureClick, TreeModel, TreePath, TreeSelection, prelude::*};
 use log::{debug, error};
 
-use crate::gui_structs::common_tree_view::{GetTreeViewTrait, TreeViewListStoreTrait};
-use crate::help_functions::{KEY_ENTER, KEY_SPACE, get_full_name_from_path_name, get_notebook_object_from_tree_view, get_notebook_upper_enum_from_tree_view};
-use crate::helpers::enums::{ColumnsDuplicates, ColumnsExcludedDirectory, ColumnsIncludedDirectory, ColumnsSameMusic, ColumnsSimilarImages, ColumnsSimilarVideos};
-use crate::notebook_enums::NotebookUpperEnum;
+use crate::{
+    gui_structs::common_tree_view::{GetTreeViewTrait, TreeViewListStoreTrait},
+    help_functions::{
+        KEY_ENTER, KEY_SPACE, get_full_name_from_path_name, get_notebook_object_from_tree_view,
+        get_notebook_upper_enum_from_tree_view,
+    },
+    helpers::enums::{
+        ColumnsDuplicates, ColumnsExcludedDirectory, ColumnsIncludedDirectory, ColumnsSameMusic, ColumnsSimilarImages,
+        ColumnsSimilarVideos,
+    },
+    notebook_enums::NotebookUpperEnum,
+};
 
 // TODO add option to open files and folders from context menu activated by pressing ONCE with right mouse button
 
@@ -53,7 +60,12 @@ pub(crate) fn opening_middle_mouse_function(gesture_click: &GestureClick, _numbe
     }
 }
 
-pub(crate) fn opening_double_click_function_directories(gesture_click: &GestureClick, number_of_clicks: i32, _b: f64, _c: f64) {
+pub(crate) fn opening_double_click_function_directories(
+    gesture_click: &GestureClick,
+    number_of_clicks: i32,
+    _b: f64,
+    _c: f64,
+) {
     let tree_view = gesture_click.get_tree_view();
 
     if number_of_clicks == 2 && (gesture_click.current_button() == 1 || gesture_click.current_button() == 3) {
@@ -71,7 +83,12 @@ pub(crate) fn opening_double_click_function_directories(gesture_click: &GestureC
     }
 }
 
-pub(crate) fn opening_enter_function_ported(event_controller: &gtk4::EventControllerKey, _key: Key, key_code: u32, _modifier_type: ModifierType) -> glib::Propagation {
+pub(crate) fn opening_enter_function_ported(
+    event_controller: &gtk4::EventControllerKey,
+    _key: Key,
+    key_code: u32,
+    _modifier_type: ModifierType,
+) -> glib::Propagation {
     let tree_view = event_controller.get_tree_view();
     if cfg!(debug_assertions) {
         debug!("Clicked {key_code}");
@@ -95,9 +112,19 @@ pub(crate) fn opening_double_click_function(gesture_click: &GestureClick, number
     let nt_object = get_notebook_object_from_tree_view(&tree_view);
     if number_of_clicks == 2 {
         if gesture_click.current_button() == 1 {
-            common_open_function(&tree_view, nt_object.column_name, nt_object.column_path, &OpenMode::PathAndName);
+            common_open_function(
+                &tree_view,
+                nt_object.column_name,
+                nt_object.column_path,
+                &OpenMode::PathAndName,
+            );
         } else if gesture_click.current_button() == 3 {
-            common_open_function(&tree_view, nt_object.column_name, nt_object.column_path, &OpenMode::OnlyPath);
+            common_open_function(
+                &tree_view,
+                nt_object.column_name,
+                nt_object.column_path,
+                &OpenMode::OnlyPath,
+            );
         }
     }
 }
@@ -119,8 +146,15 @@ fn common_mark_function(tree_view: &gtk4::TreeView, column_selection: i32, colum
         {
             continue;
         }
-        let value = !tree_model.get::<bool>(&tree_model.iter(tree_path).expect("Invalid tree_path"), column_selection);
-        model.set_value(&tree_model.iter(tree_path).expect("Invalid tree_path"), column_selection as u32, &value.to_value());
+        let value = !tree_model.get::<bool>(
+            &tree_model.iter(tree_path).expect("Invalid tree_path"),
+            column_selection,
+        );
+        model.set_value(
+            &tree_model.iter(tree_path).expect("Invalid tree_path"),
+            column_selection as u32,
+            &value.to_value(),
+        );
     }
 }
 
@@ -193,7 +227,10 @@ fn common_open_function_upper_directories(tree_view: &gtk4::TreeView, column_ful
     let (selected_rows, tree_model) = selection.selected_rows();
 
     for tree_path in selected_rows.iter().rev() {
-        let full_path = tree_model.get::<String>(&tree_model.iter(tree_path).expect("Invalid tree_path"), column_full_path);
+        let full_path = tree_model.get::<String>(
+            &tree_model.iter(tree_path).expect("Invalid tree_path"),
+            column_full_path,
+        );
 
         if let Err(e) = open::that(&full_path) {
             error!("Failed to open file {full_path}, reason {e}");
@@ -201,7 +238,12 @@ fn common_open_function_upper_directories(tree_view: &gtk4::TreeView, column_ful
     }
 }
 
-fn handle_tree_keypress_upper_directories(tree_view: &gtk4::TreeView, key_code: u32, full_path_column: i32, mark_column: Option<i32>) {
+fn handle_tree_keypress_upper_directories(
+    tree_view: &gtk4::TreeView,
+    key_code: u32,
+    full_path_column: i32,
+    mark_column: Option<i32>,
+) {
     match key_code {
         KEY_ENTER => {
             common_open_function_upper_directories(tree_view, full_path_column);
@@ -215,7 +257,14 @@ fn handle_tree_keypress_upper_directories(tree_view: &gtk4::TreeView, key_code: 
     }
 }
 
-fn handle_tree_keypress(tree_view: &gtk4::TreeView, key_code: u32, name_column: i32, path_column: i32, mark_column: i32, column_header: Option<i32>) {
+fn handle_tree_keypress(
+    tree_view: &gtk4::TreeView,
+    key_code: u32,
+    name_column: i32,
+    path_column: i32,
+    mark_column: i32,
+    column_header: Option<i32>,
+) {
     match key_code {
         KEY_ENTER => {
             common_open_function(tree_view, name_column, path_column, &OpenMode::PathAndName);
@@ -227,12 +276,32 @@ fn handle_tree_keypress(tree_view: &gtk4::TreeView, key_code: u32, name_column: 
     }
 }
 
-pub(crate) fn select_function_duplicates(tree_selection: &gtk4::TreeSelection, tree_model: &gtk4::TreeModel, tree_path: &gtk4::TreePath, is_path_currently_selected: bool) -> bool {
-    select_function_header(ColumnsDuplicates::IsHeader as i32)(tree_selection, tree_model, tree_path, is_path_currently_selected)
+pub(crate) fn select_function_duplicates(
+    tree_selection: &gtk4::TreeSelection,
+    tree_model: &gtk4::TreeModel,
+    tree_path: &gtk4::TreePath,
+    is_path_currently_selected: bool,
+) -> bool {
+    select_function_header(ColumnsDuplicates::IsHeader as i32)(
+        tree_selection,
+        tree_model,
+        tree_path,
+        is_path_currently_selected,
+    )
 }
 
-pub(crate) fn select_function_same_music(tree_selection: &gtk4::TreeSelection, tree_model: &gtk4::TreeModel, tree_path: &gtk4::TreePath, is_path_currently_selected: bool) -> bool {
-    select_function_header(ColumnsSameMusic::IsHeader as i32)(tree_selection, tree_model, tree_path, is_path_currently_selected)
+pub(crate) fn select_function_same_music(
+    tree_selection: &gtk4::TreeSelection,
+    tree_model: &gtk4::TreeModel,
+    tree_path: &gtk4::TreePath,
+    is_path_currently_selected: bool,
+) -> bool {
+    select_function_header(ColumnsSameMusic::IsHeader as i32)(
+        tree_selection,
+        tree_model,
+        tree_path,
+        is_path_currently_selected,
+    )
 }
 
 pub(crate) fn select_function_similar_images(
@@ -241,7 +310,12 @@ pub(crate) fn select_function_similar_images(
     tree_path: &gtk4::TreePath,
     is_path_currently_selected: bool,
 ) -> bool {
-    select_function_header(ColumnsSimilarImages::IsHeader as i32)(tree_selection, tree_model, tree_path, is_path_currently_selected)
+    select_function_header(ColumnsSimilarImages::IsHeader as i32)(
+        tree_selection,
+        tree_model,
+        tree_path,
+        is_path_currently_selected,
+    )
 }
 
 pub(crate) fn select_function_similar_videos(
@@ -250,12 +324,22 @@ pub(crate) fn select_function_similar_videos(
     tree_path: &gtk4::TreePath,
     is_path_currently_selected: bool,
 ) -> bool {
-    select_function_header(ColumnsSimilarVideos::IsHeader as i32)(tree_selection, tree_model, tree_path, is_path_currently_selected)
+    select_function_header(ColumnsSimilarVideos::IsHeader as i32)(
+        tree_selection,
+        tree_model,
+        tree_path,
+        is_path_currently_selected,
+    )
 }
 
-pub(crate) fn select_function_header(header_id: i32) -> Box<dyn Fn(&TreeSelection, &TreeModel, &TreePath, bool) -> bool> {
+pub(crate) fn select_function_header(
+    header_id: i32,
+) -> Box<dyn Fn(&TreeSelection, &TreeModel, &TreePath, bool) -> bool> {
     Box::new(
-        move |_tree_selection: &gtk4::TreeSelection, tree_model: &gtk4::TreeModel, tree_path: &gtk4::TreePath, _is_path_currently_selected: bool| {
+        move |_tree_selection: &gtk4::TreeSelection,
+              tree_model: &gtk4::TreeModel,
+              tree_path: &gtk4::TreePath,
+              _is_path_currently_selected: bool| {
             !tree_model.get::<bool>(&tree_model.iter(tree_path).expect("Invalid tree_path"), header_id)
         },
     )

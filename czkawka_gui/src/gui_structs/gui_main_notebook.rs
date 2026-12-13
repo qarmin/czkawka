@@ -1,23 +1,30 @@
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::rc::Rc;
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
-use czkawka_core::common::model::CheckingMethod;
-use czkawka_core::localizer_core::{fnc_get_similarity_minimal, fnc_get_similarity_very_high};
-use czkawka_core::tools::big_file::SearchMode;
-use czkawka_core::tools::similar_images::SIMILAR_VALUES;
-use czkawka_core::tools::similar_images::core::get_string_from_similarity;
-use gtk4::prelude::*;
-use gtk4::{Builder, CheckButton, ComboBoxText, Entry, Label, Notebook, Picture, Scale, Widget};
+use czkawka_core::{
+    common::model::CheckingMethod,
+    localizer_core::{fnc_get_similarity_minimal, fnc_get_similarity_very_high},
+    tools::{
+        big_file::SearchMode,
+        similar_images::{SIMILAR_VALUES, core::get_string_from_similarity},
+    },
+};
+use gtk4::{Builder, CheckButton, ComboBoxText, Entry, Label, Notebook, Picture, Scale, Widget, prelude::*};
 use log::error;
 
-use crate::flg;
-use crate::gtk_traits::WidgetTraits;
-use crate::gui_structs::common_tree_view::{CommonTreeViews, SharedModelEnum, SubView};
-use crate::gui_structs::gui_data::GuiData;
-use crate::gui_structs::gui_settings::GuiSettings;
-use crate::help_combo_box::{AUDIO_TYPE_CHECK_METHOD_COMBO_BOX, BIG_FILES_CHECK_METHOD_COMBO_BOX, DUPLICATES_CHECK_METHOD_COMBO_BOX, IMAGES_HASH_SIZE_COMBO_BOX};
-use crate::notebook_enums::NotebookMainEnum;
+use crate::{
+    flg,
+    gtk_traits::WidgetTraits,
+    gui_structs::{
+        common_tree_view::{CommonTreeViews, SharedModelEnum, SubView},
+        gui_data::GuiData,
+        gui_settings::GuiSettings,
+    },
+    help_combo_box::{
+        AUDIO_TYPE_CHECK_METHOD_COMBO_BOX, BIG_FILES_CHECK_METHOD_COMBO_BOX, DUPLICATES_CHECK_METHOD_COMBO_BOX,
+        IMAGES_HASH_SIZE_COMBO_BOX,
+    },
+    notebook_enums::NotebookMainEnum,
+};
 
 #[derive(Clone)]
 pub struct GuiMainNotebook {
@@ -100,41 +107,66 @@ impl GuiMainNotebook {
     pub(crate) fn create_from_builder(builder: &Builder, settings: &GuiSettings) -> Self {
         let notebook_main: Notebook = builder.object("notebook_main").expect("Cambalache");
 
-        let combo_box_duplicate_check_method: ComboBoxText = builder.object("combo_box_duplicate_check_method").expect("Cambalache");
-        let combo_box_duplicate_hash_type: ComboBoxText = builder.object("combo_box_duplicate_hash_type").expect("Cambalache");
+        let combo_box_duplicate_check_method: ComboBoxText =
+            builder.object("combo_box_duplicate_check_method").expect("Cambalache");
+        let combo_box_duplicate_hash_type: ComboBoxText =
+            builder.object("combo_box_duplicate_hash_type").expect("Cambalache");
 
         let entry_big_files_number: Entry = builder.object("entry_big_files_number").expect("Cambalache");
 
         //// Check Buttons
-        let check_button_duplicate_case_sensitive_name: CheckButton = builder.object("check_button_duplicate_case_sensitive_name").expect("Cambalache");
+        let check_button_duplicate_case_sensitive_name: CheckButton = builder
+            .object("check_button_duplicate_case_sensitive_name")
+            .expect("Cambalache");
         let check_button_music_title: CheckButton = builder.object("check_button_music_title").expect("Cambalache");
         let check_button_music_artist: CheckButton = builder.object("check_button_music_artist").expect("Cambalache");
         let check_button_music_year: CheckButton = builder.object("check_button_music_year").expect("Cambalache");
         let check_button_music_bitrate: CheckButton = builder.object("check_button_music_bitrate").expect("Cambalache");
         let check_button_music_genre: CheckButton = builder.object("check_button_music_genre").expect("Cambalache");
         let check_button_music_length: CheckButton = builder.object("check_button_music_length").expect("Cambalache");
-        let check_button_music_approximate_comparison: CheckButton = builder.object("check_button_music_approximate_comparison").expect("Cambalache");
-        let check_button_music_compare_only_in_title_group: CheckButton = builder.object("check_button_music_compare_only_in_title_group").expect("Cambalache");
+        let check_button_music_approximate_comparison: CheckButton = builder
+            .object("check_button_music_approximate_comparison")
+            .expect("Cambalache");
+        let check_button_music_compare_only_in_title_group: CheckButton = builder
+            .object("check_button_music_compare_only_in_title_group")
+            .expect("Cambalache");
 
-        let check_button_broken_files_audio: CheckButton = builder.object("check_button_broken_files_audio").expect("Cambalache");
-        let check_button_broken_files_pdf: CheckButton = builder.object("check_button_broken_files_pdf").expect("Cambalache");
-        let check_button_broken_files_archive: CheckButton = builder.object("check_button_broken_files_archive").expect("Cambalache");
-        let check_button_broken_files_image: CheckButton = builder.object("check_button_broken_files_image").expect("Cambalache");
-        let check_button_broken_files_video: CheckButton = builder.object("check_button_broken_files_video").expect("Cambalache");
+        let check_button_broken_files_audio: CheckButton =
+            builder.object("check_button_broken_files_audio").expect("Cambalache");
+        let check_button_broken_files_pdf: CheckButton =
+            builder.object("check_button_broken_files_pdf").expect("Cambalache");
+        let check_button_broken_files_archive: CheckButton =
+            builder.object("check_button_broken_files_archive").expect("Cambalache");
+        let check_button_broken_files_image: CheckButton =
+            builder.object("check_button_broken_files_image").expect("Cambalache");
+        let check_button_broken_files_video: CheckButton =
+            builder.object("check_button_broken_files_video").expect("Cambalache");
 
-        let scale_similarity_similar_images: Scale = builder.object("scale_similarity_similar_images").expect("Cambalache");
-        let scale_similarity_similar_videos: Scale = builder.object("scale_similarity_similar_videos").expect("Cambalache");
+        let scale_similarity_similar_images: Scale =
+            builder.object("scale_similarity_similar_images").expect("Cambalache");
+        let scale_similarity_similar_videos: Scale =
+            builder.object("scale_similarity_similar_videos").expect("Cambalache");
 
-        let combo_box_image_resize_algorithm: ComboBoxText = builder.object("combo_box_image_resize_algorithm").expect("Cambalache");
-        let combo_box_image_hash_algorithm: ComboBoxText = builder.object("combo_box_image_hash_algorithm").expect("Cambalache");
+        let combo_box_image_resize_algorithm: ComboBoxText =
+            builder.object("combo_box_image_resize_algorithm").expect("Cambalache");
+        let combo_box_image_hash_algorithm: ComboBoxText =
+            builder.object("combo_box_image_hash_algorithm").expect("Cambalache");
         let combo_box_image_hash_size: ComboBoxText = builder.object("combo_box_image_hash_size").expect("Cambalache");
-        let combo_box_image_geometric_invariance: ComboBoxText = builder.object("combo_box_image_geometric_invariance").expect("Cambalache");
+        let combo_box_image_geometric_invariance: ComboBoxText = builder
+            .object("combo_box_image_geometric_invariance")
+            .expect("Cambalache");
         let combo_box_big_files_mode: ComboBoxText = builder.object("combo_box_big_files_mode").expect("Cambalache");
 
-        let check_button_image_ignore_same_size: CheckButton = builder.object("check_button_image_ignore_same_size").expect("Cambalache");
-        let check_button_video_ignore_same_size: CheckButton = builder.object("check_button_video_ignore_same_size").expect("Cambalache");
+        let check_button_image_ignore_same_size: CheckButton = builder
+            .object("check_button_image_ignore_same_size")
+            .expect("Cambalache");
+        let check_button_video_ignore_same_size: CheckButton = builder
+            .object("check_button_video_ignore_same_size")
+            .expect("Cambalache");
 
-        let label_similar_images_minimal_similarity: Label = builder.object("label_similar_images_minimal_similarity").expect("Cambalache");
+        let label_similar_images_minimal_similarity: Label = builder
+            .object("label_similar_images_minimal_similarity")
+            .expect("Cambalache");
 
         let label_duplicate_check_method: Label = builder.object("label_duplicate_check_method").expect("Cambalache");
         let label_duplicate_hash_type: Label = builder.object("label_duplicate_hash_type").expect("Cambalache");
@@ -142,7 +174,8 @@ impl GuiMainNotebook {
         let label_image_resize_algorithm: Label = builder.object("label_image_resize_algorithm").expect("Cambalache");
         let label_image_hash_type: Label = builder.object("label_image_hash_type").expect("Cambalache");
         let label_image_hash_size: Label = builder.object("label_image_hash_size").expect("Cambalache");
-        let label_image_geometric_invariance: Label = builder.object("label_image_geometric_invariance").expect("Cambalache");
+        let label_image_geometric_invariance: Label =
+            builder.object("label_image_geometric_invariance").expect("Cambalache");
         let label_image_similarity: Label = builder.object("label_image_similarity").expect("Cambalache");
         let label_image_similarity_max: Label = builder.object("label_image_similarity_max").expect("Cambalache");
         let label_video_similarity: Label = builder.object("label_video_similarity").expect("Cambalache");
@@ -154,7 +187,8 @@ impl GuiMainNotebook {
         let image_preview_duplicates: Picture = builder.object("image_preview_duplicates").expect("Cambalache");
 
         let label_audio_check_type: Label = builder.object("label_audio_check_type").expect("Cambalache");
-        let combo_box_audio_check_type: ComboBoxText = builder.object("combo_box_audio_check_type").expect("Cambalache");
+        let combo_box_audio_check_type: ComboBoxText =
+            builder.object("combo_box_audio_check_type").expect("Cambalache");
         let label_same_music_seconds: Label = builder.object("label_same_music_seconds").expect("Cambalache");
         let label_same_music_similarity: Label = builder.object("label_same_music_similarity").expect("Cambalache");
         let scale_seconds_same_music: Scale = builder.object("scale_seconds_same_music").expect("Cambalache");
@@ -242,96 +276,142 @@ impl GuiMainNotebook {
     }
 
     pub(crate) fn update_language(&self) {
-        self.check_button_duplicate_case_sensitive_name.set_label(Some(&flg!("duplicate_case_sensitive_name")));
-        self.check_button_music_title.set_label(Some(&flg!("music_title_checkbox")));
-        self.check_button_music_artist.set_label(Some(&flg!("music_artist_checkbox")));
-        self.check_button_music_year.set_label(Some(&flg!("music_year_checkbox")));
-        self.check_button_music_bitrate.set_label(Some(&flg!("music_bitrate_checkbox")));
-        self.check_button_music_genre.set_label(Some(&flg!("music_genre_checkbox")));
-        self.check_button_music_length.set_label(Some(&flg!("music_length_checkbox")));
-        self.check_button_music_approximate_comparison.set_label(Some(&flg!("music_comparison_checkbox")));
+        self.check_button_duplicate_case_sensitive_name
+            .set_label(Some(&flg!("duplicate_case_sensitive_name")));
+        self.check_button_music_title
+            .set_label(Some(&flg!("music_title_checkbox")));
+        self.check_button_music_artist
+            .set_label(Some(&flg!("music_artist_checkbox")));
+        self.check_button_music_year
+            .set_label(Some(&flg!("music_year_checkbox")));
+        self.check_button_music_bitrate
+            .set_label(Some(&flg!("music_bitrate_checkbox")));
+        self.check_button_music_genre
+            .set_label(Some(&flg!("music_genre_checkbox")));
+        self.check_button_music_length
+            .set_label(Some(&flg!("music_length_checkbox")));
+        self.check_button_music_approximate_comparison
+            .set_label(Some(&flg!("music_comparison_checkbox")));
         self.check_button_music_compare_only_in_title_group
             .set_label(Some(&flg!("music_compare_only_in_title_group")));
 
         self.check_button_music_approximate_comparison
             .set_tooltip_text(Some(&flg!("music_comparison_checkbox_tooltip")));
 
-        self.label_duplicate_check_method.set_label(&flg!("main_label_check_method"));
+        self.label_duplicate_check_method
+            .set_label(&flg!("main_label_check_method"));
         self.label_duplicate_hash_type.set_label(&flg!("main_label_hash_type"));
         self.label_big_shown_files.set_label(&flg!("main_label_shown_files"));
-        self.label_image_resize_algorithm.set_label(&flg!("main_label_resize_algorithm"));
+        self.label_image_resize_algorithm
+            .set_label(&flg!("main_label_resize_algorithm"));
         self.label_image_hash_type.set_label(&flg!("main_label_hash_type"));
         self.label_image_hash_size.set_label(&flg!("main_label_hash_size"));
-        self.label_image_geometric_invariance.set_label(&flg!("main_label_geometric_invariance"));
+        self.label_image_geometric_invariance
+            .set_label(&flg!("main_label_geometric_invariance"));
         self.label_image_similarity.set_label(&flg!("main_label_similarity"));
-        self.label_image_similarity_max.set_label(&fnc_get_similarity_very_high());
+        self.label_image_similarity_max
+            .set_label(&fnc_get_similarity_very_high());
         self.label_video_similarity.set_label(&flg!("main_label_similarity"));
         self.label_video_similarity_min.set_label(&fnc_get_similarity_minimal());
-        self.label_video_similarity_max.set_label(&fnc_get_similarity_very_high());
+        self.label_video_similarity_max
+            .set_label(&fnc_get_similarity_very_high());
 
-        self.label_duplicate_check_method.set_tooltip_text(Some(&flg!("duplicate_check_method_tooltip")));
-        self.combo_box_duplicate_check_method.set_tooltip_text(Some(&flg!("duplicate_check_method_tooltip")));
-        self.label_duplicate_hash_type.set_tooltip_text(Some(&flg!("duplicate_hash_type_tooltip")));
-        self.combo_box_duplicate_hash_type.set_tooltip_text(Some(&flg!("duplicate_hash_type_tooltip")));
+        self.label_duplicate_check_method
+            .set_tooltip_text(Some(&flg!("duplicate_check_method_tooltip")));
+        self.combo_box_duplicate_check_method
+            .set_tooltip_text(Some(&flg!("duplicate_check_method_tooltip")));
+        self.label_duplicate_hash_type
+            .set_tooltip_text(Some(&flg!("duplicate_hash_type_tooltip")));
+        self.combo_box_duplicate_hash_type
+            .set_tooltip_text(Some(&flg!("duplicate_hash_type_tooltip")));
         self.check_button_duplicate_case_sensitive_name
             .set_tooltip_text(Some(&flg!("duplicate_case_sensitive_name_tooltip")));
         self.check_button_music_compare_only_in_title_group
             .set_tooltip_text(Some(&flg!("music_compare_only_in_title_group_tooltip")));
 
-        self.combo_box_image_hash_size.set_tooltip_text(Some(&flg!("image_hash_size_tooltip")));
-        self.label_image_hash_size.set_tooltip_text(Some(&flg!("image_hash_size_tooltip")));
+        self.combo_box_image_hash_size
+            .set_tooltip_text(Some(&flg!("image_hash_size_tooltip")));
+        self.label_image_hash_size
+            .set_tooltip_text(Some(&flg!("image_hash_size_tooltip")));
 
-        self.combo_box_image_resize_algorithm.set_tooltip_text(Some(&flg!("image_resize_filter_tooltip")));
-        self.label_image_resize_algorithm.set_tooltip_text(Some(&flg!("image_resize_filter_tooltip")));
+        self.combo_box_image_resize_algorithm
+            .set_tooltip_text(Some(&flg!("image_resize_filter_tooltip")));
+        self.label_image_resize_algorithm
+            .set_tooltip_text(Some(&flg!("image_resize_filter_tooltip")));
 
-        self.combo_box_image_hash_algorithm.set_tooltip_text(Some(&flg!("image_hash_alg_tooltip")));
-        self.label_image_hash_type.set_tooltip_text(Some(&flg!("image_hash_alg_tooltip")));
+        self.combo_box_image_hash_algorithm
+            .set_tooltip_text(Some(&flg!("image_hash_alg_tooltip")));
+        self.label_image_hash_type
+            .set_tooltip_text(Some(&flg!("image_hash_alg_tooltip")));
 
         self.combo_box_image_geometric_invariance
             .set_tooltip_text(Some(&flg!("image_geometric_invariance_tooltip")));
-        self.label_image_geometric_invariance.set_tooltip_text(Some(&flg!("image_geometric_invariance_tooltip")));
+        self.label_image_geometric_invariance
+            .set_tooltip_text(Some(&flg!("image_geometric_invariance_tooltip")));
 
-        self.combo_box_big_files_mode.set_tooltip_text(Some(&flg!("big_files_mode_combobox_tooltip")));
-        self.label_big_files_mode.set_tooltip_text(Some(&flg!("big_files_mode_combobox_tooltip")));
+        self.combo_box_big_files_mode
+            .set_tooltip_text(Some(&flg!("big_files_mode_combobox_tooltip")));
+        self.label_big_files_mode
+            .set_tooltip_text(Some(&flg!("big_files_mode_combobox_tooltip")));
         self.label_big_files_mode.set_label(&flg!("big_files_mode_label"));
 
         self.check_button_image_ignore_same_size
             .set_tooltip_text(Some(&flg!("check_button_general_same_size_tooltip")));
         self.check_button_video_ignore_same_size
             .set_tooltip_text(Some(&flg!("check_button_general_same_size_tooltip")));
-        self.check_button_image_ignore_same_size.set_label(Some(&flg!("check_button_general_same_size")));
-        self.check_button_video_ignore_same_size.set_label(Some(&flg!("check_button_general_same_size")));
+        self.check_button_image_ignore_same_size
+            .set_label(Some(&flg!("check_button_general_same_size")));
+        self.check_button_video_ignore_same_size
+            .set_label(Some(&flg!("check_button_general_same_size")));
 
-        self.check_button_broken_files_audio.set_label(Some(&flg!("main_check_box_broken_files_audio")));
-        self.check_button_broken_files_archive.set_label(Some(&flg!("main_check_box_broken_files_archive")));
-        self.check_button_broken_files_image.set_label(Some(&flg!("main_check_box_broken_files_image")));
-        self.check_button_broken_files_pdf.set_label(Some(&flg!("main_check_box_broken_files_pdf")));
-        self.check_button_broken_files_video.set_label(Some(&flg!("main_check_box_broken_files_video")));
+        self.check_button_broken_files_audio
+            .set_label(Some(&flg!("main_check_box_broken_files_audio")));
+        self.check_button_broken_files_archive
+            .set_label(Some(&flg!("main_check_box_broken_files_archive")));
+        self.check_button_broken_files_image
+            .set_label(Some(&flg!("main_check_box_broken_files_image")));
+        self.check_button_broken_files_pdf
+            .set_label(Some(&flg!("main_check_box_broken_files_pdf")));
+        self.check_button_broken_files_video
+            .set_label(Some(&flg!("main_check_box_broken_files_video")));
         self.check_button_broken_files_video
             .set_tooltip_text(Some(&flg!("main_check_box_broken_files_video_tooltip")));
 
-        self.label_same_music_seconds.set_label(&flg!("same_music_seconds_label"));
-        self.label_same_music_similarity.set_label(&flg!("same_music_similarity_label"));
-        self.label_same_music_seconds.set_tooltip_text(Some(&flg!("same_music_tooltip")));
-        self.label_same_music_similarity.set_tooltip_text(Some(&flg!("same_music_tooltip")));
-        self.scale_seconds_same_music.set_tooltip_text(Some(&flg!("same_music_tooltip")));
-        self.scale_similarity_same_music.set_tooltip_text(Some(&flg!("same_music_tooltip")));
+        self.label_same_music_seconds
+            .set_label(&flg!("same_music_seconds_label"));
+        self.label_same_music_similarity
+            .set_label(&flg!("same_music_similarity_label"));
+        self.label_same_music_seconds
+            .set_tooltip_text(Some(&flg!("same_music_tooltip")));
+        self.label_same_music_similarity
+            .set_tooltip_text(Some(&flg!("same_music_tooltip")));
+        self.scale_seconds_same_music
+            .set_tooltip_text(Some(&flg!("same_music_tooltip")));
+        self.scale_similarity_same_music
+            .set_tooltip_text(Some(&flg!("same_music_tooltip")));
 
         {
-            let hash_size_index = self.combo_box_image_hash_size.active().expect("Some hash size must be active") as usize;
+            let hash_size_index = self
+                .combo_box_image_hash_size
+                .active()
+                .expect("Some hash size must be active") as usize;
             let hash_size = IMAGES_HASH_SIZE_COMBO_BOX[hash_size_index];
             match hash_size {
                 8 => {
-                    self.label_similar_images_minimal_similarity.set_text(&get_string_from_similarity(SIMILAR_VALUES[0][5], 8));
+                    self.label_similar_images_minimal_similarity
+                        .set_text(&get_string_from_similarity(SIMILAR_VALUES[0][5], 8));
                 }
                 16 => {
-                    self.label_similar_images_minimal_similarity.set_text(&get_string_from_similarity(SIMILAR_VALUES[1][5], 16));
+                    self.label_similar_images_minimal_similarity
+                        .set_text(&get_string_from_similarity(SIMILAR_VALUES[1][5], 16));
                 }
                 32 => {
-                    self.label_similar_images_minimal_similarity.set_text(&get_string_from_similarity(SIMILAR_VALUES[2][5], 32));
+                    self.label_similar_images_minimal_similarity
+                        .set_text(&get_string_from_similarity(SIMILAR_VALUES[2][5], 32));
                 }
                 64 => {
-                    self.label_similar_images_minimal_similarity.set_text(&get_string_from_similarity(SIMILAR_VALUES[3][5], 64));
+                    self.label_similar_images_minimal_similarity
+                        .set_text(&get_string_from_similarity(SIMILAR_VALUES[3][5], 64));
                 }
                 _ => panic!(),
             }
@@ -343,21 +423,39 @@ impl GuiMainNotebook {
         // Change name of main notebook tabs
         for (main_enum, fl_thing) in [
             (NotebookMainEnum::Duplicate as usize, flg!("main_notebook_duplicates")),
-            (NotebookMainEnum::EmptyDirectories as usize, flg!("main_notebook_empty_directories")),
+            (
+                NotebookMainEnum::EmptyDirectories as usize,
+                flg!("main_notebook_empty_directories"),
+            ),
             (NotebookMainEnum::BigFiles as usize, flg!("main_notebook_big_files")),
             (NotebookMainEnum::EmptyFiles as usize, flg!("main_notebook_empty_files")),
             (NotebookMainEnum::Temporary as usize, flg!("main_notebook_temporary")),
-            (NotebookMainEnum::SimilarImages as usize, flg!("main_notebook_similar_images")),
-            (NotebookMainEnum::SimilarVideos as usize, flg!("main_notebook_similar_videos")),
+            (
+                NotebookMainEnum::SimilarImages as usize,
+                flg!("main_notebook_similar_images"),
+            ),
+            (
+                NotebookMainEnum::SimilarVideos as usize,
+                flg!("main_notebook_similar_videos"),
+            ),
             (NotebookMainEnum::SameMusic as usize, flg!("main_notebook_same_music")),
             (NotebookMainEnum::Symlinks as usize, flg!("main_notebook_symlinks")),
-            (NotebookMainEnum::BrokenFiles as usize, flg!("main_notebook_broken_files")),
-            (NotebookMainEnum::BadExtensions as usize, flg!("main_notebook_bad_extensions")),
+            (
+                NotebookMainEnum::BrokenFiles as usize,
+                flg!("main_notebook_broken_files"),
+            ),
+            (
+                NotebookMainEnum::BadExtensions as usize,
+                flg!("main_notebook_bad_extensions"),
+            ),
         ] {
             let tabel = self.notebook_main.tab_label(&vec_children[main_enum]);
 
             if let Some(tabel) = tabel {
-                tabel.downcast::<Label>().expect("Tab label must be a label").set_text(&fl_thing);
+                tabel
+                    .downcast::<Label>()
+                    .expect("Tab label must be a label")
+                    .set_text(&fl_thing);
             } else {
                 error!("Tab label for main notebook not found for enum {main_enum:?}, message {fl_thing:?}");
             }

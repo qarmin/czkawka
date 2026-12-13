@@ -3,8 +3,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use xxhash_rust::xxh3::Xxh3;
 
-use crate::common::traits::ResultEntry;
-use crate::tools::duplicate::MyHasher;
+use crate::{common::traits::ResultEntry, tools::duplicate::MyHasher};
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
 pub enum ToolType {
@@ -29,7 +28,10 @@ pub enum ToolType {
 
 impl ToolType {
     pub fn may_use_reference_paths(self) -> bool {
-        matches!(self, Self::Duplicate | Self::SameMusic | Self::SimilarImages | Self::SimilarVideos)
+        matches!(
+            self,
+            Self::Duplicate | Self::SameMusic | Self::SimilarImages | Self::SimilarVideos
+        )
     }
 }
 
@@ -84,7 +86,7 @@ impl HashType {
     }
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum WorkContinueStatus {
     Continue,
     Stop,

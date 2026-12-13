@@ -1,16 +1,15 @@
-use std::fs::File;
-use std::io::{BufWriter, Write};
-use std::path::Path;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    fs::File,
+    io::{BufWriter, Write},
+    path::Path,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use serde::Serialize;
 
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::CommonData;
+use crate::common::{model::WorkContinueStatus, progress_data::ProgressData, tool_data::CommonData};
 
 pub trait DebugPrint {
     fn debug_print(&self);
@@ -19,9 +18,21 @@ pub trait DebugPrint {
 pub trait PrintResults: CommonData {
     fn write_base_search_paths<T: Write>(&self, writer: &mut T) -> std::io::Result<()> {
         let dirs = &self.get_cd().directories;
-        let included_paths = dirs.included_files.iter().chain(dirs.included_directories.iter()).collect::<Vec<_>>();
-        let excluded_paths = dirs.excluded_files.iter().chain(dirs.excluded_directories.iter()).collect::<Vec<_>>();
-        let reference_paths = dirs.reference_files.iter().chain(dirs.reference_directories.iter()).collect::<Vec<_>>();
+        let included_paths = dirs
+            .included_files
+            .iter()
+            .chain(dirs.included_directories.iter())
+            .collect::<Vec<_>>();
+        let excluded_paths = dirs
+            .excluded_files
+            .iter()
+            .chain(dirs.excluded_directories.iter())
+            .collect::<Vec<_>>();
+        let reference_paths = dirs
+            .reference_files
+            .iter()
+            .chain(dirs.reference_directories.iter())
+            .collect::<Vec<_>>();
         let excluded_items = self.get_cd().excluded_items.get_excluded_items();
         if self.get_cd().tool_type.may_use_reference_paths() {
             writeln!(
@@ -80,7 +91,12 @@ pub trait PrintResults: CommonData {
 
     fn save_results_to_file_as_json(&self, file_name: &str, pretty_print: bool) -> std::io::Result<()>;
 
-    fn save_results_to_file_as_json_internal<T: Serialize + std::fmt::Debug>(&self, file_name: &str, item_to_serialize: &T, pretty_print: bool) -> std::io::Result<()> {
+    fn save_results_to_file_as_json_internal<T: Serialize + std::fmt::Debug>(
+        &self,
+        file_name: &str,
+        item_to_serialize: &T,
+        pretty_print: bool,
+    ) -> std::io::Result<()> {
         if pretty_print {
             self.save_results_to_file_as_json_pretty(file_name, item_to_serialize)
         } else {
@@ -89,7 +105,11 @@ pub trait PrintResults: CommonData {
     }
 
     #[fun_time(message = "save_results_to_file_as_json_pretty", level = "debug")]
-    fn save_results_to_file_as_json_pretty<T: Serialize + std::fmt::Debug>(&self, file_name: &str, item_to_serialize: &T) -> std::io::Result<()> {
+    fn save_results_to_file_as_json_pretty<T: Serialize + std::fmt::Debug>(
+        &self,
+        file_name: &str,
+        item_to_serialize: &T,
+    ) -> std::io::Result<()> {
         let file_handler = File::create(file_name)?;
         let mut writer = BufWriter::new(file_handler);
         serde_json::to_writer_pretty(&mut writer, item_to_serialize)?;
@@ -97,7 +117,11 @@ pub trait PrintResults: CommonData {
     }
 
     #[fun_time(message = "save_results_to_file_as_json_compact", level = "debug")]
-    fn save_results_to_file_as_json_compact<T: Serialize + std::fmt::Debug>(&self, file_name: &str, item_to_serialize: &T) -> std::io::Result<()> {
+    fn save_results_to_file_as_json_compact<T: Serialize + std::fmt::Debug>(
+        &self,
+        file_name: &str,
+        item_to_serialize: &T,
+    ) -> std::io::Result<()> {
         let file_handler = File::create(file_name)?;
         let mut writer = BufWriter::new(file_handler);
         serde_json::to_writer(&mut writer, item_to_serialize)?;
@@ -117,13 +141,22 @@ pub trait PrintResults: CommonData {
 
 pub trait DeletingItems {
     #[must_use]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus;
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus;
 }
 
 pub trait FixingItems {
     type FixParams;
 
-    fn fix_items(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>, fix_params: Self::FixParams);
+    fn fix_items(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+        fix_params: Self::FixParams,
+    );
 }
 
 pub trait ResultEntry {

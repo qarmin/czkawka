@@ -2,10 +2,14 @@ use std::ffi::OsStr;
 
 use indexmap::IndexSet;
 
-use crate::common::consts::{AUDIO_FILES_TAGS_EXTENSIONS, TEXT_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS};
-use crate::common::image_extensions::IMAGE_EXTENSIONS;
-use crate::flc;
-use crate::helpers::messages::Messages;
+use crate::{
+    common::{
+        consts::{AUDIO_FILES_TAGS_EXTENSIONS, TEXT_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS},
+        image_extensions::IMAGE_EXTENSIONS,
+    },
+    flc,
+    helpers::messages::Messages,
+};
 
 #[derive(Debug, Clone, Default)]
 pub struct Extensions {
@@ -23,25 +27,38 @@ impl Extensions {
 
         let extensions_hashset: IndexSet<String> = file_extensions
             .into_iter()
-            .flat_map(|e| match e.trim().trim_start_matches(".").to_lowercase().as_str() {
-                "image" => IMAGE_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
-                "video" => VIDEO_FILES_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
-                "music" => AUDIO_FILES_TAGS_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
-                "text" => TEXT_FILES_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
+            .flat_map(|e| match e.trim().trim_start_matches('.').to_lowercase().as_str() {
+                "image" => IMAGE_EXTENSIONS.iter().map(std::string::ToString::to_string).collect(),
+                "video" => VIDEO_FILES_EXTENSIONS
+                    .iter()
+                    .map(std::string::ToString::to_string)
+                    .collect(),
+                "music" => AUDIO_FILES_TAGS_EXTENSIONS
+                    .iter()
+                    .map(std::string::ToString::to_string)
+                    .collect(),
+                "text" => TEXT_FILES_EXTENSIONS
+                    .iter()
+                    .map(std::string::ToString::to_string)
+                    .collect(),
                 _ => vec![e],
             })
             .filter_map(|extension| {
-                let e = extension.trim().trim_start_matches(".").to_lowercase();
+                let e = extension.trim().trim_start_matches('.').to_lowercase();
                 if e.is_empty() {
                     return None;
                 }
 
                 if e.contains(' ') {
-                    messages.warnings.push(flc!("core_invalid_extension_contains_space", extension = extension));
+                    messages
+                        .warnings
+                        .push(flc!("core_invalid_extension_contains_space", extension = extension));
                     return None;
                 }
                 if e.contains('.') {
-                    messages.warnings.push(flc!("core_invalid_extension_contains_dot", extension = extension));
+                    messages
+                        .warnings
+                        .push(flc!("core_invalid_extension_contains_dot", extension = extension));
                     return None;
                 }
                 Some(e)
@@ -72,8 +89,12 @@ impl Extensions {
         }
 
         // Using entry_data.path().extension() is a lot of slower, even 5 times
-        let Some(file_name_str) = file_name.to_str() else { return false };
-        let Some(extension_idx) = file_name_str.rfind('.') else { return false };
+        let Some(file_name_str) = file_name.to_str() else {
+            return false;
+        };
+        let Some(extension_idx) = file_name_str.rfind('.') else {
+            return false;
+        };
         let extension = &file_name_str[extension_idx + 1..];
 
         if !self.allowed_extensions_hashset.is_empty() {
@@ -92,7 +113,8 @@ impl Extensions {
     // E.g. when using similar videos, user can provide extensions like "mp4,flv", but if user provide "mp4,jpg" then
     // it will be only "mp4" because "jpg" is not valid extension for videos
     fn intersection_allowed_extensions(&mut self, file_extensions: &[&str]) {
-        self.allowed_extensions_hashset.retain(|ext| file_extensions.contains(&ext.as_str()));
+        self.allowed_extensions_hashset
+            .retain(|ext| file_extensions.contains(&ext.as_str()));
     }
 
     // Tool extensions may be set by the tool itself, e.g. similar images may only use image extensions
@@ -111,17 +133,29 @@ impl Extensions {
             if user_set_any_allowed_extensions {
                 self.intersection_allowed_extensions(tool_extensions);
             } else {
-                self.allowed_extensions_hashset = tool_extensions.iter().map(|ext| ext.trim_start_matches('.').to_string()).collect();
+                self.allowed_extensions_hashset = tool_extensions
+                    .iter()
+                    .map(|ext| ext.trim_start_matches('.').to_string())
+                    .collect();
             }
         }
 
-        let both_extensions = self.allowed_extensions_hashset.intersection(&self.excluded_extensions_hashset).cloned().collect::<Vec<_>>();
-        self.allowed_extensions_hashset.retain(|ext| !both_extensions.contains(ext));
-        self.excluded_extensions_hashset.retain(|ext| !both_extensions.contains(ext));
+        let both_extensions = self
+            .allowed_extensions_hashset
+            .intersection(&self.excluded_extensions_hashset)
+            .cloned()
+            .collect::<Vec<_>>();
+        self.allowed_extensions_hashset
+            .retain(|ext| !both_extensions.contains(ext));
+        self.excluded_extensions_hashset
+            .retain(|ext| !both_extensions.contains(ext));
 
         if self.allowed_extensions_hashset.is_empty() {
             if let Some(tool_extensions) = tool_extensions {
-                Err(flc!("core_needs_allowed_extensions_limited_by_tool", extensions = tool_extensions.join(", ")))
+                Err(flc!(
+                    "core_needs_allowed_extensions_limited_by_tool",
+                    extensions = tool_extensions.join(", ")
+                ))
             } else {
                 Err(flc!("core_needs_allowed_extensions"))
             }
@@ -164,13 +198,15 @@ mod tests {
         assert!(exts.contains("mp4") && exts.contains("mkv") && exts.contains("avi"));
 
         // Invalid extensions with dot inside
-        let (exts, msgs) = Extensions::filter_extensions(vec!["jpg".to_string(), "test.bad".to_string(), "png".to_string()]);
+        let (exts, msgs) =
+            Extensions::filter_extensions(vec!["jpg".to_string(), "test.bad".to_string(), "png".to_string()]);
         assert_eq!(exts.len(), 2);
         assert!(!exts.contains("test.bad"));
         assert!(msgs.warnings.iter().any(|w| w.contains("test.bad")));
 
         // Invalid extensions with space
-        let (exts, msgs) = Extensions::filter_extensions(vec!["jpg".to_string(), "bad ext".to_string(), "png".to_string()]);
+        let (exts, msgs) =
+            Extensions::filter_extensions(vec!["jpg".to_string(), "bad ext".to_string(), "png".to_string()]);
         assert!(!exts.contains("bad ext"));
         assert!(msgs.warnings.iter().any(|w| w.contains("bad ext")));
     }
@@ -207,15 +243,57 @@ mod tests {
         let mut ext = Extensions::new();
         ext.set_allowed_extensions(vec!["jpg".to_string(), "png".to_string()]);
         let entries: Vec<_> = fs::read_dir(&temp_dir).unwrap().map(|e| e.unwrap()).collect();
-        assert!(ext.check_if_entry_have_valid_extension(&entries.iter().find(|e| e.file_name() == "test.jpg").unwrap().file_name()));
-        assert!(ext.check_if_entry_have_valid_extension(&entries.iter().find(|e| e.file_name() == "test.PNG").unwrap().file_name())); // case insensitive
-        assert!(!ext.check_if_entry_have_valid_extension(&entries.iter().find(|e| e.file_name() == "test.gif").unwrap().file_name()));
-        assert!(!ext.check_if_entry_have_valid_extension(&entries.iter().find(|e| e.file_name() == "noext").unwrap().file_name()));
+        assert!(
+            ext.check_if_entry_have_valid_extension(
+                &entries
+                    .iter()
+                    .find(|e| e.file_name() == "test.jpg")
+                    .unwrap()
+                    .file_name()
+            )
+        );
+        assert!(
+            ext.check_if_entry_have_valid_extension(
+                &entries
+                    .iter()
+                    .find(|e| e.file_name() == "test.PNG")
+                    .unwrap()
+                    .file_name()
+            )
+        ); // case insensitive
+        assert!(
+            !ext.check_if_entry_have_valid_extension(
+                &entries
+                    .iter()
+                    .find(|e| e.file_name() == "test.gif")
+                    .unwrap()
+                    .file_name()
+            )
+        );
+        assert!(!ext.check_if_entry_have_valid_extension(
+            &entries.iter().find(|e| e.file_name() == "noext").unwrap().file_name()
+        ));
 
         // Excluded extensions
         let mut ext = Extensions::new();
         ext.set_excluded_extensions(vec!["txt".to_string()]);
-        assert!(ext.check_if_entry_have_valid_extension(&entries.iter().find(|e| e.file_name() == "test.jpg").unwrap().file_name()));
-        assert!(!ext.check_if_entry_have_valid_extension(&entries.iter().find(|e| e.file_name() == "test.txt").unwrap().file_name()));
+        assert!(
+            ext.check_if_entry_have_valid_extension(
+                &entries
+                    .iter()
+                    .find(|e| e.file_name() == "test.jpg")
+                    .unwrap()
+                    .file_name()
+            )
+        );
+        assert!(
+            !ext.check_if_entry_have_valid_extension(
+                &entries
+                    .iter()
+                    .find(|e| e.file_name() == "test.txt")
+                    .unwrap()
+                    .file_name()
+            )
+        );
     }
 }

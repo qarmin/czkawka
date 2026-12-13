@@ -5,8 +5,7 @@ use czkawka_core::common::progress_data::{ProgressData, ProgressDisplay};
 use glib::MainContext;
 use gtk4::prelude::*;
 
-use crate::gui_structs::gui_data::GuiData;
-use crate::taskbar_progress::tbp_flags::TBPF_INDETERMINATE;
+use crate::{gui_structs::gui_data::GuiData, taskbar_progress::tbp_flags::TBPF_INDETERMINATE};
 
 pub(crate) fn connect_progress_window(gui_data: &GuiData, progress_receiver: Receiver<ProgressData>) {
     let main_context = MainContext::default();
@@ -38,7 +37,11 @@ fn set_progress(gui_data: &GuiData, display: &ProgressDisplay) {
         progress_bar_current_stage.set_visible(true);
         let fraction = display.current_progress_size.unwrap_or(current) as f64 / 100.0;
         progress_bar_current_stage.set_fraction(fraction);
-        let overall = if display.all_progress >= 0 { display.all_progress } else { current };
+        let overall = if display.all_progress >= 0 {
+            display.all_progress
+        } else {
+            current
+        };
         taskbar_state.set_progress_value(overall as u64, 100);
     } else {
         progress_bar_current_stage.set_visible(false);

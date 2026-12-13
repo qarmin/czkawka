@@ -6,19 +6,18 @@ pub use core::return_similarity_from_similarity_preset;
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use hamming_bitwise_fast::hamming_bitwise_fast;
 use image_hasher::{FilterType, HashAlg};
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
-use crate::common::bk_tree::BKTree;
-use crate::common::model::FileEntry;
-use crate::common::tool_data::CommonToolData;
-use crate::common::traits::ResultEntry;
+use crate::common::{bk_tree::BKTree, model::FileEntry, tool_data::CommonToolData, traits::ResultEntry};
 
 type ImHash = Vec<u8>;
 

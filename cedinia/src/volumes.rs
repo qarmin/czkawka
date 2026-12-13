@@ -1,6 +1,10 @@
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use slint::{ComponentHandle, Model, SharedString};
 
@@ -132,7 +136,11 @@ pub(crate) fn refresh_volumes_flags(win: &MainWindow, included: &[PathBuf], excl
     }
 }
 
-pub(crate) fn count_files_and_dirs_stoppable(root: &std::path::Path, stop: &Arc<AtomicBool>, stopped: &mut bool) -> (u64, u64) {
+pub(crate) fn count_files_and_dirs_stoppable(
+    root: &std::path::Path,
+    stop: &Arc<AtomicBool>,
+    stopped: &mut bool,
+) -> (u64, u64) {
     if stop.load(Ordering::Relaxed) {
         *stopped = true;
         return (0, 0);

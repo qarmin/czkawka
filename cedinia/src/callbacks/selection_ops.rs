@@ -1,10 +1,15 @@
 use slint::{Model, ModelRc, VecModel};
 
-use crate::FileEntry;
-use crate::common::{INT_IDX_SIZE_HI, INT_IDX_SIZE_LO, IntDataSimilarImages, STR_IDX_NAME, STR_IDX_PATH};
+use crate::{
+    FileEntry,
+    common::{INT_IDX_SIZE_HI, INT_IDX_SIZE_LO, IntDataSimilarImages, STR_IDX_NAME, STR_IDX_PATH},
+};
 
 pub(crate) fn vm_of(model: &ModelRc<FileEntry>) -> &VecModel<FileEntry> {
-    model.as_any().downcast_ref::<VecModel<FileEntry>>().expect("FileEntry model must be backed by a VecModel")
+    model
+        .as_any()
+        .downcast_ref::<VecModel<FileEntry>>()
+        .expect("FileEntry model must be backed by a VecModel")
 }
 
 pub(crate) fn size_from_entry(e: &FileEntry) -> u64 {
@@ -16,20 +21,32 @@ pub(crate) fn size_from_entry(e: &FileEntry) -> u64 {
 pub(crate) fn get_val_str(e: &FileEntry, idx: usize) -> String {
     e.val_str
         .row_data(idx)
-        .unwrap_or_else(|| panic!("get_val_str: val_str[{idx}] missing, full val_str={:?}", e.val_str.iter().collect::<Vec<_>>()))
+        .unwrap_or_else(|| {
+            panic!(
+                "get_val_str: val_str[{idx}] missing, full val_str={:?}",
+                e.val_str.iter().collect::<Vec<_>>()
+            )
+        })
         .to_string()
 }
 
 pub(crate) fn get_val_int(e: &FileEntry, idx: usize) -> i32 {
-    e.val_int
-        .row_data(idx)
-        .unwrap_or_else(|| panic!("get_val_int: val_int[{idx}] missing, full val_int={:?}", e.val_int.iter().collect::<Vec<_>>()))
+    e.val_int.row_data(idx).unwrap_or_else(|| {
+        panic!(
+            "get_val_int: val_int[{idx}] missing, full val_int={:?}",
+            e.val_int.iter().collect::<Vec<_>>()
+        )
+    })
 }
 
 pub(crate) fn full_path_of(e: &FileEntry) -> String {
     let name = get_val_str(e, STR_IDX_NAME);
     let path = get_val_str(e, STR_IDX_PATH);
-    if path.is_empty() { name } else { format!("{path}/{name}") }
+    if path.is_empty() {
+        name
+    } else {
+        format!("{path}/{name}")
+    }
 }
 
 pub(crate) fn set_all_checked(model: &ModelRc<FileEntry>, state: bool) {
@@ -74,7 +91,10 @@ pub(crate) fn select_except_one_per_group(model: &ModelRc<FileEntry>, select: bo
         let mut i = 0;
         while i < items.len() {
             if items[i].is_header {
-                let group_end = items[i + 1..].iter().position(|e| e.is_header).map_or(items.len(), |p| i + 1 + p);
+                let group_end = items[i + 1..]
+                    .iter()
+                    .position(|e| e.is_header)
+                    .map_or(items.len(), |p| i + 1 + p);
                 let checked_count = items[i + 1..group_end].iter().filter(|e| e.checked).count();
                 if checked_count >= 2 {
                     let mut kept = false;
@@ -121,7 +141,10 @@ fn select_by_size_per_group(model: &ModelRc<FileEntry>, largest: bool, select_ta
     let mut i = 0;
     while i < items.len() {
         if items[i].is_header {
-            let group_end = items[i + 1..].iter().position(|e| e.is_header).map_or(items.len(), |p| i + 1 + p);
+            let group_end = items[i + 1..]
+                .iter()
+                .position(|e| e.is_header)
+                .map_or(items.len(), |p| i + 1 + p);
 
             let target_idx = if largest {
                 items[i + 1..group_end]
@@ -169,7 +192,10 @@ fn select_by_resolution_per_group(model: &ModelRc<FileEntry>, highest: bool, sel
     let mut i = 0;
     while i < items.len() {
         if items[i].is_header {
-            let group_end = items[i + 1..].iter().position(|e| e.is_header).map_or(items.len(), |p| i + 1 + p);
+            let group_end = items[i + 1..]
+                .iter()
+                .position(|e| e.is_header)
+                .map_or(items.len(), |p| i + 1 + p);
 
             let target_idx = if highest {
                 items[i + 1..group_end]

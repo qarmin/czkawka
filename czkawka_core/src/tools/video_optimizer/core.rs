@@ -1,23 +1,29 @@
-use std::collections::BTreeMap;
-use std::mem;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    collections::BTreeMap,
+    mem,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use log::{debug, info};
 use rayon::prelude::*;
 
-use crate::common::cache::{load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path};
-use crate::common::config_cache_path::get_config_cache_path;
-use crate::common::dir_traversal::{DirTraversalBuilder, DirTraversalResult};
-use crate::common::model::{ToolType, WorkContinueStatus};
-use crate::common::progress_data::{ProgressData, ToolStage, VideoOptimizerStage};
-use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
-use crate::common::tool_data::CommonToolData;
-use crate::common::video_utils::{VIDEO_THUMBNAILS_SUBFOLDER, generate_thumbnail};
-use crate::tools::video_optimizer::{
-    Info, VideoCropEntry, VideoCropParams, VideoCropSingleFixParams, VideoOptimizer, VideoOptimizerFixParams, VideoOptimizerParameters, VideoTranscodeEntry, VideoTranscodeParams,
+use crate::{
+    common::{
+        cache::{load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path},
+        config_cache_path::get_config_cache_path,
+        dir_traversal::{DirTraversalBuilder, DirTraversalResult},
+        model::{ToolType, WorkContinueStatus},
+        progress_data::{ProgressData, ToolStage, VideoOptimizerStage},
+        progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        tool_data::CommonToolData,
+        video_utils::{VIDEO_THUMBNAILS_SUBFOLDER, generate_thumbnail},
+    },
+    tools::video_optimizer::{
+        Info, VideoCropEntry, VideoCropParams, VideoCropSingleFixParams, VideoOptimizer, VideoOptimizerFixParams,
+        VideoOptimizerParameters, VideoTranscodeEntry, VideoTranscodeParams,
+    },
 };
 
 mod video_converter;
@@ -26,9 +32,10 @@ mod video_cropper;
 pub use video_converter::process_video;
 pub use video_cropper::fix_video_crop;
 
-use crate::common::cache::CACHE_VIDEO_OPTIMIZE_VERSION;
-use crate::common::traits::ResultEntry;
-use crate::flc;
+use crate::{
+    common::{cache::CACHE_VIDEO_OPTIMIZE_VERSION, traits::ResultEntry},
+    flc,
+};
 
 impl VideoOptimizer {
     pub fn new(params: VideoOptimizerParameters) -> Self {
@@ -44,7 +51,11 @@ impl VideoOptimizer {
     }
 
     #[fun_time(message = "scan_files", level = "debug")]
-    pub(crate) fn scan_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn scan_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         let result = DirTraversalBuilder::new()
             .group_by(|_fe| ())
             .stop_flag(stop_flag)
@@ -54,13 +65,21 @@ impl VideoOptimizer {
             .run();
 
         match result {
-            DirTraversalResult::SuccessFiles { grouped_file_entries, warnings } => {
+            DirTraversalResult::SuccessFiles {
+                grouped_file_entries,
+                warnings,
+            } => {
                 match &self.params {
                     VideoOptimizerParameters::VideoTranscode(_) => {
                         self.video_transcode_test_entries = grouped_file_entries
                             .into_values()
                             .flatten()
-                            .map(|fe| (fe.get_path().to_string_lossy().to_string(), fe.into_video_transcode_entry()))
+                            .map(|fe| {
+                                (
+                                    fe.get_path().to_string_lossy().to_string(),
+                                    fe.into_video_transcode_entry(),
+                                )
+                            })
                             .collect();
                         info!("Found {} files to check", self.video_transcode_test_entries.len());
                     }
@@ -83,15 +102,26 @@ impl VideoOptimizer {
     }
 
     #[fun_time(message = "check_files", level = "debug")]
-    pub(crate) fn check_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn check_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         match self.params.clone() {
-            VideoOptimizerParameters::VideoTranscode(params) => self.process_video_transcode(stop_flag, progress_sender, params),
+            VideoOptimizerParameters::VideoTranscode(params) => {
+                self.process_video_transcode(stop_flag, progress_sender, params)
+            }
             VideoOptimizerParameters::VideoCrop(_) => self.process_video_crop(stop_flag, progress_sender),
         }
     }
 
     #[fun_time(message = "process_video_transcode", level = "debug")]
-    fn process_video_transcode(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>, params: VideoTranscodeParams) -> WorkContinueStatus {
+    fn process_video_transcode(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+        params: VideoTranscodeParams,
+    ) -> WorkContinueStatus {
         if self.video_transcode_test_entries.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -120,7 +150,10 @@ impl VideoOptimizer {
             .while_some()
             .collect();
 
-        self.common_data.text_messages.warnings.extend(entries.iter().filter_map(|e| e.error.as_ref()).cloned());
+        self.common_data
+            .text_messages
+            .warnings
+            .extend(entries.iter().filter_map(|e| e.error.as_ref()).cloned());
         entries.extend(records_already_cached.into_values());
 
         progress_handler.join_thread();
@@ -140,7 +173,11 @@ impl VideoOptimizer {
     }
 
     #[fun_time(message = "process_video_crop", level = "debug")]
-    fn process_video_crop(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn process_video_crop(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.video_crop_test_entries.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -196,7 +233,12 @@ impl VideoOptimizer {
     }
 
     #[fun_time(message = "create_transcode_thumbnails", level = "debug")]
-    fn create_transcode_thumbnails(&mut self, progress_sender: Option<&Sender<ProgressData>>, stop_flag: &Arc<AtomicBool>, params: &VideoTranscodeParams) -> WorkContinueStatus {
+    fn create_transcode_thumbnails(
+        &mut self,
+        progress_sender: Option<&Sender<ProgressData>>,
+        stop_flag: &Arc<AtomicBool>,
+        params: &VideoTranscodeParams,
+    ) -> WorkContinueStatus {
         let progress_handler = prepare_thread_handler_common(
             progress_sender,
             ToolStage::VideoOptimizer(VideoOptimizerStage::CreatingThumbnails),
@@ -268,7 +310,12 @@ impl VideoOptimizer {
     }
 
     #[fun_time(message = "create_crop_thumbnails", level = "debug")]
-    fn create_crop_thumbnails(&mut self, progress_sender: Option<&Sender<ProgressData>>, stop_flag: &Arc<AtomicBool>, params: &VideoCropParams) -> WorkContinueStatus {
+    fn create_crop_thumbnails(
+        &mut self,
+        progress_sender: Option<&Sender<ProgressData>>,
+        stop_flag: &Arc<AtomicBool>,
+        params: &VideoCropParams,
+    ) -> WorkContinueStatus {
         let progress_handler = prepare_thread_handler_common(
             progress_sender,
             ToolStage::VideoOptimizer(VideoOptimizerStage::CreatingThumbnails),
@@ -349,30 +396,71 @@ impl VideoOptimizer {
         BTreeMap<String, VideoTranscodeEntry>,
         BTreeMap<String, VideoTranscodeEntry>,
     ) {
-        load_and_split_cache_generalized_by_path(&get_video_transcode_cache_file(), mem::take(&mut self.video_transcode_test_entries), self)
+        load_and_split_cache_generalized_by_path(
+            &get_video_transcode_cache_file(),
+            mem::take(&mut self.video_transcode_test_entries),
+            self,
+        )
     }
 
     #[fun_time(message = "load_video_crop_cache", level = "debug")]
-    fn load_video_crop_cache(&mut self, params: &VideoCropParams) -> (BTreeMap<String, VideoCropEntry>, BTreeMap<String, VideoCropEntry>, BTreeMap<String, VideoCropEntry>) {
-        load_and_split_cache_generalized_by_path(&get_video_crop_cache_file(params), mem::take(&mut self.video_crop_test_entries), self)
+    fn load_video_crop_cache(
+        &mut self,
+        params: &VideoCropParams,
+    ) -> (
+        BTreeMap<String, VideoCropEntry>,
+        BTreeMap<String, VideoCropEntry>,
+        BTreeMap<String, VideoCropEntry>,
+    ) {
+        load_and_split_cache_generalized_by_path(
+            &get_video_crop_cache_file(params),
+            mem::take(&mut self.video_crop_test_entries),
+            self,
+        )
     }
 
     #[fun_time(message = "save_video_transcode_cache", level = "debug")]
-    fn save_video_transcode_cache(&mut self, vec_file_entry: &[VideoTranscodeEntry], loaded_hash_map: BTreeMap<String, VideoTranscodeEntry>) {
-        save_and_connect_cache_generalized_by_path(&get_video_transcode_cache_file(), vec_file_entry, loaded_hash_map, self);
+    fn save_video_transcode_cache(
+        &mut self,
+        vec_file_entry: &[VideoTranscodeEntry],
+        loaded_hash_map: BTreeMap<String, VideoTranscodeEntry>,
+    ) {
+        save_and_connect_cache_generalized_by_path(
+            &get_video_transcode_cache_file(),
+            vec_file_entry,
+            loaded_hash_map,
+            self,
+        );
     }
 
     #[fun_time(message = "save_video_crop_cache", level = "debug")]
-    fn save_video_crop_cache(&mut self, vec_file_entry: &[VideoCropEntry], params: &VideoCropParams, loaded_hash_map: BTreeMap<String, VideoCropEntry>) {
-        save_and_connect_cache_generalized_by_path(&get_video_crop_cache_file(params), vec_file_entry, loaded_hash_map, self);
+    fn save_video_crop_cache(
+        &mut self,
+        vec_file_entry: &[VideoCropEntry],
+        params: &VideoCropParams,
+        loaded_hash_map: BTreeMap<String, VideoCropEntry>,
+    ) {
+        save_and_connect_cache_generalized_by_path(
+            &get_video_crop_cache_file(params),
+            vec_file_entry,
+            loaded_hash_map,
+            self,
+        );
     }
 
     #[fun_time(message = "fix_files", level = "debug")]
-    pub(crate) fn fix_files(&mut self, stop_flag: &Arc<AtomicBool>, _progress_sender: Option<&Sender<ProgressData>>, fix_params: VideoOptimizerFixParams) {
+    pub(crate) fn fix_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        _progress_sender: Option<&Sender<ProgressData>>,
+        fix_params: VideoOptimizerFixParams,
+    ) {
         match self.params.clone() {
             VideoOptimizerParameters::VideoTranscode(_) => {
                 let VideoOptimizerFixParams::VideoTranscode(video_transcode_params) = fix_params else {
-                    unreachable!("VideoTranscode mode should have VideoTranscode fix_params(caller is responsible for that)");
+                    unreachable!(
+                        "VideoTranscode mode should have VideoTranscode fix_params(caller is responsible for that)"
+                    );
                 };
 
                 let transcode_warnings: Vec<_> = mem::take(&mut self.video_transcode_result_entries)
@@ -382,9 +470,18 @@ impl VideoOptimizer {
                             return None;
                         }
 
-                        match process_video(stop_flag, &entry.path.to_string_lossy(), entry.size, &video_transcode_params) {
+                        match process_video(
+                            stop_flag,
+                            &entry.path.to_string_lossy(),
+                            entry.size,
+                            &video_transcode_params,
+                        ) {
                             Ok(_new_size) => Some(None),
-                            Err(e) => Some(Some(flc!("core_failed_to_optimize_video", file = entry.path.to_string_lossy(), reason = e))),
+                            Err(e) => Some(Some(flc!(
+                                "core_failed_to_optimize_video",
+                                file = entry.path.to_string_lossy(),
+                                reason = e
+                            ))),
                         }
                     })
                     .while_some()
@@ -416,7 +513,11 @@ impl VideoOptimizer {
 
                         match fix_video_crop(&entry.path, &entry_crop_params, stop_flag, &entry.codec) {
                             Ok(()) => Some(None),
-                            Err(e) => Some(Some(flc!("core_failed_to_crop_video", file = entry.path.to_string_lossy(), reason = e))),
+                            Err(e) => Some(Some(flc!(
+                                "core_failed_to_crop_video",
+                                file = entry.path.to_string_lossy(),
+                                reason = e
+                            ))),
                         }
                     })
                     .while_some()
@@ -436,6 +537,10 @@ pub fn get_video_transcode_cache_file() -> String {
 pub fn get_video_crop_cache_file(params: &VideoCropParams) -> String {
     format!(
         "cache_video_crop_{CACHE_VIDEO_OPTIMIZE_VERSION}_{:?}_t{}_p{}_s{}_c{}.bin",
-        params.crop_detect, params.black_pixel_threshold, params.black_bar_min_percentage, params.max_samples, params.min_crop_size
+        params.crop_detect,
+        params.black_pixel_threshold,
+        params.black_bar_min_percentage,
+        params.max_samples,
+        params.min_crop_size
     )
 }

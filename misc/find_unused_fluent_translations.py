@@ -14,14 +14,14 @@ def find_files(root: str, ext: str, folder: str | None) -> list[str]:
 def read_files(files: list[str]) -> str:
     content = ""
     for f in files:
-        with open(f, "r", encoding="utf-8") as file:
+        with open(f, encoding="utf-8") as file:
             content += file.read() + "\n"
     return content
 
 
 def extract_ftl_keys(ftl_path: str) -> list[str]:
     keys = []
-    with open(ftl_path, "r", encoding="utf-8") as f:
+    with open(ftl_path, encoding="utf-8") as f:
         lines = f.readlines()
         for line in lines:
             line = line.strip()

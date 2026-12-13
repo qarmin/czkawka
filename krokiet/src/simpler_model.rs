@@ -1,7 +1,6 @@
 use slint::{Model, ModelRc, SharedString, VecModel};
 
-use crate::SingleMainListModel;
-use crate::common::connect_i32_into_u64;
+use crate::{SingleMainListModel, common::connect_i32_into_u64};
 
 #[derive(Clone)]
 pub struct SimplerSingleMainListModel {
@@ -59,7 +58,10 @@ pub trait ToSimplerVec {
 
 impl ToSimplerVec for ModelRc<SingleMainListModel> {
     fn to_simpler_enumerated_vec(self) -> Vec<(usize, SimplerSingleMainListModel)> {
-        let vec_model = self.as_any().downcast_ref::<VecModel<SingleMainListModel>>().expect("Only VecModel is supported");
+        let vec_model = self
+            .as_any()
+            .downcast_ref::<VecModel<SingleMainListModel>>()
+            .expect("Only VecModel is supported");
         vec_model
             .iter()
             .enumerate()
@@ -73,7 +75,7 @@ pub trait ToSlintModel {
 }
 impl ToSlintModel for Vec<SimplerSingleMainListModel> {
     fn to_vec_model(self) -> Vec<SingleMainListModel> {
-        self.into_iter().map(|model| model.into()).collect()
+        self.into_iter().map(std::convert::Into::into).collect()
     }
 }
 

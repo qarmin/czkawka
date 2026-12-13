@@ -1,19 +1,19 @@
-use std::fs::File;
-use std::path::Path;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    fs::File,
+    path::Path,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use log::error;
 use rusty_chromaprint::{Configuration, Fingerprinter};
-use symphonia::core::codecs::CodecParameters;
-use symphonia::core::codecs::audio::AudioDecoderOptions;
-use symphonia::core::formats::FormatOptions;
-use symphonia::core::formats::probe::Hint;
-use symphonia::core::io::MediaSourceStream;
-use symphonia::core::meta::MetadataOptions;
+use symphonia::core::{
+    codecs::{CodecParameters, audio::AudioDecoderOptions},
+    formats::{FormatOptions, probe::Hint},
+    io::MediaSourceStream,
+    meta::MetadataOptions,
+};
 
-use crate::common::create_crash_message;
-use crate::common::progress_stop_handler::check_if_stop_received;
+use crate::common::{create_crash_message, progress_stop_handler::check_if_stop_received};
 
 /// Compute a Chromaprint fingerprint for the first audio track found in `path`.
 ///
@@ -25,7 +25,11 @@ use crate::common::progress_stop_handler::check_if_stop_received;
 /// - `Ok(Some((fingerprint, duration_seconds)))` on success
 /// - `Ok(None)` if the stop flag was raised during processing
 /// - `Err(message)` on processing failure or if no audio track is found
-pub(crate) fn calc_fingerprint_and_duration<P: AsRef<Path>>(path: P, config: &Configuration, stop_flag: &Arc<AtomicBool>) -> Result<Option<(Vec<u32>, u32)>, String> {
+pub(crate) fn calc_fingerprint_and_duration<P: AsRef<Path>>(
+    path: P,
+    config: &Configuration,
+    stop_flag: &Arc<AtomicBool>,
+) -> Result<Option<(Vec<u32>, u32)>, String> {
     let path = path.as_ref().to_path_buf();
     std::panic::catch_unwind(|| {
         let path = &path;
@@ -83,7 +87,11 @@ pub(crate) fn calc_fingerprint_and_duration<P: AsRef<Path>>(path: P, config: &Co
             let packet = match format.next_packet() {
                 Ok(Some(packet)) => packet,
                 Ok(None) => break,
-                Err(symphonia::core::errors::Error::IoError(ref e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
+                Err(symphonia::core::errors::Error::IoError(ref e))
+                    if e.kind() == std::io::ErrorKind::UnexpectedEof =>
+                {
+                    break;
+                }
                 Err(e) => return Err(format!("error while reading audio packet: {e}")),
             };
 
@@ -98,7 +106,9 @@ pub(crate) fn calc_fingerprint_and_duration<P: AsRef<Path>>(path: P, config: &Co
                     if !printer_started {
                         audio_sample_rate = spec.rate();
                         audio_channels = spec.channels().count() as u32;
-                        printer.start(audio_sample_rate, audio_channels).map_err(|_| "initializing fingerprinter".to_string())?;
+                        printer
+                            .start(audio_sample_rate, audio_channels)
+                            .map_err(|_| "initializing fingerprinter".to_string())?;
                         printer_started = true;
                     }
 
@@ -148,7 +158,11 @@ pub(crate) fn calc_fingerprint_and_duration<P: AsRef<Path>>(path: P, config: &Co
         Ok(Some((fingerprint, duration_seconds)))
     })
     .unwrap_or_else(|_| {
-        let message = create_crash_message("Symphonia", &path.to_string_lossy(), "https://github.com/pdeljanov/Symphonia");
+        let message = create_crash_message(
+            "Symphonia",
+            &path.to_string_lossy(),
+            "https://github.com/pdeljanov/Symphonia",
+        );
         error!("{message}");
         Err(message)
     })

@@ -15,7 +15,7 @@
 
 ## Glossary
 
-For shared terminology (Reference paths, Included/Excluded paths, Excluded items, Cache) see [Terminology in the main guide](Instruction.md#terminology-shared-across-all-frontends).
+For shared terminology (Reference paths, Included/Excluded paths, Excluded items, Cache) see [Terminology in the main guide](INSTRUCTION.md#terminology-shared-across-all-frontends).
 
 Krokiet-specific or tool-focused terms:
 
@@ -420,7 +420,7 @@ This populates the thumbnail cache so Krokiet can display previews without re-co
 
 ## Config and Cache Files
 
-For default paths, cache file descriptions, env var overrides, and portable-drive setup see [Config/Cache files in the main guide](Instruction.md#configcache-files).
+For default paths, cache file descriptions, env var overrides, and portable-drive setup see [Config/Cache files in the main guide](INSTRUCTION.md#configcache-files).
 
 ### Krokiet config files
 
@@ -441,6 +441,6 @@ Cache is shared with CLI (`~/.cache/czkawka/` on Linux).
 
 ## Tips and Tricks
 
-For cross-frontend tips (cache management, prehash, partial scans, native CPU build) see [Tips, Tricks and Known Bugs in the main guide](Instruction.md#tips-tricks-and-known-bugs).
+For cross-frontend tips (cache management, prehash, partial scans, native CPU build) see [Tips, Tricks and Known Bugs in the main guide](INSTRUCTION.md#tips-tricks-and-known-bugs).
 
 - **Selection visibility** - if not all columns are visible (e.g. modification date, size), use the horizontal scrollbar below the results list or narrow other columns by dragging their dividers.

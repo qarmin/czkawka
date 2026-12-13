@@ -1,17 +1,20 @@
 use log::trace;
 use slint::ComponentHandle;
 
-use crate::common::{connect_i32_into_u64, split_u64_into_i32s};
-use crate::{ActiveTab, Callabler, GuiState, MainWindow};
+use crate::{
+    ActiveTab, Callabler, GuiState, MainWindow,
+    common::{connect_i32_into_u64, split_u64_into_i32s},
+};
 
 pub(crate) fn change_number_of_checked_items(app: &MainWindow) {
     let a = app.as_weak();
-    app.global::<Callabler>().on_change_number_of_checked_items(move |number_of_changed_items| {
-        trace!("Changing number of checked items with {number_of_changed_items}");
-        let app = a.upgrade().expect("Failed to upgrade app :(");
-        let active_tab = app.global::<GuiState>().get_active_tab();
-        change_number_of_enabled_items(&app, active_tab, number_of_changed_items as i64);
-    });
+    app.global::<Callabler>()
+        .on_change_number_of_checked_items(move |number_of_changed_items| {
+            trace!("Changing number of checked items with {number_of_changed_items}");
+            let app = a.upgrade().expect("Failed to upgrade app :(");
+            let active_tab = app.global::<GuiState>().get_active_tab();
+            change_number_of_enabled_items(&app, active_tab, number_of_changed_items as i64);
+        });
 }
 
 // TODO - sad day for code readability, because slint not supports i64 - https://github.com/slint-ui/slint/issues/6589

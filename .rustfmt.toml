@@ -1,6 +1,6 @@
 newline_style = "Unix"
-max_width = 180
+max_width = 120
 
-# Enable only with nightly channel via - cargo +nightly fmt
-imports_granularity = "Module"
+# Nightly-only - applied via: cargo +nightly fmt
+imports_granularity = "Crate"
 group_imports = "StdExternalCrate"

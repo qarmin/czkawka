@@ -5,8 +5,10 @@ mod treemap;
 
 use std::f32::consts::TAU;
 
-use crate::tools::disk_usage::category::{CATEGORY_COUNT, FileCategory};
-use crate::tools::disk_usage::tree::{CategorySizes, DiskNode, DiskTree, NodeAddress, NodeKind};
+use crate::tools::disk_usage::{
+    category::{CATEGORY_COUNT, FileCategory},
+    tree::{CategorySizes, DiskNode, DiskTree, NodeAddress, NodeKind},
+};
 
 /// Share of the radius taken by the centre of the sunburst, where its root is shown.
 pub const SUNBURST_CENTER_RADIUS: f32 = 0.38;
@@ -76,7 +78,11 @@ impl LayoutOptions {
     /// Aspect ratio of the drawing area, from its pixel size when known.
     pub(crate) fn effective_aspect_ratio(&self) -> f64 {
         let (width, height) = self.canvas_size_px;
-        let aspect = if width > 0.0 && height > 0.0 { width / height } else { self.aspect_ratio };
+        let aspect = if width > 0.0 && height > 0.0 {
+            width / height
+        } else {
+            self.aspect_ratio
+        };
         f64::from(aspect.max(0.01))
     }
 
@@ -99,7 +105,12 @@ impl LayoutOptions {
     /// Like [`LayoutOptions::measured_size`] for when some categories are disabled; callers that measure many nodes check that once.
     fn measured_size_of_enabled(&self, node: &DiskNode) -> u64 {
         match (&node.category_sizes, node.kind) {
-            (Some(sizes), _) => sizes.iter().zip(&self.enabled_categories).filter(|(_, enabled)| **enabled).map(|(size, _)| *size).sum(),
+            (Some(sizes), _) => sizes
+                .iter()
+                .zip(&self.enabled_categories)
+                .filter(|(_, enabled)| **enabled)
+                .map(|(size, _)| *size)
+                .sum(),
             (None, NodeKind::File) if self.is_enabled(node.category) => node.size,
             (None, _) => 0,
         }
@@ -123,7 +134,12 @@ pub enum Shape {
 impl Shape {
     pub fn contains(&self, x: f32, y: f32) -> bool {
         match *self {
-            Self::Rect { x: left, y: top, width, height } => x >= left && x < left + width && y >= top && y < top + height,
+            Self::Rect {
+                x: left,
+                y: top,
+                width,
+                height,
+            } => x >= left && x < left + width && y >= top && y < top + height,
             Self::Arc {
                 start_angle,
                 end_angle,
@@ -232,7 +248,11 @@ impl Layout {
         let (mut hit, mut parent) = (None, None);
         while let Some(next) = self
             .children(parent)
-            .filter(|&child| self.items.get(child).is_some_and(|item| item.shape.may_contain_descendant(x, y)))
+            .filter(|&child| {
+                self.items
+                    .get(child)
+                    .is_some_and(|item| item.shape.may_contain_descendant(x, y))
+            })
             .last()
         {
             if self.items.get(next).is_some_and(|item| item.shape.contains(x, y)) {
@@ -283,10 +303,11 @@ impl Layout {
         }
         let mut current = None;
         for &index in address {
-            current = Some(
-                self.children(current)
-                    .find(|&child| self.items.get(child).is_some_and(|item| !item.is_omitted_block() && item.index_in_parent == index))?,
-            );
+            current = Some(self.children(current).find(|&child| {
+                self.items
+                    .get(child)
+                    .is_some_and(|item| !item.is_omitted_block() && item.index_in_parent == index)
+            })?);
         }
         current
     }
@@ -335,7 +356,12 @@ pub(crate) struct Measured<'a> {
 /// Splits the children with a non-zero measured size into those that are big enough compared to their siblings and the rest.
 pub(crate) fn measured_children<'a>(children: &'a [DiskNode], options: &LayoutOptions) -> Measured<'a> {
     // With every category enabled the measured size is the size of the node, so nothing has to be stored or computed twice
-    let filtered_sizes = (!options.all_categories_enabled()).then(|| children.iter().map(|node| options.measured_size_of_enabled(node)).collect::<Vec<_>>());
+    let filtered_sizes = (!options.all_categories_enabled()).then(|| {
+        children
+            .iter()
+            .map(|node| options.measured_size_of_enabled(node))
+            .collect::<Vec<_>>()
+    });
     let size_of = |index: usize, node: &DiskNode| match &filtered_sizes {
         Some(sizes) => sizes.get(index).copied().unwrap_or(0),
         None => node.size,
@@ -353,12 +379,21 @@ pub(crate) fn measured_children<'a>(children: &'a [DiskNode], options: &LayoutOp
             continue;
         }
         if size >= min_size {
-            kept.push(MeasuredChild { index: index as u32, node, size });
+            kept.push(MeasuredChild {
+                index: index as u32,
+                node,
+                size,
+            });
         } else {
             omitted.add(size, 1);
         }
     }
-    kept.sort_unstable_by(|left, right| right.size.cmp(&left.size).then_with(|| left.node.name.cmp(&right.node.name)));
+    kept.sort_unstable_by(|left, right| {
+        right
+            .size
+            .cmp(&left.size)
+            .then_with(|| left.node.name.cmp(&right.node.name))
+    });
     Measured { kept, omitted }
 }
 
@@ -366,10 +401,13 @@ pub(crate) fn measured_children<'a>(children: &'a [DiskNode], options: &LayoutOp
 pub(crate) fn measured_composition(node: &DiskNode, options: &LayoutOptions) -> Option<Box<CategorySizes>> {
     let sizes = node.category_sizes.as_ref()?;
     let mut composition = Box::new(**sizes);
-    composition.iter_mut().zip(&options.enabled_categories).for_each(|(size, enabled)| {
-        if !enabled {
-            *size = 0;
-        }
-    });
+    composition
+        .iter_mut()
+        .zip(&options.enabled_categories)
+        .for_each(|(size, enabled)| {
+            if !enabled {
+                *size = 0;
+            }
+        });
     Some(composition)
 }

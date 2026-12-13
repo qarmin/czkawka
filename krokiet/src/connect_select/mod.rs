@@ -1,21 +1,26 @@
 pub(crate) mod custom_select;
 
-use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex},
+};
 
 use log::error;
 use regex::Regex;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
-use crate::common::{connect_i32_into_u64, create_model_from_model_vec};
-use crate::connect_row_selection::checker::change_number_of_enabled_items;
-use crate::connect_translation::translate_select_mode;
-use crate::settings::model::{SavedCustomSelectColumnState, SavedCustomSelectTabState};
-use crate::settings::{get_custom_select_state_file, load_data_from_file, save_data_to_file};
-use crate::shared_models::SharedModels;
 use crate::{
-    ActiveTab, Callabler, CustomSelectColumnModel, GuiState, MainWindow, SelectItemsCustomColumnsRequest, SelectMode, SelectModel, Settings, SingleMainListModel,
-    UpdateCustomSelectColumnRequest,
+    ActiveTab, Callabler, CustomSelectColumnModel, GuiState, MainWindow, SelectItemsCustomColumnsRequest, SelectMode,
+    SelectModel, Settings, SingleMainListModel, UpdateCustomSelectColumnRequest,
+    common::{connect_i32_into_u64, create_model_from_model_vec},
+    connect_row_selection::checker::change_number_of_enabled_items,
+    connect_translation::translate_select_mode,
+    settings::{
+        get_custom_select_state_file, load_data_from_file,
+        model::{SavedCustomSelectColumnState, SavedCustomSelectTabState},
+        save_data_to_file,
+    },
+    shared_models::SharedModels,
 };
 
 type SelectionResult = (u64, u64, ModelRc<SingleMainListModel>);
@@ -45,20 +50,42 @@ pub(crate) fn connect_select(app: &MainWindow, shared_models: &Arc<Mutex<SharedM
             SelectMode::InvertSelectionInGroup => invert_selection_in_group(&current_model),
             SelectMode::SelectTheBiggestSize => select_by_property(&current_model, active_tab, Property::Size, true),
             SelectMode::SelectTheSmallestSize => select_by_property(&current_model, active_tab, Property::Size, false),
-            SelectMode::SelectTheBiggestResolution => select_by_property(&current_model, active_tab, Property::Resolution, true),
-            SelectMode::SelectTheSmallestResolution => select_by_property(&current_model, active_tab, Property::Resolution, false),
+            SelectMode::SelectTheBiggestResolution => {
+                select_by_property(&current_model, active_tab, Property::Resolution, true)
+            }
+            SelectMode::SelectTheSmallestResolution => {
+                select_by_property(&current_model, active_tab, Property::Resolution, false)
+            }
             SelectMode::SelectNewest => select_by_property(&current_model, active_tab, Property::Date, true),
             SelectMode::SelectOldest => select_by_property(&current_model, active_tab, Property::Date, false),
-            SelectMode::SelectShortestPath => select_by_property(&current_model, active_tab, Property::PathLength, false),
+            SelectMode::SelectShortestPath => {
+                select_by_property(&current_model, active_tab, Property::PathLength, false)
+            }
             SelectMode::SelectLongestPath => select_by_property(&current_model, active_tab, Property::PathLength, true),
-            SelectMode::SelectAllExceptBiggestSize => select_all_except_by_property(&current_model, active_tab, Property::Size, true),
-            SelectMode::SelectAllExceptSmallestSize => select_all_except_by_property(&current_model, active_tab, Property::Size, false),
-            SelectMode::SelectAllExceptBiggestResolution => select_all_except_by_property(&current_model, active_tab, Property::Resolution, true),
-            SelectMode::SelectAllExceptSmallestResolution => select_all_except_by_property(&current_model, active_tab, Property::Resolution, false),
-            SelectMode::SelectAllExceptNewest => select_all_except_by_property(&current_model, active_tab, Property::Date, true),
-            SelectMode::SelectAllExceptOldest => select_all_except_by_property(&current_model, active_tab, Property::Date, false),
-            SelectMode::SelectAllExceptLongestPath => select_all_except_by_property(&current_model, active_tab, Property::PathLength, true),
-            SelectMode::SelectAllExceptShortestPath => select_all_except_by_property(&current_model, active_tab, Property::PathLength, false),
+            SelectMode::SelectAllExceptBiggestSize => {
+                select_all_except_by_property(&current_model, active_tab, Property::Size, true)
+            }
+            SelectMode::SelectAllExceptSmallestSize => {
+                select_all_except_by_property(&current_model, active_tab, Property::Size, false)
+            }
+            SelectMode::SelectAllExceptBiggestResolution => {
+                select_all_except_by_property(&current_model, active_tab, Property::Resolution, true)
+            }
+            SelectMode::SelectAllExceptSmallestResolution => {
+                select_all_except_by_property(&current_model, active_tab, Property::Resolution, false)
+            }
+            SelectMode::SelectAllExceptNewest => {
+                select_all_except_by_property(&current_model, active_tab, Property::Date, true)
+            }
+            SelectMode::SelectAllExceptOldest => {
+                select_all_except_by_property(&current_model, active_tab, Property::Date, false)
+            }
+            SelectMode::SelectAllExceptLongestPath => {
+                select_all_except_by_property(&current_model, active_tab, Property::PathLength, true)
+            }
+            SelectMode::SelectAllExceptShortestPath => {
+                select_all_except_by_property(&current_model, active_tab, Property::PathLength, false)
+            }
 
             SelectMode::SelectCustom => return,
         };
@@ -83,80 +110,108 @@ pub(crate) fn connect_select(app: &MainWindow, shared_models: &Arc<Mutex<SharedM
 
         if save_restore {
             let tab_key = format!("{active_tab:?}");
-            let saved_states: BTreeMap<String, SavedCustomSelectTabState> = load_data_from_file(get_custom_select_state_file()).unwrap_or_default();
+            let saved_states: BTreeMap<String, SavedCustomSelectTabState> =
+                load_data_from_file(get_custom_select_state_file()).unwrap_or_default();
             if let Some(saved) = saved_states.get(&tab_key) {
                 for (col, saved_col) in columns.iter_mut().zip(saved.columns.iter()) {
                     col.enabled = saved_col.enabled;
                     col.filter_value = SharedString::from(saved_col.filter_value.as_str());
                 }
-                app.global::<GuiState>().set_custom_select_restored_case_sensitive(saved.case_sensitive);
-                app.global::<GuiState>().set_custom_select_restored_leave_one_in_group(saved.leave_one_in_group);
+                app.global::<GuiState>()
+                    .set_custom_select_restored_case_sensitive(saved.case_sensitive);
+                app.global::<GuiState>()
+                    .set_custom_select_restored_leave_one_in_group(saved.leave_one_in_group);
             } else {
-                app.global::<GuiState>().set_custom_select_restored_case_sensitive(false);
-                app.global::<GuiState>().set_custom_select_restored_leave_one_in_group(true);
+                app.global::<GuiState>()
+                    .set_custom_select_restored_case_sensitive(false);
+                app.global::<GuiState>()
+                    .set_custom_select_restored_leave_one_in_group(true);
             }
         }
 
-        app.global::<GuiState>().set_custom_select_columns(create_model_from_model_vec(&columns));
+        app.global::<GuiState>()
+            .set_custom_select_columns(create_model_from_model_vec(&columns));
     });
 
     let a = app.as_weak();
-    app.global::<Callabler>().on_update_custom_select_column(move |request| {
-        let UpdateCustomSelectColumnRequest { col_idx, enabled, filter_value } = request;
-        let app = a.upgrade().expect("Failed to upgrade app :(");
-        let model = app.global::<GuiState>().get_custom_select_columns();
-        let idx = col_idx as usize;
-        let mut col = model
-            .row_data(idx)
-            .unwrap_or_else(|| panic!("Custom select column idx={idx} out of bounds (row_count={})", model.row_count()));
-        col.enabled = enabled;
-        col.filter_value = filter_value;
-        model.set_row_data(idx, col);
-    });
+    app.global::<Callabler>()
+        .on_update_custom_select_column(move |request| {
+            let UpdateCustomSelectColumnRequest {
+                col_idx,
+                enabled,
+                filter_value,
+            } = request;
+            let app = a.upgrade().expect("Failed to upgrade app :(");
+            let model = app.global::<GuiState>().get_custom_select_columns();
+            let idx = col_idx as usize;
+            let mut col = model.row_data(idx).unwrap_or_else(|| {
+                panic!(
+                    "Custom select column idx={idx} out of bounds (row_count={})",
+                    model.row_count()
+                )
+            });
+            col.enabled = enabled;
+            col.filter_value = filter_value;
+            model.set_row_data(idx, col);
+        });
 
     let a = app.as_weak();
-    app.global::<Callabler>().on_select_items_custom_columns(move |request| {
-        let SelectItemsCustomColumnsRequest {
-            select_mode,
-            case_sensitive,
-            leave_one_in_group,
-            save_restore,
-        } = request;
-        let app = a.upgrade().expect("Failed to upgrade app :(");
-        let active_tab = app.global::<GuiState>().get_active_tab();
-        let current_model = active_tab.get_tool_model(&app);
-        let columns: Vec<CustomSelectColumnModel> = app.global::<GuiState>().get_custom_select_columns().iter().collect();
+    app.global::<Callabler>()
+        .on_select_items_custom_columns(move |request| {
+            let SelectItemsCustomColumnsRequest {
+                select_mode,
+                case_sensitive,
+                leave_one_in_group,
+                save_restore,
+            } = request;
+            let app = a.upgrade().expect("Failed to upgrade app :(");
+            let active_tab = app.global::<GuiState>().get_active_tab();
+            let current_model = active_tab.get_tool_model(&app);
+            let columns: Vec<CustomSelectColumnModel> =
+                app.global::<GuiState>().get_custom_select_columns().iter().collect();
 
-        let leave_one_in_group = leave_one_in_group && (active_tab.get_is_header_mode() && !shared_models.lock().expect("Lock poisoned").get_use_reference_folders(active_tab));
+            let leave_one_in_group = leave_one_in_group
+                && (active_tab.get_is_header_mode()
+                    && !shared_models
+                        .lock()
+                        .expect("Lock poisoned")
+                        .get_use_reference_folders(active_tab));
 
-        if save_restore {
-            let tab_key = format!("{active_tab:?}");
-            let mut saved_states: BTreeMap<String, SavedCustomSelectTabState> = load_data_from_file(get_custom_select_state_file()).unwrap_or_default();
-            let saved_columns = columns
-                .iter()
-                .map(|c| SavedCustomSelectColumnState {
-                    enabled: c.enabled,
-                    filter_value: c.filter_value.to_string(),
-                })
-                .collect();
-            saved_states.insert(
-                tab_key,
-                SavedCustomSelectTabState {
-                    case_sensitive,
-                    leave_one_in_group,
-                    columns: saved_columns,
-                },
+            if save_restore {
+                let tab_key = format!("{active_tab:?}");
+                let mut saved_states: BTreeMap<String, SavedCustomSelectTabState> =
+                    load_data_from_file(get_custom_select_state_file()).unwrap_or_default();
+                let saved_columns = columns
+                    .iter()
+                    .map(|c| SavedCustomSelectColumnState {
+                        enabled: c.enabled,
+                        filter_value: c.filter_value.to_string(),
+                    })
+                    .collect();
+                saved_states.insert(
+                    tab_key,
+                    SavedCustomSelectTabState {
+                        case_sensitive,
+                        leave_one_in_group,
+                        columns: saved_columns,
+                    },
+                );
+                if let Err(e) = save_data_to_file(get_custom_select_state_file(), &saved_states) {
+                    error!("Failed to save custom select state: {e}");
+                }
+            }
+
+            let (checked_items, unchecked_items, new_model) = custom_select::select_custom_columns(
+                &current_model,
+                active_tab,
+                select_mode,
+                &columns,
+                case_sensitive,
+                leave_one_in_group,
             );
-            if let Err(e) = save_data_to_file(get_custom_select_state_file(), &saved_states) {
-                error!("Failed to save custom select state: {e}");
-            }
-        }
-
-        let (checked_items, unchecked_items, new_model) =
-            custom_select::select_custom_columns(&current_model, active_tab, select_mode, &columns, case_sensitive, leave_one_in_group);
-        active_tab.set_tool_model(&app, new_model);
-        change_number_of_enabled_items(&app, active_tab, checked_items as i64 - unchecked_items as i64);
-    });
+            active_tab.set_tool_model(&app, new_model);
+            change_number_of_enabled_items(&app, active_tab, checked_items as i64 - unchecked_items as i64);
+        });
 }
 
 #[derive(Clone, Copy)]
@@ -170,42 +225,107 @@ enum Property {
 pub(crate) fn set_select_buttons(app: &MainWindow) {
     let active_tab = app.global::<GuiState>().get_active_tab();
     let settings = app.global::<Settings>();
-    let mut base_buttons = vec![SelectMode::SelectCustom, SelectMode::SelectAll, SelectMode::UnselectAll, SelectMode::InvertSelection];
+    let mut base_buttons = vec![
+        SelectMode::SelectCustom,
+        SelectMode::SelectAll,
+        SelectMode::UnselectAll,
+        SelectMode::InvertSelection,
+    ];
 
     let additional_buttons = match active_tab {
         ActiveTab::DuplicateFiles | ActiveTab::SimilarVideos | ActiveTab::SimilarMusic => vec![
             (SelectMode::InvertSelectionInGroup, true),
             (SelectMode::SelectOldest, settings.get_select_show_oldest()),
             (SelectMode::SelectNewest, settings.get_select_show_newest()),
-            (SelectMode::SelectTheSmallestSize, settings.get_select_show_smallest_size()),
-            (SelectMode::SelectTheBiggestSize, settings.get_select_show_biggest_size()),
+            (
+                SelectMode::SelectTheSmallestSize,
+                settings.get_select_show_smallest_size(),
+            ),
+            (
+                SelectMode::SelectTheBiggestSize,
+                settings.get_select_show_biggest_size(),
+            ),
             (SelectMode::SelectShortestPath, settings.get_select_show_shortest_path()),
             (SelectMode::SelectLongestPath, settings.get_select_show_longest_path()),
-            (SelectMode::SelectAllExceptOldest, settings.get_select_show_except_oldest()),
-            (SelectMode::SelectAllExceptNewest, settings.get_select_show_except_newest()),
-            (SelectMode::SelectAllExceptSmallestSize, settings.get_select_show_except_smallest_size()),
-            (SelectMode::SelectAllExceptBiggestSize, settings.get_select_show_except_biggest_size()),
-            (SelectMode::SelectAllExceptShortestPath, settings.get_select_show_except_shortest_path()),
-            (SelectMode::SelectAllExceptLongestPath, settings.get_select_show_except_longest_path()),
+            (
+                SelectMode::SelectAllExceptOldest,
+                settings.get_select_show_except_oldest(),
+            ),
+            (
+                SelectMode::SelectAllExceptNewest,
+                settings.get_select_show_except_newest(),
+            ),
+            (
+                SelectMode::SelectAllExceptSmallestSize,
+                settings.get_select_show_except_smallest_size(),
+            ),
+            (
+                SelectMode::SelectAllExceptBiggestSize,
+                settings.get_select_show_except_biggest_size(),
+            ),
+            (
+                SelectMode::SelectAllExceptShortestPath,
+                settings.get_select_show_except_shortest_path(),
+            ),
+            (
+                SelectMode::SelectAllExceptLongestPath,
+                settings.get_select_show_except_longest_path(),
+            ),
         ],
         ActiveTab::SimilarImages => vec![
             (SelectMode::InvertSelectionInGroup, true),
             (SelectMode::SelectOldest, settings.get_select_show_oldest()),
             (SelectMode::SelectNewest, settings.get_select_show_newest()),
-            (SelectMode::SelectTheSmallestSize, settings.get_select_show_smallest_size()),
-            (SelectMode::SelectTheBiggestSize, settings.get_select_show_biggest_size()),
-            (SelectMode::SelectTheSmallestResolution, settings.get_select_show_smallest_resolution()),
-            (SelectMode::SelectTheBiggestResolution, settings.get_select_show_biggest_resolution()),
+            (
+                SelectMode::SelectTheSmallestSize,
+                settings.get_select_show_smallest_size(),
+            ),
+            (
+                SelectMode::SelectTheBiggestSize,
+                settings.get_select_show_biggest_size(),
+            ),
+            (
+                SelectMode::SelectTheSmallestResolution,
+                settings.get_select_show_smallest_resolution(),
+            ),
+            (
+                SelectMode::SelectTheBiggestResolution,
+                settings.get_select_show_biggest_resolution(),
+            ),
             (SelectMode::SelectShortestPath, settings.get_select_show_shortest_path()),
             (SelectMode::SelectLongestPath, settings.get_select_show_longest_path()),
-            (SelectMode::SelectAllExceptOldest, settings.get_select_show_except_oldest()),
-            (SelectMode::SelectAllExceptNewest, settings.get_select_show_except_newest()),
-            (SelectMode::SelectAllExceptSmallestSize, settings.get_select_show_except_smallest_size()),
-            (SelectMode::SelectAllExceptBiggestSize, settings.get_select_show_except_biggest_size()),
-            (SelectMode::SelectAllExceptSmallestResolution, settings.get_select_show_except_smallest_resolution()),
-            (SelectMode::SelectAllExceptBiggestResolution, settings.get_select_show_except_biggest_resolution()),
-            (SelectMode::SelectAllExceptShortestPath, settings.get_select_show_except_shortest_path()),
-            (SelectMode::SelectAllExceptLongestPath, settings.get_select_show_except_longest_path()),
+            (
+                SelectMode::SelectAllExceptOldest,
+                settings.get_select_show_except_oldest(),
+            ),
+            (
+                SelectMode::SelectAllExceptNewest,
+                settings.get_select_show_except_newest(),
+            ),
+            (
+                SelectMode::SelectAllExceptSmallestSize,
+                settings.get_select_show_except_smallest_size(),
+            ),
+            (
+                SelectMode::SelectAllExceptBiggestSize,
+                settings.get_select_show_except_biggest_size(),
+            ),
+            (
+                SelectMode::SelectAllExceptSmallestResolution,
+                settings.get_select_show_except_smallest_resolution(),
+            ),
+            (
+                SelectMode::SelectAllExceptBiggestResolution,
+                settings.get_select_show_except_biggest_resolution(),
+            ),
+            (
+                SelectMode::SelectAllExceptShortestPath,
+                settings.get_select_show_except_shortest_path(),
+            ),
+            (
+                SelectMode::SelectAllExceptLongestPath,
+                settings.get_select_show_except_longest_path(),
+            ),
         ],
         ActiveTab::EmptyFolders
         | ActiveTab::BigFiles
@@ -222,7 +342,11 @@ pub(crate) fn set_select_buttons(app: &MainWindow) {
         | ActiveTab::About => Vec::new(),
     };
 
-    base_buttons.extend(additional_buttons.into_iter().filter_map(|(mode, enabled)| enabled.then_some(mode)));
+    base_buttons.extend(
+        additional_buttons
+            .into_iter()
+            .filter_map(|(mode, enabled)| enabled.then_some(mode)),
+    );
     base_buttons.reverse();
 
     let new_select_model = base_buttons
@@ -233,34 +357,56 @@ pub(crate) fn set_select_buttons(app: &MainWindow) {
         })
         .collect::<Vec<_>>();
 
-    app.global::<GuiState>().set_select_results_list(ModelRc::new(VecModel::from(new_select_model)));
+    app.global::<GuiState>()
+        .set_select_results_list(ModelRc::new(VecModel::from(new_select_model)));
 }
 
 fn extract_comparable_field(model: &SingleMainListModel, property: Property, active_tab: ActiveTab) -> u64 {
     let mut val_ints = model.val_int.iter();
     match property {
         Property::Size => {
-            let high = val_ints.nth(active_tab.get_int_size_idx()).expect("can find file size property");
+            let high = val_ints
+                .nth(active_tab.get_int_size_idx())
+                .expect("can find file size property");
             let low = val_ints.next().expect("can find file size property");
             connect_i32_into_u64(high, low)
         }
         Property::Date => {
-            let high = val_ints.nth(active_tab.get_int_modification_date_idx()).expect("can find file last modified property");
+            let high = val_ints
+                .nth(active_tab.get_int_modification_date_idx())
+                .expect("can find file last modified property");
             let low = val_ints.next().expect("can find file last modified property");
             connect_i32_into_u64(high, low)
         }
         Property::PathLength => {
-            let path_len = model.val_str.iter().nth(active_tab.get_str_path_idx()).expect("can find file path property").len();
-            let name_len = model.val_str.iter().nth(active_tab.get_str_name_idx()).expect("can find file name property").len();
+            let path_len = model
+                .val_str
+                .iter()
+                .nth(active_tab.get_str_path_idx())
+                .expect("can find file path property")
+                .len();
+            let name_len = model
+                .val_str
+                .iter()
+                .nth(active_tab.get_str_name_idx())
+                .expect("can find file name property")
+                .len();
             // Primary key: directory path length; secondary key: filename length.
             // Packed into a single u64 so the existing comparison infrastructure works unchanged.
             ((path_len as u64) << 32) | (name_len as u64)
         }
-        Property::Resolution => val_ints.nth(active_tab.get_int_pixel_count_idx()).expect("can find pixel count proerty") as u64,
+        Property::Resolution => val_ints
+            .nth(active_tab.get_int_pixel_count_idx())
+            .expect("can find pixel count proerty") as u64,
     }
 }
 
-fn select_by_property(model: &ModelRc<SingleMainListModel>, active_tab: ActiveTab, property: Property, select_max: bool) -> SelectionResult {
+fn select_by_property(
+    model: &ModelRc<SingleMainListModel>,
+    active_tab: ActiveTab,
+    property: Property,
+    select_max: bool,
+) -> SelectionResult {
     let mut checked_items = 0;
 
     let is_header_mode = active_tab.get_is_header_mode();
@@ -310,7 +456,12 @@ fn select_by_property(model: &ModelRc<SingleMainListModel>, active_tab: ActiveTa
 // Selects all items in each group EXCEPT the one with the extreme property value.
 // `spare_max: true`  → spares the biggest/newest/longest item (selects all others).
 // `spare_max: false` → spares the smallest/oldest/shortest item (selects all others).
-fn select_all_except_by_property(model: &ModelRc<SingleMainListModel>, active_tab: ActiveTab, property: Property, spare_max: bool) -> SelectionResult {
+fn select_all_except_by_property(
+    model: &ModelRc<SingleMainListModel>,
+    active_tab: ActiveTab,
+    property: Property,
+    spare_max: bool,
+) -> SelectionResult {
     let mut checked_items = 0;
     let mut unchecked_items = 0;
 
@@ -457,15 +608,25 @@ mod tests {
     use slint::{ModelRc, SharedString, VecModel};
 
     use super::*;
-    use crate::common::{MAX_INT_DATA_DUPLICATE_FILES, MAX_STR_DATA_DUPLICATE_FILES, create_model_from_model_vec, split_u64_into_i32s};
-    use crate::test_common::get_model_vec;
+    use crate::{
+        common::{
+            MAX_INT_DATA_DUPLICATE_FILES, MAX_STR_DATA_DUPLICATE_FILES, create_model_from_model_vec,
+            split_u64_into_i32s,
+        },
+        test_common::get_model_vec,
+    };
 
     // Builds a DuplicateFiles row with the given size encoded in val_int.
     // IntDataDuplicateFiles layout: [ModDatePart1, ModDatePart2, SizePart1, SizePart2]
     fn make_item_with_size(size: u64) -> SingleMainListModel {
         let (part1, part2) = split_u64_into_i32s(size);
         let ints: [i32; MAX_INT_DATA_DUPLICATE_FILES] = [0, 0, part1, part2];
-        let strs: [SharedString; MAX_STR_DATA_DUPLICATE_FILES] = [SharedString::from(""), SharedString::from(""), SharedString::from(""), SharedString::from("")];
+        let strs: [SharedString; MAX_STR_DATA_DUPLICATE_FILES] = [
+            SharedString::from(""),
+            SharedString::from(""),
+            SharedString::from(""),
+            SharedString::from(""),
+        ];
         SingleMainListModel {
             val_int: ModelRc::new(VecModel::from(ints.to_vec())),
             val_str: ModelRc::new(VecModel::from(strs.to_vec())),
@@ -477,7 +638,12 @@ mod tests {
     // StrDataDuplicateFiles layout: [Size_display, Name, Path, ModDate]
     fn make_item_with_path(path: &str, name: &str) -> SingleMainListModel {
         let ints: [i32; MAX_INT_DATA_DUPLICATE_FILES] = [0; MAX_INT_DATA_DUPLICATE_FILES];
-        let strs: [SharedString; MAX_STR_DATA_DUPLICATE_FILES] = [SharedString::from(""), SharedString::from(name), SharedString::from(path), SharedString::from("")];
+        let strs: [SharedString; MAX_STR_DATA_DUPLICATE_FILES] = [
+            SharedString::from(""),
+            SharedString::from(name),
+            SharedString::from(path),
+            SharedString::from(""),
+        ];
         SingleMainListModel {
             val_int: ModelRc::new(VecModel::from(ints.to_vec())),
             val_str: ModelRc::new(VecModel::from(strs.to_vec())),
@@ -615,10 +781,16 @@ mod tests {
         // Layout: [header, small(100), medium(200), large(300)]
         let mut header = crate::test_common::get_main_list_model();
         header.header_row = true;
-        let items = vec![header, make_item_with_size(100), make_item_with_size(200), make_item_with_size(300)];
+        let items = vec![
+            header,
+            make_item_with_size(100),
+            make_item_with_size(200),
+            make_item_with_size(300),
+        ];
         let model = create_model_from_model_vec(&items);
 
-        let (checked_items, unchecked_items, new_model) = select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, true);
+        let (checked_items, unchecked_items, new_model) =
+            select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, true);
 
         assert_eq!(checked_items, 2);
         assert_eq!(unchecked_items, 0);
@@ -632,10 +804,16 @@ mod tests {
         // Layout: [header, small(100), medium(200), large(300)]
         let mut header = crate::test_common::get_main_list_model();
         header.header_row = true;
-        let items = vec![header, make_item_with_size(100), make_item_with_size(200), make_item_with_size(300)];
+        let items = vec![
+            header,
+            make_item_with_size(100),
+            make_item_with_size(200),
+            make_item_with_size(300),
+        ];
         let model = create_model_from_model_vec(&items);
 
-        let (checked_items, unchecked_items, new_model) = select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, false);
+        let (checked_items, unchecked_items, new_model) =
+            select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, false);
 
         assert_eq!(checked_items, 2);
         assert_eq!(unchecked_items, 0);
@@ -662,7 +840,8 @@ mod tests {
         ];
         let model = create_model_from_model_vec(&items);
 
-        let (_checked, _unchecked, new_model) = select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, true);
+        let (_checked, _unchecked, new_model) =
+            select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, true);
 
         assert!(new_model.row_data(1).unwrap().checked); // 100 - selected
         assert!(!new_model.row_data(2).unwrap().checked); // 300 - spared (biggest in group 1)
@@ -683,7 +862,8 @@ mod tests {
         let items = vec![header, item_small, item_medium, item_large];
         let model = create_model_from_model_vec(&items);
 
-        let (checked_items, unchecked_items, new_model) = select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, true);
+        let (checked_items, unchecked_items, new_model) =
+            select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, true);
 
         // item_small was already checked → not counted as newly checked
         // item_medium was already checked → not counted as newly checked
@@ -709,7 +889,8 @@ mod tests {
         let items = vec![header, item_small, item_medium, item_large];
         let model = create_model_from_model_vec(&items);
 
-        let (checked_items, unchecked_items, new_model) = select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, true);
+        let (checked_items, unchecked_items, new_model) =
+            select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, true);
 
         assert_eq!(checked_items, 2); // small and medium go from unchecked → checked
         assert_eq!(unchecked_items, 1); // large goes from checked → unchecked (spared)
@@ -735,7 +916,8 @@ mod tests {
         ];
         let model = create_model_from_model_vec(&items);
 
-        let (_checked, _unchecked, new_model) = select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::PathLength, true);
+        let (_checked, _unchecked, new_model) =
+            select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::PathLength, true);
 
         assert!(new_model.row_data(1).unwrap().checked); // short - selected
         assert!(new_model.row_data(2).unwrap().checked); // medium - selected
@@ -755,7 +937,8 @@ mod tests {
         ];
         let model = create_model_from_model_vec(&items);
 
-        let (_checked, _unchecked, new_model) = select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::PathLength, false);
+        let (_checked, _unchecked, new_model) =
+            select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::PathLength, false);
 
         assert!(!new_model.row_data(1).unwrap().checked); // short - spared (shortest)
         assert!(new_model.row_data(2).unwrap().checked); // medium - selected
@@ -776,7 +959,8 @@ mod tests {
         ];
         let model = create_model_from_model_vec(&items);
 
-        let (_checked, _unchecked, new_model) = select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::PathLength, false);
+        let (_checked, _unchecked, new_model) =
+            select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::PathLength, false);
 
         assert!(!new_model.row_data(1).unwrap().checked); // IMG_0001.JPG - spared (shortest)
         assert!(new_model.row_data(2).unwrap().checked);
@@ -794,12 +978,13 @@ mod tests {
         // long_dir  + short_name → dir=20, name=3  → was sum=23, now key=(20<<32)|3
         let items = vec![
             header,
-            make_item_with_path("/sd", "a_very_long_filename.jpg"),   // dir shorter → spared
+            make_item_with_path("/sd", "a_very_long_filename.jpg"), // dir shorter → spared
             make_item_with_path("/a/much/longer/directory", "b.jpg"), // dir longer → selected
         ];
         let model = create_model_from_model_vec(&items);
 
-        let (_checked, _unchecked, new_model) = select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::PathLength, false);
+        let (_checked, _unchecked, new_model) =
+            select_all_except_by_property(&model, ActiveTab::DuplicateFiles, Property::PathLength, false);
 
         assert!(!new_model.row_data(1).unwrap().checked); // shorter dir - spared
         assert!(new_model.row_data(2).unwrap().checked); // longer dir - selected

@@ -1,21 +1,30 @@
-use std::collections::BTreeMap;
-use std::path::Path;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::{fs, mem, panic};
+use std::{
+    collections::BTreeMap,
+    fs, mem, panic,
+    path::Path,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use log::debug;
 use rayon::prelude::*;
 
-use crate::common::cache::{CACHE_EXIF_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path};
-use crate::common::dir_traversal::{DirTraversalBuilder, DirTraversalResult};
-use crate::common::model::{ToolType, WorkContinueStatus};
-use crate::common::progress_data::{CacheLoadPhase, ExifRemoverStage, ProgressData, ToolStage};
-use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
-use crate::common::tool_data::CommonToolData;
-use crate::tools::exif_remover::{ExifEntry, ExifRemover, ExifRemoverParameters, ExifTagInfo, ExifTagsFixerParams, Info, exif_io};
+use crate::{
+    common::{
+        cache::{
+            CACHE_EXIF_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path,
+        },
+        dir_traversal::{DirTraversalBuilder, DirTraversalResult},
+        model::{ToolType, WorkContinueStatus},
+        progress_data::{CacheLoadPhase, ExifRemoverStage, ProgressData, ToolStage},
+        progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        tool_data::CommonToolData,
+    },
+    tools::exif_remover::{
+        ExifEntry, ExifRemover, ExifRemoverParameters, ExifTagInfo, ExifTagsFixerParams, Info, exif_io,
+    },
+};
 
 impl ExifRemover {
     pub fn new(params: ExifRemoverParameters) -> Self {
@@ -29,7 +38,11 @@ impl ExifRemover {
     }
 
     #[fun_time(message = "find_exif_files", level = "debug")]
-    pub(crate) fn find_exif_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn find_exif_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         let result = DirTraversalBuilder::new()
             .common_data(&self.common_data)
             .group_by(|_fe| ())
@@ -39,7 +52,10 @@ impl ExifRemover {
             .run();
 
         match result {
-            DirTraversalResult::SuccessFiles { grouped_file_entries, warnings } => {
+            DirTraversalResult::SuccessFiles {
+                grouped_file_entries,
+                warnings,
+            } => {
                 self.files_to_check = grouped_file_entries
                     .into_values()
                     .flatten()
@@ -70,9 +86,22 @@ impl ExifRemover {
         &mut self,
         _stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
-    ) -> (BTreeMap<String, ExifEntry>, BTreeMap<String, ExifEntry>, BTreeMap<String, ExifEntry>) {
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::ExifRemover(ExifRemoverStage::LoadingCache(CacheLoadPhase::Loading)), 0, 0);
-        let res = load_and_split_cache_generalized_by_path(&get_exif_remover_cache_file(), mem::take(&mut self.files_to_check), self);
+    ) -> (
+        BTreeMap<String, ExifEntry>,
+        BTreeMap<String, ExifEntry>,
+        BTreeMap<String, ExifEntry>,
+    ) {
+        let progress_handler = prepare_thread_handler_common(
+            progress_sender,
+            ToolStage::ExifRemover(ExifRemoverStage::LoadingCache(CacheLoadPhase::Loading)),
+            0,
+            0,
+        );
+        let res = load_and_split_cache_generalized_by_path(
+            &get_exif_remover_cache_file(),
+            mem::take(&mut self.files_to_check),
+            self,
+        );
 
         progress_handler.join_thread();
         res
@@ -86,20 +115,35 @@ impl ExifRemover {
         _stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) {
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::ExifRemover(ExifRemoverStage::SavingCache), 0, 0);
+        let progress_handler = prepare_thread_handler_common(
+            progress_sender,
+            ToolStage::ExifRemover(ExifRemoverStage::SavingCache),
+            0,
+            0,
+        );
 
-        save_and_connect_cache_generalized_by_path(&get_exif_remover_cache_file(), vec_file_entry, loaded_hash_map, self);
+        save_and_connect_cache_generalized_by_path(
+            &get_exif_remover_cache_file(),
+            vec_file_entry,
+            loaded_hash_map,
+            self,
+        );
 
         progress_handler.join_thread();
     }
 
     #[fun_time(message = "check_exif_in_files", level = "debug")]
-    pub(crate) fn check_exif_in_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn check_exif_in_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.files_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
 
-        let (loaded_hash_map, records_already_cached, non_cached_files_to_check) = self.load_cache(stop_flag, progress_sender);
+        let (loaded_hash_map, records_already_cached, non_cached_files_to_check) =
+            self.load_cache(stop_flag, progress_sender);
 
         let progress_handler = prepare_thread_handler_common(
             progress_sender,
@@ -126,10 +170,17 @@ impl ExifRemover {
 
                 match res {
                     Ok(tags) => {
-                        file_entry.exif_tags = tags.into_iter().map(|(name, code, group)| ExifTagInfo { name, code, group }).collect();
+                        file_entry.exif_tags = tags
+                            .into_iter()
+                            .map(|(name, code, group)| ExifTagInfo { name, code, group })
+                            .collect();
                     }
                     Err(e) => {
-                        file_entry.error = Some(format!("Failed to extract Exif data for file \"{}\": {}", file_entry.path.to_string_lossy(), e));
+                        file_entry.error = Some(format!(
+                            "Failed to extract Exif data for file \"{}\": {}",
+                            file_entry.path.to_string_lossy(),
+                            e
+                        ));
                     }
                 }
 
@@ -151,14 +202,24 @@ impl ExifRemover {
                 continue;
             }
 
-            entry.exif_tags.retain(|tag_item| !self.params.ignored_tags.contains(&tag_item.name));
+            entry
+                .exif_tags
+                .retain(|tag_item| !self.params.ignored_tags.contains(&tag_item.name));
         }
 
-        self.exif_files = vec_file_entry.into_iter().filter(|f| f.error.is_none() && !f.exif_tags.is_empty()).collect();
-        self.exif_files.iter_mut().for_each(|file| file.exif_tags.sort_unstable_by(|a, b| a.name.cmp(&b.name)));
+        self.exif_files = vec_file_entry
+            .into_iter()
+            .filter(|f| f.error.is_none() && !f.exif_tags.is_empty())
+            .collect();
+        self.exif_files
+            .iter_mut()
+            .for_each(|file| file.exif_tags.sort_unstable_by(|a, b| a.name.cmp(&b.name)));
 
         self.information.number_of_files_with_exif = self.exif_files.len();
-        debug!("Found {} files with EXIF data.", self.information.number_of_files_with_exif);
+        debug!(
+            "Found {} files with EXIF data.",
+            self.information.number_of_files_with_exif
+        );
 
         self.files_to_check = Default::default();
 
@@ -170,7 +231,12 @@ impl ExifRemover {
     }
 
     #[fun_time(message = "fix_files", level = "debug")]
-    pub(crate) fn fix_files(&mut self, stop_flag: &Arc<AtomicBool>, _progress_sender: Option<&Sender<ProgressData>>, fix_params: ExifTagsFixerParams) {
+    pub(crate) fn fix_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        _progress_sender: Option<&Sender<ProgressData>>,
+        fix_params: ExifTagsFixerParams,
+    ) {
         let warnings: Vec<_> = mem::take(&mut self.exif_files)
             .into_par_iter()
             .map(|entry| {
@@ -178,10 +244,22 @@ impl ExifRemover {
                     return None;
                 }
 
-                let exif_data_to_remove: Vec<(u16, String)> = entry.exif_tags.iter().map(|item_tag| (item_tag.code, item_tag.group.clone())).collect();
-                match clean_exif_tags(&entry.path.to_string_lossy(), &exif_data_to_remove, fix_params.override_file) {
+                let exif_data_to_remove: Vec<(u16, String)> = entry
+                    .exif_tags
+                    .iter()
+                    .map(|item_tag| (item_tag.code, item_tag.group.clone()))
+                    .collect();
+                match clean_exif_tags(
+                    &entry.path.to_string_lossy(),
+                    &exif_data_to_remove,
+                    fix_params.override_file,
+                ) {
                     Ok(_number_removed_tags) => Some(None),
-                    Err(e) => Some(Some(format!("Failed to clean EXIF tags for file \"{}\": {}", entry.path.to_string_lossy(), e))),
+                    Err(e) => Some(Some(format!(
+                        "Failed to clean EXIF tags for file \"{}\": {}",
+                        entry.path.to_string_lossy(),
+                        e
+                    ))),
                 }
             })
             .while_some()
@@ -223,7 +301,12 @@ fn extract_exif_tags(path: &Path) -> Result<Vec<(String, u16, String)>, String> 
         let data = fs::read(path).map_err(|e| e.to_string())?;
         exif_io::extract_tags(&data)
     })
-    .map_err(|e| format!("Panic occurred while reading \"{}\" - EXIF: {e:?}", path.to_string_lossy()))?
+    .map_err(|e| {
+        format!(
+            "Panic occurred while reading \"{}\" - EXIF: {e:?}",
+            path.to_string_lossy()
+        )
+    })?
 }
 
 pub fn get_exif_remover_cache_file() -> String {

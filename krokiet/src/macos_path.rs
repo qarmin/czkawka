@@ -1,6 +1,4 @@
-use std::env;
-use std::ffi::OsString;
-use std::path::PathBuf;
+use std::{env, ffi::OsString, path::PathBuf};
 
 const HOMEBREW_BIN_DIRS: &[&str] = &["/opt/homebrew/bin", "/usr/local/bin"];
 
@@ -17,8 +15,14 @@ pub(crate) fn add_homebrew_to_path() {
 }
 
 fn path_with_dirs_appended(current: Option<OsString>, dirs: &[&str]) -> Option<OsString> {
-    let mut entries: Vec<PathBuf> = current.map(|path| env::split_paths(&path).collect()).unwrap_or_default();
-    let missing: Vec<PathBuf> = dirs.iter().map(PathBuf::from).filter(|dir| !entries.contains(dir)).collect();
+    let mut entries: Vec<PathBuf> = current
+        .map(|path| env::split_paths(&path).collect())
+        .unwrap_or_default();
+    let missing: Vec<PathBuf> = dirs
+        .iter()
+        .map(PathBuf::from)
+        .filter(|dir| !entries.contains(dir))
+        .collect();
     if missing.is_empty() {
         return None;
     }
@@ -38,7 +42,10 @@ mod tests {
 
     #[test]
     fn nothing_to_do_when_all_present() {
-        let result = path_with_dirs_appended(Some("/opt/homebrew/bin:/usr/bin:/usr/local/bin".into()), HOMEBREW_BIN_DIRS);
+        let result = path_with_dirs_appended(
+            Some("/opt/homebrew/bin:/usr/bin:/usr/local/bin".into()),
+            HOMEBREW_BIN_DIRS,
+        );
         assert_eq!(result, None);
     }
 

@@ -1,15 +1,16 @@
-use czkawka_core::tools::similar_images::SIMILAR_VALUES;
-use czkawka_core::tools::similar_videos::MAX_TOLERANCE;
+use czkawka_core::tools::{similar_images::SIMILAR_VALUES, similar_videos::MAX_TOLERANCE};
 use gtk4::prelude::*;
 
-use crate::gtk_traits::ComboBoxTraits;
-use crate::gui_structs::gui_data::GuiData;
-use crate::help_combo_box::{
-    DUPLICATES_CHECK_METHOD_COMBO_BOX, DUPLICATES_HASH_TYPE_COMBO_BOX, IMAGES_GEOMETRIC_INVARIANCE_COMBO_BOX, IMAGES_HASH_SIZE_COMBO_BOX, IMAGES_HASH_TYPE_COMBO_BOX,
-    IMAGES_RESIZE_ALGORITHM_COMBO_BOX,
+use crate::{
+    gtk_traits::ComboBoxTraits,
+    gui_structs::gui_data::GuiData,
+    help_combo_box::{
+        DUPLICATES_CHECK_METHOD_COMBO_BOX, DUPLICATES_HASH_TYPE_COMBO_BOX, IMAGES_GEOMETRIC_INVARIANCE_COMBO_BOX,
+        IMAGES_HASH_SIZE_COMBO_BOX, IMAGES_HASH_TYPE_COMBO_BOX, IMAGES_RESIZE_ALGORITHM_COMBO_BOX,
+    },
+    help_functions::scale_set_min_max_values,
+    language_functions::LANGUAGES_ALL,
 };
-use crate::help_functions::scale_set_min_max_values;
-use crate::language_functions::LANGUAGES_ALL;
 
 pub(crate) fn initialize_gui(gui_data: &GuiData) {
     //// Initialize button
@@ -42,7 +43,7 @@ pub(crate) fn initialize_gui(gui_data: &GuiData) {
     gui_data
         .main_notebook
         .combo_box_image_hash_size
-        .set_model_and_first(IMAGES_HASH_SIZE_COMBO_BOX.iter().map(|e| e.to_string()));
+        .set_model_and_first(IMAGES_HASH_SIZE_COMBO_BOX.iter().map(std::string::ToString::to_string));
     gui_data
         .main_notebook
         .combo_box_image_resize_algorithm
@@ -56,11 +57,23 @@ pub(crate) fn initialize_gui(gui_data: &GuiData) {
     {
         // Set step increment
         let scale_similarity_similar_images = gui_data.main_notebook.scale_similarity_similar_images.clone();
-        scale_set_min_max_values(&scale_similarity_similar_images, 0_f64, SIMILAR_VALUES[0][5] as f64, 15_f64, Some(1_f64));
+        scale_set_min_max_values(
+            &scale_similarity_similar_images,
+            0_f64,
+            SIMILAR_VALUES[0][5] as f64,
+            15_f64,
+            Some(1_f64),
+        );
 
         // Set step increment
         let scale_similarity_similar_videos = gui_data.main_notebook.scale_similarity_similar_videos.clone();
-        scale_set_min_max_values(&scale_similarity_similar_videos, 0_f64, MAX_TOLERANCE as f64, 15_f64, Some(1_f64));
+        scale_set_min_max_values(
+            &scale_similarity_similar_videos,
+            0_f64,
+            MAX_TOLERANCE as f64,
+            15_f64,
+            Some(1_f64),
+        );
     }
 
     //// Window progress

@@ -2,8 +2,6 @@
 
 import pathlib
 import re
-from typing import Dict
-
 
 LANGUAGE_NAMES = {
     "ar": "Arabic",
@@ -36,7 +34,7 @@ LANGUAGE_NAMES = {
 }
 
 
-def parse_ftl_file(file_path: pathlib.Path) -> Dict[str, str]:
+def parse_ftl_file(file_path: pathlib.Path) -> dict[str, str]:
     if not file_path.exists():
         return {}
 
@@ -77,7 +75,7 @@ def parse_ftl_file(file_path: pathlib.Path) -> Dict[str, str]:
                         if lines[j] and lines[j][0] == " ":
                             has_more_content = True
                             break
-                        elif lines[j].strip() and not lines[j].startswith("#"):
+                        if lines[j].strip() and not lines[j].startswith("#"):
                             break
                         j += 1
 
@@ -104,7 +102,7 @@ def find_ftl_file_in_folder(folder: pathlib.Path) -> pathlib.Path | None:
     ftl_files = list(folder.glob("*.ftl"))
     if len(ftl_files) == 1:
         return ftl_files[0]
-    elif len(ftl_files) > 1:
+    if len(ftl_files) > 1:
         print(f"  Warning: Multiple FTL files found in {folder}, using first one: {ftl_files[0].name}")
         return ftl_files[0]
 

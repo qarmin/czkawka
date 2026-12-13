@@ -1,20 +1,27 @@
-use std::path::Path;
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 
 use czkawka_core::tools::disk_usage::tree::DiskNode;
 use slint::{ComponentHandle, SharedString};
 
-use crate::disk_usage::list_model::RowKind;
-use crate::disk_usage::{VIEW, refresh};
-use crate::{AppState, DiskUsageState, MainWindow, flc};
+use crate::{
+    AppState, DiskUsageState, MainWindow,
+    disk_usage::{VIEW, list_model::RowKind, refresh},
+    flc,
+};
 
 fn count_files(node: &DiskNode) -> usize {
-    if node.is_directory() { node.children.iter().map(count_files).sum() } else { 1 }
+    if node.is_directory() {
+        node.children.iter().map(count_files).sum()
+    } else {
+        1
+    }
 }
 
 fn file_name_of(path: &std::path::Path) -> String {
-    path.file_name()
-        .map_or_else(|| path.to_string_lossy().into_owned(), |name| name.to_string_lossy().into_owned())
+    path.file_name().map_or_else(
+        || path.to_string_lossy().into_owned(),
+        |name| name.to_string_lossy().into_owned(),
+    )
 }
 
 pub(super) fn show_menu(win: &MainWindow, index: i32) {
@@ -23,7 +30,10 @@ pub(super) fn show_menu(win: &MainWindow, index: i32) {
             .rows
             .get(index as usize)
             .unwrap_or_else(|| panic!("show_menu: index {index} out of bounds (rows={})", view.rows.len()));
-        let address = row.address.clone().filter(|_| matches!(row.kind, RowKind::Directory | RowKind::File))?;
+        let address = row
+            .address
+            .clone()
+            .filter(|_| matches!(row.kind, RowKind::Directory | RowKind::File))?;
         let path = view.tree.as_ref()?.path(&address)?;
         view.menu_target = Some(address);
         Some((path, row.kind == RowKind::Directory))
@@ -34,7 +44,11 @@ pub(super) fn show_menu(win: &MainWindow, index: i32) {
 
     let name = file_name_of(&path);
     let state = win.global::<DiskUsageState>();
-    state.set_menu_parent(path.parent().map_or_default(|parent| parent.to_string_lossy().into_owned()).into());
+    state.set_menu_parent(
+        path.parent()
+            .map_or_default(|parent| parent.to_string_lossy().into_owned())
+            .into(),
+    );
     state.set_confirm_message(flc!("disk_usage_confirm_delete", name = name.as_str()).into());
     state.set_menu_name(name.into());
     state.set_menu_path(path.to_string_lossy().as_ref().into());

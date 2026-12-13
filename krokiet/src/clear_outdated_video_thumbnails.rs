@@ -1,12 +1,10 @@
 use std::{fs, thread};
 
-use czkawka_core::common::config_cache_path::get_config_cache_path;
-use czkawka_core::common::video_utils::VIDEO_THUMBNAILS_SUBFOLDER;
+use czkawka_core::common::{config_cache_path::get_config_cache_path, video_utils::VIDEO_THUMBNAILS_SUBFOLDER};
 use humansize::{BINARY, format_size};
 use log::{debug, error, info};
 
-use crate::MainWindow;
-use crate::settings::collect_settings;
+use crate::{MainWindow, settings::collect_settings};
 
 const DURATION_BEFORE_CLEANING_SECS: u64 = 7 * 24 * 60 * 60; // 7 days
 
@@ -24,16 +22,22 @@ pub fn clear_outdated_video_thumbnails(app: &MainWindow) {
                 return;
             }
 
-            let files = fs::read_dir(&thumbnails_dir).and_then(|e| e.collect::<Result<Vec<_>, std::io::Error>>()).map(|e| {
-                e.into_iter()
-                    .filter(|entry| entry.path().is_file())
-                    .map(|e| e.path().to_string_lossy().to_string())
-                    .collect::<Vec<_>>()
-            });
+            let files = fs::read_dir(&thumbnails_dir)
+                .and_then(std::iter::Iterator::collect::<Result<Vec<_>, std::io::Error>>)
+                .map(|e| {
+                    e.into_iter()
+                        .filter(|entry| entry.path().is_file())
+                        .map(|e| e.path().to_string_lossy().to_string())
+                        .collect::<Vec<_>>()
+                });
             let files = match files {
                 Ok(files) => files,
                 Err(e) => {
-                    error!("Failed to read video thumbnails directory(\"{}\") - {}", thumbnails_dir.to_string_lossy(), e);
+                    error!(
+                        "Failed to read video thumbnails directory(\"{}\") - {}",
+                        thumbnails_dir.to_string_lossy(),
+                        e
+                    );
                     return;
                 }
             };

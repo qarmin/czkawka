@@ -1,13 +1,18 @@
-use std::fs;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    fs,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use tempfile::TempDir;
 
-use crate::common::model::{CheckingMethod, HashType};
-use crate::common::tool_data::CommonData;
-use crate::common::traits::Search;
-use crate::tools::duplicate::{DuplicateFinder, DuplicateFinderParameters};
+use crate::{
+    common::{
+        model::{CheckingMethod, HashType},
+        tool_data::CommonData,
+        traits::Search,
+    },
+    tools::duplicate::{DuplicateFinder, DuplicateFinderParameters},
+};
 
 #[test]
 fn test_find_duplicates_by_hash() {
@@ -32,7 +37,10 @@ fn test_find_duplicates_by_hash() {
 
     let info = finder.get_information();
     assert_eq!(info.number_of_groups_by_hash, 1, "Should find 1 group of duplicates");
-    assert_eq!(info.number_of_duplicated_files_by_hash, 1, "Should find 1 duplicate file");
+    assert_eq!(
+        info.number_of_duplicated_files_by_hash, 1,
+        "Should find 1 duplicate file"
+    );
 }
 
 #[test]
@@ -58,7 +66,10 @@ fn test_find_duplicates_by_size() {
 
     let info = finder.get_information();
     assert_eq!(info.number_of_groups_by_size, 1, "Should find 1 group by size");
-    assert_eq!(info.number_of_duplicated_files_by_size, 1, "Should find 1 duplicate by size");
+    assert_eq!(
+        info.number_of_duplicated_files_by_size, 1,
+        "Should find 1 duplicate by size"
+    );
 }
 
 #[test]
@@ -88,7 +99,10 @@ fn test_find_duplicates_by_name() {
 
     let info = finder.get_information();
     assert_eq!(info.number_of_groups_by_name, 1, "Should find 1 group by name");
-    assert_eq!(info.number_of_duplicated_files_by_name, 1, "Should find 1 duplicate by name");
+    assert_eq!(
+        info.number_of_duplicated_files_by_name, 1,
+        "Should find 1 duplicate by name"
+    );
 }
 
 #[test]
@@ -138,5 +152,8 @@ fn test_lost_space_calculation() {
     finder.search(&stop_flag, None);
 
     let info = finder.get_information();
-    assert_eq!(info.lost_space_by_hash, 200, "Should calculate 200 bytes lost space (2 duplicate files * 100 bytes)");
+    assert_eq!(
+        info.lost_space_by_hash, 200,
+        "Should calculate 200 bytes lost space (2 duplicate files * 100 bytes)"
+    );
 }

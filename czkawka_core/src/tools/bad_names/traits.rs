@@ -1,17 +1,22 @@
-use std::io::Write;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::Write,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, FixingItems, PrintResults, Search};
-use crate::flc;
-use crate::tools::bad_names::{BadNames, BadNamesParameters, Info, NameFixerParams};
+use crate::{
+    common::{
+        model::WorkContinueStatus,
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
+        traits::{AllTraits, DebugPrint, DeletingItems, FixingItems, PrintResults, Search},
+    },
+    flc,
+    tools::bad_names::{BadNames, BadNamesParameters, Info, NameFixerParams},
+};
 
 impl AllTraits for BadNames {}
 
@@ -64,13 +69,22 @@ impl PrintResults for BadNames {
     fn write_results<T: Write>(&self, writer: &mut T) -> std::io::Result<()> {
         self.write_base_search_paths(writer)?;
 
-        if !self.bad_names_files.is_empty() {
-            writeln!(writer, "Found {} files with bad names.", self.information.number_of_files_with_bad_names)?;
-            for file_entry in &self.bad_names_files {
-                writeln!(writer, "\"{}\" -> \"{}\"", file_entry.path.to_string_lossy(), file_entry.new_name)?;
-            }
-        } else {
+        if self.bad_names_files.is_empty() {
             write!(writer, "Not found any files with bad names.")?;
+        } else {
+            writeln!(
+                writer,
+                "Found {} files with bad names.",
+                self.information.number_of_files_with_bad_names
+            )?;
+            for file_entry in &self.bad_names_files {
+                writeln!(
+                    writer,
+                    "\"{}\" -> \"{}\"",
+                    file_entry.path.to_string_lossy(),
+                    file_entry.new_name
+                )?;
+            }
         }
 
         Ok(())
@@ -83,9 +97,17 @@ impl PrintResults for BadNames {
 
 impl DeletingItems for BadNames {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         match self.common_data.delete_method {
-            DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(stop_flag, progress_sender, DeleteItemType::DeletingFiles(self.bad_names_files.clone())),
+            DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(
+                stop_flag,
+                progress_sender,
+                DeleteItemType::DeletingFiles(self.bad_names_files.clone()),
+            ),
             DeleteMethod::None => WorkContinueStatus::Continue,
             _ => unreachable!(),
         }
@@ -95,7 +117,12 @@ impl DeletingItems for BadNames {
 impl FixingItems for BadNames {
     type FixParams = NameFixerParams;
     #[fun_time(message = "fix_items", level = "debug")]
-    fn fix_items(&mut self, stop_flag: &Arc<AtomicBool>, _progress_sender: Option<&Sender<ProgressData>>, fix_params: Self::FixParams) {
+    fn fix_items(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        _progress_sender: Option<&Sender<ProgressData>>,
+        fix_params: Self::FixParams,
+    ) {
         self.fix_bad_names(fix_params, stop_flag);
     }
 }

@@ -4,9 +4,9 @@ import argparse
 import pathlib
 import re
 import sys
-from typing import Any, Dict, List, Set
+from typing import Any
 
-from ftl_utils import parse_ftl_file, find_ftl_file_in_folder, LANGUAGE_NAMES
+from ftl_utils import LANGUAGE_NAMES, find_ftl_file_in_folder, parse_ftl_file
 
 
 class Colors:
@@ -29,26 +29,26 @@ def ends_with_period(text: str) -> bool:
     return any(stripped.endswith(c) for c in SENTENCE_END_CHARS)
 
 
-def extract_placeholders(text: str) -> Set[str]:
+def extract_placeholders(text: str) -> set[str]:
     pattern = re.compile(r"{\s*\$[\w-]+\s*}")
     matches = pattern.findall(text)
     normalized = {re.sub(r"\s+", "", match) for match in matches}
     return normalized
 
 
-def count_placeholders(text: str) -> Dict[str, int]:
+def count_placeholders(text: str) -> dict[str, int]:
     pattern = re.compile(r"{\s*\$[\w-]+\s*}")
     matches = pattern.findall(text)
     normalized_matches = [re.sub(r"\s+", "", match) for match in matches]
 
-    counts: Dict[str, int] = {}
+    counts: dict[str, int] = {}
     for placeholder in normalized_matches:
         counts[placeholder] = counts.get(placeholder, 0) + 1
 
     return counts
 
 
-def validate_translation(base_value: str, translated_value: str, key: str) -> List[str]:
+def validate_translation(base_value: str, translated_value: str, key: str) -> list[str]:
     errors = []
 
     base_placeholders = extract_placeholders(base_value)
@@ -106,8 +106,8 @@ def validate_translation(base_value: str, translated_value: str, key: str) -> Li
 
 
 def validate_language_file(
-    base_entries: Dict[str, str], lang_file: pathlib.Path, lang_code: str
-) -> Dict[str, List[str]]:
+    base_entries: dict[str, str], lang_file: pathlib.Path, lang_code: str
+) -> dict[str, list[str]]:
     lang_entries = parse_ftl_file(lang_file)
 
     errors_by_key = {}
@@ -126,7 +126,7 @@ def validate_language_file(
     return errors_by_key
 
 
-def fix_language_file(lang_file: pathlib.Path, keys_to_remove: Set[str]) -> int:
+def fix_language_file(lang_file: pathlib.Path, keys_to_remove: set[str]) -> int:
     content = lang_file.read_text(encoding="utf-8")
     lines = content.split("\n")
     result_lines = []
@@ -163,11 +163,11 @@ def fix_language_file(lang_file: pathlib.Path, keys_to_remove: Set[str]) -> int:
     return removed_count
 
 
-def fix_literal_newlines_in_language_file(lang_file: pathlib.Path, keys_to_fix: Set[str]) -> int:
+def fix_literal_newlines_in_language_file(lang_file: pathlib.Path, keys_to_fix: set[str]) -> int:
     """Replace literal \\n sequences in the given keys with a space."""
     content = lang_file.read_text(encoding="utf-8")
     lines = content.split("\n")
-    result_lines: List[str] = []
+    result_lines: list[str] = []
     i = 0
     modified_count = 0
 
@@ -177,7 +177,7 @@ def fix_literal_newlines_in_language_file(lang_file: pathlib.Path, keys_to_fix: 
 
         if key_match and key_match.group(1) in keys_to_fix:
             # Collect the full block (first line + indented continuation lines)
-            block: List[str] = [line]
+            block: list[str] = [line]
             j = i + 1
             while j < len(lines) and lines[j].startswith(" "):
                 block.append(lines[j])
@@ -212,11 +212,11 @@ def replace_ellipsis_in_file(lang_file: pathlib.Path) -> int:
 
 
 def fix_trailing_dots_in_language_file(
-    lang_file: pathlib.Path, base_entries: Dict[str, str], keys_to_fix: Set[str]
+    lang_file: pathlib.Path, base_entries: dict[str, str], keys_to_fix: set[str]
 ) -> int:
     content = lang_file.read_text(encoding="utf-8")
     lines = content.split("\n")
-    result_lines: List[str] = []
+    result_lines: list[str] = []
     i = 0
     modified_count = 0
 
@@ -245,8 +245,8 @@ def fix_trailing_dots_in_language_file(
                         break
 
                 # Extract content parts for each block line (preserve whitespace around content)
-                content_parts: List[str] = []
-                indents: List[str] = []
+                content_parts: list[str] = []
+                indents: list[str] = []
                 for idx, bl in enumerate(block_lines):
                     if idx == 0:
                         m = re.match(r"^([\w][\w-]*)\s*=\s*(.*)$", bl)
@@ -274,7 +274,7 @@ def fix_trailing_dots_in_language_file(
                     last_part = content_parts[last_idx]
 
                     # split into text and trailing spaces to preserve spacing
-                    m = re.match(r"^(.*?)(\s*)$", last_part, flags=re.S)
+                    m = re.match(r"^(.*?)(\s*)$", last_part, flags=re.DOTALL)
                     text = m.group(1)  # type: ignore
                     trailing_spaces = m.group(2)  # type: ignore
 
@@ -294,7 +294,7 @@ def fix_trailing_dots_in_language_file(
                         content_parts[last_idx] = new_text + trailing_spaces
 
                         # Rebuild block lines preserving original formatting
-                        new_block_lines: List[str] = []
+                        new_block_lines: list[str] = []
                         for idx, part in enumerate(content_parts):
                             if idx == 0:
                                 new_block_lines.append(f"{key} = {part}")
@@ -318,7 +318,7 @@ def fix_trailing_dots_in_language_file(
 
 
 def validate_i18n_folder(
-    i18n_path: pathlib.Path, target_languages: List[str] | None = None, fix_mode: bool = False
+    i18n_path: pathlib.Path, target_languages: list[str] | None = None, fix_mode: bool = False
 ) -> int:
     print(f"Validating i18n folder: {i18n_path}")
 
@@ -356,7 +356,7 @@ def validate_i18n_folder(
     print("=" * 70)
 
     total_errors = 0
-    errors_by_language: Dict[str, Dict[str, Any]] = {}
+    errors_by_language: dict[str, dict[str, Any]] = {}
 
     for lang_folder in lang_folders:
         lang_code = lang_folder.name
@@ -417,9 +417,9 @@ def validate_i18n_folder(
             data = errors_by_language[lang_code]
             lang_file = data["file"]
             # classify keys by type of error
-            keys_to_remove: Set[str] = set()
-            keys_to_fix_dots: Set[str] = set()
-            keys_to_fix_newlines: Set[str] = set()
+            keys_to_remove: set[str] = set()
+            keys_to_fix_dots: set[str] = set()
+            keys_to_fix_newlines: set[str] = set()
 
             for key, msgs in data["errors"].items():
                 combined = "\n".join(msgs)

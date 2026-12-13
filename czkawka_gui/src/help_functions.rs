@@ -1,16 +1,19 @@
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::path::{MAIN_SEPARATOR, PathBuf};
-use std::rc::Rc;
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    path::{MAIN_SEPARATOR, PathBuf},
+    rc::Rc,
+};
 
 use czkawka_core::helpers::messages::Messages;
-use gtk4::prelude::*;
-use gtk4::{Scale, ScrollType, TextView, TreeView, Widget};
+use gtk4::{Scale, ScrollType, TextView, TreeView, Widget, prelude::*};
 
-use crate::flg;
-use crate::helpers::enums::BottomButtonsEnum;
-use crate::notebook_enums::NotebookUpperEnum;
-use crate::notebook_info::{NOTEBOOKS_INFO, NotebookObject};
+use crate::{
+    flg,
+    helpers::enums::BottomButtonsEnum,
+    notebook_enums::NotebookUpperEnum,
+    notebook_info::{NOTEBOOKS_INFO, NotebookObject},
+};
 
 pub const KEY_DELETE: u32 = 119;
 pub const KEY_ENTER: u32 = 36;
@@ -29,7 +32,12 @@ pub(crate) fn get_path_buf_from_vector_of_strings(vec_string: &[String]) -> Vec<
 pub(crate) fn print_text_messages_to_text_view(text_messages: &Messages, text_view: &TextView) {
     let mut messages: String = String::new();
     if !text_messages.messages.is_empty() {
-        messages += format!("############### {}({}) ###############\n", flg!("text_view_messages"), text_messages.messages.len()).as_str();
+        messages += format!(
+            "############### {}({}) ###############\n",
+            flg!("text_view_messages"),
+            text_messages.messages.len()
+        )
+        .as_str();
     }
     for text in &text_messages.messages {
         messages += text.as_str();
@@ -39,7 +47,12 @@ pub(crate) fn print_text_messages_to_text_view(text_messages: &Messages, text_vi
     //     messages += "\n";
     // }
     if !text_messages.warnings.is_empty() {
-        messages += format!("############### {}({}) ###############\n", flg!("text_view_warnings"), text_messages.warnings.len()).as_str();
+        messages += format!(
+            "############### {}({}) ###############\n",
+            flg!("text_view_warnings"),
+            text_messages.warnings.len()
+        )
+        .as_str();
     }
     for text in &text_messages.warnings {
         messages += text.as_str();
@@ -49,7 +62,12 @@ pub(crate) fn print_text_messages_to_text_view(text_messages: &Messages, text_vi
     //     messages += "\n";
     // }
     if !text_messages.errors.is_empty() {
-        messages += format!("############### {}({}) ###############\n", flg!("text_view_errors"), text_messages.errors.len()).as_str();
+        messages += format!(
+            "############### {}({}) ###############\n",
+            flg!("text_view_errors"),
+            text_messages.errors.len()
+        )
+        .as_str();
     }
     for text in &text_messages.errors {
         messages += text.as_str();
@@ -76,7 +94,11 @@ pub(crate) fn add_text_to_text_view(text_view: &TextView, string_to_append: &str
     }
 }
 
-pub(crate) fn set_buttons(hashmap: &mut HashMap<BottomButtonsEnum, bool>, buttons_array: &[Widget], button_names: &[BottomButtonsEnum]) {
+pub(crate) fn set_buttons(
+    hashmap: &mut HashMap<BottomButtonsEnum, bool>,
+    buttons_array: &[Widget],
+    button_names: &[BottomButtonsEnum],
+) {
     for (index, button) in buttons_array.iter().enumerate() {
         if *hashmap.get_mut(&button_names[index]).expect("Invalid button name") {
             button.set_visible(true);
@@ -96,8 +118,12 @@ pub(crate) fn change_dimension_to_krotka(dimensions: &str) -> (u64, u64) {
     #[expect(clippy::single_char_pattern)]
     let vec = dimensions.split::<&str>("x").collect::<Vec<_>>();
     assert_eq!(vec.len(), 2); // 400x400 - should only have two elements, if have more, then something is not good
-    let number1 = vec[0].parse::<u64>().expect("Invalid data in image dimension in position 0");
-    let number2 = vec[1].parse::<u64>().expect("Invalid data in image dimension in position 1");
+    let number1 = vec[0]
+        .parse::<u64>()
+        .expect("Invalid data in image dimension in position 0");
+    let number2 = vec[1]
+        .parse::<u64>()
+        .expect("Invalid data in image dimension in position 1");
     (number1, number2)
 }
 
@@ -150,7 +176,13 @@ pub(crate) fn get_max_file_name(file_name: &str, max_length: usize) -> String {
     }
 }
 
-pub(crate) fn scale_set_min_max_values(scale: &Scale, minimum: f64, maximum: f64, current_value: f64, step: Option<f64>) {
+pub(crate) fn scale_set_min_max_values(
+    scale: &Scale,
+    minimum: f64,
+    maximum: f64,
+    current_value: f64,
+    step: Option<f64>,
+) {
     scale.set_range(minimum, maximum);
     scale.set_fill_level(maximum);
     scale.set_value(current_value);
@@ -181,15 +213,33 @@ mod test {
         assert_eq!(get_max_file_name(name_to_check, 21), "/home/rafa ... /atomek.txt");
         assert_eq!(get_max_file_name(name_to_check, 80), name_to_check);
         let name_to_check = "/home/rafal/‍🌈🌈🌈🌈🌈🌈🌈🌈🌈🌈🌈🌈🌈.txt";
-        assert_eq!(get_max_file_name(name_to_check, 21), "/home/rafa ... 🌈🌈🌈🌈🌈🌈🌈.txt");
+        assert_eq!(
+            get_max_file_name(name_to_check, 21),
+            "/home/rafa ... 🌈🌈🌈🌈🌈🌈🌈.txt"
+        );
         assert_eq!(get_max_file_name(name_to_check, 20), "/home/rafa ... 🌈🌈🌈🌈🌈🌈.txt");
         assert_eq!(get_max_file_name(name_to_check, 19), "/home/rafa ... 🌈🌈🌈🌈🌈.txt");
         let name_to_check = "/home/rafal/‍🏳️‍🌈️🏳️‍🌈️🏳️‍🌈️🏳️‍🌈️🏳️‍🌈️🏳️‍🌈️🏳️‍🌈️🏳️‍🌈️🏳️‍🌈️.txt";
-        assert_eq!(get_max_file_name(name_to_check, 21), "/home/rafa ... 🌈\u{fe0f}🏳\u{fe0f}\u{200d}🌈\u{fe0f}.txt");
-        assert_eq!(get_max_file_name(name_to_check, 20), "/home/rafa ... \u{fe0f}🏳\u{fe0f}\u{200d}🌈\u{fe0f}.txt");
-        assert_eq!(get_max_file_name(name_to_check, 19), "/home/rafa ... 🏳\u{fe0f}\u{200d}🌈\u{fe0f}.txt");
-        assert_eq!(get_max_file_name(name_to_check, 18), "/home/rafa ... \u{fe0f}\u{200d}🌈\u{fe0f}.txt");
-        assert_eq!(get_max_file_name(name_to_check, 17), "/home/rafa ... \u{200d}🌈\u{fe0f}.txt");
+        assert_eq!(
+            get_max_file_name(name_to_check, 21),
+            "/home/rafa ... 🌈\u{fe0f}🏳\u{fe0f}\u{200d}🌈\u{fe0f}.txt"
+        );
+        assert_eq!(
+            get_max_file_name(name_to_check, 20),
+            "/home/rafa ... \u{fe0f}🏳\u{fe0f}\u{200d}🌈\u{fe0f}.txt"
+        );
+        assert_eq!(
+            get_max_file_name(name_to_check, 19),
+            "/home/rafa ... 🏳\u{fe0f}\u{200d}🌈\u{fe0f}.txt"
+        );
+        assert_eq!(
+            get_max_file_name(name_to_check, 18),
+            "/home/rafa ... \u{fe0f}\u{200d}🌈\u{fe0f}.txt"
+        );
+        assert_eq!(
+            get_max_file_name(name_to_check, 17),
+            "/home/rafa ... \u{200d}🌈\u{fe0f}.txt"
+        );
         assert_eq!(get_max_file_name(name_to_check, 16), "/home/rafa ... 🌈\u{fe0f}.txt");
     }
 
@@ -197,7 +247,10 @@ mod test {
     fn test_get_path_buf_from_vector_of_strings() {
         let input = vec!["/tmp/test1".to_string(), "relative/path".to_string()];
         let result = get_path_buf_from_vector_of_strings(&input);
-        assert_eq!(result, vec![PathBuf::from("/tmp/test1"), PathBuf::from("relative/path")]);
+        assert_eq!(
+            result,
+            vec![PathBuf::from("/tmp/test1"), PathBuf::from("relative/path")]
+        );
     }
 
     #[test]

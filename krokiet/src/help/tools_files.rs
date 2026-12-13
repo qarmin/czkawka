@@ -46,7 +46,11 @@ pub(super) fn duplicate_files() -> HelpSection {
     tool_section(
         flk!("tool_duplicate_files"),
         ActiveTab::DuplicateFiles,
-        vec![duplicate_files_overview(), duplicate_files_options(), duplicate_files_tips()],
+        vec![
+            duplicate_files_overview(),
+            duplicate_files_options(),
+            duplicate_files_tips(),
+        ],
     )
 }
 
@@ -63,7 +67,11 @@ fn empty_folders_overview() -> HelpTab {
 }
 
 pub(super) fn empty_folders() -> HelpSection {
-    tool_section(flk!("tool_empty_folders"), ActiveTab::EmptyFolders, vec![empty_folders_overview()])
+    tool_section(
+        flk!("tool_empty_folders"),
+        ActiveTab::EmptyFolders,
+        vec![empty_folders_overview()],
+    )
 }
 
 fn big_files_overview() -> HelpTab {
@@ -99,7 +107,11 @@ fn empty_files_overview() -> HelpTab {
 }
 
 pub(super) fn empty_files() -> HelpSection {
-    tool_section(flk!("tool_empty_files"), ActiveTab::EmptyFiles, vec![empty_files_overview()])
+    tool_section(
+        flk!("tool_empty_files"),
+        ActiveTab::EmptyFiles,
+        vec![empty_files_overview()],
+    )
 }
 
 fn temporary_files_overview() -> HelpTab {
@@ -115,5 +127,9 @@ fn temporary_files_overview() -> HelpTab {
 }
 
 pub(super) fn temporary_files() -> HelpSection {
-    tool_section(flk!("tool_temporary_files"), ActiveTab::TemporaryFiles, vec![temporary_files_overview()])
+    tool_section(
+        flk!("tool_temporary_files"),
+        ActiveTab::TemporaryFiles,
+        vec![temporary_files_overview()],
+    )
 }

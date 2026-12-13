@@ -1,16 +1,21 @@
-use std::io::prelude::*;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::prelude::*,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search};
-use crate::tools::empty_files::{EmptyFiles, Info};
+use crate::{
+    common::{
+        model::WorkContinueStatus,
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
+        traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
+    },
+    tools::empty_files::{EmptyFiles, Info},
+};
 
 impl AllTraits for EmptyFiles {}
 
@@ -57,13 +62,13 @@ impl PrintResults for EmptyFiles {
     fn write_results<T: Write>(&self, writer: &mut T) -> std::io::Result<()> {
         self.write_base_search_paths(writer)?;
 
-        if !self.empty_files.is_empty() {
+        if self.empty_files.is_empty() {
+            write!(writer, "Not found any empty files.")?;
+        } else {
             writeln!(writer, "Found {} empty files.", self.information.number_of_empty_files)?;
             for file_entry in &self.empty_files {
                 writeln!(writer, "\"{}\"", file_entry.path.to_string_lossy())?;
             }
-        } else {
-            write!(writer, "Not found any empty files.")?;
         }
 
         Ok(())
@@ -93,9 +98,17 @@ impl CommonData for EmptyFiles {
 }
 impl DeletingItems for EmptyFiles {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         match self.common_data.delete_method {
-            DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(stop_flag, progress_sender, DeleteItemType::DeletingFiles(self.empty_files.clone())),
+            DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(
+                stop_flag,
+                progress_sender,
+                DeleteItemType::DeletingFiles(self.empty_files.clone()),
+            ),
             DeleteMethod::None => WorkContinueStatus::Continue,
             _ => unreachable!(),
         }

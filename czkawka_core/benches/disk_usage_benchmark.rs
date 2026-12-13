@@ -1,14 +1,18 @@
-use std::fs;
-use std::hint::black_box;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    fs,
+    hint::black_box,
+    path::{Path, PathBuf},
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::common::traits::Search;
-use czkawka_core::tools::disk_usage::layout::{Layout, LayoutKind, LayoutOptions};
-use czkawka_core::tools::disk_usage::{ContentDetection, DiskUsage, DiskUsageParameters};
+use czkawka_core::{
+    common::{tool_data::CommonData, traits::Search},
+    tools::disk_usage::{
+        ContentDetection, DiskUsage, DiskUsageParameters,
+        layout::{Layout, LayoutKind, LayoutOptions},
+    },
+};
 
 const BENCH_PATH_VARIABLE: &str = "DISK_USAGE_BENCH_PATH";
 
@@ -26,7 +30,8 @@ fn prepare_directory() -> (PathBuf, Option<PathBuf>) {
             let directory = root.join(format!("dir_{first}")).join(format!("sub_{second}"));
             fs::create_dir_all(&directory).expect("Failed to create benchmark directory");
             for file in 0..25 {
-                fs::write(directory.join(format!("file_{file}.dat")), vec![0u8; 1 + file * 7]).expect("Failed to create benchmark file");
+                fs::write(directory.join(format!("file_{file}.dat")), vec![0u8; 1 + file * 7])
+                    .expect("Failed to create benchmark file");
             }
         }
     }
@@ -87,7 +92,12 @@ fn benchmark_disk_usage(c: &mut Criterion) {
     group.bench_function("hit_test_looking_at_every_item", |b| {
         b.iter(|| {
             for &(x, y) in &points {
-                black_box(black_box(&layout).items.iter().rposition(|item| item.shape.contains(black_box(x), black_box(y))));
+                black_box(
+                    black_box(&layout)
+                        .items
+                        .iter()
+                        .rposition(|item| item.shape.contains(black_box(x), black_box(y))),
+                );
             }
         });
     });

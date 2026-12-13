@@ -1,8 +1,12 @@
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
-use std::sync::{Arc, atomic};
-use std::thread;
-use std::thread::{JoinHandle, sleep};
-use std::time::{Duration, Instant};
+use std::{
+    sync::{
+        Arc, atomic,
+        atomic::{AtomicBool, AtomicU64, AtomicUsize},
+    },
+    thread,
+    thread::{JoinHandle, sleep},
+    time::{Duration, Instant},
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
@@ -17,7 +21,11 @@ pub(crate) struct ProgressThreadHandler {
     progress_status: ProgressStatus,
 }
 impl ProgressThreadHandler {
-    pub fn new(progress_thread_handle: JoinHandle<()>, progress_thread_running: Arc<AtomicBool>, progress_status: ProgressStatus) -> Self {
+    pub fn new(
+        progress_thread_handle: JoinHandle<()>,
+        progress_thread_running: Arc<AtomicBool>,
+        progress_status: ProgressStatus,
+    ) -> Self {
         Self {
             progress_thread_handle,
             progress_thread_running,
@@ -31,10 +39,14 @@ impl ProgressThreadHandler {
             .expect("Cannot join progress thread - quite fatal error, but I hope, that it will never happen :)");
     }
     pub fn increase_items(&self, count: usize) {
-        self.progress_status.items_counter.fetch_add(count, atomic::Ordering::Relaxed);
+        self.progress_status
+            .items_counter
+            .fetch_add(count, atomic::Ordering::Relaxed);
     }
     pub fn increase_size(&self, size: u64) {
-        self.progress_status.size_counter.fetch_add(size, atomic::Ordering::Relaxed);
+        self.progress_status
+            .size_counter
+            .fetch_add(size, atomic::Ordering::Relaxed);
     }
     pub fn items_counter(&self) -> &Arc<AtomicUsize> {
         &self.progress_status.items_counter
@@ -58,7 +70,12 @@ impl ProgressStatus {
     }
 }
 
-pub(crate) fn prepare_thread_handler_common(progress_sender: Option<&Sender<ProgressData>>, stage: ToolStage, max_items: usize, max_size: u64) -> ProgressThreadHandler {
+pub(crate) fn prepare_thread_handler_common(
+    progress_sender: Option<&Sender<ProgressData>>,
+    stage: ToolStage,
+    max_items: usize,
+    max_size: u64,
+) -> ProgressThreadHandler {
     let progress_status = ProgressStatus::new();
     let progress_thread_running = Arc::new(AtomicBool::new(true));
 
@@ -67,7 +84,9 @@ pub(crate) fn prepare_thread_handler_common(progress_sender: Option<&Sender<Prog
         let progress_thread_running = progress_thread_running.clone();
         thread::spawn(move || {
             // Use earlier time, to send immediately first message
-            let mut time_since_last_send = Instant::now().checked_sub(Duration::from_secs(10u64)).unwrap_or_else(Instant::now);
+            let mut time_since_last_send = Instant::now()
+                .checked_sub(Duration::from_secs(10u64))
+                .unwrap_or_else(Instant::now);
 
             loop {
                 if time_since_last_send.elapsed().as_millis() > SEND_PROGRESS_DATA_TIME_BETWEEN as u128 {
@@ -100,9 +119,14 @@ pub(crate) fn check_if_stop_received(stop_flag: &Arc<AtomicBool>) -> bool {
 }
 
 #[fun_time(message = "send_info_and_wait_for_ending_all_threads", level = "debug")]
-pub(crate) fn send_info_and_wait_for_ending_all_threads(progress_thread_run: &Arc<AtomicBool>, progress_thread_handle: JoinHandle<()>) {
+pub(crate) fn send_info_and_wait_for_ending_all_threads(
+    progress_thread_run: &Arc<AtomicBool>,
+    progress_thread_handle: JoinHandle<()>,
+) {
     progress_thread_run.store(false, atomic::Ordering::Relaxed);
-    progress_thread_handle.join().expect("Cannot join progress thread - quite fatal error, but happens rarely");
+    progress_thread_handle
+        .join()
+        .expect("Cannot join progress thread - quite fatal error, but happens rarely");
 }
 
 #[cfg(test)]
@@ -131,7 +155,12 @@ mod tests {
     #[test]
     fn test_progress_thread_handler_with_sender() {
         let (sender, _receiver) = crossbeam_channel::unbounded();
-        let handler = prepare_thread_handler_common(Some(&sender), ToolStage::Duplicate(DuplicateStage::FullHashing), 100, 10000);
+        let handler = prepare_thread_handler_common(
+            Some(&sender),
+            ToolStage::Duplicate(DuplicateStage::FullHashing),
+            100,
+            10000,
+        );
 
         assert_eq!(handler.items_counter().load(atomic::Ordering::Relaxed), 0);
         assert_eq!(handler.size_counter().load(atomic::Ordering::Relaxed), 0);
@@ -149,7 +178,12 @@ mod tests {
 
     #[test]
     fn test_progress_thread_handler_without_sender() {
-        let handler = prepare_thread_handler_common(None, ToolStage::CollectingFiles(crate::common::model::CheckingMethod::None), 50, 5000);
+        let handler = prepare_thread_handler_common(
+            None,
+            ToolStage::CollectingFiles(crate::common::model::CheckingMethod::None),
+            50,
+            5000,
+        );
 
         handler.increase_items(10);
         handler.increase_size(1000);

@@ -64,7 +64,11 @@ fn getting_started_results() -> HelpTab {
 pub(super) fn getting_started() -> HelpSection {
     general_section(
         flk!("help_section_getting_started"),
-        vec![getting_started_quick_start(), getting_started_interface(), getting_started_results()],
+        vec![
+            getting_started_quick_start(),
+            getting_started_interface(),
+            getting_started_results(),
+        ],
     )
 }
 
@@ -121,7 +125,10 @@ fn selection_reference() -> HelpTab {
 }
 
 pub(super) fn selection() -> HelpSection {
-    general_section(flk!("help_section_selection"), vec![selection_selecting(), selection_actions(), selection_reference()])
+    general_section(
+        flk!("help_section_selection"),
+        vec![selection_selecting(), selection_actions(), selection_reference()],
+    )
 }
 
 fn settings_filters() -> HelpTab {
@@ -195,7 +202,12 @@ fn settings_files() -> HelpTab {
 pub(super) fn settings() -> HelpSection {
     general_section(
         flk!("help_section_settings"),
-        vec![settings_filters(), settings_general(), settings_presets(), settings_files()],
+        vec![
+            settings_filters(),
+            settings_general(),
+            settings_presets(),
+            settings_files(),
+        ],
     )
 }
 

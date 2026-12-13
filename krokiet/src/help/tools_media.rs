@@ -48,7 +48,11 @@ pub(super) fn similar_images() -> HelpSection {
     tool_section(
         flk!("tool_similar_images"),
         ActiveTab::SimilarImages,
-        vec![similar_images_overview(), similar_images_options(), similar_images_tips()],
+        vec![
+            similar_images_overview(),
+            similar_images_options(),
+            similar_images_tips(),
+        ],
     )
 }
 
@@ -104,7 +108,11 @@ pub(super) fn similar_videos() -> HelpSection {
     tool_section(
         flk!("tool_similar_videos"),
         ActiveTab::SimilarVideos,
-        vec![similar_videos_overview(), similar_videos_options(), similar_videos_tips()],
+        vec![
+            similar_videos_overview(),
+            similar_videos_options(),
+            similar_videos_tips(),
+        ],
     )
 }
 
@@ -122,7 +130,11 @@ fn music_duplicates_overview() -> HelpTab {
 }
 
 pub(super) fn music_duplicates() -> HelpSection {
-    tool_section(flk!("tool_music_duplicates"), ActiveTab::SimilarMusic, vec![music_duplicates_overview()])
+    tool_section(
+        flk!("tool_music_duplicates"),
+        ActiveTab::SimilarMusic,
+        vec![music_duplicates_overview()],
+    )
 }
 
 fn broken_files_overview() -> HelpTab {
@@ -141,5 +153,9 @@ fn broken_files_overview() -> HelpTab {
 }
 
 pub(super) fn broken_files() -> HelpSection {
-    tool_section(flk!("tool_broken_files"), ActiveTab::BrokenFiles, vec![broken_files_overview()])
+    tool_section(
+        flk!("tool_broken_files"),
+        ActiveTab::BrokenFiles,
+        vec![broken_files_overview()],
+    )
 }

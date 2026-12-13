@@ -1,16 +1,24 @@
 use std::f32::consts::TAU;
 
-use crate::tools::disk_usage::category::{CATEGORY_COUNT, FileCategory};
-use crate::tools::disk_usage::layout::{Layout, LayoutItem, LayoutKind, LayoutOptions, SUNBURST_CENTER_RADIUS, Shape};
-use crate::tools::disk_usage::tree::{DiskNode, DiskTree, NodeKind};
+use crate::tools::disk_usage::{
+    category::{CATEGORY_COUNT, FileCategory},
+    layout::{Layout, LayoutItem, LayoutKind, LayoutOptions, SUNBURST_CENTER_RADIUS, Shape},
+    tree::{DiskNode, DiskTree, NodeKind},
+};
 
 fn sample_tree() -> DiskTree {
     let music = DiskNode::directory(
         "music",
-        vec![DiskNode::file("a.mp3", 300, FileCategory::Audio), DiskNode::file("b.mp3", 100, FileCategory::Audio)],
+        vec![
+            DiskNode::file("a.mp3", 300, FileCategory::Audio),
+            DiskNode::file("b.mp3", 100, FileCategory::Audio),
+        ],
     );
     let docs = DiskNode::directory("docs", vec![DiskNode::file("c.pdf", 200, FileCategory::Document)]);
-    let root = DiskNode::directory("/root", vec![music, docs, DiskNode::file("d.bin", 400, FileCategory::Binary)]);
+    let root = DiskNode::directory(
+        "/root",
+        vec![music, docs, DiskNode::file("d.bin", 400, FileCategory::Binary)],
+    );
     DiskTree::new(vec![root])
 }
 
@@ -64,10 +72,19 @@ fn treemap_areas_are_proportional_to_sizes() {
     assert_eq!(level_one.len(), 3);
     let covered = level_one.iter().map(|item| rect_area(item)).sum::<f32>();
     let inner_area = (1.0_f32 - 2.0 * 0.002).powi(2);
-    assert!((covered - inner_area).abs() < 1e-3, "children cover {covered}, expected {inner_area}");
+    assert!(
+        (covered - inner_area).abs() < 1e-3,
+        "children cover {covered}, expected {inner_area}"
+    );
     let (music, binary) = (
-        level_one.iter().find(|i| i.size == 400 && i.category == FileCategory::Audio).unwrap(),
-        level_one.iter().find(|i| i.size == 400 && i.category == FileCategory::Binary).unwrap(),
+        level_one
+            .iter()
+            .find(|i| i.size == 400 && i.category == FileCategory::Audio)
+            .unwrap(),
+        level_one
+            .iter()
+            .find(|i| i.size == 400 && i.category == FileCategory::Binary)
+            .unwrap(),
     );
     assert!((rect_area(music) - rect_area(binary)).abs() < 1e-4);
 }
@@ -107,11 +124,18 @@ fn min_size_fraction_drops_small_entries() {
     let layout = Layout::build(&sample_tree(), &strict);
 
     assert!(
-        layout.items.iter().filter(|item| item.depth == 1 && !item.is_omitted_block()).all(|item| item.size >= 250),
+        layout
+            .items
+            .iter()
+            .filter(|item| item.depth == 1 && !item.is_omitted_block())
+            .all(|item| item.size >= 250),
         "{:?}",
         layout.items
     );
-    assert!(layout.items.iter().any(|item| item.is_omitted_block()), "what was left out is still shown as one block");
+    assert!(
+        layout.items.iter().any(super::LayoutItem::is_omitted_block),
+        "what was left out is still shown as one block"
+    );
 }
 
 #[test]
@@ -139,7 +163,10 @@ fn sunburst_arcs_cover_the_circle_in_proportion() {
         panic!("sunburst must use arcs")
     };
     assert_eq!((start_angle, end_angle, inner_radius), (0.0, TAU, 0.0));
-    assert!((outer_radius - SUNBURST_CENTER_RADIUS).abs() < 1e-6, "the root is the centre");
+    assert!(
+        (outer_radius - SUNBURST_CENTER_RADIUS).abs() < 1e-6,
+        "the root is the centre"
+    );
     let Shape::Arc {
         inner_radius: first_ring_start,
         outer_radius: first_ring_end,
@@ -148,7 +175,10 @@ fn sunburst_arcs_cover_the_circle_in_proportion() {
     else {
         panic!()
     };
-    assert!((first_ring_start - SUNBURST_CENTER_RADIUS).abs() < 1e-6, "the first ring starts where the centre ends");
+    assert!(
+        (first_ring_start - SUNBURST_CENTER_RADIUS).abs() < 1e-6,
+        "the first ring starts where the centre ends"
+    );
     assert!(
         (first_ring_end - first_ring_start - (1.0 - SUNBURST_CENTER_RADIUS) / 3.0).abs() < 1e-6,
         "three rings share the rest"
@@ -157,7 +187,9 @@ fn sunburst_arcs_cover_the_circle_in_proportion() {
     let swept = level_one
         .iter()
         .map(|item| match item.shape {
-            Shape::Arc { start_angle, end_angle, .. } => end_angle - start_angle,
+            Shape::Arc {
+                start_angle, end_angle, ..
+            } => end_angle - start_angle,
             Shape::Rect { .. } => panic!(),
         })
         .sum::<f32>();
@@ -169,7 +201,11 @@ fn hit_test_finds_deepest_item_and_address_leads_back_to_node() {
     let tree = sample_tree();
     let layout = Layout::build(&tree, &options(LayoutKind::Treemap));
 
-    let music = tree.roots[0].children.iter().position(|child| &*child.name == "music").unwrap() as u32;
+    let music = tree.roots[0]
+        .children
+        .iter()
+        .position(|child| &*child.name == "music")
+        .unwrap() as u32;
     let address = [0, music, 0];
     assert_eq!(&*tree.node(&address).unwrap().name, "a.mp3");
     let item = layout.find_item(&address).unwrap();
@@ -223,9 +259,14 @@ fn treemap_rectangles_use_the_canvas_aspect_ratio() {
 
     let layout = Layout::build(&tree, &options);
 
-    let Shape::Rect { width, height, .. } = layout.items[1].shape else { panic!() };
+    let Shape::Rect { width, height, .. } = layout.items[1].shape else {
+        panic!()
+    };
     let pixel_ratio = (width * 800.0) / (height * 200.0);
-    assert!((0.8..1.25).contains(&pixel_ratio), "files are close to squares in pixels, ratio {pixel_ratio}");
+    assert!(
+        (0.8..1.25).contains(&pixel_ratio),
+        "files are close to squares in pixels, ratio {pixel_ratio}"
+    );
 }
 
 #[test]
@@ -238,11 +279,17 @@ fn sunburst_leaves_out_arcs_narrower_than_minimum_angle() {
 
     let layout = Layout::build(&tree, &options);
 
-    assert_eq!(layout.items.iter().filter(|item| item.depth == 1).count(), 1, "0.1% of the circle is 0.006 rad");
+    assert_eq!(
+        layout.items.iter().filter(|item| item.depth == 1).count(),
+        1,
+        "0.1% of the circle is 0.006 rad"
+    );
 }
 
 fn many_equal_files(count: usize) -> DiskTree {
-    let files = (0..count).map(|index| DiskNode::file(format!("file_{index:03}"), 100, FileCategory::Other)).collect();
+    let files = (0..count)
+        .map(|index| DiskNode::file(format!("file_{index:03}"), 100, FileCategory::Other))
+        .collect();
     DiskTree::new(vec![DiskNode::directory("/root", files)])
 }
 
@@ -258,7 +305,9 @@ fn treemap_keeps_many_equal_items_close_to_squares() {
         .iter()
         .filter(|item| item.depth == 1)
         .map(|item| {
-            let Shape::Rect { width, height, .. } = item.shape else { panic!() };
+            let Shape::Rect { width, height, .. } = item.shape else {
+                panic!()
+            };
             let (width_px, height_px) = (width * 800.0, height * 500.0);
             width_px.max(height_px) / width_px.min(height_px)
         })
@@ -283,14 +332,24 @@ fn entries_too_small_to_see_become_one_block_that_keeps_their_area() {
     assert_eq!(level_one.len(), 2, "the big file and one block of the rest");
     let block = level_one.iter().find(|item| item.is_omitted_block()).unwrap();
     assert_eq!((block.omitted_entries, block.size), (2_000, 2_000));
-    let block_index = layout.items.iter().position(|item| item.is_omitted_block()).unwrap();
-    assert_eq!(layout.address(block_index).unwrap(), [0], "it points at the directory that holds the entries");
+    let block_index = layout
+        .items
+        .iter()
+        .position(super::LayoutItem::is_omitted_block)
+        .unwrap();
+    assert_eq!(
+        layout.address(block_index).unwrap(),
+        [0],
+        "it points at the directory that holds the entries"
+    );
     assert_eq!(layout.find_item(&[0, u32::MAX]), None);
 }
 
 #[test]
 fn directory_whose_content_is_all_too_small_is_a_block_with_its_composition() {
-    let dust = (0..10).map(|index| DiskNode::file(format!("dust_{index}"), 1, FileCategory::Audio)).collect();
+    let dust = (0..10)
+        .map(|index| DiskNode::file(format!("dust_{index}"), 1, FileCategory::Audio))
+        .collect();
     let dusty = DiskNode::directory("dusty", dust);
     let big = DiskNode::file("big", 1_000_000, FileCategory::Binary);
     let tree = DiskTree::new(vec![DiskNode::directory("/root", vec![dusty, big])]);
@@ -301,15 +360,27 @@ fn directory_whose_content_is_all_too_small_is_a_block_with_its_composition() {
     let tree_with_big_dir = DiskTree::new(vec![DiskNode::directory(
         "/root",
         vec![
-            DiskNode::directory("dusty", (0..10).map(|index| DiskNode::file(format!("dust_{index}"), 1_000, FileCategory::Audio)).collect()),
+            DiskNode::directory(
+                "dusty",
+                (0..10)
+                    .map(|index| DiskNode::file(format!("dust_{index}"), 1_000, FileCategory::Audio))
+                    .collect(),
+            ),
             DiskNode::file("big", 1_000_000, FileCategory::Binary),
         ],
     )]);
 
     let layout = Layout::build(&tree_with_big_dir, &options);
 
-    let directory = layout.items.iter().find(|item| item.kind == NodeKind::Directory && item.depth == 1).unwrap();
-    let composition = directory.composition.as_ref().expect("nothing fits inside, so the composition is kept for drawing");
+    let directory = layout
+        .items
+        .iter()
+        .find(|item| item.kind == NodeKind::Directory && item.depth == 1)
+        .unwrap();
+    let composition = directory
+        .composition
+        .as_ref()
+        .expect("nothing fits inside, so the composition is kept for drawing");
     assert_eq!(composition[FileCategory::Audio.index()], 10_000);
     assert_eq!(layout.items.iter().filter(|item| item.parent == Some(1)).count(), 0);
     drop(tree);
@@ -325,7 +396,13 @@ fn equal_sizes_keep_the_same_order_after_a_rescan() {
     let first = build(["b", "c", "a"]);
     let second = build(["c", "a", "b"]);
 
-    let names = |tree: &DiskTree| tree.roots[0].children.iter().map(|child| child.name.to_string()).collect::<Vec<_>>();
+    let names = |tree: &DiskTree| {
+        tree.roots[0]
+            .children
+            .iter()
+            .map(|child| child.name.to_string())
+            .collect::<Vec<_>>()
+    };
     assert_eq!(names(&first), ["a", "b", "c"]);
     assert_eq!(names(&first), names(&second));
 }
@@ -334,9 +411,15 @@ fn equal_sizes_keep_the_same_order_after_a_rescan() {
 fn entries_are_grouped_by_their_share_of_the_folder_not_of_the_whole_scan() {
     let inner = DiskNode::directory(
         "inner",
-        vec![DiskNode::file("x", 15_000, FileCategory::Other), DiskNode::file("y", 5_000, FileCategory::Other)],
+        vec![
+            DiskNode::file("x", 15_000, FileCategory::Other),
+            DiskNode::file("y", 5_000, FileCategory::Other),
+        ],
     );
-    let tree = DiskTree::new(vec![DiskNode::directory("/root", vec![DiskNode::file("huge", 10_000_000, FileCategory::Other), inner])]);
+    let tree = DiskTree::new(vec![DiskNode::directory(
+        "/root",
+        vec![DiskNode::file("huge", 10_000_000, FileCategory::Other), inner],
+    )]);
     let mut options = options(LayoutKind::Treemap);
     options.min_size_fraction = 0.001;
     options.nested_padding = 0.0;
@@ -344,16 +427,25 @@ fn entries_are_grouped_by_their_share_of_the_folder_not_of_the_whole_scan() {
     let layout = Layout::build(&tree, &options);
 
     let inside_inner = layout.items.iter().filter(|item| item.depth == 2).collect::<Vec<_>>();
-    assert_eq!(inside_inner.len(), 2, "y is only 0.05% of the scan but 25% of its folder");
+    assert_eq!(
+        inside_inner.len(),
+        2,
+        "y is only 0.05% of the scan but 25% of its folder"
+    );
     assert!(inside_inner.iter().all(|item| !item.is_omitted_block()));
 }
 
 #[test]
 fn directories_smaller_than_the_limit_are_drawn_as_one_block() {
-    let files = (0..4).map(|index| DiskNode::file(format!("f{index}"), 100, FileCategory::Audio)).collect();
+    let files = (0..4)
+        .map(|index| DiskNode::file(format!("f{index}"), 100, FileCategory::Audio))
+        .collect();
     let tree = DiskTree::new(vec![DiskNode::directory(
         "/root",
-        vec![DiskNode::directory("small", files), DiskNode::file("big", 100_000, FileCategory::Other)],
+        vec![
+            DiskNode::directory("small", files),
+            DiskNode::file("big", 100_000, FileCategory::Other),
+        ],
     )]);
     let mut options = options(LayoutKind::Treemap);
     options.canvas_size_px = (400.0, 300.0);
@@ -366,9 +458,25 @@ fn directories_smaller_than_the_limit_are_drawn_as_one_block() {
     let always_open = rendered(0.0);
     let closed = rendered(60.0);
 
-    let small = |layout: &Layout| layout.items.iter().position(|item| item.depth == 1 && item.kind == NodeKind::Directory).unwrap();
-    assert!(always_open.items.iter().any(|item| item.parent == Some(small(&always_open) as u32)));
-    assert!(closed.items.iter().all(|item| item.parent != Some(small(&closed) as u32)));
+    let small = |layout: &Layout| {
+        layout
+            .items
+            .iter()
+            .position(|item| item.depth == 1 && item.kind == NodeKind::Directory)
+            .unwrap()
+    };
+    assert!(
+        always_open
+            .items
+            .iter()
+            .any(|item| item.parent == Some(small(&always_open) as u32))
+    );
+    assert!(
+        closed
+            .items
+            .iter()
+            .all(|item| item.parent != Some(small(&closed) as u32))
+    );
     assert!(closed.items[small(&closed)].composition.is_some());
 }
 
@@ -380,7 +488,9 @@ fn nested_padding_can_be_turned_off_so_content_fills_its_directory() {
 
     let layout = Layout::build(&tree, &flat);
 
-    let Shape::Rect { x, y, width, height } = layout.items[1].shape else { panic!() };
+    let Shape::Rect { x, y, width, height } = layout.items[1].shape else {
+        panic!()
+    };
     let level_one_area = layout
         .items
         .iter()
@@ -390,7 +500,10 @@ fn nested_padding_can_be_turned_off_so_content_fills_its_directory() {
             Shape::Arc { .. } => 0.0,
         })
         .sum::<f32>();
-    assert!((level_one_area - 1.0).abs() < 1e-4, "children cover the whole root, got {level_one_area}");
+    assert!(
+        (level_one_area - 1.0).abs() < 1e-4,
+        "children cover the whole root, got {level_one_area}"
+    );
     assert!(x >= 0.0 && y >= 0.0 && width > 0.0 && height > 0.0);
 }
 
@@ -399,7 +512,10 @@ fn deeply_nested_tree_does_not_overflow_the_stack() {
     const LEVELS: usize = 2000;
     let mut node = DiskNode::file("leaf", 1, FileCategory::Other);
     for level in 0..LEVELS {
-        node = DiskNode::directory(format!("d{level}"), vec![DiskNode::file(format!("f{level}"), 1, FileCategory::Other), node]);
+        node = DiskNode::directory(
+            format!("d{level}"),
+            vec![DiskNode::file(format!("f{level}"), 1, FileCategory::Other), node],
+        );
     }
     let options = LayoutOptions {
         nested_padding: 0.0,
@@ -409,7 +525,10 @@ fn deeply_nested_tree_does_not_overflow_the_stack() {
 
     let layout = Layout::build(&DiskTree::new(vec![node]), &options);
 
-    assert_eq!(layout.items.iter().map(|item| usize::from(item.depth)).max(), Some(LEVELS));
+    assert_eq!(
+        layout.items.iter().map(|item| usize::from(item.depth)).max(),
+        Some(LEVELS)
+    );
     assert!(
         layout
             .items
@@ -423,7 +542,9 @@ fn deeply_nested_tree_does_not_overflow_the_stack() {
 fn varied_tree() -> DiskTree {
     let mut seed = 7_u64;
     let mut next = move |limit: u64| {
-        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         (seed >> 33) % limit + 1
     };
     let roots = (0..2)
@@ -432,9 +553,12 @@ fn varied_tree() -> DiskTree {
                 .map(|directory| {
                     let inner = DiskNode::directory(
                         format!("inner{directory}"),
-                        (0..12).map(|file| DiskNode::file(format!("i{file}"), next(2000).pow(2), FileCategory::Video)).collect(),
+                        (0..12)
+                            .map(|file| DiskNode::file(format!("i{file}"), next(2000).pow(2), FileCategory::Video))
+                            .collect(),
                     );
-                    let files = (0..20).map(|file| DiskNode::file(format!("f{file}"), next(50_000), FileCategory::Audio));
+                    let files =
+                        (0..20).map(|file| DiskNode::file(format!("f{file}"), next(50_000), FileCategory::Audio));
                     DiskNode::directory(format!("d{directory}"), files.chain([inner]).collect())
                 })
                 .collect();
@@ -456,10 +580,9 @@ fn linear_find_item(layout: &Layout, address: &[u32]) -> Option<usize> {
         .position(|item| item.parent.is_none() && !item.is_omitted_block() && item.index_in_parent == root)?;
     for &child in rest {
         let parent = u32::try_from(current).ok()?;
-        current = layout
-            .items
-            .iter()
-            .position(|item| item.parent == Some(parent) && !item.is_omitted_block() && item.index_in_parent == child)?;
+        current = layout.items.iter().position(|item| {
+            item.parent == Some(parent) && !item.is_omitted_block() && item.index_in_parent == child
+        })?;
     }
     Some(current)
 }
@@ -484,7 +607,10 @@ fn varied_layouts() -> Vec<Layout> {
 #[test]
 fn hit_test_going_down_the_tree_gives_the_same_item_as_looking_at_every_item() {
     for layout in varied_layouts() {
-        assert!(layout.items.iter().any(LayoutItem::is_omitted_block), "the layout should have blocks of omitted entries");
+        assert!(
+            layout.items.iter().any(LayoutItem::is_omitted_block),
+            "the layout should have blocks of omitted entries"
+        );
         for row in 0..=240 {
             for column in 0..=240 {
                 let (x, y) = (column as f32 / 240.0, row as f32 / 240.0);
@@ -493,8 +619,18 @@ fn hit_test_going_down_the_tree_gives_the_same_item_as_looking_at_every_item() {
         }
         for item in layout.items.iter().filter(|item| item.parent.is_none()) {
             if let Shape::Rect { x, y, width, height } = item.shape {
-                for (px, py) in [(x, y), (x + width, y), (x, y + height), (x + width, y + height), (x + width / 2.0, y)] {
-                    assert_eq!(layout.hit_test(px, py), linear_hit_test(&layout, px, py), "edge point {px},{py}");
+                for (px, py) in [
+                    (x, y),
+                    (x + width, y),
+                    (x, y + height),
+                    (x + width, y + height),
+                    (x + width / 2.0, y),
+                ] {
+                    assert_eq!(
+                        layout.hit_test(px, py),
+                        linear_hit_test(&layout, px, py),
+                        "edge point {px},{py}"
+                    );
                 }
             }
         }
@@ -504,10 +640,20 @@ fn hit_test_going_down_the_tree_gives_the_same_item_as_looking_at_every_item() {
 #[test]
 fn find_item_going_down_the_tree_gives_the_same_item_as_looking_at_every_item() {
     for layout in varied_layouts() {
-        for (index, item) in layout.items.iter().enumerate().filter(|(_, item)| !item.is_omitted_block()) {
+        for (index, item) in layout
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| !item.is_omitted_block())
+        {
             let address = layout.address(index).unwrap();
             assert_eq!(layout.find_item(&address), Some(index));
-            assert_eq!(layout.find_item(&address), linear_find_item(&layout, &address), "{:?}", item.shape);
+            assert_eq!(
+                layout.find_item(&address),
+                linear_find_item(&layout, &address),
+                "{:?}",
+                item.shape
+            );
         }
         assert_eq!(layout.find_item(&[]), None);
         assert_eq!(layout.find_item(&[0, u32::MAX]), None);
@@ -528,7 +674,12 @@ fn header_options() -> LayoutOptions {
 fn directories_get_a_header_that_their_content_does_not_cover() {
     let layout = Layout::build(&sample_tree(), &header_options());
 
-    let directories = layout.items.iter().enumerate().filter(|(_, item)| item.kind == NodeKind::Directory).collect::<Vec<_>>();
+    let directories = layout
+        .items
+        .iter()
+        .enumerate()
+        .filter(|(_, item)| item.kind == NodeKind::Directory)
+        .collect::<Vec<_>>();
     assert_eq!(directories.len(), 3);
     for (index, directory) in directories {
         assert!((directory.header_height - 0.05).abs() < 1e-6);
@@ -539,7 +690,10 @@ fn directories_get_a_header_that_their_content_does_not_cover() {
             let Shape::Rect { y: child_y, .. } = child.shape else {
                 panic!("not a rectangle");
             };
-            assert!(child_y >= y + directory.header_height - 1e-6, "content starts below the header");
+            assert!(
+                child_y >= y + directory.header_height - 1e-6,
+                "content starts below the header"
+            );
         }
     }
 }
@@ -573,7 +727,11 @@ fn small_directories_get_no_header() {
 #[test]
 fn headers_keep_the_areas_of_siblings_proportional() {
     let layout = Layout::build(&sample_tree(), &header_options());
-    let files = layout.items.iter().filter(|item| item.depth == 1 && item.kind == NodeKind::File).collect::<Vec<_>>();
+    let files = layout
+        .items
+        .iter()
+        .filter(|item| item.depth == 1 && item.kind == NodeKind::File)
+        .collect::<Vec<_>>();
     assert_eq!(files.len(), 1);
     let binary_area = rect_area(files[0]);
     let music = layout

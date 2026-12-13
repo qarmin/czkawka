@@ -1,8 +1,6 @@
 use std::path::Path;
 
-use crate::common::regex_check;
-use crate::flc;
-use crate::helpers::messages::Messages;
+use crate::{common::regex_check, flc, helpers::messages::Messages};
 
 #[cfg(target_family = "unix")]
 pub const DEFAULT_EXCLUDED_DIRECTORIES: &[&str] = &["/proc", "/dev", "/sys", "/snap"];
@@ -10,7 +8,8 @@ pub const DEFAULT_EXCLUDED_DIRECTORIES: &[&str] = &["/proc", "/dev", "/sys", "/s
 pub const DEFAULT_EXCLUDED_DIRECTORIES: &[&str] = &["C:\\Windows"];
 
 #[cfg(all(target_family = "unix", target_os = "macos"))]
-pub const DEFAULT_EXCLUDED_ITEMS: &str = "*/.git/*,*/node_modules/*,*/lost+found/*,*/Trash/*,*/.Trash-*/*,/Users/*/Library/Caches/*";
+pub const DEFAULT_EXCLUDED_ITEMS: &str =
+    "*/.git/*,*/node_modules/*,*/lost+found/*,*/Trash/*,*/.Trash-*/*,/Users/*/Library/Caches/*";
 
 #[cfg(all(target_family = "unix", not(target_os = "macos")))]
 pub const DEFAULT_EXCLUDED_ITEMS: &str = "*/.git/*,*/node_modules/*,*/lost+found/*,*/Trash/*,*/.Trash-*/*,*/snap/*,/home/*/.cache/*,/home/*/.var/app/,/home/*/.*";
@@ -139,7 +138,10 @@ fn push_preset_items(checked_expressions: &mut Vec<String>, preset: &str) {
 
 pub fn new_excluded_item(expression: &str) -> SingleExcludedItem {
     let expression = expression.trim().to_string();
-    let expression_splits: Vec<String> = expression.split('*').filter_map(|e| if e.is_empty() { None } else { Some(e.to_string()) }).collect();
+    let expression_splits: Vec<String> = expression
+        .split('*')
+        .filter_map(|e| if e.is_empty() { None } else { Some(e.to_string()) })
+        .collect();
     let mut unique_extensions_splits = expression_splits.clone();
     unique_extensions_splits.sort();
     unique_extensions_splits.dedup();
@@ -171,7 +173,10 @@ mod tests {
         let mut items = ExcludedItems::new();
         let msgs = items.set_excluded_items(vec!["DEFAULT".to_string()]);
         assert!(msgs.warnings.is_empty());
-        let expected = DEFAULT_EXCLUDED_ITEMS.split(',').filter(|s| !s.trim().is_empty()).count();
+        let expected = DEFAULT_EXCLUDED_ITEMS
+            .split(',')
+            .filter(|s| !s.trim().is_empty())
+            .count();
         assert_eq!(items.expressions.len(), expected);
         assert!(items.expressions.iter().any(|e| e.contains(".git")));
         assert!(items.expressions.iter().any(|e| e.contains("node_modules")));
@@ -198,7 +203,11 @@ mod tests {
     #[test]
     fn test_is_excluded() {
         let mut items = ExcludedItems::new();
-        items.set_excluded_items(vec!["*/.git/*".to_string(), "*/node_modules/*".to_string(), "/home/*/.*".to_string()]);
+        items.set_excluded_items(vec![
+            "*/.git/*".to_string(),
+            "*/node_modules/*".to_string(),
+            "/home/*/.*".to_string(),
+        ]);
 
         assert!(items.is_excluded(Path::new("/home/user/.git/config")));
         assert!(items.is_excluded(Path::new("/home/user/.abscd/config")));

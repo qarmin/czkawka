@@ -1,17 +1,22 @@
-use std::io::Write;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::Write,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use rayon::prelude::*;
 
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search};
-use crate::tools::empty_folder::{EmptyFolder, Info};
+use crate::{
+    common::{
+        model::WorkContinueStatus,
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
+        traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
+    },
+    tools::empty_folder::{EmptyFolder, Info},
+};
 
 impl AllTraits for EmptyFolder {}
 
@@ -60,23 +65,34 @@ impl DebugPrint for EmptyFolder {
 impl PrintResults for EmptyFolder {
     fn write_results<T: Write>(&self, writer: &mut T) -> std::io::Result<()> {
         self.write_base_search_paths(writer)?;
-        if !self.empty_folder_list.is_empty() {
-            writeln!(writer, "--------------------------Empty folder list--------------------------")?;
-            writeln!(writer, "Found {} empty folders", self.information.number_of_empty_folders)?;
+        if self.empty_folder_list.is_empty() {
+            write!(writer, "Not found any empty folders.")?;
+        } else {
+            writeln!(
+                writer,
+                "--------------------------Empty folder list--------------------------"
+            )?;
+            writeln!(
+                writer,
+                "Found {} empty folders",
+                self.information.number_of_empty_folders
+            )?;
             let mut empty_folder_list = self.empty_folder_list.keys().collect::<Vec<_>>();
             empty_folder_list.par_sort_unstable();
             for name in empty_folder_list {
                 writeln!(writer, "{name}")?;
             }
-        } else {
-            write!(writer, "Not found any empty folders.")?;
         }
 
         Ok(())
     }
 
     fn save_results_to_file_as_json(&self, file_name: &str, pretty_print: bool) -> std::io::Result<()> {
-        self.save_results_to_file_as_json_internal(file_name, &self.empty_folder_list.keys().collect::<Vec<_>>(), pretty_print)
+        self.save_results_to_file_as_json_internal(
+            file_name,
+            &self.empty_folder_list.keys().collect::<Vec<_>>(),
+            pretty_print,
+        )
     }
 }
 
@@ -101,7 +117,11 @@ impl CommonData for EmptyFolder {
 
 impl DeletingItems for EmptyFolder {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         match self.common_data.delete_method {
             DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(
                 stop_flag,

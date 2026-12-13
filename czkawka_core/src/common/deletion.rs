@@ -1,20 +1,25 @@
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Duration;
+use std::{
+    sync::{Arc, atomic::AtomicBool},
+    time::Duration,
+};
 
 use crossbeam_channel::Sender;
 use humansize::{BINARY, format_size};
 use log::info;
 use rayon::prelude::*;
 
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::{ProgressData, ToolStage};
-use crate::common::progress_stop_handler::check_if_stop_received;
-use crate::common::tool_data::{CommonToolData, DeleteMethod};
-use crate::common::traits::ResultEntry;
-use crate::common::{make_hard_link, remove_folder_if_contains_only_empty_folders, remove_single_file};
-use crate::helpers::delayed_sender::DelayedSender;
-use crate::helpers::messages::Messages;
+use crate::{
+    common::{
+        make_hard_link,
+        model::WorkContinueStatus,
+        progress_data::{ProgressData, ToolStage},
+        progress_stop_handler::check_if_stop_received,
+        remove_folder_if_contains_only_empty_folders, remove_single_file,
+        tool_data::{CommonToolData, DeleteMethod},
+        traits::ResultEntry,
+    },
+    helpers::{delayed_sender::DelayedSender, messages::Messages},
+};
 
 #[derive(Debug, Clone, Default)]
 pub struct DeleteResult {
@@ -43,9 +48,14 @@ pub enum DeleteItemType<T: ResultEntry + Sized + Send + Sync> {
 impl<T: ResultEntry + Sized + Send + Sync> DeleteItemType<T> {
     fn calculate_size_to_delete(&self) -> u64 {
         match &self {
-            Self::DeletingFiles(items) | Self::DeletingFolders(items) => items.iter().map(|item| item.get_size()).sum(),
+            Self::DeletingFiles(items) | Self::DeletingFolders(items) => {
+                items.iter().map(super::traits::ResultEntry::get_size).sum()
+            }
             // Sum the linked files, not the originals, to match what progress accounts.
-            Self::HardlinkingFiles(items) => items.iter().flat_map(|(_original, files)| files.iter().map(ResultEntry::get_size)).sum(),
+            Self::HardlinkingFiles(items) => items
+                .iter()
+                .flat_map(|(_original, files)| files.iter().map(ResultEntry::get_size))
+                .sum(),
         }
     }
 
@@ -82,10 +92,17 @@ pub(crate) fn delete_advanced_elements_and_add_to_messages<T: ResultEntry + Size
     let delete_method = cd.delete_method;
     let sorting_by_size = matches!(
         delete_method,
-        DeleteMethod::AllExceptBiggest | DeleteMethod::AllExceptSmallest | DeleteMethod::OneBiggest | DeleteMethod::OneSmallest
+        DeleteMethod::AllExceptBiggest
+            | DeleteMethod::AllExceptSmallest
+            | DeleteMethod::OneBiggest
+            | DeleteMethod::OneSmallest
     );
     let sort_items = |mut input: Vec<T>| -> Vec<T> {
-        input.sort_unstable_by_key(if sorting_by_size { ResultEntry::get_size } else { ResultEntry::get_modified_date });
+        input.sort_unstable_by_key(if sorting_by_size {
+            ResultEntry::get_size
+        } else {
+            ResultEntry::get_modified_date
+        });
         input
     };
 
@@ -148,7 +165,9 @@ pub(crate) fn delete_advanced_elements_and_add_to_messages<T: ResultEntry + Size
                         all_values.drain(..len - 1);
                         all_values
                     }
-                    DeleteMethod::HardLink | DeleteMethod::None => unreachable!("HardLink and None should be handled before"),
+                    DeleteMethod::HardLink | DeleteMethod::None => {
+                        unreachable!("HardLink and None should be handled before")
+                    }
                 }
             })
             .collect::<Vec<_>>();
@@ -173,8 +192,16 @@ pub(crate) fn delete_elements<T: ResultEntry + Sized + Send + Sync>(
     let dry_run = cd.dry_run;
     let move_to_trash = cd.move_to_trash;
     let is_hardlinking = matches!(delete_item_type, DeleteItemType::HardlinkingFiles(_));
-    let stage = if is_hardlinking { ToolStage::HardlinkingFiles } else { ToolStage::DeletingFiles };
-    let progress = ProgressData::new(stage, delete_item_type.calculate_entries_to_delete(), delete_item_type.calculate_size_to_delete());
+    let stage = if is_hardlinking {
+        ToolStage::HardlinkingFiles
+    } else {
+        ToolStage::DeletingFiles
+    };
+    let progress = ProgressData::new(
+        stage,
+        delete_item_type.calculate_entries_to_delete(),
+        delete_item_type.calculate_size_to_delete(),
+    );
 
     let msg_common = format!(
         "{} items, total size: {} bytes, dry_run: {dry_run}",
@@ -203,7 +230,8 @@ pub(crate) fn delete_elements<T: ResultEntry + Sized + Send + Sync>(
                 let mut progress_tmp = progress;
                 let item_size = e.get_size();
                 // `+ item_size`: fetch_add returns the pre-add value, so add it back to reach the totals.
-                progress_tmp.bytes_checked = bytes_processed.fetch_add(item_size, std::sync::atomic::Ordering::Relaxed) + item_size;
+                progress_tmp.bytes_checked =
+                    bytes_processed.fetch_add(item_size, std::sync::atomic::Ordering::Relaxed) + item_size;
                 progress_tmp.entries_checked = files_processed.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
 
                 if let Some(e) = delayed_sender.as_ref() {
@@ -236,8 +264,9 @@ pub(crate) fn delete_elements<T: ResultEntry + Sized + Send + Sync>(
                 }
 
                 let mut progress_tmp = progress;
-                let linked_size: u64 = files.iter().map(|e| e.get_size()).sum();
-                progress_tmp.bytes_checked = bytes_processed.fetch_add(linked_size, std::sync::atomic::Ordering::Relaxed) + linked_size;
+                let linked_size: u64 = files.iter().map(super::traits::ResultEntry::get_size).sum();
+                progress_tmp.bytes_checked =
+                    bytes_processed.fetch_add(linked_size, std::sync::atomic::Ordering::Relaxed) + linked_size;
                 progress_tmp.entries_checked = files_processed.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
 
                 if let Some(e) = delayed_sender.as_ref() {
@@ -245,7 +274,12 @@ pub(crate) fn delete_elements<T: ResultEntry + Sized + Send + Sync>(
                 }
 
                 if dry_run {
-                    return Some(files.iter().map(|e| (e, Some(original.get_path()), None)).collect::<Vec<_>>());
+                    return Some(
+                        files
+                            .iter()
+                            .map(|e| (e, Some(original.get_path()), None))
+                            .collect::<Vec<_>>(),
+                    );
                 }
 
                 let res = files
@@ -286,7 +320,9 @@ pub(crate) fn delete_elements<T: ResultEntry + Sized + Send + Sync>(
                         original.to_string_lossy()
                     ));
                 } else {
-                    delete_result.infos.push(format!("Would delete: \"{}\"", file_entry.get_path().to_string_lossy()));
+                    delete_result
+                        .infos
+                        .push(format!("Would delete: \"{}\"", file_entry.get_path().to_string_lossy()));
                 }
             }
             if is_hardlinking {
@@ -321,14 +357,15 @@ pub(crate) fn delete_elements<T: ResultEntry + Sized + Send + Sync>(
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-    use std::path::PathBuf;
+    use std::{fs, path::PathBuf};
 
     use tempfile::TempDir;
 
     use super::*;
-    use crate::common::model::{FileEntry, ToolType};
-    use crate::common::tool_data::{CommonData, CommonToolData};
+    use crate::common::{
+        model::{FileEntry, ToolType},
+        tool_data::{CommonData, CommonToolData},
+    };
 
     // Mock implementation for testing
     struct MockTool {
@@ -444,7 +481,10 @@ mod tests {
         let delete_result = tool.delete_elements(&stop_flag, None, DeleteItemType::DeletingFiles(files));
 
         assert_eq!(delete_result.deleted_files, 2, "Should mark 2 files as deleted");
-        assert_eq!(delete_result.failed_to_delete_files, 0, "Should have no failed deletions");
+        assert_eq!(
+            delete_result.failed_to_delete_files, 0,
+            "Should have no failed deletions"
+        );
         assert_eq!(delete_result.gained_bytes, 28, "Should calculate gained bytes");
         assert_eq!(delete_result.infos.len(), 2, "Should have 2 info messages in dry run");
         assert!(file1.exists(), "File should still exist in dry run");
@@ -477,7 +517,10 @@ mod tests {
         let delete_result = tool.delete_elements(&stop_flag, None, DeleteItemType::DeletingFiles(files));
 
         assert_eq!(delete_result.deleted_files, 2, "Should delete 2 files");
-        assert_eq!(delete_result.failed_to_delete_files, 0, "Should have no failed deletions");
+        assert_eq!(
+            delete_result.failed_to_delete_files, 0,
+            "Should have no failed deletions"
+        );
         assert_eq!(delete_result.gained_bytes, 28, "Should gain 28 bytes");
         assert!(!file1.exists(), "File 1 should be deleted");
         assert!(!file2.exists(), "File 2 should be deleted");
@@ -499,7 +542,10 @@ mod tests {
         let stop_flag = Arc::new(AtomicBool::new(true)); // Stop flag set to true
         let delete_result = tool.delete_elements(&stop_flag, None, DeleteItemType::DeletingFiles(files));
 
-        assert_eq!(delete_result.deleted_files, 0, "Should not delete any files when stopped");
+        assert_eq!(
+            delete_result.deleted_files, 0,
+            "Should not delete any files when stopped"
+        );
         assert!(file1.exists(), "File should still exist");
     }
 
@@ -519,7 +565,10 @@ mod tests {
         let delete_result = tool.delete_elements(&stop_flag, None, DeleteItemType::DeletingFiles(files));
 
         assert_eq!(delete_result.deleted_files, 0, "Should not delete nonexistent file");
-        assert_eq!(delete_result.failed_to_delete_files, 1, "Should report 1 failed deletion");
+        assert_eq!(
+            delete_result.failed_to_delete_files, 1,
+            "Should report 1 failed deletion"
+        );
         assert_eq!(delete_result.errors.len(), 1, "Should have 1 error message");
     }
 
@@ -546,7 +595,8 @@ mod tests {
 
         let mut tool = MockTool::new();
         let stop_flag = Arc::new(AtomicBool::new(false));
-        let status = tool.delete_simple_elements_and_add_to_messages(&stop_flag, None, DeleteItemType::DeletingFiles(files));
+        let status =
+            tool.delete_simple_elements_and_add_to_messages(&stop_flag, None, DeleteItemType::DeletingFiles(files));
 
         assert_eq!(status, WorkContinueStatus::Continue, "Should continue");
         assert!(!file1.exists(), "File 1 should be deleted");
@@ -568,7 +618,8 @@ mod tests {
 
         let mut tool = MockTool::new();
         let stop_flag = Arc::new(AtomicBool::new(true));
-        let status = tool.delete_simple_elements_and_add_to_messages(&stop_flag, None, DeleteItemType::DeletingFiles(files));
+        let status =
+            tool.delete_simple_elements_and_add_to_messages(&stop_flag, None, DeleteItemType::DeletingFiles(files));
 
         assert_eq!(status, WorkContinueStatus::Stop, "Should stop");
         assert!(file1.exists(), "File should still exist");

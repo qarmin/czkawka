@@ -1,12 +1,18 @@
-use std::fmt::Debug;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::{
+    fmt::Debug,
+    sync::{Arc, Mutex, MutexGuard},
+};
 
-use czkawka_core::common::model::{CheckingMethod, HashType};
-use czkawka_core::localizer_core::LANGUAGE_LIST;
-use czkawka_core::re_exported::{FilterType, HashAlg};
-use czkawka_core::tools::big_file::SearchMode;
-use czkawka_core::tools::similar_images::GeometricInvariance;
-use czkawka_core::tools::video_optimizer::{NoiseReductionMethod, VideoCodec, VideoCroppingMechanism, VideoOptimizerMode};
+use czkawka_core::{
+    common::model::{CheckingMethod, HashType},
+    localizer_core::LANGUAGE_LIST,
+    re_exported::{FilterType, HashAlg},
+    tools::{
+        big_file::SearchMode,
+        similar_images::GeometricInvariance,
+        video_optimizer::{NoiseReductionMethod, VideoCodec, VideoCroppingMechanism, VideoOptimizerMode},
+    },
+};
 use log::warn;
 use slint::SharedString;
 
@@ -67,20 +73,27 @@ pub struct StringComboBoxItems {
     pub similar_videos_audio_preset: Vec<StringComboBoxItem<SimilarVideosAudioPreset>>,
 }
 
-pub static STRING_COMBO_BOX_ITEMS: std::sync::LazyLock<Arc<Mutex<StringComboBoxItems>>> = std::sync::LazyLock::new(|| {
-    let l = StringComboBoxItems::regenerate_items();
-    Arc::new(Mutex::new(l))
-});
+pub static STRING_COMBO_BOX_ITEMS: std::sync::LazyLock<Arc<Mutex<StringComboBoxItems>>> =
+    std::sync::LazyLock::new(|| {
+        let l = StringComboBoxItems::regenerate_items();
+        Arc::new(Mutex::new(l))
+    });
 
 impl StringComboBoxItems {
-    pub(crate) fn get_item_and_idx_from_config_name<T>(config_name: &str, items: &Vec<StringComboBoxItem<T>>) -> (usize, Vec<SharedString>)
+    pub(crate) fn get_item_and_idx_from_config_name<T>(
+        config_name: &str,
+        items: &Vec<StringComboBoxItem<T>>,
+    ) -> (usize, Vec<SharedString>)
     where
         T: Clone + Debug,
     {
-        let position = items.iter().position(|e| e.config_name == config_name).unwrap_or_else(|| {
-            warn!("Trying to get non existent item - \"{config_name}\" from {items:?}");
-            0
-        });
+        let position = items
+            .iter()
+            .position(|e| e.config_name == config_name)
+            .unwrap_or_else(|| {
+                warn!("Trying to get non existent item - \"{config_name}\" from {items:?}");
+                0
+            });
         let display_names = items.iter().map(|e| e.display_name.clone().into()).collect::<Vec<_>>();
         (position, display_names)
     }
@@ -95,7 +108,8 @@ impl StringComboBoxItems {
             })
             .collect();
 
-        let hash_size = Self::convert_to_combobox_items(&[("8", "8", 8), ("16", "16", 16), ("32", "32", 32), ("64", "64", 64)]);
+        let hash_size =
+            Self::convert_to_combobox_items(&[("8", "8", 8), ("16", "16", 16), ("32", "32", 32), ("64", "64", 64)]);
         let resize_algorithm = Self::convert_to_combobox_items(&[
             ("lanczos3", "Lanczos3", FilterType::Lanczos3),
             ("gaussian", "Gaussian", FilterType::Gaussian),
@@ -116,7 +130,11 @@ impl StringComboBoxItems {
         let image_geometric_invariance = Self::convert_to_combobox_items(&[
             ("off", "Off", GeometricInvariance::Off),
             ("mirror_flip", "Mirror + Flip", GeometricInvariance::MirrorFlip),
-            ("mirror_flip_rotate90", "Mirror + Flip + Rotate 90", GeometricInvariance::MirrorFlipRotate90),
+            (
+                "mirror_flip_rotate90",
+                "Mirror + Flip + Rotate 90",
+                GeometricInvariance::MirrorFlipRotate90,
+            ),
         ]);
 
         let duplicates_hash_type = Self::convert_to_combobox_items(&[
@@ -126,20 +144,52 @@ impl StringComboBoxItems {
         ]);
 
         let biggest_files_method = Self::convert_to_combobox_items_i18n(&[
-            ("biggest", SearchMode::BiggestFiles, DisplaySpec::Translatable("option_search_mode_biggest")),
-            ("smallest", SearchMode::SmallestFiles, DisplaySpec::Translatable("option_search_mode_smallest")),
+            (
+                "biggest",
+                SearchMode::BiggestFiles,
+                DisplaySpec::Translatable("option_search_mode_biggest"),
+            ),
+            (
+                "smallest",
+                SearchMode::SmallestFiles,
+                DisplaySpec::Translatable("option_search_mode_smallest"),
+            ),
         ]);
 
         let audio_check_type = Self::convert_to_combobox_items_i18n(&[
-            ("tags", CheckingMethod::AudioTags, DisplaySpec::Translatable("option_music_method_tags")),
-            ("fingerprint", CheckingMethod::AudioContent, DisplaySpec::Translatable("option_music_method_fingerprint")),
+            (
+                "tags",
+                CheckingMethod::AudioTags,
+                DisplaySpec::Translatable("option_music_method_tags"),
+            ),
+            (
+                "fingerprint",
+                CheckingMethod::AudioContent,
+                DisplaySpec::Translatable("option_music_method_fingerprint"),
+            ),
         ]);
 
         let duplicates_check_method = Self::convert_to_combobox_items_i18n(&[
-            ("hash", CheckingMethod::Hash, DisplaySpec::Translatable("option_check_method_hash")),
-            ("size", CheckingMethod::Size, DisplaySpec::Translatable("option_check_method_size")),
-            ("name", CheckingMethod::Name, DisplaySpec::Translatable("option_check_method_name")),
-            ("size_and_name", CheckingMethod::SizeName, DisplaySpec::Translatable("option_check_method_size_and_name")),
+            (
+                "hash",
+                CheckingMethod::Hash,
+                DisplaySpec::Translatable("option_check_method_hash"),
+            ),
+            (
+                "size",
+                CheckingMethod::Size,
+                DisplaySpec::Translatable("option_check_method_size"),
+            ),
+            (
+                "name",
+                CheckingMethod::Name,
+                DisplaySpec::Translatable("option_check_method_name"),
+            ),
+            (
+                "size_and_name",
+                CheckingMethod::SizeName,
+                DisplaySpec::Translatable("option_check_method_size_and_name"),
+            ),
         ]);
 
         let video_optimizer_crop_type = Self::convert_to_combobox_items_i18n(&[
@@ -156,7 +206,11 @@ impl StringComboBoxItems {
         ]);
 
         let video_optimizer_mode = Self::convert_to_combobox_items_i18n(&[
-            ("crop", VideoOptimizerMode::VideoCrop, DisplaySpec::Translatable("option_video_optimizer_mode_crop")),
+            (
+                "crop",
+                VideoOptimizerMode::VideoCrop,
+                DisplaySpec::Translatable("option_video_optimizer_mode_crop"),
+            ),
             (
                 "transcode",
                 VideoOptimizerMode::VideoTranscode,
@@ -172,8 +226,16 @@ impl StringComboBoxItems {
         ]);
 
         let video_optimizer_noise_reduction = Self::convert_to_combobox_items_i18n(&[
-            ("none", NoiseReductionMethod::None, DisplaySpec::Translatable("option_noise_reduction_none")),
-            ("hqdn3d", NoiseReductionMethod::Hqdn3d, DisplaySpec::Translatable("option_noise_reduction_hqdn3d")),
+            (
+                "none",
+                NoiseReductionMethod::None,
+                DisplaySpec::Translatable("option_noise_reduction_none"),
+            ),
+            (
+                "hqdn3d",
+                NoiseReductionMethod::Hqdn3d,
+                DisplaySpec::Translatable("option_noise_reduction_hqdn3d"),
+            ),
         ]);
 
         let similar_videos_visual_preset = Self::convert_to_combobox_items_i18n(&[
@@ -210,7 +272,11 @@ impl StringComboBoxItems {
                 SimilarVideosAudioPreset::Identical,
                 DisplaySpec::Translatable("subsettings_videos_audio_preset_identical"),
             ),
-            ("clip", SimilarVideosAudioPreset::Clip, DisplaySpec::Translatable("subsettings_videos_audio_preset_clip")),
+            (
+                "clip",
+                SimilarVideosAudioPreset::Clip,
+                DisplaySpec::Translatable("subsettings_videos_audio_preset_clip"),
+            ),
             (
                 "similar",
                 SimilarVideosAudioPreset::Similar,

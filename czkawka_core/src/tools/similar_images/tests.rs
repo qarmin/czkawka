@@ -1,25 +1,34 @@
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use image_hasher::{FilterType, HashAlg};
 use imagia::{ColorType, Encode, Image};
 use tempfile::TempDir;
 
-use crate::common::tool_data::CommonData;
-use crate::common::traits::Search;
-use crate::tools::similar_images::{GeometricInvariance, SimilarImages, SimilarImagesParameters};
+use crate::{
+    common::{tool_data::CommonData, traits::Search},
+    tools::similar_images::{GeometricInvariance, SimilarImages, SimilarImagesParameters},
+};
 
 fn get_test_resources_path() -> PathBuf {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_resources").join("images");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("test_resources")
+        .join("images");
 
-    assert!(path.exists(), "Test resources not found at \"{}\"", path.to_string_lossy());
+    assert!(
+        path.exists(),
+        "Test resources not found at \"{}\"",
+        path.to_string_lossy()
+    );
 
     path
 }
 
 fn save_png(image: &Image, path: &Path) {
-    std::fs::write(path, image.encode(Encode::Png).expect("Failed to encode test image")).expect("Failed to save test image");
+    std::fs::write(path, image.encode(Encode::Png).expect("Failed to encode test image"))
+        .expect("Failed to save test image");
 }
 
 fn create_asymmetric_test_image(path: &Path) -> Image {
@@ -32,7 +41,8 @@ fn create_asymmetric_test_image(path: &Path) -> Image {
     set_pixel(5, 10, [0, 255, 0]);
     set_pixel(20, 18, [0, 0, 255]);
 
-    let image = Image::from_u8(width as u32, height as u32, ColorType::Rgba, samples).expect("Failed to create test image");
+    let image =
+        Image::from_u8(width as u32, height as u32, ColorType::Rgba, samples).expect("Failed to create test image");
     save_png(&image, path);
     image
 }
@@ -62,8 +72,18 @@ fn test_similar_images() {
         (HashAlg::VertGradient, FilterType::Nearest, 16, 32, 1, 1, 2),
     ];
 
-    for (idx, (hash_alg, filter_type, hash_size, similarity, duplicates, groups, all_in_similar)) in algo_filter_hash_sim_found.into_iter().enumerate() {
-        let params = SimilarImagesParameters::new(similarity, hash_size, hash_alg, filter_type, false, false, GeometricInvariance::Off);
+    for (idx, (hash_alg, filter_type, hash_size, similarity, duplicates, groups, all_in_similar)) in
+        algo_filter_hash_sim_found.into_iter().enumerate()
+    {
+        let params = SimilarImagesParameters::new(
+            similarity,
+            hash_size,
+            hash_alg,
+            filter_type,
+            false,
+            false,
+            GeometricInvariance::Off,
+        );
 
         let mut finder = SimilarImages::new(params);
         finder.set_included_paths(vec![test_path.clone()]);
@@ -76,13 +96,19 @@ fn test_similar_images() {
         let info = finder.get_information();
         let similar_images = finder.get_similar_images();
 
-        let msg = format!("Failed for algo/filter/hash/similarity set {idx}: {hash_alg:?}/{filter_type:?}/{hash_size}/{similarity}");
+        let msg = format!(
+            "Failed for algo/filter/hash/similarity set {idx}: {hash_alg:?}/{filter_type:?}/{hash_size}/{similarity}"
+        );
 
         assert_eq!(info.initial_found_files, 3, "{msg}");
         assert_eq!(info.number_of_duplicates, duplicates, "{msg}");
         assert_eq!(info.number_of_groups, groups, "{msg}");
         assert_eq!(similar_images.len(), groups, "{msg}");
-        assert_eq!(similar_images.iter().map(|e| e.len()).sum::<usize>(), all_in_similar, "{msg}");
+        assert_eq!(
+            similar_images.iter().map(std::vec::Vec::len).sum::<usize>(),
+            all_in_similar,
+            "{msg}"
+        );
     }
 }
 
@@ -90,7 +116,15 @@ fn test_similar_images() {
 fn test_similar_images_exclude_same_size() {
     let test_path = get_test_resources_path();
 
-    let params = SimilarImagesParameters::new(10, 8, HashAlg::Gradient, FilterType::Lanczos3, true, false, GeometricInvariance::Off);
+    let params = SimilarImagesParameters::new(
+        10,
+        8,
+        HashAlg::Gradient,
+        FilterType::Lanczos3,
+        true,
+        false,
+        GeometricInvariance::Off,
+    );
 
     let mut finder = SimilarImages::new(params);
     finder.set_included_paths(vec![test_path]);
@@ -118,7 +152,15 @@ fn test_similar_images_empty_directory() {
     let temp_dir = TempDir::new().unwrap();
     let path = temp_dir.path();
 
-    let params = SimilarImagesParameters::new(10, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::Off);
+    let params = SimilarImagesParameters::new(
+        10,
+        8,
+        HashAlg::Gradient,
+        FilterType::Lanczos3,
+        false,
+        false,
+        GeometricInvariance::Off,
+    );
 
     let mut finder = SimilarImages::new(params);
     finder.set_included_paths(vec![path.to_path_buf()]);
@@ -145,7 +187,15 @@ fn test_similar_images_mirror_flip_invariance() {
     let base = create_asymmetric_test_image(&base_path);
     save_png(&base.flip_horizontal(), &flipped_path);
 
-    let params = SimilarImagesParameters::new(0, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::MirrorFlip);
+    let params = SimilarImagesParameters::new(
+        0,
+        8,
+        HashAlg::Gradient,
+        FilterType::Lanczos3,
+        false,
+        false,
+        GeometricInvariance::MirrorFlip,
+    );
     let mut finder = SimilarImages::new(params);
     finder.set_included_paths(vec![temp_dir.path().to_path_buf()]);
     finder.set_recursive_search(true);
@@ -172,7 +222,15 @@ fn test_similar_images_rotate_invariance() {
     let base = create_asymmetric_test_image(&base_path);
     save_png(&base.rotate90(), &rotated_path);
 
-    let params = SimilarImagesParameters::new(0, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::MirrorFlipRotate90);
+    let params = SimilarImagesParameters::new(
+        0,
+        8,
+        HashAlg::Gradient,
+        FilterType::Lanczos3,
+        false,
+        false,
+        GeometricInvariance::MirrorFlipRotate90,
+    );
     let mut finder = SimilarImages::new(params);
     finder.set_included_paths(vec![temp_dir.path().to_path_buf()]);
     finder.set_recursive_search(true);
@@ -215,7 +273,15 @@ fn test_similar_images_hide_hard_links() {
     }
 
     {
-        let params = SimilarImagesParameters::new(10, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::Off);
+        let params = SimilarImagesParameters::new(
+            10,
+            8,
+            HashAlg::Gradient,
+            FilterType::Lanczos3,
+            false,
+            false,
+            GeometricInvariance::Off,
+        );
         let mut finder = SimilarImages::new(params);
         finder.set_hide_hard_links(true);
         finder.set_included_paths(vec![path.to_path_buf()]);
@@ -231,7 +297,15 @@ fn test_similar_images_hide_hard_links() {
     }
 
     {
-        let params = SimilarImagesParameters::new(10, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::Off);
+        let params = SimilarImagesParameters::new(
+            10,
+            8,
+            HashAlg::Gradient,
+            FilterType::Lanczos3,
+            false,
+            false,
+            GeometricInvariance::Off,
+        );
         let mut finder = SimilarImages::new(params);
         finder.set_hide_hard_links(false);
         finder.set_included_paths(vec![path.to_path_buf()]);
@@ -249,14 +323,14 @@ fn test_similar_images_hide_hard_links() {
 
 #[test]
 fn test_similar_images_reference_mode_deletes_only_non_reference() {
-    use std::fs;
-    use std::path::Path;
+    use std::{fs, path::Path};
 
     use tempfile::TempDir;
 
-    use crate::common::tool_data::DeleteMethod;
-    use crate::common::traits::DeletingItems;
-    use crate::tools::similar_images::ImagesEntry;
+    use crate::{
+        common::{tool_data::DeleteMethod, traits::DeletingItems},
+        tools::similar_images::ImagesEntry,
+    };
 
     let temp_dir = TempDir::new().unwrap();
     let reference = temp_dir.path().join("reference.jpg");
@@ -274,7 +348,15 @@ fn test_similar_images_reference_mode_deletes_only_non_reference() {
         difference: 0,
     };
 
-    let params = SimilarImagesParameters::new(10, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::Off);
+    let params = SimilarImagesParameters::new(
+        10,
+        8,
+        HashAlg::Gradient,
+        FilterType::Lanczos3,
+        false,
+        false,
+        GeometricInvariance::Off,
+    );
     let mut finder = SimilarImages::new(params);
     finder.set_delete_method(DeleteMethod::Delete);
     finder.set_move_to_trash(false);
@@ -289,8 +371,14 @@ fn test_similar_images_reference_mode_deletes_only_non_reference() {
 }
 
 fn get_heif_images_path() -> PathBuf {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_resources").join("heif_images");
-    assert!(path.exists(), "HEIF test resources not found at \"{}\"", path.to_string_lossy());
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("test_resources")
+        .join("heif_images");
+    assert!(
+        path.exists(),
+        "HEIF test resources not found at \"{}\"",
+        path.to_string_lossy()
+    );
     path
 }
 
@@ -298,7 +386,15 @@ fn get_heif_images_path() -> PathBuf {
 fn test_similar_images_avif_files_are_found() {
     let test_path = get_heif_images_path();
 
-    let params = SimilarImagesParameters::new(30, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::Off);
+    let params = SimilarImagesParameters::new(
+        30,
+        8,
+        HashAlg::Gradient,
+        FilterType::Lanczos3,
+        false,
+        false,
+        GeometricInvariance::Off,
+    );
     let mut finder = SimilarImages::new(params);
     finder.set_included_paths(vec![test_path]);
     finder.set_recursive_search(false);
@@ -315,7 +411,15 @@ fn test_similar_images_avif_files_are_found() {
 fn test_similar_images_avif_striped_pattern_are_all_similar_under_gradient_hash() {
     let test_path = get_heif_images_path();
 
-    let params = SimilarImagesParameters::new(0, 8, HashAlg::Gradient, FilterType::Lanczos3, false, false, GeometricInvariance::Off);
+    let params = SimilarImagesParameters::new(
+        0,
+        8,
+        HashAlg::Gradient,
+        FilterType::Lanczos3,
+        false,
+        false,
+        GeometricInvariance::Off,
+    );
     let mut finder = SimilarImages::new(params);
     finder.set_included_paths(vec![test_path]);
     finder.set_recursive_search(false);
@@ -326,6 +430,9 @@ fn test_similar_images_avif_striped_pattern_are_all_similar_under_gradient_hash(
 
     let info = finder.get_information();
     assert_eq!(info.initial_found_files, 3);
-    assert_eq!(info.number_of_groups, 1, "All striped AVIFs should be one group under gradient hash");
+    assert_eq!(
+        info.number_of_groups, 1,
+        "All striped AVIFs should be one group under gradient hash"
+    );
     assert_eq!(info.number_of_duplicates, 2);
 }

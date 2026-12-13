@@ -1,17 +1,22 @@
-use std::cmp::Reverse;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    cmp::Reverse,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use log::debug;
 use rayon::prelude::*;
 
-use crate::common::dir_traversal::{DirTraversalBuilder, DirTraversalResult};
-use crate::common::model::{ToolType, WorkContinueStatus};
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData};
-use crate::tools::big_file::{BigFile, BigFileParameters, Info, SearchMode};
+use crate::{
+    common::{
+        dir_traversal::{DirTraversalBuilder, DirTraversalResult},
+        model::{ToolType, WorkContinueStatus},
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData},
+    },
+    tools::big_file::{BigFile, BigFileParameters, Info, SearchMode},
+};
 
 impl BigFile {
     pub fn new(params: BigFileParameters) -> Self {
@@ -24,7 +29,11 @@ impl BigFile {
     }
 
     #[fun_time(message = "look_for_big_files", level = "debug")]
-    pub(crate) fn look_for_big_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn look_for_big_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         let result = DirTraversalBuilder::new()
             .group_by(|_fe| ())
             .stop_flag(stop_flag)
@@ -36,7 +45,10 @@ impl BigFile {
             .run();
 
         match result {
-            DirTraversalResult::SuccessFiles { grouped_file_entries, warnings } => {
+            DirTraversalResult::SuccessFiles {
+                grouped_file_entries,
+                warnings,
+            } => {
                 let mut all_files = grouped_file_entries.into_values().flatten().collect::<Vec<_>>();
 
                 if self.get_params().search_mode == SearchMode::BiggestFiles {

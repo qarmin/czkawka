@@ -20,8 +20,8 @@ pub const XZ_FILES_EXTENSIONS: &[&str] = &["xz", "txz"];
 pub const PDF_FILES_EXTENSIONS: &[&str] = &["pdf"];
 // Extensions lofty-rs can read tags from (see lofty::file::EXTENSIONS).
 pub const AUDIO_FILES_TAGS_EXTENSIONS: &[&str] = &[
-    "mp3", "mp2", "mp1", "flac", "wav", "wave", "ogg", "oga", "opus", "aac", "wma", "aiff", "aif", "afc", "aifc", "m4a", "m4b", "m4p", "mp4a", "mp2a", "mpga", "m3a", "ape", "wv",
-    "mpc", "spx", "weba", "pcm",
+    "mp3", "mp2", "mp1", "flac", "wav", "wave", "ogg", "oga", "opus", "aac", "wma", "aiff", "aif", "afc", "aifc",
+    "m4a", "m4b", "m4p", "mp4a", "mp2a", "mpga", "m3a", "ape", "wv", "mpc", "spx", "weba", "pcm",
 ];
 // Extensions symphonia can decode (features = "all": ogg/isomp4/mkv/aiff/wav/caf; codecs aac/alac/flac/mp1-3/pcm/vorbis).
 // No opus (codec absent), no wma (ASF format absent - files would be falsely flagged as broken).
@@ -41,7 +41,11 @@ pub const VIDEO_FILES_EXTENSIONS: &[&str] = &[
     "amv", "drc", "gifv", "smk", "bik", // Older / games
 ];
 
-pub const TEXT_FILES_EXTENSIONS: &[&str] = &["txt", "md", "csv", "log", "ini", "json", "xml", "yaml", "yml", "toml", "doc", "docx", "rtf", "odt"];
+pub const TEXT_FILES_EXTENSIONS: &[&str] = &[
+    "txt", "md", "csv", "log", "ini", "json", "xml", "yaml", "yml", "toml", "doc", "docx", "rtf", "odt",
+];
 
 // "dng" - is theoretically a tiff file, but little_exif have problem with saving metadata to it
-pub const EXIF_FILES_EXTENSIONS: &[&str] = &["jpg", "jpeg", "jfif", "png", "tiff", "tif", "avif", "jxl", "webp", "heic", "heif"];
+pub const EXIF_FILES_EXTENSIONS: &[&str] = &[
+    "jpg", "jpeg", "jfif", "png", "tiff", "tif", "avif", "jxl", "webp", "heic", "heif",
+];

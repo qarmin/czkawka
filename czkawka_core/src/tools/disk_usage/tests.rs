@@ -1,16 +1,20 @@
-use std::fs;
-use std::path::Path;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    fs,
+    path::Path,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use tempfile::TempDir;
 
-use crate::common::tool_data::CommonData;
-use crate::common::traits::Search;
-use crate::tools::disk_usage::category::FileCategory;
-use crate::tools::disk_usage::report::build_report;
-use crate::tools::disk_usage::tree::{DiskNode, DiskTree, NodeKind};
-use crate::tools::disk_usage::{ContentDetection, DiskUsage, DiskUsageParameters};
+use crate::{
+    common::{tool_data::CommonData, traits::Search},
+    tools::disk_usage::{
+        ContentDetection, DiskUsage, DiskUsageParameters,
+        category::FileCategory,
+        report::build_report,
+        tree::{DiskNode, DiskTree, NodeKind},
+    },
+};
 
 fn scan(path: &Path, excluded: Vec<std::path::PathBuf>) -> DiskUsage {
     let mut tool = DiskUsage::new(DiskUsageParameters::new(ContentDetection::ExtensionOnly));
@@ -33,11 +37,17 @@ fn sample_tree() -> TempDir {
 }
 
 fn index_of(node: &DiskNode, name: &str) -> u32 {
-    node.children.iter().position(|child| &*child.name == name).unwrap_or_else(|| panic!("no child {name}")) as u32
+    node.children
+        .iter()
+        .position(|child| &*child.name == name)
+        .unwrap_or_else(|| panic!("no child {name}")) as u32
 }
 
 fn child<'a>(node: &'a DiskNode, name: &str) -> &'a DiskNode {
-    node.children.iter().find(|child| &*child.name == name).unwrap_or_else(|| panic!("no child {name}"))
+    node.children
+        .iter()
+        .find(|child| &*child.name == name)
+        .unwrap_or_else(|| panic!("no child {name}"))
 }
 
 #[test]
@@ -60,7 +70,11 @@ fn children_are_sorted_by_size_descending() {
     let temp_dir = sample_tree();
     let tool = scan(temp_dir.path(), Vec::new());
 
-    let names = tool.get_tree().roots[0].children.iter().map(|child| &*child.name).collect::<Vec<_>>();
+    let names = tool.get_tree().roots[0]
+        .children
+        .iter()
+        .map(|child| &*child.name)
+        .collect::<Vec<_>>();
     assert_eq!(names, ["music", "top.bin", "docs"]);
 }
 
@@ -160,7 +174,10 @@ fn removing_node_updates_ancestor_sizes_and_categories() {
 
 #[test]
 fn removing_root_leaves_other_roots() {
-    let mut tree = DiskTree::new(vec![DiskNode::file("a", 5, FileCategory::Other), DiskNode::file("b", 10, FileCategory::Other)]);
+    let mut tree = DiskTree::new(vec![
+        DiskNode::file("a", 5, FileCategory::Other),
+        DiskNode::file("b", 10, FileCategory::Other),
+    ]);
 
     assert_eq!(&*tree.remove(&[0]).unwrap().name, "b");
     assert_eq!(tree.total_size(), 5);
@@ -186,14 +203,21 @@ fn report_respects_depth_and_entry_limits() {
 fn extension_categories_are_case_insensitive() {
     assert_eq!(FileCategory::from_extension("JPG"), FileCategory::Image);
     for extension in ["rw2", "raf", "orf", "3fr", "fff", "pef", "srw", "rwl", "x3f"] {
-        assert_eq!(FileCategory::from_extension(extension), FileCategory::Image, "{extension}");
+        assert_eq!(
+            FileCategory::from_extension(extension),
+            FileCategory::Image,
+            "{extension}"
+        );
     }
     assert_eq!(FileCategory::from_extension("Rs"), FileCategory::Code);
     assert_eq!(FileCategory::from_extension("rlib"), FileCategory::Binary);
     assert_eq!(FileCategory::from_extension("gd"), FileCategory::Code);
     assert_eq!(FileCategory::from_extension("unknown"), FileCategory::Other);
     assert_eq!(FileCategory::from_path(Path::new("no_extension")), FileCategory::Other);
-    assert_eq!(FileCategory::from_index(FileCategory::Video.index()), Some(FileCategory::Video));
+    assert_eq!(
+        FileCategory::from_index(FileCategory::Video.index()),
+        Some(FileCategory::Video)
+    );
     assert_eq!(FileCategory::from_index(99), None);
 }
 
@@ -233,7 +257,11 @@ fn files_of_equal_size_are_ordered_by_name_whatever_the_read_order() {
 
     let tool = scan(temp_dir.path(), Vec::new());
 
-    let names = tool.get_tree().roots[0].children.iter().map(|child| child.name.to_string()).collect::<Vec<_>>();
+    let names = tool.get_tree().roots[0]
+        .children
+        .iter()
+        .map(|child| child.name.to_string())
+        .collect::<Vec<_>>();
     assert_eq!(names, ["alpha", "bravo", "charlie", "delta"]);
 }
 

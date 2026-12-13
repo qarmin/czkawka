@@ -1,13 +1,18 @@
 use chrono::{NaiveDate, Utc};
 use slint::{Model, ModelRc, SharedString, VecModel};
 
-use crate::common::{
-    IntDataBigFiles, IntDataBrokenFiles, IntDataDuplicateFiles, IntDataEmptyFiles, IntDataEmptyFolders, IntDataExifRemover, IntDataInvalidSymlinks, IntDataSimilarImages,
-    IntDataSimilarMusic, IntDataSimilarVideos, IntDataTemporaryFiles, IntDataVideoOptimizer, StrDataBadExtensions, StrDataBadNames, StrDataBigFiles, StrDataBrokenFiles,
-    StrDataDuplicateFiles, StrDataEmptyFiles, StrDataEmptyFolders, StrDataExifRemover, StrDataInvalidSymlinks, StrDataSimilarImages, StrDataSimilarMusic, StrDataSimilarVideos,
-    StrDataTemporaryFiles, StrDataVideoOptimizer, connect_i32_into_u64,
+use crate::{
+    ActiveTab, ColumnType, CustomSelectColumnModel, SingleMainListModel,
+    common::{
+        IntDataBigFiles, IntDataBrokenFiles, IntDataDuplicateFiles, IntDataEmptyFiles, IntDataEmptyFolders,
+        IntDataExifRemover, IntDataInvalidSymlinks, IntDataSimilarImages, IntDataSimilarMusic, IntDataSimilarVideos,
+        IntDataTemporaryFiles, IntDataVideoOptimizer, StrDataBadExtensions, StrDataBadNames, StrDataBigFiles,
+        StrDataBrokenFiles, StrDataDuplicateFiles, StrDataEmptyFiles, StrDataEmptyFolders, StrDataExifRemover,
+        StrDataInvalidSymlinks, StrDataSimilarImages, StrDataSimilarMusic, StrDataSimilarVideos, StrDataTemporaryFiles,
+        StrDataVideoOptimizer, connect_i32_into_u64,
+    },
+    flk,
 };
-use crate::{ActiveTab, ColumnType, CustomSelectColumnModel, SingleMainListModel, flk};
 pub(super) type SelectionResult = (u64, u64, ModelRc<SingleMainListModel>);
 macro_rules! col_str {
     ($name:expr, $idx:expr) => {
@@ -262,12 +267,17 @@ fn read_u64_pair(item: &SingleMainListModel, base_idx: usize) -> u64 {
 }
 
 fn read_int_single(item: &SingleMainListModel, idx: usize) -> u64 {
-    item.val_int.iter().nth(idx).expect("idx out of bounds for int single column") as u64
+    item.val_int
+        .iter()
+        .nth(idx)
+        .expect("idx out of bounds for int single column") as u64
 }
 fn matches_int_filter(item: &SingleMainListModel, col: &CustomSelectColumnModel) -> bool {
     let base_idx = col.column_idx as usize;
     let filter = col.filter_value.as_str().trim();
-    let Some((op, threshold)) = parse_op_and_value(filter) else { return false };
+    let Some((op, threshold)) = parse_op_and_value(filter) else {
+        return false;
+    };
     let actual: u64 = if col.is_pair {
         let bytes = read_u64_pair(item, base_idx);
         bytes / 1024
@@ -302,7 +312,11 @@ fn parse_date(s: &str) -> Option<u64> {
     let dt = chrono::DateTime::<Utc>::from_naive_utc_and_offset(naive_dt, Utc);
 
     let ts = dt.timestamp();
-    if ts >= 86400 { Some((ts - 86400) as u64) } else { Some(ts as u64) }
+    if ts >= 86400 {
+        Some((ts - 86400) as u64)
+    } else {
+        Some(ts as u64)
+    }
 }
 fn matches_date_filter(item: &SingleMainListModel, col: &CustomSelectColumnModel) -> bool {
     let base_idx = col.column_idx as usize;
@@ -321,13 +335,14 @@ fn matches_date_filter(item: &SingleMainListModel, col: &CustomSelectColumnModel
     } else {
         (CmpOp::Eq, filter)
     };
-    let Some(threshold) = parse_date(date_str) else { return false };
+    let Some(threshold) = parse_date(date_str) else {
+        return false;
+    };
     let actual = read_u64_pair(item, base_idx);
     eval_op(actual, op, threshold)
 }
 fn matches_str_filter(raw_value: &str, filter: &str, case_sensitive: bool) -> bool {
-    use czkawka_core::common::items::new_excluded_item;
-    use czkawka_core::common::regex_check;
+    use czkawka_core::common::{items::new_excluded_item, regex_check};
     let (value_cmp, filter_cmp) = if case_sensitive {
         (raw_value.to_owned(), filter.to_owned())
     } else {
@@ -337,9 +352,21 @@ fn matches_str_filter(raw_value: &str, filter: &str, case_sensitive: bool) -> bo
     regex_check(&excluded, &value_cmp)
 }
 
-fn matches_full_path_filter(col: &CustomSelectColumnModel, path_idx: usize, name_idx: usize, case_sensitive: bool, val_strs: &[SharedString]) -> bool {
-    let path = val_strs.get(path_idx).expect("path_idx must be a valid column index").as_str();
-    let name = val_strs.get(name_idx).expect("name_idx must be a valid column index").as_str();
+fn matches_full_path_filter(
+    col: &CustomSelectColumnModel,
+    path_idx: usize,
+    name_idx: usize,
+    case_sensitive: bool,
+    val_strs: &[SharedString],
+) -> bool {
+    let path = val_strs
+        .get(path_idx)
+        .expect("path_idx must be a valid column index")
+        .as_str();
+    let name = val_strs
+        .get(name_idx)
+        .expect("name_idx must be a valid column index")
+        .as_str();
     let full = format!("{path}/{name}");
     matches_str_filter(&full, col.filter_value.as_str(), case_sensitive)
 }
@@ -355,7 +382,10 @@ pub(super) fn select_custom_columns(
     let mut checked_items = 0u64;
     let mut unchecked_items = 0u64;
     let mut old_data = model.iter().collect::<Vec<_>>();
-    let active_columns: Vec<&CustomSelectColumnModel> = columns.iter().filter(|c| c.enabled && !c.filter_value.is_empty()).collect();
+    let active_columns: Vec<&CustomSelectColumnModel> = columns
+        .iter()
+        .filter(|c| c.enabled && !c.filter_value.is_empty())
+        .collect();
     if active_columns.is_empty() {
         return (0, 0, ModelRc::new(VecModel::from(old_data)));
     }
@@ -368,7 +398,10 @@ pub(super) fn select_custom_columns(
             let matches = match col.column_type {
                 ColumnType::Str => {
                     let idx = col.column_idx as usize;
-                    let raw = val_strs.get(idx).expect("column_idx must be a valid column index").as_str();
+                    let raw = val_strs
+                        .get(idx)
+                        .expect("column_idx must be a valid column index")
+                        .as_str();
                     matches_str_filter(raw, col.filter_value.as_str(), case_sensitive)
                 }
                 ColumnType::Int => matches_int_filter(item, col),
@@ -381,27 +414,19 @@ pub(super) fn select_custom_columns(
         }
         true
     };
-    if !is_header_mode {
-        for item in &mut old_data {
-            if item.header_row {
-                continue;
-            }
-            let matches = item_matches(item);
-            if select_mode {
-                if matches && !item.checked {
-                    item.checked = true;
-                    checked_items += 1;
-                }
-            } else if matches && item.checked {
-                item.checked = false;
-                unchecked_items += 1;
-            }
-        }
-    } else {
-        let headers_idx: Vec<usize> = old_data.iter().enumerate().filter_map(|(idx, m)| if m.header_row { Some(idx) } else { None }).collect();
+    if is_header_mode {
+        let headers_idx: Vec<usize> = old_data
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, m)| if m.header_row { Some(idx) } else { None })
+            .collect();
         for i in 0..headers_idx.len() {
             let start_idx = headers_idx[i] + 1;
-            let end_idx = if i + 1 < headers_idx.len() { headers_idx[i + 1] } else { old_data.len() };
+            let end_idx = if i + 1 < headers_idx.len() {
+                headers_idx[i + 1]
+            } else {
+                old_data.len()
+            };
             if start_idx >= end_idx {
                 continue;
             }
@@ -423,7 +448,10 @@ pub(super) fn select_custom_columns(
                 }
             }
             if select_mode {
-                if leave_one_in_group && (total_in_group - already_selected == items_to_change.len()) && !items_to_change.is_empty() {
+                if leave_one_in_group
+                    && (total_in_group - already_selected == items_to_change.len())
+                    && !items_to_change.is_empty()
+                {
                     items_to_change.pop();
                 }
                 for &idx in &items_to_change {
@@ -437,6 +465,22 @@ pub(super) fn select_custom_columns(
                 }
             }
         }
+    } else {
+        for item in &mut old_data {
+            if item.header_row {
+                continue;
+            }
+            let matches = item_matches(item);
+            if select_mode {
+                if matches && !item.checked {
+                    item.checked = true;
+                    checked_items += 1;
+                }
+            } else if matches && item.checked {
+                item.checked = false;
+                unchecked_items += 1;
+            }
+        }
     }
     (checked_items, unchecked_items, ModelRc::new(VecModel::from(old_data)))
 }
@@ -446,8 +490,13 @@ mod tests {
     use slint::VecModel;
 
     use super::*;
-    use crate::common::{IntDataDuplicateFiles, MAX_INT_DATA_DUPLICATE_FILES, MAX_STR_DATA_DUPLICATE_FILES, create_model_from_model_vec, split_u64_into_i32s};
-    use crate::test_common::get_model_vec;
+    use crate::{
+        common::{
+            IntDataDuplicateFiles, MAX_INT_DATA_DUPLICATE_FILES, MAX_STR_DATA_DUPLICATE_FILES,
+            create_model_from_model_vec, split_u64_into_i32s,
+        },
+        test_common::get_model_vec,
+    };
 
     fn make_item(val_str: &[&str], val_int: &[i32]) -> SingleMainListModel {
         SingleMainListModel {
@@ -455,7 +504,9 @@ mod tests {
             filled_header_row: false,
             header_row: false,
             focused_row: false,
-            val_str: ModelRc::new(VecModel::from(val_str.iter().map(|s| SharedString::from(*s)).collect::<Vec<_>>())),
+            val_str: ModelRc::new(VecModel::from(
+                val_str.iter().map(|s| SharedString::from(*s)).collect::<Vec<_>>(),
+            )),
             val_int: ModelRc::new(VecModel::from(val_int.to_vec())),
         }
     }
@@ -586,7 +637,8 @@ mod tests {
         let model = create_model_from_model_vec(&rows);
         let cols: Vec<CustomSelectColumnModel> = Vec::new();
 
-        let (checked, unchecked, new_model) = select_custom_columns(&model, ActiveTab::BigFiles, true, &cols, false, false);
+        let (checked, unchecked, new_model) =
+            select_custom_columns(&model, ActiveTab::BigFiles, true, &cols, false, false);
 
         assert_eq!(checked, 0);
         assert_eq!(unchecked, 0);
@@ -605,7 +657,8 @@ mod tests {
         let model = create_model_from_model_vec(&rows);
         let cols = vec![str_col(0, "*.jpg")];
 
-        let (checked, unchecked, new_model) = select_custom_columns(&model, ActiveTab::BigFiles, true, &cols, false, false);
+        let (checked, unchecked, new_model) =
+            select_custom_columns(&model, ActiveTab::BigFiles, true, &cols, false, false);
 
         assert_eq!(checked, 2);
         assert_eq!(unchecked, 0);
@@ -631,7 +684,8 @@ mod tests {
         let model = create_model_from_model_vec(&rows);
         let cols = vec![str_col(0, "*.jpg")];
 
-        let (checked, unchecked, new_model) = select_custom_columns(&model, ActiveTab::BigFiles, false, &cols, false, false);
+        let (checked, unchecked, new_model) =
+            select_custom_columns(&model, ActiveTab::BigFiles, false, &cols, false, false);
 
         assert_eq!(checked, 0);
         assert_eq!(unchecked, 1);
@@ -652,7 +706,8 @@ mod tests {
         let model = create_model_from_model_vec(&rows);
         let cols = vec![str_col(0, "*.jpg")];
 
-        let (checked, _unchecked, new_model) = select_custom_columns(&model, ActiveTab::BigFiles, true, &cols, false, false);
+        let (checked, _unchecked, new_model) =
+            select_custom_columns(&model, ActiveTab::BigFiles, true, &cols, false, false);
 
         assert_eq!(checked, 1);
         assert!(!new_model.row_data(0).unwrap().checked);
@@ -680,17 +735,27 @@ mod tests {
     }
 
     fn grouped_model(names: &[(&str, bool)]) -> (Vec<SingleMainListModel>, ModelRc<SingleMainListModel>) {
-        let rows: Vec<SingleMainListModel> = names.iter().map(|(n, is_hdr)| if *is_hdr { make_header() } else { make_item(&[n], &[]) }).collect();
+        let rows: Vec<SingleMainListModel> = names
+            .iter()
+            .map(|(n, is_hdr)| if *is_hdr { make_header() } else { make_item(&[n], &[]) })
+            .collect();
         let model = create_model_from_model_vec(&rows);
         (rows, model)
     }
 
     #[test]
     fn select_custom_columns_header_mode_selects_matching_in_group() {
-        let (_rows, model) = grouped_model(&[("", true), ("a.jpg", false), ("b.tar", false), ("", true), ("c.jpg", false)]);
+        let (_rows, model) = grouped_model(&[
+            ("", true),
+            ("a.jpg", false),
+            ("b.tar", false),
+            ("", true),
+            ("c.jpg", false),
+        ]);
         let cols = vec![str_col(0, "*.jpg")];
 
-        let (checked, unchecked, new_model) = select_custom_columns(&model, ActiveTab::DuplicateFiles, true, &cols, false, false);
+        let (checked, unchecked, new_model) =
+            select_custom_columns(&model, ActiveTab::DuplicateFiles, true, &cols, false, false);
 
         assert_eq!(checked, 2);
         assert_eq!(unchecked, 0);
@@ -706,7 +771,8 @@ mod tests {
         let (_rows, model) = grouped_model(&[("", true), ("a.jpg", false), ("b.jpg", false)]);
         let cols = vec![str_col(0, "*.jpg")];
 
-        let (checked, _, new_model) = select_custom_columns(&model, ActiveTab::DuplicateFiles, true, &cols, false, true);
+        let (checked, _, new_model) =
+            select_custom_columns(&model, ActiveTab::DuplicateFiles, true, &cols, false, true);
 
         assert_eq!(checked, 1);
         assert!(new_model.row_data(1).unwrap().checked);
@@ -728,7 +794,8 @@ mod tests {
         let model = create_model_from_model_vec(&rows);
         let cols = vec![str_col(0, "*.jpg")];
 
-        let (checked, _, new_model) = select_custom_columns(&model, ActiveTab::DuplicateFiles, true, &cols, false, true);
+        let (checked, _, new_model) =
+            select_custom_columns(&model, ActiveTab::DuplicateFiles, true, &cols, false, true);
 
         assert_eq!(checked, 1);
         assert!(new_model.row_data(1).unwrap().checked);
@@ -757,7 +824,8 @@ mod tests {
         let model = create_model_from_model_vec(&rows);
         let cols = vec![str_col(0, "*.jpg")];
 
-        let (checked, unchecked, new_model) = select_custom_columns(&model, ActiveTab::DuplicateFiles, false, &cols, false, false);
+        let (checked, unchecked, new_model) =
+            select_custom_columns(&model, ActiveTab::DuplicateFiles, false, &cols, false, false);
 
         assert_eq!(checked, 0);
         assert_eq!(unchecked, 2);
@@ -786,7 +854,8 @@ mod tests {
             ">= 1024",
         );
 
-        let (checked, _, new_model) = select_custom_columns(&model, ActiveTab::DuplicateFiles, true, &[size_col], false, false);
+        let (checked, _, new_model) =
+            select_custom_columns(&model, ActiveTab::DuplicateFiles, true, &[size_col], false, false);
 
         assert_eq!(checked, 1);
         assert!(!new_model.row_data(1).unwrap().checked);

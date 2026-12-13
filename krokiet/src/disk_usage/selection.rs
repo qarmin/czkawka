@@ -1,12 +1,15 @@
-use std::f32::consts::TAU;
-use std::sync::Arc;
+use std::{f32::consts::TAU, sync::Arc};
 
 use czkawka_core::tools::disk_usage::layout::{Layout, LayoutKind, Shape};
 use slint::ComponentHandle;
 
-use crate::disk_usage::render::ChartGeometry;
-use crate::disk_usage::view::{ChartContext, RenderedChart};
-use crate::{DiskUsageSelection, DiskUsageState, MainWindow};
+use crate::{
+    DiskUsageSelection, DiskUsageState, MainWindow,
+    disk_usage::{
+        render::ChartGeometry,
+        view::{ChartContext, RenderedChart},
+    },
+};
 
 /// Outline of an arc lies this far inside its edge, in pixels, to keep it clear of the gap between neighbours.
 const ARC_INSET_PX: f32 = 1.25;
@@ -18,7 +21,10 @@ pub(super) fn update_overlay(app: &MainWindow, context: &Arc<ChartContext>) {
     let selected = context.view.lock().expect("View mutex poisoned").selected.clone();
     let selection = {
         let chart = context.chart.lock().expect("Chart mutex poisoned");
-        selected.zip(chart.as_ref()).and_then(|(address, chart)| overlay_for(chart, &address)).unwrap_or_default()
+        selected
+            .zip(chart.as_ref())
+            .and_then(|(address, chart)| overlay_for(chart, &address))
+            .unwrap_or_default()
     };
     app.global::<DiskUsageState>().set_selection(selection);
 }
@@ -39,7 +45,11 @@ fn overlay_for(chart: &RenderedChart, address: &[u32]) -> Option<DiskUsageSelect
                 y: top,
                 width: right - left,
                 height: bottom - top,
-                border: if item.composition.is_some() { DIRECTORY_BLOCK_BORDER_PX } else { FRAME_BORDER_PX },
+                border: if item.composition.is_some() {
+                    DIRECTORY_BLOCK_BORDER_PX
+                } else {
+                    FRAME_BORDER_PX
+                },
                 path: Default::default(),
             })
         }
@@ -94,6 +104,8 @@ fn find_item_in_view(layout: &Layout, zoom: &[u32], address: &[u32]) -> Option<u
         return layout.find_item(address);
     }
     let inside_zoom = address.strip_prefix(zoom)?;
-    let relative = std::iter::once(0).chain(inside_zoom.iter().copied()).collect::<Vec<_>>();
+    let relative = std::iter::once(0)
+        .chain(inside_zoom.iter().copied())
+        .collect::<Vec<_>>();
     layout.find_item(&relative)
 }

@@ -5,9 +5,9 @@ It is derived from hundreds of real user reports and is updated alongside the pr
 
 ## Related Documentation
 
-- [Instruction_Krokiet.md](Instruction_Krokiet.md) - full guide for the Krokiet GUI (recommended frontend)
-- [Instruction_CLI.md](Instruction_CLI.md) - full guide for the command-line interface
-- [Instruction_Core.md](Instruction_Core.md) - internals: algorithms, cache, configuration format
+- [INSTRUCTION_KROKIET.md](INSTRUCTION_KROKIET.md) - full guide for the Krokiet GUI (recommended frontend)
+- [INSTRUCTION_CLI.md](INSTRUCTION_CLI.md) - full guide for the command-line interface
+- [INSTRUCTION_CORE.md](INSTRUCTION_CORE.md) - internals: algorithms, cache, configuration format
 
 ---
 

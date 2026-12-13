@@ -52,8 +52,8 @@ def build_rules(old: str, new: str, iso_date: str) -> list[Rule]:
         Rule("krokiet/ui/screens/about.slint", f'text: "{esc}";', f'text: "{new}";'),
         Rule("misc/cargo/PublishCore.sh", f'NUMBER="{esc}"', f'NUMBER="{new}"'),
         Rule("misc/cargo/PublishOther.sh", f'NUMBER="{esc}"', f'NUMBER="{new}"'),
-        Rule(".github/ISSUE_TEMPLATE/bug_report.md", f"version: {esc},", f"version: {new},"),
-        Rule(".github/ISSUE_TEMPLATE/bug_report.md", f"e.g. {esc} cli/gui", f"e.g. {new} cli/gui"),
+        Rule(".github/ISSUE_TEMPLATE/BUG_REPORT.md", f"version: {esc},", f"version: {new},"),
+        Rule(".github/ISSUE_TEMPLATE/BUG_REPORT.md", f"e.g. {esc} cli/gui", f"e.g. {new} cli/gui"),
     ]
     old_major_minor = ".".join(old.split(".")[:2])
     new_major_minor = ".".join(new.split(".")[:2])
@@ -115,7 +115,7 @@ def main() -> None:
 
     print(format_green(f"Changed version {old_version} -> {new_version} ({iso_date}) in {len(contents)} files"))
     print(format_yellow("Remaining manual steps:"))
-    print(format_yellow("  - add the Changelog.md entry with the release date"))
+    print(format_yellow("  - add the CHANGELOG.md entry with the release date"))
     print(format_yellow("  - update the release article links in README.md"))
     print(format_yellow("  - regenerate cedinia/THIRD_PARTY_LICENSES.txt with `just gen_cedinia_licenses`"))
     print(format_yellow("  - bump `versionCode` in cedinia/android/app/build.gradle.kts before a Play Store upload"))

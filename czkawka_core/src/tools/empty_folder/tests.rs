@@ -1,12 +1,14 @@
-use std::fs;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    fs,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use tempfile::TempDir;
 
-use crate::common::tool_data::CommonData;
-use crate::common::traits::Search;
-use crate::tools::empty_folder::EmptyFolder;
+use crate::{
+    common::{tool_data::CommonData, traits::Search},
+    tools::empty_folder::EmptyFolder,
+};
 
 #[test]
 fn test_find_empty_folders() {

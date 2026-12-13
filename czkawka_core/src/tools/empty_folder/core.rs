@@ -1,7 +1,8 @@
-use std::fs::DirEntry;
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    fs::DirEntry,
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
@@ -9,14 +10,18 @@ use indexmap::IndexMap;
 use log::debug;
 use rayon::prelude::*;
 
-use crate::common::dir_traversal::{common_get_entry_data, common_get_metadata_dir, common_read_dir, get_modified_time};
-use crate::common::directories::Directories;
-use crate::common::items::ExcludedItems;
-use crate::common::model::{ToolType, WorkContinueStatus};
-use crate::common::progress_data::{ProgressData, ToolStage};
-use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
-use crate::common::tool_data::CommonToolData;
-use crate::tools::empty_folder::{EmptyFolder, FolderEmptiness, FolderEntry, Info};
+use crate::{
+    common::{
+        dir_traversal::{common_get_entry_data, common_get_metadata_dir, common_read_dir, get_modified_time},
+        directories::Directories,
+        items::ExcludedItems,
+        model::{ToolType, WorkContinueStatus},
+        progress_data::{ProgressData, ToolStage},
+        progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        tool_data::CommonToolData,
+    },
+    tools::empty_folder::{EmptyFolder, FolderEmptiness, FolderEntry, Info},
+};
 
 impl EmptyFolder {
     pub fn new() -> Self {
@@ -55,7 +60,11 @@ impl EmptyFolder {
     }
 
     #[fun_time(message = "check_for_empty_folders", level = "debug")]
-    pub(crate) fn check_for_empty_folders(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn check_for_empty_folders(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         let mut folders_to_check: Vec<PathBuf> = self.common_data.directories.included_directories.clone();
 
         let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::CollectingFolders, 0, 0);
@@ -93,7 +102,12 @@ impl EmptyFolder {
                     let current_folder_as_string = current_folder.to_string_lossy().to_string();
 
                     let Some(read_dir) = common_read_dir(&current_folder, &mut warnings) else {
-                        return (dir_result, warnings, Some(current_folder_as_string), folder_entries_list);
+                        return (
+                            dir_result,
+                            warnings,
+                            Some(current_folder_as_string),
+                            folder_entries_list,
+                        );
                     };
 
                     let mut counter = 0;
@@ -102,7 +116,9 @@ impl EmptyFolder {
                         let Some(entry_data) = common_get_entry_data(&entry, &mut warnings, &current_folder) else {
                             continue;
                         };
-                        let Ok(file_type) = entry_data.file_type() else { continue };
+                        let Ok(file_type) = entry_data.file_type() else {
+                            continue;
+                        };
 
                         if file_type.is_dir() {
                             counter += 1;
@@ -145,7 +161,9 @@ impl EmptyFolder {
             }
         }
 
-        let mut folder_entries: IndexMap<String, FolderEntry> = IndexMap::with_capacity(start_folder_entries.len() + new_folder_entries_list.iter().map(Vec::len).sum::<usize>());
+        let mut folder_entries: IndexMap<String, FolderEntry> = IndexMap::with_capacity(
+            start_folder_entries.len() + new_folder_entries_list.iter().map(Vec::len).sum::<usize>(),
+        );
         for fe in start_folder_entries {
             folder_entries.insert(fe.path.to_string_lossy().to_string(), fe);
         }
@@ -184,9 +202,11 @@ impl EmptyFolder {
 
             if let Some(parent_path) = &d.parent_path {
                 let cf = parent_path.clone();
-                d = folder_entries
-                    .get_mut(&cf)
-                    .unwrap_or_else(|| panic!("Folder {cf} not found in folder_entries (cannot panic, because we first added parent folders)"));
+                d = folder_entries.get_mut(&cf).unwrap_or_else(|| {
+                    panic!(
+                        "Folder {cf} not found in folder_entries (cannot panic, because we first added parent folders)"
+                    )
+                });
                 if d.is_empty == FolderEmptiness::No {
                     break; // Already set as non empty, so one of child already set it to non empty
                 }

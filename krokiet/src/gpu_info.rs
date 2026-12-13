@@ -18,10 +18,16 @@ const GL_RENDERER: u32 = 0x1F01;
 const GL_VERSION: u32 = 0x1F02;
 
 pub(crate) fn log_session_info() {
-    let vars: Vec<String> = ["SLINT_BACKEND", "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP", "WAYLAND_DISPLAY", "DISPLAY"]
-        .into_iter()
-        .filter_map(|var| Some(format!("{var}={}", std::env::var_os(var)?.to_string_lossy())))
-        .collect();
+    let vars: Vec<String> = [
+        "SLINT_BACKEND",
+        "XDG_SESSION_TYPE",
+        "XDG_CURRENT_DESKTOP",
+        "WAYLAND_DISPLAY",
+        "DISPLAY",
+    ]
+    .into_iter()
+    .filter_map(|var| Some(format!("{var}={}", std::env::var_os(var)?.to_string_lossy())))
+    .collect();
     info!("Environment: {}", vars.join(", "));
 }
 

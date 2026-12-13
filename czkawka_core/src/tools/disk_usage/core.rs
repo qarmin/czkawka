@@ -1,17 +1,21 @@
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, atomic::AtomicBool};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 
-use crate::common::model::{CheckingMethod, ToolType, WorkContinueStatus};
-use crate::common::progress_data::{ProgressData, ToolStage};
-use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
-use crate::common::tool_data::CommonToolData;
-use crate::tools::disk_usage::scan::portable::PortableSource;
-use crate::tools::disk_usage::scan::{ScanContext, TreeSource};
-use crate::tools::disk_usage::tree::{DiskNode, DiskTree, NodeKind};
-use crate::tools::disk_usage::{DiskUsage, DiskUsageParameters, Info};
+use crate::{
+    common::{
+        model::{CheckingMethod, ToolType, WorkContinueStatus},
+        progress_data::{ProgressData, ToolStage},
+        progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        tool_data::CommonToolData,
+    },
+    tools::disk_usage::{
+        DiskUsage, DiskUsageParameters, Info,
+        scan::{ScanContext, TreeSource, portable::PortableSource},
+        tree::{DiskNode, DiskTree, NodeKind},
+    },
+};
 
 impl DiskUsage {
     pub fn new(params: DiskUsageParameters) -> Self {
@@ -24,11 +28,21 @@ impl DiskUsage {
     }
 
     #[fun_time(message = "scan_disk_usage", level = "debug")]
-    pub(crate) fn scan_disk_usage(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn scan_disk_usage(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         let directories = &self.common_data.directories;
-        let roots = directories.included_directories.iter().chain(&directories.included_files).cloned().collect::<Vec<_>>();
+        let roots = directories
+            .included_directories
+            .iter()
+            .chain(&directories.included_files)
+            .cloned()
+            .collect::<Vec<_>>();
 
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::CollectingFiles(CheckingMethod::None), 0, 0);
+        let progress_handler =
+            prepare_thread_handler_common(progress_sender, ToolStage::CollectingFiles(CheckingMethod::None), 0, 0);
         let context = ScanContext {
             directories,
             stop_flag,

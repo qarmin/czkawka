@@ -1,28 +1,26 @@
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::io::BufReader;
-use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    io::BufReader,
+    rc::Rc,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use gdk4::gdk_pixbuf::Pixbuf;
-use gtk4::prelude::*;
-use gtk4::{Builder, FileChooserNative};
+use gtk4::{Builder, FileChooserNative, prelude::*};
 
-use crate::flg;
-use crate::gui_structs::gui_about::GuiAbout;
-use crate::gui_structs::gui_bottom_buttons::GuiBottomButtons;
-use crate::gui_structs::gui_compare_images::GuiCompareImages;
-use crate::gui_structs::gui_header::GuiHeader;
-use crate::gui_structs::gui_main_notebook::GuiMainNotebook;
-use crate::gui_structs::gui_popovers_select::GuiSelectPopovers;
-use crate::gui_structs::gui_popovers_sort::GuiSortPopovers;
-use crate::gui_structs::gui_progress_dialog::GuiProgressDialog;
-use crate::gui_structs::gui_settings::GuiSettings;
-use crate::gui_structs::gui_upper_notebook::GuiUpperNotebook;
-use crate::helpers::enums::BottomButtonsEnum;
-use crate::notebook_enums::{NotebookMainEnum, get_all_main_tabs};
-use crate::taskbar_progress::TaskbarProgress;
+use crate::{
+    flg,
+    gui_structs::{
+        gui_about::GuiAbout, gui_bottom_buttons::GuiBottomButtons, gui_compare_images::GuiCompareImages,
+        gui_header::GuiHeader, gui_main_notebook::GuiMainNotebook, gui_popovers_select::GuiSelectPopovers,
+        gui_popovers_sort::GuiSortPopovers, gui_progress_dialog::GuiProgressDialog, gui_settings::GuiSettings,
+        gui_upper_notebook::GuiUpperNotebook,
+    },
+    helpers::enums::BottomButtonsEnum,
+    notebook_enums::{NotebookMainEnum, get_all_main_tabs},
+    taskbar_progress::TaskbarProgress,
+};
 
 pub const ICON_ABOUT: &[u8] = include_bytes!("../../icons/icon_about.png");
 pub const CZK_ICON_ADD: &[u8] = include_bytes!("../../icons/czk_add.svg");
@@ -94,15 +92,21 @@ impl GuiData {
         window_main.set_title(Some(&flg!("window_main_title")));
         window_main.set_visible(true);
 
-        let pixbuf = Pixbuf::from_read(BufReader::new(ICON_ABOUT))
-            .unwrap_or_else(|_| Pixbuf::new(gdk4::gdk_pixbuf::Colorspace::Rgb, false, 8, 1, 1).expect("Crash is a lot of less likely than loading png file"));
+        let pixbuf = Pixbuf::from_read(BufReader::new(ICON_ABOUT)).unwrap_or_else(|_| {
+            Pixbuf::new(gdk4::gdk_pixbuf::Colorspace::Rgb, false, 8, 1, 1)
+                .expect("Crash is a lot of less likely than loading png file")
+        });
 
         window_main.set_application(Some(application));
 
         let upper_notebook = GuiUpperNotebook::create_from_builder(&builder);
         let popovers_select = GuiSelectPopovers::create_from_builder();
         let popovers_sort = GuiSortPopovers::create_from_builder();
-        let bottom_buttons = GuiBottomButtons::create_from_builder(&builder, &popovers_select.popover_select, &popovers_sort.popover_sort);
+        let bottom_buttons = GuiBottomButtons::create_from_builder(
+            &builder,
+            &popovers_select.popover_select,
+            &popovers_sort.popover_sort,
+        );
         let progress_window = GuiProgressDialog::create_from_builder(&window_main);
         let about = GuiAbout::create_from_builder(&window_main, &pixbuf);
         let header = GuiHeader::create_from_builder(&builder);
@@ -116,7 +120,10 @@ impl GuiData {
         let taskbar_state = Rc::new(RefCell::new(TaskbarProgress::new()));
 
         // Buttons State - to remember existence of different buttons on pages
-        let shared_buttons: Rc<RefCell<_>> = Rc::new(RefCell::new(HashMap::<NotebookMainEnum, HashMap<BottomButtonsEnum, bool>>::new()));
+        let shared_buttons: Rc<RefCell<_>> = Rc::new(RefCell::new(HashMap::<
+            NotebookMainEnum,
+            HashMap<BottomButtonsEnum, bool>,
+        >::new()));
 
         // Show by default only search button
         for i in &get_all_main_tabs() {
@@ -152,7 +159,8 @@ impl GuiData {
 
         //// Bottom
         let text_view_errors: gtk4::TextView = builder.object("text_view_errors").expect("Cambalache");
-        let scrolled_window_errors: gtk4::ScrolledWindow = builder.object("scrolled_window_errors").expect("Cambalache");
+        let scrolled_window_errors: gtk4::ScrolledWindow =
+            builder.object("scrolled_window_errors").expect("Cambalache");
         scrolled_window_errors.set_visible(true); // Not sure why needed, but without it text view errors sometimes hide itself
 
         // Used for sending stop signal to thread

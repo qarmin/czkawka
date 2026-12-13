@@ -1,9 +1,7 @@
 use gdk4::gdk_pixbuf::Pixbuf;
-use gtk4::prelude::*;
-use gtk4::{Builder, Button, Orientation, Picture, Window};
+use gtk4::{Builder, Button, Orientation, Picture, Window, prelude::*};
 
-use crate::flg;
-use crate::gtk_traits::WidgetTraits;
+use crate::{flg, gtk_traits::WidgetTraits};
 
 #[derive(Clone)]
 pub struct GuiAbout {
@@ -144,10 +142,14 @@ impl GuiAbout {
         comment_text += &flg!("krokiet_new_app");
         self.about_dialog.set_comments(Some(&comment_text));
 
-        self.button_repository.set_tooltip_text(Some(&flg!("about_repository_button_tooltip")));
-        self.button_donation.set_tooltip_text(Some(&flg!("about_donation_button_tooltip")));
-        self.button_instruction.set_tooltip_text(Some(&flg!("about_instruction_button_tooltip")));
-        self.button_translation.set_tooltip_text(Some(&flg!("about_translation_button_tooltip")));
+        self.button_repository
+            .set_tooltip_text(Some(&flg!("about_repository_button_tooltip")));
+        self.button_donation
+            .set_tooltip_text(Some(&flg!("about_donation_button_tooltip")));
+        self.button_instruction
+            .set_tooltip_text(Some(&flg!("about_instruction_button_tooltip")));
+        self.button_translation
+            .set_tooltip_text(Some(&flg!("about_translation_button_tooltip")));
 
         self.button_repository.set_label(&flg!("about_repository_button"));
         self.button_donation.set_label(&flg!("about_donation_button"));
