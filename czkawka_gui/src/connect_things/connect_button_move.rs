@@ -1,17 +1,19 @@
 use std::path::Path;
 
 use fs_extra::dir::CopyOptions;
-use gtk4::prelude::*;
-use gtk4::{ResponseType, TreePath};
+use gtk4::{ResponseType, TreePath, prelude::*};
 use log::debug;
 
-use crate::connect_things::file_chooser_helpers::extract_paths_from_file_chooser;
-use crate::flg;
-use crate::gui_structs::common_tree_view::SubView;
-use crate::gui_structs::gui_data::GuiData;
-use crate::help_functions::{add_text_to_text_view, get_full_name_from_path_name, reset_text_view};
-use crate::helpers::list_store_operations::{check_how_much_elements_is_selected, clean_invalid_headers};
-use crate::helpers::model_iter::iter_list;
+use crate::{
+    connect_things::file_chooser_helpers::extract_paths_from_file_chooser,
+    flg,
+    gui_structs::{common_tree_view::SubView, gui_data::GuiData},
+    help_functions::{add_text_to_text_view, get_full_name_from_path_name, reset_text_view},
+    helpers::{
+        list_store_operations::{check_how_much_elements_is_selected, clean_invalid_headers},
+        model_iter::iter_list,
+    },
+};
 
 pub(crate) fn connect_button_move(gui_data: &GuiData) {
     let buttons_move = gui_data.bottom_buttons.buttons_move.clone();
@@ -37,15 +39,18 @@ pub(crate) fn connect_button_move(gui_data: &GuiData) {
         if response_type == ResponseType::Accept {
             let folders = extract_paths_from_file_chooser(file_chooser);
 
-            if folders.len() != 1 {
-                add_text_to_text_view(&text_view_errors, flg!("move_files_choose_more_than_1_path", path_number = folders.len()).as_str());
-            } else {
+            if folders.len() == 1 {
                 let folder = folders[0].clone();
                 if sv.nb_object.column_header.is_some() {
                     move_with_tree(sv, &folder, &entry_info, &text_view_errors);
                 } else {
                     move_with_list(sv, &folder, &entry_info, &text_view_errors);
                 }
+            } else {
+                add_text_to_text_view(
+                    &text_view_errors,
+                    flg!("move_files_choose_more_than_1_path", path_number = folders.len()).as_str(),
+                );
             }
         }
         common_tree_views.hide_preview();
@@ -56,19 +61,27 @@ pub(crate) fn connect_button_move(gui_data: &GuiData) {
     });
 }
 
-fn move_with_tree(sv: &SubView, destination_folder: &Path, entry_info: &gtk4::Entry, text_view_errors: &gtk4::TextView) {
+fn move_with_tree(
+    sv: &SubView,
+    destination_folder: &Path,
+    entry_info: &gtk4::Entry,
+    text_view_errors: &gtk4::TextView,
+) {
     let model = sv.get_model();
-    let column_header = sv.nb_object.column_header.expect("Using move_with_tree without header column");
+    let column_header = sv
+        .nb_object
+        .column_header
+        .expect("Using move_with_tree without header column");
 
     let mut selected_rows = Vec::new();
 
     iter_list(&model, |m, i| {
         if m.get::<bool>(i, sv.nb_object.column_selection) {
-            if !m.get::<bool>(i, column_header) {
-                selected_rows.push(m.path(i));
-            } else {
-                panic!("Header row shouldn't be selected, please report bug.");
-            }
+            assert!(
+                !m.get::<bool>(i, column_header),
+                "Header row shouldn't be selected, please report bug."
+            );
+            selected_rows.push(m.path(i));
         }
     });
 
@@ -89,7 +102,12 @@ fn move_with_tree(sv: &SubView, destination_folder: &Path, entry_info: &gtk4::En
     clean_invalid_headers(&model, column_header, sv.nb_object.column_path);
 }
 
-fn move_with_list(sv: &SubView, destination_folder: &Path, entry_info: &gtk4::Entry, text_view_errors: &gtk4::TextView) {
+fn move_with_list(
+    sv: &SubView,
+    destination_folder: &Path,
+    entry_info: &gtk4::Entry,
+    text_view_errors: &gtk4::TextView,
+) {
     let model = sv.get_model();
 
     let mut selected_rows = Vec::new();
@@ -146,7 +164,8 @@ fn move_files_common(
                 messages += "\n";
                 continue 'next_result;
             }
-        } else if let Err(e) = fs_extra::file::move_file(&thing, &destination_file, &fs_extra::file::CopyOptions::new()) {
+        } else if let Err(e) = fs_extra::file::move_file(&thing, &destination_file, &fs_extra::file::CopyOptions::new())
+        {
             messages += flg!("move_file_failed", name = thing, reason = e.to_string()).as_str();
             messages += "\n";
 

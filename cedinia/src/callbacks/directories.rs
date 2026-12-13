@@ -1,12 +1,18 @@
-use std::path::PathBuf;
-use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::{
+    path::PathBuf,
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-use crate::volumes::{detect_storage_volumes, refresh_volumes_flags};
-use crate::{AppState, DirectoryEntry, MainWindow, VolumeEntry};
+use crate::{
+    AppState, DirectoryEntry, MainWindow, VolumeEntry,
+    volumes::{detect_storage_volumes, refresh_volumes_flags},
+};
 
 pub(crate) fn wire_directories(
     window: &MainWindow,
@@ -22,7 +28,9 @@ pub(crate) fn wire_directories(
         window.global::<AppState>().on_pick_include_dir(move || {
             #[cfg(not(target_os = "android"))]
             {
-                let win = weak.upgrade().expect("MainWindow dropped while callback was still live");
+                let win = weak
+                    .upgrade()
+                    .expect("MainWindow dropped while callback was still live");
                 if let Some(path) = rfd::FileDialog::new().pick_folder() {
                     let nb = normalize_path(&path);
                     if !inc.borrow().contains(&nb) {
@@ -47,7 +55,9 @@ pub(crate) fn wire_directories(
         window.global::<AppState>().on_pick_exclude_dir(move || {
             #[cfg(not(target_os = "android"))]
             {
-                let win = weak.upgrade().expect("MainWindow dropped while callback was still live");
+                let win = weak
+                    .upgrade()
+                    .expect("MainWindow dropped while callback was still live");
                 if let Some(path) = rfd::FileDialog::new().pick_folder() {
                     let nb = normalize_path(&path);
                     if !exc.borrow().contains(&nb) {
@@ -71,7 +81,9 @@ pub(crate) fn wire_directories(
         let exc = excluded_dirs.clone();
         let refr = referenced_dirs.clone();
         window.global::<AppState>().on_add_include_dir(move |path| {
-            let win = weak.upgrade().expect("MainWindow dropped while callback was still live");
+            let win = weak
+                .upgrade()
+                .expect("MainWindow dropped while callback was still live");
             let nb = normalize_path(path.as_str());
             if !inc.borrow().contains(&nb) {
                 inc.borrow_mut().push(nb);
@@ -87,7 +99,9 @@ pub(crate) fn wire_directories(
         let exc = excluded_dirs.clone();
         let refr = referenced_dirs.clone();
         window.global::<AppState>().on_remove_include_dir(move |path| {
-            let win = weak.upgrade().expect("MainWindow dropped while callback was still live");
+            let win = weak
+                .upgrade()
+                .expect("MainWindow dropped while callback was still live");
             inc.borrow_mut().retain(|p| p.to_string_lossy() != path.as_str());
             refr.borrow_mut().retain(|p| p.to_string_lossy() != path.as_str());
             win.set_included_dirs_model(build_included_model(&inc.borrow(), &refr.borrow()));
@@ -100,7 +114,9 @@ pub(crate) fn wire_directories(
         let inc = included_dirs.clone();
         let exc = excluded_dirs.clone();
         window.global::<AppState>().on_add_exclude_dir(move |path| {
-            let win = weak.upgrade().expect("MainWindow dropped while callback was still live");
+            let win = weak
+                .upgrade()
+                .expect("MainWindow dropped while callback was still live");
             let nb = normalize_path(path.as_str());
             if !exc.borrow().contains(&nb) {
                 exc.borrow_mut().push(nb);
@@ -115,7 +131,9 @@ pub(crate) fn wire_directories(
         let inc = included_dirs.clone();
         let exc = excluded_dirs.clone();
         window.global::<AppState>().on_remove_exclude_dir(move |path| {
-            let win = weak.upgrade().expect("MainWindow dropped while callback was still live");
+            let win = weak
+                .upgrade()
+                .expect("MainWindow dropped while callback was still live");
             exc.borrow_mut().retain(|p| p.to_string_lossy() != path.as_str());
             win.set_excluded_dirs_model(build_excluded_model(&exc.borrow()));
             refresh_volumes_flags(&win, &inc.borrow(), &exc.borrow());
@@ -127,7 +145,9 @@ pub(crate) fn wire_directories(
         let inc = included_dirs.clone();
         let refr = referenced_dirs.clone();
         window.global::<AppState>().on_toggle_referenced_dir(move |path| {
-            let win = weak.upgrade().expect("MainWindow dropped while callback was still live");
+            let win = weak
+                .upgrade()
+                .expect("MainWindow dropped while callback was still live");
             let p = PathBuf::from(path.as_str());
             let mut refr_mut = refr.borrow_mut();
             if refr_mut.contains(&p) {
@@ -158,7 +178,8 @@ pub(crate) fn wire_directories(
                 })
                 .collect();
             if let Some(win) = weak.upgrade() {
-                win.global::<AppState>().set_storage_volumes(ModelRc::new(VecModel::from(volumes)));
+                win.global::<AppState>()
+                    .set_storage_volumes(ModelRc::new(VecModel::from(volumes)));
             }
         });
     }
@@ -171,7 +192,9 @@ pub(crate) fn wire_directories(
         window.global::<AppState>().on_pick_include_from(move |start_path| {
             #[cfg(not(target_os = "android"))]
             {
-                let win = weak.upgrade().expect("MainWindow dropped while callback was still live");
+                let win = weak
+                    .upgrade()
+                    .expect("MainWindow dropped while callback was still live");
                 let start = PathBuf::from(start_path.as_str());
                 if let Some(path) = rfd::FileDialog::new().set_directory(&start).pick_folder() {
                     let nb = normalize_path(&path);
@@ -197,7 +220,9 @@ pub(crate) fn wire_directories(
         window.global::<AppState>().on_pick_exclude_from(move |start_path| {
             #[cfg(not(target_os = "android"))]
             {
-                let win = weak.upgrade().expect("MainWindow dropped while callback was still live");
+                let win = weak
+                    .upgrade()
+                    .expect("MainWindow dropped while callback was still live");
                 let start = PathBuf::from(start_path.as_str());
                 if let Some(path) = rfd::FileDialog::new().set_directory(&start).pick_folder() {
                     let nb = normalize_path(&path);
@@ -235,7 +260,9 @@ pub(crate) fn wire_directories(
         let exc = excluded_dirs.clone();
         let refr = referenced_dirs.clone();
         window.global::<AppState>().on_path_edit_confirm(move || {
-            let win = weak.upgrade().expect("MainWindow dropped while callback was still live");
+            let win = weak
+                .upgrade()
+                .expect("MainWindow dropped while callback was still live");
             let path = win.global::<AppState>().get_path_edit_value().to_string();
             if path.is_empty() {
                 return;
@@ -301,20 +328,37 @@ pub(crate) fn wire_directories(
                     slint::invoke_from_event_loop(move || {
                         let Some(win) = weak.upgrade() else { return };
                         win.global::<AppState>().set_dirs_check_running(false);
-                        win.global::<AppState>().set_dirs_check_progress_text(SharedString::from(""));
+                        win.global::<AppState>()
+                            .set_dirs_check_progress_text(SharedString::from(""));
                         if let Some(s) = result {
                             win.global::<AppState>().set_dirs_check_done(true);
-                            win.global::<AppState>().set_dirs_check_no_processable(s.processable_count == 0);
                             win.global::<AppState>()
-                                .set_dirs_check_included_text(SharedString::from(fmt_count_size(s.included_count, s.included_size)));
+                                .set_dirs_check_no_processable(s.processable_count == 0);
                             win.global::<AppState>()
-                                .set_dirs_check_excluded_text(SharedString::from(fmt_count_size(s.excluded_count, s.excluded_size)));
+                                .set_dirs_check_included_text(SharedString::from(fmt_count_size(
+                                    s.included_count,
+                                    s.included_size,
+                                )));
                             win.global::<AppState>()
-                                .set_dirs_check_referenced_text(SharedString::from(fmt_count_size(s.referenced_count, s.referenced_size)));
+                                .set_dirs_check_excluded_text(SharedString::from(fmt_count_size(
+                                    s.excluded_count,
+                                    s.excluded_size,
+                                )));
                             win.global::<AppState>()
-                                .set_dirs_check_would_scan_text(SharedString::from(fmt_count_size(s.would_scan_count, s.would_scan_size)));
+                                .set_dirs_check_referenced_text(SharedString::from(fmt_count_size(
+                                    s.referenced_count,
+                                    s.referenced_size,
+                                )));
                             win.global::<AppState>()
-                                .set_dirs_check_processable_text(SharedString::from(fmt_count_size(s.processable_count, s.processable_size)));
+                                .set_dirs_check_would_scan_text(SharedString::from(fmt_count_size(
+                                    s.would_scan_count,
+                                    s.would_scan_size,
+                                )));
+                            win.global::<AppState>()
+                                .set_dirs_check_processable_text(SharedString::from(fmt_count_size(
+                                    s.processable_count,
+                                    s.processable_size,
+                                )));
                         }
                     })
                     .expect("Failed to invoke from event loop");
@@ -342,7 +386,8 @@ fn update_path_edit_status(win: &MainWindow, path: &str) {
 }
 
 pub(crate) fn build_included_model(included: &[PathBuf], referenced: &[PathBuf]) -> ModelRc<DirectoryEntry> {
-    let ref_set: std::collections::HashSet<String> = referenced.iter().map(|p| p.to_string_lossy().to_string()).collect();
+    let ref_set: std::collections::HashSet<String> =
+        referenced.iter().map(|p| p.to_string_lossy().to_string()).collect();
     let entries: Vec<DirectoryEntry> = included
         .iter()
         .map(|p| {
@@ -420,12 +465,23 @@ fn deduplicate_dirs(dirs: &[PathBuf]) -> Vec<PathBuf> {
     canonical
         .iter()
         .enumerate()
-        .filter(|(i, path)| !canonical.iter().enumerate().any(|(j, other)| *i != j && path.starts_with(other) && *path != other))
+        .filter(|(i, path)| {
+            !canonical
+                .iter()
+                .enumerate()
+                .any(|(j, other)| *i != j && path.starts_with(other) && *path != other)
+        })
         .map(|(_, path)| path.clone())
         .collect()
 }
 
-fn compute_dir_stats(included: &[PathBuf], excluded: &[PathBuf], referenced: &[PathBuf], stop: &Arc<AtomicBool>, on_progress: impl Fn(u64)) -> Option<DirStats> {
+fn compute_dir_stats(
+    included: &[PathBuf],
+    excluded: &[PathBuf],
+    referenced: &[PathBuf],
+    stop: &Arc<AtomicBool>,
+    on_progress: impl Fn(u64),
+) -> Option<DirStats> {
     let mut stats = DirStats::default();
     let mut total: u64 = 0;
     let mut last_progress = std::time::Instant::now();

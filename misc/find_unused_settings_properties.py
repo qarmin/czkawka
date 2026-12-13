@@ -1,13 +1,12 @@
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple
 
 
-def extract_settings_properties(settings_file: Path) -> Dict[str, str]:
+def extract_settings_properties(settings_file: Path) -> dict[str, str]:
     properties = {}
 
-    with open(settings_file, "r", encoding="utf-8") as f:
+    with open(settings_file, encoding="utf-8") as f:
         content = f.read()
 
     # Match property definitions like:
@@ -24,7 +23,7 @@ def extract_settings_properties(settings_file: Path) -> Dict[str, str]:
     return properties
 
 
-def find_rust_files(project_root: Path, folder: str) -> List[Path]:
+def find_rust_files(project_root: Path, folder: str) -> list[Path]:
     rust_files = []
     src_dir = project_root / folder / "src"
 
@@ -35,7 +34,7 @@ def find_rust_files(project_root: Path, folder: str) -> List[Path]:
     return rust_files
 
 
-def check_property_usage_in_rust(rust_files: List[Path], property_name: str) -> Tuple[bool, bool]:
+def check_property_usage_in_rust(rust_files: list[Path], property_name: str) -> tuple[bool, bool]:
     getter_pattern = rf"\.get_{property_name}\("
     setter_pattern = rf"\.set_{property_name}\("
 
@@ -44,7 +43,7 @@ def check_property_usage_in_rust(rust_files: List[Path], property_name: str) -> 
 
     for rust_file in rust_files:
         try:
-            with open(rust_file, "r", encoding="utf-8") as f:
+            with open(rust_file, encoding="utf-8") as f:
                 content = f.read()
 
                 if re.search(getter_pattern, content):

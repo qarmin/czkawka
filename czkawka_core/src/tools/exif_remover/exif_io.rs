@@ -13,7 +13,9 @@ pub(crate) fn extract_tags(bytes: &[u8]) -> Result<TagList, String> {
         .into_iter()
         .filter(|entry| exif.clone().remove(entry.tag).is_ok())
         .map(|entry| {
-            let name = entry.name().map_or_else(|| format!("Unknown{:#06x}", entry.tag.id), str::to_string);
+            let name = entry
+                .name()
+                .map_or_else(|| format!("Unknown{:#06x}", entry.tag.id), str::to_string);
             (name, entry.tag.id, group_to_string(entry.tag.ifd).to_string())
         })
         .collect())

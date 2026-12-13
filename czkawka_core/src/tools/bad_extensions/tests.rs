@@ -1,13 +1,15 @@
-use std::fs;
-use std::io::Write;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    fs,
+    io::Write,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use tempfile::TempDir;
 
-use crate::common::tool_data::CommonData;
-use crate::common::traits::Search;
-use crate::tools::bad_extensions::{BadExtensions, BadExtensionsParameters};
+use crate::{
+    common::{tool_data::CommonData, traits::Search},
+    tools::bad_extensions::{BadExtensions, BadExtensionsParameters},
+};
 
 #[test]
 fn test_find_bad_extension_png_as_jpg() {
@@ -80,7 +82,11 @@ fn test_file_without_extension_excluded() {
     finder.search(&stop_flag, None);
 
     let bad_files = finder.get_bad_extensions_files();
-    assert_eq!(bad_files.len(), 0, "Should not include files without extension when disabled");
+    assert_eq!(
+        bad_files.len(),
+        0,
+        "Should not include files without extension when disabled"
+    );
 }
 
 #[test]
@@ -103,7 +109,11 @@ fn test_file_without_extension_included() {
     finder.search(&stop_flag, None);
 
     let bad_files = finder.get_bad_extensions_files();
-    assert_eq!(bad_files.len(), 1, "Should include files without extension when enabled");
+    assert_eq!(
+        bad_files.len(),
+        1,
+        "Should include files without extension when enabled"
+    );
     assert_eq!(bad_files[0].current_extension, "", "Current extension should be empty");
     assert_eq!(bad_files[0].proper_extension, "png");
 }

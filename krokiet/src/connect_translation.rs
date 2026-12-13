@@ -1,13 +1,14 @@
-use czkawka_core::TOOLS_NUMBER;
-use czkawka_core::localizer_core::LANGUAGE_LIST;
-use i18n_embed::DesktopLanguageRequester;
-use i18n_embed::unic_langid::LanguageIdentifier;
+use czkawka_core::{TOOLS_NUMBER, localizer_core::LANGUAGE_LIST};
+use i18n_embed::{DesktopLanguageRequester, unic_langid::LanguageIdentifier};
 use log::{error, info};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-use crate::settings::combo_box::{SimilarVideosAudioPreset, SimilarVideosVisualPreset, StringComboBoxItems};
-use crate::tools_visibility::set_tools_names;
-use crate::{ActiveTab, Callabler, GuiState, MainWindow, SelectMode, Settings, SortMode, SortModel, Translations, flk, localizer_krokiet};
+use crate::{
+    ActiveTab, Callabler, GuiState, MainWindow, SelectMode, Settings, SortMode, SortModel, Translations, flk,
+    localizer_krokiet,
+    settings::combo_box::{SimilarVideosAudioPreset, SimilarVideosVisualPreset, StringComboBoxItems},
+    tools_visibility::set_tools_names,
+};
 
 pub(crate) fn connect_translations(app: &MainWindow) {
     change_language(app);
@@ -19,16 +20,18 @@ pub(crate) fn connect_translations(app: &MainWindow) {
     });
 
     let a = app.as_weak();
-    app.global::<Callabler>().on_similar_videos_audio_preset_changed(move || {
-        let app = a.upgrade().expect("MainWindow dropped");
-        apply_similar_videos_audio_preset(&app);
-    });
+    app.global::<Callabler>()
+        .on_similar_videos_audio_preset_changed(move || {
+            let app = a.upgrade().expect("MainWindow dropped");
+            apply_similar_videos_audio_preset(&app);
+        });
 
     let a = app.as_weak();
-    app.global::<Callabler>().on_similar_videos_visual_preset_changed(move || {
-        let app = a.upgrade().expect("MainWindow dropped");
-        apply_similar_videos_visual_preset(&app);
-    });
+    app.global::<Callabler>()
+        .on_similar_videos_visual_preset_changed(move || {
+            let app = a.upgrade().expect("MainWindow dropped");
+            apply_similar_videos_visual_preset(&app);
+        });
 }
 
 pub fn find_the_closest_language_idx_to_system() -> usize {
@@ -50,7 +53,9 @@ pub(crate) fn change_language(app: &MainWindow) {
     let lang = app.global::<Settings>().get_language_index();
     let lang_items = &LANGUAGE_LIST[lang as usize];
 
-    let lang_identifier = vec![LanguageIdentifier::from_bytes(lang_items.short_name.as_bytes()).expect("Failed to create LanguageIdentifier")];
+    let lang_identifier = vec![
+        LanguageIdentifier::from_bytes(lang_items.short_name.as_bytes()).expect("Failed to create LanguageIdentifier"),
+    ];
     for (lib, localizer) in localizers {
         if let Err(error) = localizer.select(&lang_identifier) {
             error!("Error while loading languages for {lib} {error:?}");
@@ -148,17 +153,24 @@ fn translate_items(app: &MainWindow) {
     translation.set_subsettings_images_hash_size_text(flk!("subsettings_images_hash_size").into());
     translation.set_subsettings_images_resize_algorithm_text(flk!("subsettings_images_resize_algorithm").into());
     translation.set_subsettings_images_ignore_same_size_text(flk!("subsettings_images_ignore_same_size").into());
-    translation.set_subsettings_images_ignore_same_resolution_text(flk!("subsettings_images_ignore_same_resolution").into());
+    translation
+        .set_subsettings_images_ignore_same_resolution_text(flk!("subsettings_images_ignore_same_resolution").into());
     translation.set_subsettings_images_max_difference_text(flk!("subsettings_images_max_difference").into());
-    translation.set_subsettings_images_geometric_invariance_text(flk!("subsettings_images_geometric_invariance").into());
-    translation.set_subsettings_images_duplicates_hash_type_text(flk!("subsettings_images_duplicates_hash_type").into());
+    translation
+        .set_subsettings_images_geometric_invariance_text(flk!("subsettings_images_geometric_invariance").into());
+    translation
+        .set_subsettings_images_duplicates_hash_type_text(flk!("subsettings_images_duplicates_hash_type").into());
     translation.set_subsettings_duplicates_check_method_text(flk!("subsettings_duplicates_check_method").into());
-    translation.set_subsettings_duplicates_name_case_sensitive_text(flk!("subsettings_duplicates_name_case_sensitive").into());
+    translation
+        .set_subsettings_duplicates_name_case_sensitive_text(flk!("subsettings_duplicates_name_case_sensitive").into());
     translation.set_subsettings_biggest_files_sub_method_text(flk!("subsettings_biggest_files_sub_method").into());
-    translation.set_subsettings_biggest_files_sub_number_of_files_text(flk!("subsettings_biggest_files_sub_number_of_files").into());
+    translation.set_subsettings_biggest_files_sub_number_of_files_text(
+        flk!("subsettings_biggest_files_sub_number_of_files").into(),
+    );
     translation.set_subsettings_videos_max_difference_text(flk!("subsettings_videos_max_difference").into());
     translation.set_subsettings_videos_ignore_same_size_text(flk!("subsettings_videos_ignore_same_size").into());
-    translation.set_subsettings_videos_ignore_same_resolution_text(flk!("subsettings_videos_ignore_same_resolution").into());
+    translation
+        .set_subsettings_videos_ignore_same_resolution_text(flk!("subsettings_videos_ignore_same_resolution").into());
     translation.set_subsettings_videos_audio_check_content_text(flk!("subsettings_videos_audio_check_content").into());
     translation.set_subsettings_videos_audio_preset_text(flk!("subsettings_videos_audio_preset").into());
     translation.set_subsettings_videos_audio_preset_custom(flk!("subsettings_videos_audio_preset_custom").into());
@@ -178,11 +190,15 @@ fn translate_items(app: &MainWindow) {
 
     translation.set_subsettings_videos_visual_preset_text(flk!("subsettings_videos_visual_preset").into());
     translation.set_subsettings_videos_visual_preset_custom(flk!("subsettings_videos_visual_preset_custom").into());
-    translation.set_subsettings_videos_visual_preset_near_identical(flk!("subsettings_videos_visual_preset_near_identical").into());
+    translation.set_subsettings_videos_visual_preset_near_identical(
+        flk!("subsettings_videos_visual_preset_near_identical").into(),
+    );
     translation.set_subsettings_videos_visual_preset_similar(flk!("subsettings_videos_visual_preset_similar").into());
     translation.set_subsettings_videos_visual_preset_movies(flk!("subsettings_videos_visual_preset_movies").into());
-    translation.set_subsettings_videos_duration_tolerance_pct_text(flk!("subsettings_videos_duration_tolerance_pct").into());
-    translation.set_subsettings_videos_min_matching_windows_text(flk!("subsettings_videos_min_matching_windows").into());
+    translation
+        .set_subsettings_videos_duration_tolerance_pct_text(flk!("subsettings_videos_duration_tolerance_pct").into());
+    translation
+        .set_subsettings_videos_min_matching_windows_text(flk!("subsettings_videos_min_matching_windows").into());
     translation.set_subsettings_videos_subclip_min_match_text(flk!("subsettings_videos_subclip_min_match").into());
 
     let visual_preset_names: [SharedString; 4] = [
@@ -195,12 +211,19 @@ fn translate_items(app: &MainWindow) {
     settings.set_similar_videos_visual_preset_value(visual_preset_names[v_idx].clone());
     settings.set_similar_videos_visual_preset_names(ModelRc::new(VecModel::from(visual_preset_names.to_vec())));
     apply_similar_videos_visual_preset(app);
-    translation.set_subsettings_videos_audio_similarity_percent_text(flk!("subsettings_videos_audio_similarity_percent").into());
+    translation.set_subsettings_videos_audio_similarity_percent_text(
+        flk!("subsettings_videos_audio_similarity_percent").into(),
+    );
     translation.set_subsettings_videos_audio_length_ratio_text(flk!("subsettings_videos_audio_length_ratio").into());
-    translation.set_subsettings_videos_audio_min_duration_seconds_text(flk!("subsettings_videos_audio_min_duration_seconds").into());
-    translation.set_subsettings_videos_audio_maximum_difference_text(flk!("subsettings_videos_audio_maximum_difference").into());
+    translation.set_subsettings_videos_audio_min_duration_seconds_text(
+        flk!("subsettings_videos_audio_min_duration_seconds").into(),
+    );
+    translation.set_subsettings_videos_audio_maximum_difference_text(
+        flk!("subsettings_videos_audio_maximum_difference").into(),
+    );
     translation.set_subsettings_music_audio_check_type_text(flk!("subsettings_music_audio_check_type").into());
-    translation.set_subsettings_music_approximate_comparison_text(flk!("subsettings_music_approximate_comparison").into());
+    translation
+        .set_subsettings_music_approximate_comparison_text(flk!("subsettings_music_approximate_comparison").into());
     translation.set_subsettings_music_compared_tags_text(flk!("subsettings_music_compared_tags").into());
     translation.set_subsettings_music_title_text(flk!("subsettings_music_title").into());
     translation.set_subsettings_music_artist_text(flk!("subsettings_music_artist").into());
@@ -209,57 +232,113 @@ fn translate_items(app: &MainWindow) {
     translation.set_subsettings_music_year_text(flk!("subsettings_music_year").into());
     translation.set_subsettings_music_length_text(flk!("subsettings_music_length").into());
     translation.set_subsettings_music_max_difference_text(flk!("subsettings_music_max_difference").into());
-    translation.set_subsettings_music_minimal_fragment_duration_text(flk!("subsettings_music_minimal_fragment_duration").into());
-    translation.set_subsettings_music_compare_fingerprints_only_with_similar_titles_text(flk!("subsettings_music_compare_fingerprints_only_with_similar_titles").into());
+    translation.set_subsettings_music_minimal_fragment_duration_text(
+        flk!("subsettings_music_minimal_fragment_duration").into(),
+    );
+    translation.set_subsettings_music_compare_fingerprints_only_with_similar_titles_text(
+        flk!("subsettings_music_compare_fingerprints_only_with_similar_titles").into(),
+    );
     translation.set_subsettings_broken_files_type_text(flk!("subsettings_broken_files_type").into());
     translation.set_subsettings_empty_files_type_text(flk!("subsettings_empty_files_type").into());
-    translation.set_subsettings_empty_files_zero_byte_content_text(flk!("subsettings_empty_files_zero_byte_content").into());
-    translation.set_subsettings_empty_files_zero_byte_content_hint_text(flk!("subsettings_empty_files_zero_byte_content_hint").into());
-    translation.set_subsettings_empty_files_non_printable_content_text(flk!("subsettings_empty_files_non_printable_content").into());
-    translation.set_subsettings_empty_files_non_printable_content_hint_text(flk!("subsettings_empty_files_non_printable_content_hint").into());
+    translation
+        .set_subsettings_empty_files_zero_byte_content_text(flk!("subsettings_empty_files_zero_byte_content").into());
+    translation.set_subsettings_empty_files_zero_byte_content_hint_text(
+        flk!("subsettings_empty_files_zero_byte_content_hint").into(),
+    );
+    translation.set_subsettings_empty_files_non_printable_content_text(
+        flk!("subsettings_empty_files_non_printable_content").into(),
+    );
+    translation.set_subsettings_empty_files_non_printable_content_hint_text(
+        flk!("subsettings_empty_files_non_printable_content_hint").into(),
+    );
     translation.set_subsettings_broken_files_audio_text(flk!("subsettings_broken_files_audio").into());
     translation.set_subsettings_broken_files_pdf_text(flk!("subsettings_broken_files_pdf").into());
     translation.set_subsettings_broken_files_archive_text(flk!("subsettings_broken_files_archive").into());
     translation.set_subsettings_broken_files_image_text(flk!("subsettings_broken_files_image").into());
     translation.set_subsettings_broken_files_video_ffprobe_text(flk!("subsettings_broken_files_video_ffprobe").into());
-    translation.set_subsettings_broken_files_video_ffprobe_info_text(flk!("subsettings_broken_files_video_ffprobe_info").into());
+    translation.set_subsettings_broken_files_video_ffprobe_info_text(
+        flk!("subsettings_broken_files_video_ffprobe_info").into(),
+    );
     translation.set_subsettings_broken_files_video_ffmpeg_text(flk!("subsettings_broken_files_video_ffmpeg").into());
-    translation.set_subsettings_broken_files_video_ffmpeg_info_text(flk!("subsettings_broken_files_video_ffmpeg_info").into());
+    translation
+        .set_subsettings_broken_files_video_ffmpeg_info_text(flk!("subsettings_broken_files_video_ffmpeg_info").into());
     translation.set_subsettings_broken_files_font_text(flk!("subsettings_broken_files_font").into());
     translation.set_subsettings_broken_files_markup_text(flk!("subsettings_broken_files_markup").into());
     translation.set_subsettings_bad_names_issues_text(flk!("subsettings_bad_names_issues").into());
-    translation.set_subsettings_bad_names_uppercase_extension_text(flk!("subsettings_bad_names_uppercase_extension").into());
-    translation.set_subsettings_bad_names_uppercase_extension_hint_text(flk!("subsettings_bad_names_uppercase_extension_hint").into());
+    translation
+        .set_subsettings_bad_names_uppercase_extension_text(flk!("subsettings_bad_names_uppercase_extension").into());
+    translation.set_subsettings_bad_names_uppercase_extension_hint_text(
+        flk!("subsettings_bad_names_uppercase_extension_hint").into(),
+    );
     translation.set_subsettings_bad_names_emoji_used_text(flk!("subsettings_bad_names_emoji_used").into());
     translation.set_subsettings_bad_names_emoji_used_hint_text(flk!("subsettings_bad_names_emoji_used_hint").into());
-    translation.set_subsettings_bad_names_space_at_start_end_text(flk!("subsettings_bad_names_space_at_start_end").into());
-    translation.set_subsettings_bad_names_space_at_start_end_hint_text(flk!("subsettings_bad_names_space_at_start_end_hint").into());
+    translation
+        .set_subsettings_bad_names_space_at_start_end_text(flk!("subsettings_bad_names_space_at_start_end").into());
+    translation.set_subsettings_bad_names_space_at_start_end_hint_text(
+        flk!("subsettings_bad_names_space_at_start_end_hint").into(),
+    );
     translation.set_subsettings_bad_names_non_ascii_text(flk!("subsettings_bad_names_non_ascii").into());
     translation.set_subsettings_bad_names_non_ascii_hint_text(flk!("subsettings_bad_names_non_ascii_hint").into());
-    translation.set_subsettings_bad_names_restricted_charset_text(flk!("subsettings_bad_names_restricted_charset").into());
-    translation.set_subsettings_bad_names_restricted_charset_hint_text(flk!("subsettings_bad_names_restricted_charset_hint").into());
+    translation
+        .set_subsettings_bad_names_restricted_charset_text(flk!("subsettings_bad_names_restricted_charset").into());
+    translation.set_subsettings_bad_names_restricted_charset_hint_text(
+        flk!("subsettings_bad_names_restricted_charset_hint").into(),
+    );
     translation.set_subsettings_bad_names_allowed_chars_text(flk!("subsettings_bad_names_allowed_chars").into());
-    translation.set_subsettings_bad_names_remove_duplicated_text(flk!("subsettings_bad_names_remove_duplicated").into());
-    translation.set_subsettings_bad_names_remove_duplicated_hint_text(flk!("subsettings_bad_names_remove_duplicated_hint").into());
+    translation
+        .set_subsettings_bad_names_remove_duplicated_text(flk!("subsettings_bad_names_remove_duplicated").into());
+    translation.set_subsettings_bad_names_remove_duplicated_hint_text(
+        flk!("subsettings_bad_names_remove_duplicated_hint").into(),
+    );
     translation.set_subsettings_video_optimizer_mode_text(flk!("subsettings_video_optimizer_mode").into());
     translation.set_subsettings_video_optimizer_crop_type_text(flk!("subsettings_video_optimizer_crop_type").into());
-    translation.set_subsettings_video_optimizer_black_pixel_threshold_text(flk!("subsettings_video_optimizer_black_pixel_threshold").into());
-    translation.set_subsettings_video_optimizer_black_pixel_threshold_hint_text(flk!("subsettings_video_optimizer_black_pixel_threshold_hint").into());
-    translation.set_subsettings_video_optimizer_black_bar_min_percentage_text(flk!("subsettings_video_optimizer_black_bar_min_percentage").into());
-    translation.set_subsettings_video_optimizer_black_bar_min_percentage_hint_text(flk!("subsettings_video_optimizer_black_bar_min_percentage_hint").into());
-    translation.set_subsettings_video_optimizer_max_samples_text(flk!("subsettings_video_optimizer_max_samples").into());
-    translation.set_subsettings_video_optimizer_max_samples_hint_text(flk!("subsettings_video_optimizer_max_samples_hint").into());
-    translation.set_subsettings_video_optimizer_min_crop_size_text(flk!("subsettings_video_optimizer_min_crop_size").into());
-    translation.set_subsettings_video_optimizer_min_crop_size_hint_text(flk!("subsettings_video_optimizer_min_crop_size_hint").into());
-    translation.set_subsettings_video_optimizer_video_codec_text(flk!("subsettings_video_optimizer_video_codec").into());
-    translation.set_subsettings_video_optimizer_excluded_codecs_text(flk!("subsettings_video_optimizer_excluded_codecs").into());
-    translation.set_subsettings_video_optimizer_video_quality_text(flk!("subsettings_video_optimizer_video_quality").into());
-    translation.set_subsettings_video_optimizer_hardware_encoder_text(flk!("subsettings_video_optimizer_hardware_encoder").into());
-    translation.set_subsettings_video_optimizer_noise_reduction_text(flk!("subsettings_video_optimizer_noise_reduction").into());
-    translation.set_subsettings_video_optimizer_noise_reduction_strength_text(flk!("subsettings_video_optimizer_noise_reduction_strength").into());
-    translation.set_subsettings_video_optimizer_use_custom_command_text(flk!("subsettings_video_optimizer_use_custom_command").into());
-    translation.set_subsettings_video_optimizer_custom_command_hint_text(flk!("subsettings_video_optimizer_custom_command_hint").into());
-    translation.set_subsettings_video_optimizer_generate_template_text(flk!("subsettings_video_optimizer_generate_template").into());
+    translation.set_subsettings_video_optimizer_black_pixel_threshold_text(
+        flk!("subsettings_video_optimizer_black_pixel_threshold").into(),
+    );
+    translation.set_subsettings_video_optimizer_black_pixel_threshold_hint_text(
+        flk!("subsettings_video_optimizer_black_pixel_threshold_hint").into(),
+    );
+    translation.set_subsettings_video_optimizer_black_bar_min_percentage_text(
+        flk!("subsettings_video_optimizer_black_bar_min_percentage").into(),
+    );
+    translation.set_subsettings_video_optimizer_black_bar_min_percentage_hint_text(
+        flk!("subsettings_video_optimizer_black_bar_min_percentage_hint").into(),
+    );
+    translation
+        .set_subsettings_video_optimizer_max_samples_text(flk!("subsettings_video_optimizer_max_samples").into());
+    translation.set_subsettings_video_optimizer_max_samples_hint_text(
+        flk!("subsettings_video_optimizer_max_samples_hint").into(),
+    );
+    translation
+        .set_subsettings_video_optimizer_min_crop_size_text(flk!("subsettings_video_optimizer_min_crop_size").into());
+    translation.set_subsettings_video_optimizer_min_crop_size_hint_text(
+        flk!("subsettings_video_optimizer_min_crop_size_hint").into(),
+    );
+    translation
+        .set_subsettings_video_optimizer_video_codec_text(flk!("subsettings_video_optimizer_video_codec").into());
+    translation.set_subsettings_video_optimizer_excluded_codecs_text(
+        flk!("subsettings_video_optimizer_excluded_codecs").into(),
+    );
+    translation
+        .set_subsettings_video_optimizer_video_quality_text(flk!("subsettings_video_optimizer_video_quality").into());
+    translation.set_subsettings_video_optimizer_hardware_encoder_text(
+        flk!("subsettings_video_optimizer_hardware_encoder").into(),
+    );
+    translation.set_subsettings_video_optimizer_noise_reduction_text(
+        flk!("subsettings_video_optimizer_noise_reduction").into(),
+    );
+    translation.set_subsettings_video_optimizer_noise_reduction_strength_text(
+        flk!("subsettings_video_optimizer_noise_reduction_strength").into(),
+    );
+    translation.set_subsettings_video_optimizer_use_custom_command_text(
+        flk!("subsettings_video_optimizer_use_custom_command").into(),
+    );
+    translation.set_subsettings_video_optimizer_custom_command_hint_text(
+        flk!("subsettings_video_optimizer_custom_command_hint").into(),
+    );
+    translation.set_subsettings_video_optimizer_generate_template_text(
+        flk!("subsettings_video_optimizer_generate_template").into(),
+    );
     translation.set_subsettings_reset_text(flk!("subsettings_reset").into());
     translation.set_tool_disk_usage_text(flk!("tool_disk_usage").into());
     translation.set_disk_usage_mode_treemap_text(flk!("disk_usage_mode_treemap").into());
@@ -295,8 +374,11 @@ fn translate_items(app: &MainWindow) {
     translation.set_subsettings_filter_options_hint_text(flk!("subsettings_filter_options_hint").into());
     translation.set_subsettings_exif_ignored_tags_text(flk!("subsettings_exif_ignored_tags_text").into());
     translation.set_subsettings_exif_ignored_tags_hint_text(flk!("subsettings_exif_ignored_tags_hint_text").into());
-    translation.set_subsettings_temporary_files_extensions_text(flk!("subsettings_temporary_files_extensions_text").into());
-    translation.set_subsettings_temporary_files_extensions_hint_text(flk!("subsettings_temporary_files_extensions_hint_text").into());
+    translation
+        .set_subsettings_temporary_files_extensions_text(flk!("subsettings_temporary_files_extensions_text").into());
+    translation.set_subsettings_temporary_files_extensions_hint_text(
+        flk!("subsettings_temporary_files_extensions_hint_text").into(),
+    );
     translation.set_clean_button_text(flk!("clean_button_text").into());
     translation.set_clean_text(flk!("clean_text").into());
     translation.set_clean_confirmation_text(flk!("clean_confirmation_text").into());
@@ -342,15 +424,22 @@ fn translate_items(app: &MainWindow) {
     translation.set_settings_application_scale_text(flk!("settings_application_scale_text").into());
     translation.set_settings_application_scale_hint_text(flk!("settings_application_scale_hint_text").into());
     translation.set_settings_restart_required_scale_text(flk!("settings_restart_required_scale_text").into());
-    translation.set_settings_use_manual_application_scale_text(flk!("settings_use_manual_application_scale_text").into());
-    translation.set_settings_duplicate_minimal_hash_cache_size_text(flk!("settings_duplicate_minimal_hash_cache_size").into());
+    translation
+        .set_settings_use_manual_application_scale_text(flk!("settings_use_manual_application_scale_text").into());
+    translation
+        .set_settings_duplicate_minimal_hash_cache_size_text(flk!("settings_duplicate_minimal_hash_cache_size").into());
     translation.set_settings_duplicate_use_prehash_text(flk!("settings_duplicate_use_prehash").into());
-    translation.set_settings_duplicate_minimal_prehash_cache_size_text(flk!("settings_duplicate_minimal_prehash_cache_size").into());
+    translation.set_settings_duplicate_minimal_prehash_cache_size_text(
+        flk!("settings_duplicate_minimal_prehash_cache_size").into(),
+    );
     translation.set_settings_delete_outdated_cache_entries_text(flk!("settings_delete_outdated_cache_entries").into());
-    translation.set_settings_delete_outdated_cache_entries_hint_text(flk!("settings_delete_outdated_cache_entries_hint").into());
+    translation.set_settings_delete_outdated_cache_entries_hint_text(
+        flk!("settings_delete_outdated_cache_entries_hint").into(),
+    );
     translation.set_settings_hide_hard_links_text(flk!("settings_hide_hard_links").into());
     translation.set_settings_hide_hard_links_hint_text(flk!("settings_hide_hard_links_hint").into());
-    translation.set_settings_similar_images_show_image_preview_text(flk!("settings_similar_images_show_image_preview").into());
+    translation
+        .set_settings_similar_images_show_image_preview_text(flk!("settings_similar_images_show_image_preview").into());
     translation.set_settings_open_config_folder_text(flk!("settings_open_config_folder").into());
     translation.set_settings_open_cache_folder_text(flk!("settings_open_cache_folder").into());
     translation.set_settings_language_text(flk!("settings_language").into());
@@ -361,14 +450,23 @@ fn translate_items(app: &MainWindow) {
     translation.set_settings_load_text(flk!("settings_load").into());
     translation.set_settings_reset_text(flk!("settings_reset").into());
     translation.set_settings_similar_videos_tool_text(flk!("settings_similar_videos_tool").into());
-    translation.set_settings_video_thumbnails_clear_unused_thumbnails_text(flk!("settings_video_thumbnails_clear_unused_thumbnails").into());
+    translation.set_settings_video_thumbnails_clear_unused_thumbnails_text(
+        flk!("settings_video_thumbnails_clear_unused_thumbnails").into(),
+    );
     translation.set_settings_video_thumbnails_header_text(flk!("settings_video_thumbnails_header").into());
     translation.set_settings_video_thumbnails_generate_text(flk!("settings_video_thumbnails_generate").into());
     translation.set_settings_video_thumbnails_position_text(flk!("settings_video_thumbnails_position").into());
-    translation.set_settings_video_thumbnails_generate_grid_text(flk!("settings_video_thumbnails_generate_grid").into());
-    translation.set_settings_video_thumbnails_generate_grid_hint_text(flk!("settings_video_thumbnails_generate_grid_hint").into());
-    translation.set_settings_video_thumbnails_grid_tiles_per_side_text(flk!("settings_video_thumbnails_grid_tiles_per_side").into());
-    translation.set_settings_video_thumbnails_grid_tiles_per_side_hint_text(flk!("settings_video_thumbnails_grid_tiles_per_side_hint").into());
+    translation
+        .set_settings_video_thumbnails_generate_grid_text(flk!("settings_video_thumbnails_generate_grid").into());
+    translation.set_settings_video_thumbnails_generate_grid_hint_text(
+        flk!("settings_video_thumbnails_generate_grid_hint").into(),
+    );
+    translation.set_settings_video_thumbnails_grid_tiles_per_side_text(
+        flk!("settings_video_thumbnails_grid_tiles_per_side").into(),
+    );
+    translation.set_settings_video_thumbnails_grid_tiles_per_side_hint_text(
+        flk!("settings_video_thumbnails_grid_tiles_per_side_hint").into(),
+    );
     translation.set_settings_similar_images_tool_text(flk!("settings_similar_images_tool").into());
     translation.set_settings_general_settings_text(flk!("settings_general_settings").into());
     translation.set_settings_settings_text(flk!("settings_settings").into());
@@ -396,10 +494,13 @@ fn translate_items(app: &MainWindow) {
     translation.set_subsettings_videos_window_count_text(flk!("subsettings_videos_window_count").into());
     translation.set_settings_load_tabs_sizes_at_startup_text(flk!("settings_load_tabs_sizes_at_startup").into());
     translation.set_settings_load_windows_size_at_startup_text(flk!("settings_load_windows_size_at_startup").into());
-    translation.set_settings_play_audio_on_scan_completion_text(flk!("settings_play_audio_on_scan_completion_text").into());
+    translation
+        .set_settings_play_audio_on_scan_completion_text(flk!("settings_play_audio_on_scan_completion_text").into());
     translation.set_settings_audio_feature_hint_text(flk!("settings_audio_feature_hint_text").into());
     translation.set_settings_audio_env_variable_hint_text(flk!("settings_audio_env_variable_hint_text").into());
-    translation.set_settings_show_notification_on_scan_completion_text(flk!("settings_show_notification_on_scan_completion_text").into());
+    translation.set_settings_show_notification_on_scan_completion_text(
+        flk!("settings_show_notification_on_scan_completion_text").into(),
+    );
     translation.set_settings_notification_feature_hint_text(flk!("settings_notification_feature_hint_text").into());
     translation.set_settings_notification_focused_hint_text(flk!("settings_notification_focused_hint_text").into());
     translation.set_settings_cache_number_size_text("".into());
@@ -415,7 +516,8 @@ fn translate_items(app: &MainWindow) {
     translation.set_settings_select_group_path_text(flk!("settings_select_group_path_text").into());
     translation.set_settings_select_label_one_smallest_text(flk!("settings_select_label_one_smallest_text").into());
     translation.set_settings_select_label_one_biggest_text(flk!("settings_select_label_one_biggest_text").into());
-    translation.set_settings_select_label_except_smallest_text(flk!("settings_select_label_except_smallest_text").into());
+    translation
+        .set_settings_select_label_except_smallest_text(flk!("settings_select_label_except_smallest_text").into());
     translation.set_settings_select_label_except_biggest_text(flk!("settings_select_label_except_biggest_text").into());
     translation.set_settings_select_label_one_oldest_text(flk!("settings_select_label_one_oldest_text").into());
     translation.set_settings_select_label_one_newest_text(flk!("settings_select_label_one_newest_text").into());
@@ -423,7 +525,8 @@ fn translate_items(app: &MainWindow) {
     translation.set_settings_select_label_except_newest_text(flk!("settings_select_label_except_newest_text").into());
     translation.set_settings_select_label_shortest_text(flk!("settings_select_label_shortest_text").into());
     translation.set_settings_select_label_longest_text(flk!("settings_select_label_longest_text").into());
-    translation.set_settings_select_label_except_shortest_text(flk!("settings_select_label_except_shortest_text").into());
+    translation
+        .set_settings_select_label_except_shortest_text(flk!("settings_select_label_except_shortest_text").into());
     translation.set_settings_select_label_except_longest_text(flk!("settings_select_label_except_longest_text").into());
     translation.set_settings_clean_cache_button_text(flk!("settings_clean_cache_button_text").into());
     translation.set_popup_clean_cache_title_text(flk!("popup_clean_cache_title_text").into());
@@ -473,9 +576,13 @@ fn translate_items(app: &MainWindow) {
     translation.set_context_menu_open_parent_text(flk!("context_menu_open_parent_text").into());
     translation.set_context_menu_remove_from_results_text(flk!("context_menu_remove_from_results_text").into());
     translation.set_context_menu_remove_all_from_folder_text(flk!("context_menu_remove_all_from_folder_text").into());
-    translation.set_context_menu_remove_all_from_folder_recursive_text(flk!("context_menu_remove_all_from_folder_recursive_text").into());
+    translation.set_context_menu_remove_all_from_folder_recursive_text(
+        flk!("context_menu_remove_all_from_folder_recursive_text").into(),
+    );
     translation.set_context_menu_select_all_from_folder_text(flk!("context_menu_select_all_from_folder_text").into());
-    translation.set_context_menu_select_all_from_folder_recursive_text(flk!("context_menu_select_all_from_folder_recursive_text").into());
+    translation.set_context_menu_select_all_from_folder_recursive_text(
+        flk!("context_menu_select_all_from_folder_recursive_text").into(),
+    );
     translation.set_context_menu_exclude_parent_folder_text(flk!("context_menu_exclude_parent_folder_text").into());
     translation.set_context_menu_exclude_item_text(flk!("context_menu_exclude_item_text").into());
     translation.set_context_menu_copy_file_name_text(flk!("context_menu_copy_file_name_text").into());
@@ -518,7 +625,8 @@ fn translate_items(app: &MainWindow) {
         },
     ];
 
-    app.global::<GuiState>().set_sort_results_list(ModelRc::new(VecModel::from(sort_model.to_vec())));
+    app.global::<GuiState>()
+        .set_sort_results_list(ModelRc::new(VecModel::from(sort_model.to_vec())));
 
     let selection = flk!("column_selection");
     let size = flk!("column_size");
@@ -556,12 +664,45 @@ fn translate_items(app: &MainWindow) {
     settings.set_empty_files_column_name(fnm(&[&selection, &size, &file_name, &path, &mod_date]));
     settings.set_temporary_files_column_name(fnm(&[&selection, &size, &file_name, &path, &mod_date]));
     settings.set_big_files_column_name(fnm(&[&selection, &size, &file_name, &path, &mod_date]));
-    settings.set_similar_images_column_name(fnm(&[&selection, &similarity, &size, &dimensions, &file_name, &path, &mod_date]));
-    settings.set_similar_videos_column_name(fnm(&[&selection, &size, &file_name, &path, &dimensions, &duration, &bitrate, &fps, &codec, &mod_date]));
-    settings.set_similar_music_column_name(fnm(&[&selection, &size, &file_name, &title, &artist, &year, &bitrate, &length, &genre, &path, &mod_date]));
-    settings.set_invalid_symlink_column_name(fnm(&[&selection, &symlink_name, &symlink_folder, &destination_path, &mod_date]));
+    settings.set_similar_images_column_name(fnm(&[
+        &selection,
+        &similarity,
+        &size,
+        &dimensions,
+        &file_name,
+        &path,
+        &mod_date,
+    ]));
+    settings.set_similar_videos_column_name(fnm(&[
+        &selection,
+        &size,
+        &file_name,
+        &path,
+        &dimensions,
+        &duration,
+        &bitrate,
+        &fps,
+        &codec,
+        &mod_date,
+    ]));
+    settings.set_similar_music_column_name(fnm(&[
+        &selection, &size, &file_name, &title, &artist, &year, &bitrate, &length, &genre, &path, &mod_date,
+    ]));
+    settings.set_invalid_symlink_column_name(fnm(&[
+        &selection,
+        &symlink_name,
+        &symlink_folder,
+        &destination_path,
+        &mod_date,
+    ]));
     settings.set_broken_files_column_name(fnm(&[&selection, &file_name, &path, &type_of_error, &size, &mod_date]));
-    settings.set_bad_extensions_column_name(fnm(&[&selection, &file_name, &path, &current_extension, &proper_extension]));
+    settings.set_bad_extensions_column_name(fnm(&[
+        &selection,
+        &file_name,
+        &path,
+        &current_extension,
+        &proper_extension,
+    ]));
     settings.set_exif_remover_column_name(fnm(&[&selection, &size, &file_name, &path, &exif_tags, &mod_date]));
     settings.set_video_optimizer_column_name(fnm(&[
         &selection,

@@ -1,7 +1,6 @@
 import os
 import sys
 
-
 # Find translations in krokiet/src/translations.slint
 # Check if in other slint files they are used
 # Check if in all items from translations are used in a way f"set_{}(" in src/connect_translation.rs
@@ -19,14 +18,14 @@ def find_files(root: str, ext: str, folder: str | None) -> list[str]:
 def read_files(files: list[str]) -> str:
     content = ""
     for f in files:
-        with open(f, "r", encoding="utf-8") as file:
+        with open(f, encoding="utf-8") as file:
             content += file.read() + "\n"
     return content
 
 
 def extract_ftl_keys(ftl_path: str) -> list[str]:
     keys = []
-    with open(ftl_path, "r", encoding="utf-8") as f:
+    with open(ftl_path, encoding="utf-8") as f:
         lines = f.readlines()
         for line in lines:
             line = line.strip()
@@ -39,7 +38,7 @@ def extract_ftl_keys(ftl_path: str) -> list[str]:
 
 def extract_slint_properties(slint_path: str) -> list[str]:
     properties = []
-    with open(slint_path, "r", encoding="utf-8") as f:
+    with open(slint_path, encoding="utf-8") as f:
         lines = f.readlines()
         for slint_line in lines:
             if "property " not in slint_line:
@@ -74,13 +73,15 @@ if rust_translation_file is None:
     print(f"Error: Could not find a translation Rust file in {folder}/src/ (tried: {translation_rs_candidates})")
     sys.exit(1)
 
-rust_translation_content = open(rust_translation_file, "r", encoding="utf-8").read()
+rust_translation_content = open(rust_translation_file, encoding="utf-8").read()
 
 missing_in_slint = []
 
 slint_files = find_files(folder, ".slint", folder)
 translation_matches = [file for file in slint_files if os.path.basename(file) == "translations.slint"]
-assert translation_matches, f"No translations.slint found under {folder}/"
+if not translation_matches:
+    msg = f"No translations.slint found under {folder}/"
+    raise SystemExit(msg)
 translations_path = translation_matches[0]
 slint_files = [file for file in slint_files if file != translations_path]
 slint_files_content = read_files(slint_files)

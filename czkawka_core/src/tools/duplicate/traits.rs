@@ -1,24 +1,35 @@
-use std::io::prelude::*;
-use std::io::{self};
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::{
+        prelude::*,
+        {self},
+    },
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use humansize::{BINARY, format_size};
 
-use crate::common::model::{CheckingMethod, WorkContinueStatus};
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search};
-use crate::tools::duplicate::{DuplicateFinder, DuplicateFinderParameters, Info};
+use crate::{
+    common::{
+        model::{CheckingMethod, WorkContinueStatus},
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
+        traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
+    },
+    tools::duplicate::{DuplicateFinder, DuplicateFinderParameters, Info},
+};
 
 impl AllTraits for DuplicateFinder {}
 
 impl DeletingItems for DuplicateFinder {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.common_data.delete_method == DeleteMethod::None {
             return WorkContinueStatus::Continue;
         }
@@ -29,13 +40,34 @@ impl DeletingItems for DuplicateFinder {
                 // Feed this directly into HardlinkingFiles so the reference file is used as
                 // the hardlink source and the non-reference duplicates are replaced.
                 let hardlink_items = match self.get_params().check_method {
-                    CheckingMethod::Name => self.files_with_identical_names_referenced.values().cloned().collect::<Vec<_>>(),
-                    CheckingMethod::SizeName => self.files_with_identical_size_names_referenced.values().cloned().collect::<Vec<_>>(),
-                    CheckingMethod::Size => self.files_with_identical_size_referenced.values().cloned().collect::<Vec<_>>(),
-                    CheckingMethod::Hash => self.files_with_identical_hashes_referenced.values().flatten().cloned().collect::<Vec<_>>(),
+                    CheckingMethod::Name => self
+                        .files_with_identical_names_referenced
+                        .values()
+                        .cloned()
+                        .collect::<Vec<_>>(),
+                    CheckingMethod::SizeName => self
+                        .files_with_identical_size_names_referenced
+                        .values()
+                        .cloned()
+                        .collect::<Vec<_>>(),
+                    CheckingMethod::Size => self
+                        .files_with_identical_size_referenced
+                        .values()
+                        .cloned()
+                        .collect::<Vec<_>>(),
+                    CheckingMethod::Hash => self
+                        .files_with_identical_hashes_referenced
+                        .values()
+                        .flatten()
+                        .cloned()
+                        .collect::<Vec<_>>(),
                     _ => panic!(),
                 };
-                return self.delete_simple_elements_and_add_to_messages(stop_flag, progress_sender, DeleteItemType::HardlinkingFiles(hardlink_items));
+                return self.delete_simple_elements_and_add_to_messages(
+                    stop_flag,
+                    progress_sender,
+                    DeleteItemType::HardlinkingFiles(hardlink_items),
+                );
             }
             // For non-HardLink methods with reference folders, delete every non-reference
             // duplicate.  The reference file is already retained as the "original", so we
@@ -43,13 +75,21 @@ impl DeletingItems for DuplicateFinder {
             // "keep one" group-selection logic of delete_advanced_elements which would
             // incorrectly preserve files in single-element groups (AllExcept* modes).
             let files_to_delete: Vec<_> = match self.get_params().check_method {
-                CheckingMethod::Name => self.files_with_identical_names_referenced.values().flat_map(|(_, files)| files.iter().cloned()).collect(),
+                CheckingMethod::Name => self
+                    .files_with_identical_names_referenced
+                    .values()
+                    .flat_map(|(_, files)| files.iter().cloned())
+                    .collect(),
                 CheckingMethod::SizeName => self
                     .files_with_identical_size_names_referenced
                     .values()
                     .flat_map(|(_, files)| files.iter().cloned())
                     .collect(),
-                CheckingMethod::Size => self.files_with_identical_size_referenced.values().flat_map(|(_, files)| files.iter().cloned()).collect(),
+                CheckingMethod::Size => self
+                    .files_with_identical_size_referenced
+                    .values()
+                    .flat_map(|(_, files)| files.iter().cloned())
+                    .collect(),
                 CheckingMethod::Hash => self
                     .files_with_identical_hashes_referenced
                     .values()
@@ -58,13 +98,26 @@ impl DeletingItems for DuplicateFinder {
                     .collect(),
                 _ => panic!(),
             };
-            return self.delete_simple_elements_and_add_to_messages(stop_flag, progress_sender, DeleteItemType::DeletingFiles(files_to_delete));
+            return self.delete_simple_elements_and_add_to_messages(
+                stop_flag,
+                progress_sender,
+                DeleteItemType::DeletingFiles(files_to_delete),
+            );
         }
 
         let files_to_delete = match self.get_params().check_method {
             CheckingMethod::Name => self.files_with_identical_names.values().cloned().collect::<Vec<_>>(),
-            CheckingMethod::SizeName => self.files_with_identical_size_names.values().cloned().collect::<Vec<_>>(),
-            CheckingMethod::Hash => self.files_with_identical_hashes.values().flatten().cloned().collect::<Vec<_>>(),
+            CheckingMethod::SizeName => self
+                .files_with_identical_size_names
+                .values()
+                .cloned()
+                .collect::<Vec<_>>(),
+            CheckingMethod::Hash => self
+                .files_with_identical_hashes
+                .values()
+                .flatten()
+                .cloned()
+                .collect::<Vec<_>>(),
             CheckingMethod::Size => self.files_with_identical_size.values().cloned().collect::<Vec<_>>(),
             _ => panic!(),
         };
@@ -81,33 +134,39 @@ impl Search for DuplicateFinder {
             if self.prepare_items(None).is_err() {
                 return;
             }
-            self.common_data.use_reference_folders = !self.common_data.directories.reference_directories.is_empty() || !self.common_data.directories.reference_files.is_empty();
+            self.common_data.use_reference_folders = !self.common_data.directories.reference_directories.is_empty()
+                || !self.common_data.directories.reference_files.is_empty();
 
             match self.get_params().check_method {
                 CheckingMethod::Name => {
-                    self.common_data.stopped_search = self.check_files_name(stop_flag, progress_sender) == WorkContinueStatus::Stop;
+                    self.common_data.stopped_search =
+                        self.check_files_name(stop_flag, progress_sender) == WorkContinueStatus::Stop;
                     if self.common_data.stopped_search {
                         return;
                     }
                 }
                 CheckingMethod::SizeName => {
-                    self.common_data.stopped_search = self.check_files_size_name(stop_flag, progress_sender) == WorkContinueStatus::Stop;
+                    self.common_data.stopped_search =
+                        self.check_files_size_name(stop_flag, progress_sender) == WorkContinueStatus::Stop;
                     if self.common_data.stopped_search {
                         return;
                     }
                 }
                 CheckingMethod::Size => {
-                    self.common_data.stopped_search = self.check_files_size(stop_flag, progress_sender) == WorkContinueStatus::Stop;
+                    self.common_data.stopped_search =
+                        self.check_files_size(stop_flag, progress_sender) == WorkContinueStatus::Stop;
                     if self.common_data.stopped_search {
                         return;
                     }
                 }
                 CheckingMethod::Hash => {
-                    self.common_data.stopped_search = self.check_files_size(stop_flag, progress_sender) == WorkContinueStatus::Stop;
+                    self.common_data.stopped_search =
+                        self.check_files_size(stop_flag, progress_sender) == WorkContinueStatus::Stop;
                     if self.common_data.stopped_search {
                         return;
                     }
-                    self.common_data.stopped_search = self.check_files_hash(stop_flag, progress_sender) == WorkContinueStatus::Stop;
+                    self.common_data.stopped_search =
+                        self.check_files_hash(stop_flag, progress_sender) == WorkContinueStatus::Stop;
                     if self.common_data.stopped_search {
                         return;
                     }
@@ -160,11 +219,26 @@ impl DebugPrint for DuplicateFinder {
         println!("Files list size - {}", self.files_with_identical_size.len());
         println!("Hashed files list size - {}", self.files_with_identical_hashes.len());
         println!("Files with identical names - {}", self.files_with_identical_names.len());
-        println!("Files with identical size names - {}", self.files_with_identical_size_names.len());
-        println!("Files with identical names referenced - {}", self.files_with_identical_names_referenced.len());
-        println!("Files with identical size names referenced - {}", self.files_with_identical_size_names_referenced.len());
-        println!("Files with identical size referenced - {}", self.files_with_identical_size_referenced.len());
-        println!("Files with identical hashes referenced - {}", self.files_with_identical_hashes_referenced.len());
+        println!(
+            "Files with identical size names - {}",
+            self.files_with_identical_size_names.len()
+        );
+        println!(
+            "Files with identical names referenced - {}",
+            self.files_with_identical_names_referenced.len()
+        );
+        println!(
+            "Files with identical size names referenced - {}",
+            self.files_with_identical_size_names_referenced.len()
+        );
+        println!(
+            "Files with identical size referenced - {}",
+            self.files_with_identical_size_referenced.len()
+        );
+        println!(
+            "Files with identical hashes referenced - {}",
+            self.files_with_identical_hashes_referenced.len()
+        );
         println!("Checking Method - {:?}", self.get_params().check_method);
         self.debug_print_common();
         println!("-----------------------------------------");
@@ -225,10 +299,17 @@ impl PrintResults for DuplicateFinder {
                     writeln!(
                         writer,
                         "Found {} files in {} groups with same size and name(may have different content)",
-                        self.information.number_of_duplicated_files_by_size_name, self.information.number_of_groups_by_size_name,
+                        self.information.number_of_duplicated_files_by_size_name,
+                        self.information.number_of_groups_by_size_name,
                     )?;
                     for ((size, name), vector) in self.files_with_identical_size_names.iter().rev() {
-                        writeln!(writer, "Name - {}, {} - {} files ", name, format_size(*size, BINARY), vector.len())?;
+                        writeln!(
+                            writer,
+                            "Name - {}, {} - {} files ",
+                            name,
+                            format_size(*size, BINARY),
+                            vector.len()
+                        )?;
                         for j in vector {
                             writeln!(writer, "\"{}\"", j.path.to_string_lossy())?;
                         }
@@ -242,10 +323,19 @@ impl PrintResults for DuplicateFinder {
                     writeln!(
                         writer,
                         "Found {} files in {} groups with same size and name(may have different content)",
-                        self.information.number_of_duplicated_files_by_size_name, self.information.number_of_groups_by_size_name,
+                        self.information.number_of_duplicated_files_by_size_name,
+                        self.information.number_of_groups_by_size_name,
                     )?;
-                    for ((size, name), (file_entry, vector)) in self.files_with_identical_size_names_referenced.iter().rev() {
-                        writeln!(writer, "Name - {}, {} - {} files ", name, format_size(*size, BINARY), vector.len())?;
+                    for ((size, name), (file_entry, vector)) in
+                        self.files_with_identical_size_names_referenced.iter().rev()
+                    {
+                        writeln!(
+                            writer,
+                            "Name - {}, {} - {} files ",
+                            name,
+                            format_size(*size, BINARY),
+                            vector.len()
+                        )?;
                         writeln!(writer, "Reference file - \"{}\"", file_entry.path.to_string_lossy())?;
                         for j in vector {
                             writeln!(writer, "\"{}\"", j.path.to_string_lossy())?;
@@ -270,7 +360,13 @@ impl PrintResults for DuplicateFinder {
                         format_size(self.information.lost_space_by_size, BINARY)
                     )?;
                     for (size, vector) in self.files_with_identical_size.iter().rev() {
-                        write!(writer, "\n---- Size {} ({}) - {} files \n", format_size(*size, BINARY), size, vector.len())?;
+                        write!(
+                            writer,
+                            "\n---- Size {} ({}) - {} files \n",
+                            format_size(*size, BINARY),
+                            size,
+                            vector.len()
+                        )?;
                         for file_entry in vector {
                             writeln!(writer, "\"{}\"", file_entry.path.to_string_lossy())?;
                         }
@@ -288,7 +384,13 @@ impl PrintResults for DuplicateFinder {
                         format_size(self.information.lost_space_by_size, BINARY)
                     )?;
                     for (size, (file_entry, vector)) in self.files_with_identical_size_referenced.iter().rev() {
-                        writeln!(writer, "\n---- Size {} ({}) - {} files", format_size(*size, BINARY), size, vector.len())?;
+                        writeln!(
+                            writer,
+                            "\n---- Size {} ({}) - {} files",
+                            format_size(*size, BINARY),
+                            size,
+                            vector.len()
+                        )?;
                         writeln!(writer, "Reference file - \"{}\"", file_entry.path.to_string_lossy())?;
                         for file_entry in vector {
                             writeln!(writer, "\"{}\"", file_entry.path.to_string_lossy())?;
@@ -313,7 +415,13 @@ impl PrintResults for DuplicateFinder {
                     )?;
                     for (size, vectors_vector) in self.files_with_identical_hashes.iter().rev() {
                         for vector in vectors_vector {
-                            writeln!(writer, "\n---- Size {} ({}) - {} files", format_size(*size, BINARY), size, vector.len())?;
+                            writeln!(
+                                writer,
+                                "\n---- Size {} ({}) - {} files",
+                                format_size(*size, BINARY),
+                                size,
+                                vector.len()
+                            )?;
                             for file_entry in vector {
                                 writeln!(writer, "\"{}\"", file_entry.path.to_string_lossy())?;
                             }
@@ -333,7 +441,13 @@ impl PrintResults for DuplicateFinder {
                     )?;
                     for (size, vectors_vector) in self.files_with_identical_hashes_referenced.iter().rev() {
                         for (file_entry, vector) in vectors_vector {
-                            writeln!(writer, "\n---- Size {} ({}) - {} files", format_size(*size, BINARY), size, vector.len())?;
+                            writeln!(
+                                writer,
+                                "\n---- Size {} ({}) - {} files",
+                                format_size(*size, BINARY),
+                                size,
+                                vector.len()
+                            )?;
                             writeln!(writer, "Reference file - \"{}\"", file_entry.path.to_string_lossy())?;
                             for file_entry in vector {
                                 writeln!(writer, "\"{}\"", file_entry.path.to_string_lossy())?;
@@ -354,20 +468,51 @@ impl PrintResults for DuplicateFinder {
     fn save_results_to_file_as_json(&self, file_name: &str, pretty_print: bool) -> io::Result<()> {
         if self.get_use_reference() {
             match self.get_params().check_method {
-                CheckingMethod::Name => self.save_results_to_file_as_json_internal(file_name, &self.files_with_identical_names_referenced, pretty_print),
-                CheckingMethod::SizeName => {
-                    self.save_results_to_file_as_json_internal(file_name, &self.files_with_identical_size_names_referenced.values().collect::<Vec<_>>(), pretty_print)
-                }
-                CheckingMethod::Size => self.save_results_to_file_as_json_internal(file_name, &self.files_with_identical_size_referenced, pretty_print),
-                CheckingMethod::Hash => self.save_results_to_file_as_json_internal(file_name, &self.files_with_identical_hashes_referenced, pretty_print),
+                CheckingMethod::Name => self.save_results_to_file_as_json_internal(
+                    file_name,
+                    &self.files_with_identical_names_referenced,
+                    pretty_print,
+                ),
+                CheckingMethod::SizeName => self.save_results_to_file_as_json_internal(
+                    file_name,
+                    &self
+                        .files_with_identical_size_names_referenced
+                        .values()
+                        .collect::<Vec<_>>(),
+                    pretty_print,
+                ),
+                CheckingMethod::Size => self.save_results_to_file_as_json_internal(
+                    file_name,
+                    &self.files_with_identical_size_referenced,
+                    pretty_print,
+                ),
+                CheckingMethod::Hash => self.save_results_to_file_as_json_internal(
+                    file_name,
+                    &self.files_with_identical_hashes_referenced,
+                    pretty_print,
+                ),
                 _ => panic!(),
             }
         } else {
             match self.get_params().check_method {
-                CheckingMethod::Name => self.save_results_to_file_as_json_internal(file_name, &self.files_with_identical_names, pretty_print),
-                CheckingMethod::SizeName => self.save_results_to_file_as_json_internal(file_name, &self.files_with_identical_size_names.values().collect::<Vec<_>>(), pretty_print),
-                CheckingMethod::Size => self.save_results_to_file_as_json_internal(file_name, &self.files_with_identical_size, pretty_print),
-                CheckingMethod::Hash => self.save_results_to_file_as_json_internal(file_name, &self.files_with_identical_hashes, pretty_print),
+                CheckingMethod::Name => self.save_results_to_file_as_json_internal(
+                    file_name,
+                    &self.files_with_identical_names,
+                    pretty_print,
+                ),
+                CheckingMethod::SizeName => self.save_results_to_file_as_json_internal(
+                    file_name,
+                    &self.files_with_identical_size_names.values().collect::<Vec<_>>(),
+                    pretty_print,
+                ),
+                CheckingMethod::Size => {
+                    self.save_results_to_file_as_json_internal(file_name, &self.files_with_identical_size, pretty_print)
+                }
+                CheckingMethod::Hash => self.save_results_to_file_as_json_internal(
+                    file_name,
+                    &self.files_with_identical_hashes,
+                    pretty_print,
+                ),
                 _ => panic!(),
             }
         }

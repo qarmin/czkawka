@@ -1,3 +1,4 @@
+import { Icons } from "globals/icons.slint";
 import { Fonts } from "globals/fonts.slint";
 import { CediniaColors } from "globals/colors.slint";
 import { ActiveTool, DirectoryEntry, FileEntry, ScanState, SimilarGroupCard } from "globals/common.slint";
@@ -96,7 +97,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: duplicate_files_model;
                 tool_title: Translations.tool_duplicate_files_text;
-                tool_emoji: "📂";
+                tool_icon: Icons.folder_open;
                 is_grouped: true;
             }
 
@@ -105,7 +106,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: empty_folder_model;
                 tool_title: Translations.tool_empty_folders_text;
-                tool_emoji: "📁";
+                tool_icon: Icons.folder;
             }
 
             if AppState.active_tool == ActiveTool.SimilarImages && !AppState.similar_images_gallery_mode : ResultsList {
@@ -113,7 +114,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: similar_images_model;
                 tool_title: Translations.tool_similar_images_text;
-                tool_emoji: "🖼";
+                tool_icon: Icons.picture;
                 is_grouped: true;
                 has_gallery_mode: true;
                 has_size_select: true;
@@ -131,7 +132,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: empty_files_model;
                 tool_title: Translations.tool_empty_files_text;
-                tool_emoji: "📄";
+                tool_icon: Icons.file;
             }
 
             if AppState.active_tool == ActiveTool.TemporaryFiles : ResultsList {
@@ -139,7 +140,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: temporary_files_model;
                 tool_title: Translations.tool_temporary_files_text;
-                tool_emoji: "🗑";
+                tool_icon: Icons.trash;
             }
 
             if AppState.active_tool == ActiveTool.BigFiles : ResultsList {
@@ -147,7 +148,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: big_files_model;
                 tool_title: Translations.tool_big_files_text;
-                tool_emoji: "📦";
+                tool_icon: Icons.archive;
             }
 
             if AppState.active_tool == ActiveTool.BrokenFiles : ResultsList {
@@ -155,7 +156,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: broken_files_model;
                 tool_title: Translations.tool_broken_files_text;
-                tool_emoji: "⚠";
+                tool_icon: Icons.warning;
                 extra_as_line2: true;
             }
 
@@ -164,7 +165,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: bad_extensions_model;
                 tool_title: Translations.tool_bad_extensions_text;
-                tool_emoji: "🏷";
+                tool_icon: Icons.tag;
                 can_delete: false;
                 can_rename: true;
                 extra_as_line2: true;
@@ -175,7 +176,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: same_music_model;
                 tool_title: Translations.tool_same_music_text;
-                tool_emoji: "🎵";
+                tool_icon: Icons.music;
                 is_grouped: true;
                 has_size_select: true;
             }
@@ -185,7 +186,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: bad_names_model;
                 tool_title: Translations.tool_bad_names_text;
-                tool_emoji: "✏";
+                tool_icon: Icons.edit;
                 can_rename: true;
                 can_delete: false;
                 extra_as_line2: true;
@@ -196,7 +197,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: exif_remover_model;
                 tool_title: Translations.tool_exif_remover_text;
-                tool_emoji: "📷";
+                tool_icon: Icons.camera;
                 can_delete: false;
                 can_clean_exif: true;
             }
@@ -211,7 +212,7 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 entries: similar_videos_model;
                 tool_title: Translations.tool_similar_videos_text;
-                tool_emoji: "🎬";
+                tool_icon: Icons.video;
                 is_grouped: true;
                 has_size_select: true;
                 extra_as_line2: true;

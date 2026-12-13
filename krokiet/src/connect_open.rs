@@ -11,7 +11,10 @@ pub(crate) fn connect_open_items(app: &MainWindow) {
             return;
         };
         if let Err(e) = open::that_detached(&config_cache.config_folder) {
-            error!("Failed to open config folder \"{}\": {e}", config_cache.config_folder.to_string_lossy());
+            error!(
+                "Failed to open config folder \"{}\": {e}",
+                config_cache.config_folder.to_string_lossy()
+            );
         }
     });
 
@@ -21,14 +24,18 @@ pub(crate) fn connect_open_items(app: &MainWindow) {
             return;
         };
         if let Err(e) = open::that_detached(&config_cache.cache_folder) {
-            error!("Failed to open cache folder \"{}\": {e}", config_cache.cache_folder.to_string_lossy());
+            error!(
+                "Failed to open cache folder \"{}\": {e}",
+                config_cache.cache_folder.to_string_lossy()
+            );
         }
     });
 
-    app.global::<Callabler>().on_open_link(move |link| match open::that_detached(link.as_str()) {
-        Ok(()) => {}
-        Err(e) => {
-            error!("Failed to open link: {e}");
-        }
-    });
+    app.global::<Callabler>()
+        .on_open_link(move |link| match open::that_detached(link.as_str()) {
+            Ok(()) => {}
+            Err(e) => {
+                error!("Failed to open link: {e}");
+            }
+        });
 }

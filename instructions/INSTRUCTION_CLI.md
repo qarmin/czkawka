@@ -30,7 +30,7 @@ Czkawka CLI is a terminal frontend for `czkawka_core` that exposes all scanning 
 
 ## Glossary
 
-For shared concepts (reference paths, cache, prehash, hard links) see [Terminology in the main guide](Instruction.md#terminology-shared-across-all-frontends). CLI-specific terms below.
+For shared concepts (reference paths, cache, prehash, hard links) see [Terminology in the main guide](INSTRUCTION.md#terminology-shared-across-all-frontends). CLI-specific terms below.
 
 | Term | Definition |
 |------|------------|

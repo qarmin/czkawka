@@ -87,7 +87,10 @@ impl DiskNode {
 
     fn add_category_sizes_to(&self, target: &mut CategorySizes) {
         match &self.category_sizes {
-            Some(sizes) => target.iter_mut().zip(sizes.iter()).for_each(|(sum, size)| *sum = sum.saturating_add(*size)),
+            Some(sizes) => target
+                .iter_mut()
+                .zip(sizes.iter())
+                .for_each(|(sum, size)| *sum = sum.saturating_add(*size)),
             None => add_to_category(target, self.category, self.size),
         }
     }
@@ -96,7 +99,10 @@ impl DiskNode {
         self.size = self.size.saturating_sub(removed.size);
         if let Some(sizes) = self.category_sizes.as_mut() {
             match &removed.category_sizes {
-                Some(removed_sizes) => sizes.iter_mut().zip(removed_sizes.iter()).for_each(|(sum, size)| *sum = sum.saturating_sub(*size)),
+                Some(removed_sizes) => sizes
+                    .iter_mut()
+                    .zip(removed_sizes.iter())
+                    .for_each(|(sum, size)| *sum = sum.saturating_sub(*size)),
                 None => subtract_from_category(sizes, removed.category, removed.size),
             }
             self.category = dominant_category(sizes);
@@ -143,7 +149,9 @@ impl DiskTree {
 
     pub fn node(&self, address: &NodeAddress) -> Option<&DiskNode> {
         let (root, rest) = address.split_first()?;
-        rest.iter().try_fold(self.roots.get(*root as usize)?, |node, child| node.children.get(*child as usize))
+        rest.iter().try_fold(self.roots.get(*root as usize)?, |node, child| {
+            node.children.get(*child as usize)
+        })
     }
 
     /// Full filesystem path of the node, built from the names of its ancestors.
@@ -166,7 +174,10 @@ impl DiskTree {
             let mut node = root;
             for component in components.by_ref() {
                 let name = component.as_os_str();
-                let child_index = node.children.iter().position(|child| name == std::ffi::OsStr::new(&*child.name))?;
+                let child_index = node
+                    .children
+                    .iter()
+                    .position(|child| name == std::ffi::OsStr::new(&*child.name))?;
                 address.push(child_index as u32);
                 node = node.children.get(child_index)?;
             }

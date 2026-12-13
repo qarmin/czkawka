@@ -1,30 +1,40 @@
-use std::collections::BTreeMap;
-use std::fs::File;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::{mem, panic};
+use std::{
+    collections::BTreeMap,
+    fs::File,
+    mem, panic,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use indexmap::IndexSet;
-use lofty::file::{AudioFile, TaggedFileExt};
-use lofty::prelude::*;
-use lofty::read_from;
+use lofty::{
+    file::{AudioFile, TaggedFileExt},
+    prelude::*,
+    read_from,
+};
 use log::{debug, error};
 use rayon::prelude::*;
 use rusty_chromaprint::{Configuration, match_fingerprints};
 
-use crate::common::audio_fingerprint::calc_fingerprint_and_duration;
-use crate::common::cache::{CACHE_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path};
-use crate::common::create_crash_message;
-use crate::common::dir_traversal::{DirTraversalBuilder, DirTraversalResult};
-use crate::common::model::{CheckingMethod, ToolType, WorkContinueStatus};
-use crate::common::progress_data::{CacheLoadPhase, ProgressData, SameMusicMode, SameMusicStage, ToolStage};
-use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
-use crate::common::tool_data::CommonToolData;
-use crate::common::traits::ResultEntry;
-use crate::flc;
-use crate::tools::same_music::{GroupedFilesToCheck, Info, MusicEntry, MusicSimilarity, SameMusic, SameMusicParameters};
+use crate::{
+    common::{
+        audio_fingerprint::calc_fingerprint_and_duration,
+        cache::{CACHE_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path},
+        create_crash_message,
+        dir_traversal::{DirTraversalBuilder, DirTraversalResult},
+        model::{CheckingMethod, ToolType, WorkContinueStatus},
+        progress_data::{CacheLoadPhase, ProgressData, SameMusicMode, SameMusicStage, ToolStage},
+        progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        tool_data::CommonToolData,
+        traits::ResultEntry,
+    },
+    flc,
+    tools::same_music::{GroupedFilesToCheck, Info, MusicEntry, MusicSimilarity, SameMusic, SameMusicParameters},
+};
 
 impl SameMusic {
     pub fn new(params: SameMusicParameters) -> Self {
@@ -41,7 +51,11 @@ impl SameMusic {
     }
 
     #[fun_time(message = "check_files", level = "debug")]
-    pub(crate) fn check_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn check_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         let result = DirTraversalBuilder::new()
             .group_by(|_fe| ())
             .stop_flag(stop_flag)
@@ -51,7 +65,10 @@ impl SameMusic {
             .run();
 
         match result {
-            DirTraversalResult::SuccessFiles { grouped_file_entries, warnings } => {
+            DirTraversalResult::SuccessFiles {
+                grouped_file_entries,
+                warnings,
+            } => {
                 self.music_to_check = grouped_file_entries
                     .into_values()
                     .flatten()
@@ -67,17 +84,42 @@ impl SameMusic {
     }
 
     #[fun_time(message = "load_cache", level = "debug")]
-    fn load_cache(&mut self, checking_tags: bool) -> (BTreeMap<String, MusicEntry>, BTreeMap<String, MusicEntry>, BTreeMap<String, MusicEntry>) {
-        load_and_split_cache_generalized_by_path(&get_similar_music_cache_file(checking_tags), mem::take(&mut self.music_to_check), self)
+    fn load_cache(
+        &mut self,
+        checking_tags: bool,
+    ) -> (
+        BTreeMap<String, MusicEntry>,
+        BTreeMap<String, MusicEntry>,
+        BTreeMap<String, MusicEntry>,
+    ) {
+        load_and_split_cache_generalized_by_path(
+            &get_similar_music_cache_file(checking_tags),
+            mem::take(&mut self.music_to_check),
+            self,
+        )
     }
 
     #[fun_time(message = "save_cache", level = "debug")]
-    fn save_cache(&mut self, vec_file_entry: &[MusicEntry], loaded_hash_map: BTreeMap<String, MusicEntry>, checking_tags: bool) {
-        save_and_connect_cache_generalized_by_path(&get_similar_music_cache_file(checking_tags), vec_file_entry, loaded_hash_map, self);
+    fn save_cache(
+        &mut self,
+        vec_file_entry: &[MusicEntry],
+        loaded_hash_map: BTreeMap<String, MusicEntry>,
+        checking_tags: bool,
+    ) {
+        save_and_connect_cache_generalized_by_path(
+            &get_similar_music_cache_file(checking_tags),
+            vec_file_entry,
+            loaded_hash_map,
+            self,
+        );
     }
 
     #[fun_time(message = "calculate_fingerprint", level = "debug")]
-    pub(crate) fn calculate_fingerprint(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn calculate_fingerprint(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.music_entries.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -92,7 +134,8 @@ impl SameMusic {
         // This saves a lot of time, because we don't need to calculate and later compare fingerprints for files with different titles
 
         if self.params.compare_fingerprints_only_with_similar_titles {
-            let grouped_by_title: BTreeMap<String, Vec<MusicEntry>> = Self::get_entries_grouped_by_title(mem::take(&mut self.music_entries));
+            let grouped_by_title: BTreeMap<String, Vec<MusicEntry>> =
+                Self::get_entries_grouped_by_title(mem::take(&mut self.music_entries));
             self.music_to_check = grouped_by_title
                 .into_values()
                 .filter_map(|entries| if entries.len() >= 2 { Some(entries) } else { None })
@@ -100,7 +143,10 @@ impl SameMusic {
                 .map(|e| (e.path.to_string_lossy().to_string(), e))
                 .collect();
         } else {
-            self.music_to_check = mem::take(&mut self.music_entries).into_iter().map(|e| (e.path.to_string_lossy().to_string(), e)).collect();
+            self.music_to_check = mem::take(&mut self.music_entries)
+                .into_iter()
+                .map(|e| (e.path.to_string_lossy().to_string(), e))
+                .collect();
         }
 
         let progress_handler = prepare_thread_handler_common(
@@ -156,7 +202,12 @@ impl SameMusic {
 
         progress_handler.join_thread();
 
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::SameMusic(mode, SameMusicStage::SavingFingerprintCache), 0, 0);
+        let progress_handler = prepare_thread_handler_common(
+            progress_sender,
+            ToolStage::SameMusic(mode, SameMusicStage::SavingFingerprintCache),
+            0,
+            0,
+        );
 
         vec_file_entry.extend(records_already_cached.into_values());
 
@@ -172,7 +223,11 @@ impl SameMusic {
     }
 
     #[fun_time(message = "read_tags", level = "debug")]
-    pub(crate) fn read_tags(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn read_tags(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.music_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -183,7 +238,12 @@ impl SameMusic {
             _ => unreachable!("SameMusic only supports AudioTags and AudioContent"),
         };
 
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::SameMusic(mode, SameMusicStage::LoadingTagsCache(CacheLoadPhase::Loading)), 0, 0);
+        let progress_handler = prepare_thread_handler_common(
+            progress_sender,
+            ToolStage::SameMusic(mode, SameMusicStage::LoadingTagsCache(CacheLoadPhase::Loading)),
+            0,
+            0,
+        );
 
         let (loaded_hash_map, records_already_cached, non_cached_files_to_check) = self.load_cache(true);
 
@@ -192,7 +252,12 @@ impl SameMusic {
             return WorkContinueStatus::Stop;
         }
 
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::SameMusic(mode, SameMusicStage::ReadingTags), non_cached_files_to_check.len(), 0);
+        let progress_handler = prepare_thread_handler_common(
+            progress_sender,
+            ToolStage::SameMusic(mode, SameMusicStage::ReadingTags),
+            non_cached_files_to_check.len(),
+            0,
+        );
 
         debug!("read_tags - starting reading tags");
         // Clean for duplicate files
@@ -213,7 +278,12 @@ impl SameMusic {
         debug!("read_tags - ended reading tags");
 
         progress_handler.join_thread();
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::SameMusic(mode, SameMusicStage::SavingTagsCache), 0, 0);
+        let progress_handler = prepare_thread_handler_common(
+            progress_sender,
+            ToolStage::SameMusic(mode, SameMusicStage::SavingTagsCache),
+            0,
+            0,
+        );
 
         vec_file_entry.extend(records_already_cached.into_values());
 
@@ -239,7 +309,12 @@ impl SameMusic {
             CheckingMethod::AudioContent => SameMusicMode::AudioContent,
             _ => unreachable!("SameMusic only supports AudioTags and AudioContent"),
         };
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::SameMusic(mode, SameMusicStage::ComparingTags), self.music_entries.len(), 0);
+        let progress_handler = prepare_thread_handler_common(
+            progress_sender,
+            ToolStage::SameMusic(mode, SameMusicStage::ComparingTags),
+            self.music_entries.len(),
+            0,
+        );
 
         let mut old_duplicates: Vec<Vec<MusicEntry>> = vec![mem::take(&mut self.music_entries)];
         let mut new_duplicates: Vec<Vec<MusicEntry>> = Vec::new();
@@ -254,7 +329,12 @@ impl SameMusic {
         ];
         for (flag, get_item, approximate_comparison) in tag_checks {
             if (self.params.music_similarity & flag) == flag {
-                old_duplicates = self.check_music_item(old_duplicates, progress_handler.items_counter(), get_item, approximate_comparison);
+                old_duplicates = self.check_music_item(
+                    old_duplicates,
+                    progress_handler.items_counter(),
+                    get_item,
+                    approximate_comparison,
+                );
             }
         }
         if (self.params.music_similarity & MusicSimilarity::BITRATE) == MusicSimilarity::BITRATE {
@@ -283,7 +363,10 @@ impl SameMusic {
         self.duplicated_music_entries = old_duplicates;
 
         if self.common_data.use_reference_folders {
-            self.duplicated_music_entries_referenced = self.common_data.directories.filter_reference_folders(mem::take(&mut self.duplicated_music_entries));
+            self.duplicated_music_entries_referenced = self
+                .common_data
+                .directories
+                .filter_reference_folders(mem::take(&mut self.duplicated_music_entries));
         }
 
         if self.common_data.use_reference_folders {
@@ -299,9 +382,14 @@ impl SameMusic {
         }
     }
 
-    fn split_fingerprints_to_base_and_files_to_compare(&self, music_data: Vec<MusicEntry>) -> (Vec<MusicEntry>, Vec<MusicEntry>) {
+    fn split_fingerprints_to_base_and_files_to_compare(
+        &self,
+        music_data: Vec<MusicEntry>,
+    ) -> (Vec<MusicEntry>, Vec<MusicEntry>) {
         if self.common_data.use_reference_folders {
-            music_data.into_iter().partition(|f| self.common_data.directories.is_in_referenced_directory(f.get_path()))
+            music_data
+                .into_iter()
+                .partition(|f| self.common_data.directories.is_in_referenced_directory(f.get_path()))
         } else {
             (music_data.clone(), music_data)
         }
@@ -315,14 +403,18 @@ impl SameMusic {
             if simplified_track_title.is_empty() {
                 continue;
             }
-            entries_grouped_by_title.entry(simplified_track_title).or_default().push(entry);
+            entries_grouped_by_title
+                .entry(simplified_track_title)
+                .or_default()
+                .push(entry);
         }
         entries_grouped_by_title
     }
 
     fn split_fingerprints_to_check(&mut self) -> Vec<GroupedFilesToCheck> {
         if self.params.compare_fingerprints_only_with_similar_titles {
-            let entries_grouped_by_title: BTreeMap<String, Vec<MusicEntry>> = Self::get_entries_grouped_by_title(mem::take(&mut self.music_entries));
+            let entries_grouped_by_title: BTreeMap<String, Vec<MusicEntry>> =
+                Self::get_entries_grouped_by_title(mem::take(&mut self.music_entries));
 
             entries_grouped_by_title
                 .into_values()
@@ -335,19 +427,27 @@ impl SameMusic {
                     #[expect(clippy::indexing_slicing)] // Validated that base_files/files_to_compare are not empty
                     if base_files.is_empty()
                         || files_to_compare.is_empty()
-                        || (base_files.len() == 1 && files_to_compare.len() == 1 && (base_files[0].path == files_to_compare[0].path))
+                        || (base_files.len() == 1
+                            && files_to_compare.len() == 1
+                            && (base_files[0].path == files_to_compare[0].path))
                     {
                         return None;
                     }
 
-                    Some(GroupedFilesToCheck { base_files, files_to_compare })
+                    Some(GroupedFilesToCheck {
+                        base_files,
+                        files_to_compare,
+                    })
                 })
                 .collect()
         } else {
             let entries = mem::take(&mut self.music_entries);
             let (base_files, files_to_compare) = self.split_fingerprints_to_base_and_files_to_compare(entries);
 
-            vec![GroupedFilesToCheck { base_files, files_to_compare }]
+            vec![GroupedFilesToCheck {
+                base_files,
+                files_to_compare,
+            }]
         }
     }
 
@@ -384,12 +484,21 @@ impl SameMusic {
                     if used_paths.contains(&e_string) || e_string == f_string {
                         return None;
                     }
-                    let mut segments = match match_fingerprints(&f_entry.fingerprint, &e_entry.fingerprint, configuration) {
-                        Ok(segments) => segments,
-                        Err(e) => return Some(Err(flc!("core_error_comparing_fingerprints", reason = e.to_string()))),
-                    };
-                    segments.retain(|s| s.duration(configuration) > minimum_segment_duration && s.score < maximum_difference);
-                    if segments.is_empty() { None } else { Some(Ok((e_string, e_entry))) }
+                    let mut segments =
+                        match match_fingerprints(&f_entry.fingerprint, &e_entry.fingerprint, configuration) {
+                            Ok(segments) => segments,
+                            Err(e) => {
+                                return Some(Err(flc!("core_error_comparing_fingerprints", reason = e.to_string())));
+                            }
+                        };
+                    segments.retain(|s| {
+                        s.duration(configuration) > minimum_segment_duration && s.score < maximum_difference
+                    });
+                    if segments.is_empty() {
+                        None
+                    } else {
+                        Some(Ok((e_string, e_entry)))
+                    }
                 })
                 .flatten()
                 .partition_map(|res| match res {
@@ -415,7 +524,11 @@ impl SameMusic {
     }
 
     #[fun_time(message = "check_for_duplicate_fingerprints", level = "debug")]
-    pub(crate) fn check_for_duplicate_fingerprints(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn check_for_duplicate_fingerprints(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.music_entries.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -428,12 +541,25 @@ impl SameMusic {
             CheckingMethod::AudioContent => SameMusicMode::AudioContent,
             _ => unreachable!("SameMusic only supports AudioTags and AudioContent"),
         };
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::SameMusic(mode, SameMusicStage::ComparingFingerprints), base_files_number, 0);
+        let progress_handler = prepare_thread_handler_common(
+            progress_sender,
+            ToolStage::SameMusic(mode, SameMusicStage::ComparingFingerprints),
+            base_files_number,
+            0,
+        );
 
         let mut duplicated_music_entries = Vec::new();
         for group in grouped_files_to_check {
-            let GroupedFilesToCheck { base_files, files_to_compare } = group;
-            let Some(temp_music_entries) = self.compare_fingerprints(stop_flag, progress_handler.items_counter(), base_files, &files_to_compare) else {
+            let GroupedFilesToCheck {
+                base_files,
+                files_to_compare,
+            } = group;
+            let Some(temp_music_entries) = self.compare_fingerprints(
+                stop_flag,
+                progress_handler.items_counter(),
+                base_files,
+                &files_to_compare,
+            ) else {
                 progress_handler.join_thread();
                 return WorkContinueStatus::Stop;
             };
@@ -445,7 +571,10 @@ impl SameMusic {
         self.duplicated_music_entries = duplicated_music_entries;
 
         if self.common_data.use_reference_folders {
-            self.duplicated_music_entries_referenced = self.common_data.directories.filter_reference_folders(mem::take(&mut self.duplicated_music_entries));
+            self.duplicated_music_entries_referenced = self
+                .common_data
+                .directories
+                .filter_reference_folders(mem::take(&mut self.duplicated_music_entries));
         }
 
         if self.common_data.use_reference_folders {
@@ -510,7 +639,9 @@ fn read_single_file_tags(path: &str, mut music_entry: MusicEntry) -> Option<Musi
         return None;
     };
 
-    let Some(tagged_file) = possible_tagged_file else { return Some(music_entry) };
+    let Some(tagged_file) = possible_tagged_file else {
+        return Some(music_entry);
+    };
 
     let properties = tagged_file.properties();
 
@@ -608,7 +739,10 @@ fn get_simplified_name_internal(what: &str, ignore_numbers: bool) -> String {
                         space_before = false;
                         new_what.push(ch);
                     } else {
-                        let new_items = deunicode::deunicode_char(character).map_or_else(|| vec![character; 1], |e| e.trim().to_string().chars().collect::<Vec<_>>());
+                        let new_items = deunicode::deunicode_char(character).map_or_else(
+                            || vec![character; 1],
+                            |e| e.trim().to_string().chars().collect::<Vec<_>>(),
+                        );
 
                         // If is equal, then we're trying to deunicode e.g. dot, comma etc.
                         // We just ignore char, because it is mostly useless, but we add space instead it if it wasn't added already

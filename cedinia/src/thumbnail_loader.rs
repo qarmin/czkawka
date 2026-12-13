@@ -1,10 +1,16 @@
-use std::hash::{Hash, Hasher};
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::time::{Duration, SystemTime};
+use std::{
+    hash::{Hash, Hasher},
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
+    },
+    time::{Duration, SystemTime},
+};
 
-use czkawka_core::common::image::{ImgResizeOptions, LoadedImage, decode_png_as_rgba, encode_rgba_as_png, load_image_from_path};
+use czkawka_core::common::image::{
+    ImgResizeOptions, LoadedImage, decode_png_as_rgba, encode_rgba_as_png, load_image_from_path,
+};
 use log::trace;
 
 use crate::scan_runner::FileItem;
@@ -57,7 +63,10 @@ pub fn thumbnail_cache_dir() -> PathBuf {
     }
     #[cfg(not(target_os = "android"))]
     {
-        let base = std::env::var("XDG_CACHE_HOME").map_or_else(|_| PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".cache"), PathBuf::from);
+        let base = std::env::var("XDG_CACHE_HOME").map_or_else(
+            |_| PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".cache"),
+            PathBuf::from,
+        );
         base.join("cedinia").join("img_thumbnails")
     }
 }
@@ -76,7 +85,8 @@ fn try_read_png_cache(cache_path: &Path) -> Option<(Vec<u8>, u32, u32)> {
 
 fn try_write_png_cache(cache_path: &Path, rgba: &[u8], w: u32, h: u32) {
     let tmp = cache_path.with_extension("tmp");
-    let written = encode_rgba_as_png(rgba.to_vec(), w, h).and_then(|png| std::fs::write(&tmp, png).map_err(|e| e.to_string()));
+    let written =
+        encode_rgba_as_png(rgba.to_vec(), w, h).and_then(|png| std::fs::write(&tmp, png).map_err(|e| e.to_string()));
     if written.is_ok() {
         let _ = std::fs::rename(&tmp, cache_path);
     } else {
@@ -92,7 +102,11 @@ pub fn make_placeholder_image() -> slint::Image {
     for y in 0..H {
         for x in 0..W {
             let off = ((y * W + x) * 4) as usize;
-            let v = if ((x / CELL) + (y / CELL)).is_multiple_of(2) { 160u8 } else { 80u8 };
+            let v = if ((x / CELL) + (y / CELL)).is_multiple_of(2) {
+                160u8
+            } else {
+                80u8
+            };
             rgba[off] = v;
             rgba[off + 1] = v;
             rgba[off + 2] = v;
@@ -110,7 +124,11 @@ pub fn rgba_to_slint_image(rgba: &[u8], width: u32, height: u32) -> slint::Image
 pub fn load_and_resize_thumbnail(path: &str, cache_dir: &Path) -> Option<(Vec<u8>, u32, u32)> {
     let meta = std::fs::metadata(path).ok();
     let (mtime_secs, file_size) = meta.as_ref().map_or((0, 0), |m| {
-        let mtime = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+        let mtime = m
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_secs());
         (mtime, m.len())
     });
 
@@ -128,7 +146,14 @@ pub fn load_and_resize_thumbnail(path: &str, cache_dir: &Path) -> Option<(Vec<u8
         return Some(cached);
     }
     trace!("Generating thumbnail for {path} ({file_size} bytes)");
-    let loaded_data = load_image_from_path(path, Some(ImgResizeOptions { max_width: 256, max_height: 256 })).ok()?;
+    let loaded_data = load_image_from_path(
+        path,
+        Some(ImgResizeOptions {
+            max_width: 256,
+            max_height: 256,
+        }),
+    )
+    .ok()?;
 
     let LoadedImage {
         image,
@@ -169,7 +194,11 @@ pub fn collect_thumb_tasks(items: &[FileItem]) -> Vec<(usize, usize, String)> {
             }
             let name = &item.val_str[STR_IDX_NAME];
             let path = &item.val_str[STR_IDX_PATH];
-            let full = if path.is_empty() { name.clone() } else { format!("{path}/{name}") };
+            let full = if path.is_empty() {
+                name.clone()
+            } else {
+                format!("{path}/{name}")
+            };
             tasks.push((group_idx as usize, item_idx, full));
             item_idx += 1;
         }
@@ -179,7 +208,9 @@ pub fn collect_thumb_tasks(items: &[FileItem]) -> Vec<(usize, usize, String)> {
 
 pub fn cleanup_old_thumbnails() {
     let cache_dir = thumbnail_cache_dir();
-    let cutoff = SystemTime::now().checked_sub(Duration::from_secs(30 * 24 * 3600)).unwrap_or(SystemTime::UNIX_EPOCH);
+    let cutoff = SystemTime::now()
+        .checked_sub(Duration::from_hours(720))
+        .unwrap_or(SystemTime::UNIX_EPOCH);
     if let Ok(entries) = std::fs::read_dir(&cache_dir) {
         for entry in entries.flatten() {
             if let Ok(meta) = entry.metadata()
@@ -191,7 +222,12 @@ pub fn cleanup_old_thumbnails() {
     }
 }
 
-pub fn spawn_thumbnail_loader(tasks: Vec<(usize, usize, String)>, tx: std::sync::mpsc::Sender<ThumbnailResult>, cancel: Arc<AtomicBool>, scan_id: u32) {
+pub fn spawn_thumbnail_loader(
+    tasks: Vec<(usize, usize, String)>,
+    tx: std::sync::mpsc::Sender<ThumbnailResult>,
+    cancel: Arc<AtomicBool>,
+    scan_id: u32,
+) {
     let cache_dir = thumbnail_cache_dir();
     let _ = std::fs::create_dir_all(&cache_dir);
     let cache_dir = Arc::new(cache_dir);

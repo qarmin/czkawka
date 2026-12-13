@@ -1,3 +1,5 @@
+# Same as `rust-version` in Cargo.toml: the current stable Rust minus 3 (1.99 -> 1.96).
+msrv = "1.99"
 allow-indexing-slicing-in-tests = true
 allow-unwrap-in-tests = true
 avoid-breaking-exported-api = false

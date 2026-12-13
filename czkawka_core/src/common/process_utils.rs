@@ -1,13 +1,16 @@
-use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
-use std::thread;
-use std::time::Duration;
+use std::{
+    process::{Command, Stdio},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::Duration,
+};
 
 use log::error;
 
-use crate::flc;
-use crate::helpers::long_operation_watcher::LongOperationWatcher;
+use crate::{flc, helpers::long_operation_watcher::LongOperationWatcher};
 
 #[cfg_attr(not(target_os = "windows"), expect(clippy::needless_pass_by_ref_mut))]
 pub fn disable_windows_console_window(command: &mut Command) {
@@ -32,14 +35,20 @@ pub struct CommandOutput {
 // Remember - Ok returned by this function does not necessarily mean that the command executed successfully
 // it only means that the command was executed and its output was captured.
 // The actual success of the command should be determined by checking the `status` field of the returned `CommandOutput`.
-pub fn run_command_interruptible(mut command: Command, stop_flag: &Arc<AtomicBool>) -> Option<Result<CommandOutput, String>> {
+pub fn run_command_interruptible(
+    mut command: Command,
+    stop_flag: &Arc<AtomicBool>,
+) -> Option<Result<CommandOutput, String>> {
     if stop_flag.load(Ordering::Relaxed) {
         return None;
     }
 
     disable_windows_console_window(&mut command);
 
-    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
 
     let mut child = match command.spawn() {
         Ok(c) => c,
@@ -108,32 +117,30 @@ pub fn run_command_interruptible(mut command: Command, stop_flag: &Arc<AtomicBoo
         return None;
     }
 
-    let stdout = match Arc::try_unwrap(stdout_buf) {
-        Ok(mutex) => match mutex.into_inner() {
+    let stdout = if let Ok(mutex) = Arc::try_unwrap(stdout_buf) {
+        match mutex.into_inner() {
             Ok(buf) => buf,
             Err(e) => {
                 error!("Failed to get stdout inner buffer: {e}");
                 return Some(Err("Failed to get stdout inner buffer".to_string()));
             }
-        },
-        Err(_) => {
-            error!("Failed to unwrap stdout Arc - multiple references still exist");
-            return Some(Err("Failed to unwrap stdout Arc".to_string()));
         }
+    } else {
+        error!("Failed to unwrap stdout Arc - multiple references still exist");
+        return Some(Err("Failed to unwrap stdout Arc".to_string()));
     };
 
-    let stderr = match Arc::try_unwrap(stderr_buf) {
-        Ok(mutex) => match mutex.into_inner() {
+    let stderr = if let Ok(mutex) = Arc::try_unwrap(stderr_buf) {
+        match mutex.into_inner() {
             Ok(buf) => buf,
             Err(e) => {
                 error!("Failed to get stderr inner buffer: {e}");
                 return Some(Err("Failed to get stderr inner buffer".to_string()));
             }
-        },
-        Err(_) => {
-            error!("Failed to unwrap stderr Arc - multiple references still exist");
-            return Some(Err("Failed to unwrap stderr Arc".to_string()));
         }
+    } else {
+        error!("Failed to unwrap stderr Arc - multiple references still exist");
+        return Some(Err("Failed to unwrap stderr Arc".to_string()));
     };
 
     Some(Ok(CommandOutput {

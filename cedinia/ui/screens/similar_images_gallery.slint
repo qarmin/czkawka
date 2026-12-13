@@ -1,3 +1,5 @@
+import { Icons } from "../globals/icons.slint";
+import { IconLabel } from "../components/icon_label.slint";
 import { Fonts } from "../globals/fonts.slint";
 import { CediniaColors } from "../globals/colors.slint";
 import { ScanState, SelectionSheet, SimilarGroupCard } from "../globals/common.slint";
@@ -322,9 +324,13 @@ export component SimilarImagesGallery {
             background: CediniaColors.bg_primary;
 
             EmptyState {
+                icon: Icons.picture;
+                icon_size: 56px;
                 message: AppState.scan_state == ScanState.Scanning
                     ? Translations.scanning_fallback_text
-                    : Translations.no_results_text;
+                    : AppState.scan_state == ScanState.Done
+                        ? Translations.no_results_text
+                        : Translations.press_start_text;
                 message_font_size: 15px;
             }
         }
@@ -487,12 +493,11 @@ export component SimilarImagesGallery {
             horizontal-alignment: TextHorizontalAlignment.center;
         }
 
-        if AppState.gallery_delete_warning != "" : Text {
-            text: "⚠ " + AppState.gallery_delete_warning;
+        if AppState.gallery_delete_warning != "" : IconLabel {
+            icon: Icons.warning;
+            text: AppState.gallery_delete_warning;
             color: CediniaColors.warning;
-            font-size: Fonts.body_lg;
-            wrap: TextWrap.word-wrap;
-            horizontal-alignment: TextHorizontalAlignment.center;
+            font_size: Fonts.body_lg;
         }
 
         HorizontalLayout {

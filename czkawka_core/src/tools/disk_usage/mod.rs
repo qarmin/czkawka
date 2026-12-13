@@ -11,8 +11,7 @@ pub mod tree;
 
 use std::time::Duration;
 
-use crate::common::tool_data::CommonToolData;
-use crate::tools::disk_usage::tree::DiskTree;
+use crate::{common::tool_data::CommonToolData, tools::disk_usage::tree::DiskTree};
 
 #[derive(Debug, Default, Clone)]
 pub struct Info {

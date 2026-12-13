@@ -1,7 +1,6 @@
 use gtk4::prelude::*;
 
-use crate::connect_things::connect_krokiet_promo_dialog::show_krokiet_promo_dialog;
-use crate::gui_structs::gui_data::GuiData;
+use crate::{connect_things::connect_krokiet_promo_dialog::show_krokiet_promo_dialog, gui_structs::gui_data::GuiData};
 
 pub(crate) fn connect_button_about(gui_data: &GuiData) {
     let about_dialog = gui_data.about.about_dialog.clone();

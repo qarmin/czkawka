@@ -1,28 +1,42 @@
 use std::thread;
 
-use czkawka_core::common::consts::DEFAULT_THREAD_SIZE;
-use czkawka_core::common::model::FileEntry;
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::common::traits::{ResultEntry, Search};
-use czkawka_core::common::{format_time, split_path};
-use czkawka_core::tools::big_file;
-use czkawka_core::tools::big_file::{BigFile, BigFileParameters, SearchMode};
+use czkawka_core::{
+    common::{
+        consts::DEFAULT_THREAD_SIZE,
+        format_time,
+        model::FileEntry,
+        split_path,
+        tool_data::CommonData,
+        traits::{ResultEntry, Search},
+    },
+    tools::{
+        big_file,
+        big_file::{BigFile, BigFileParameters, SearchMode},
+    },
+};
 use humansize::{BINARY, format_size};
 use rayon::prelude::*;
 use slint::{ComponentHandle, SharedString, Weak};
 
-use crate::common::{MAX_INT_DATA_BIG_FILES, MAX_STR_DATA_BIG_FILES, split_u64_into_i32s};
-use crate::connect_scan::{
-    MessagesData, PlainRow, RowContent, ScanData, flat_rows, get_dt_timestamp_string, get_text_messages, reset_selection_at_end, rows_into_model, set_common_settings,
+use crate::{
+    ActiveTab, GuiState, MainWindow,
+    common::{MAX_INT_DATA_BIG_FILES, MAX_STR_DATA_BIG_FILES, split_u64_into_i32s},
+    connect_scan::{
+        MessagesData, PlainRow, RowContent, ScanData, flat_rows, get_dt_timestamp_string, get_text_messages,
+        reset_selection_at_end, rows_into_model, set_common_settings,
+    },
+    flk,
 };
-use crate::{ActiveTab, GuiState, MainWindow, flk};
 
 pub(crate) fn scan_big_files(a: Weak<MainWindow>, sd: ScanData) {
     thread::Builder::new()
         .stack_size(DEFAULT_THREAD_SIZE)
         .spawn(move || {
             let big_files_mode = sd.combo_box_items.biggest_files_method.value;
-            let params = BigFileParameters::new(sd.custom_settings.biggest_files_sub_number_of_files as usize, big_files_mode);
+            let params = BigFileParameters::new(
+                sd.custom_settings.biggest_files_sub_number_of_files as usize,
+                big_files_mode,
+            );
             let mut tool = BigFile::new(params);
 
             set_common_settings(&mut tool, &sd.custom_settings, &sd.stop_flag);
@@ -51,7 +65,15 @@ pub(crate) fn scan_big_files(a: Weak<MainWindow>, sd: ScanData) {
         })
         .expect("Cannot start thread - not much we can do here");
 }
-fn write_big_files_results(app: &MainWindow, rows: Vec<PlainRow>, messages_data: MessagesData, info: big_file::Info, sd: ScanData, stopped_search: bool, files_size: u64) {
+fn write_big_files_results(
+    app: &MainWindow,
+    rows: Vec<PlainRow>,
+    messages_data: MessagesData,
+    info: big_file::Info,
+    sd: ScanData,
+    stopped_search: bool,
+    files_size: u64,
+) {
     let scanning_time_str = format_time(info.scanning_time);
     let items_found = info.number_of_real_files;
 
@@ -88,7 +110,8 @@ fn prepare_data_model_big_files(fe: FileEntry) -> RowContent {
     let data_model_str = data_model_str_arr.to_vec();
     let modification_split = split_u64_into_i32s(fe.get_modified_date());
     let size_split = split_u64_into_i32s(fe.size);
-    let data_model_int_arr: [i32; MAX_INT_DATA_BIG_FILES] = [modification_split.0, modification_split.1, size_split.0, size_split.1];
+    let data_model_int_arr: [i32; MAX_INT_DATA_BIG_FILES] =
+        [modification_split.0, modification_split.1, size_split.0, size_split.1];
     let data_model_int = data_model_int_arr.to_vec();
     (data_model_str, data_model_int)
 }

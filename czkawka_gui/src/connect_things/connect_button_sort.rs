@@ -1,9 +1,9 @@
 use gtk4::prelude::*;
 
-use crate::gui_structs::common_tree_view::SubView;
-use crate::gui_structs::gui_data::GuiData;
-use crate::gui_structs::gui_popovers_sort::GuiSortPopovers;
-use crate::helpers::enums::PopoverTypes;
+use crate::{
+    gui_structs::{common_tree_view::SubView, gui_data::GuiData, gui_popovers_sort::GuiSortPopovers},
+    helpers::enums::PopoverTypes,
+};
 
 pub(crate) fn connect_button_sort(gui_data: &GuiData) {
     let popovers_sort = gui_data.popovers_sort.clone();

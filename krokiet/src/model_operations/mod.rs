@@ -2,9 +2,10 @@ pub mod model_processor;
 
 use slint::{ComponentHandle, Model, ModelRc};
 
-use crate::connect_row_selection::checker::get_number_of_enabled_items;
-use crate::simpler_model::SimplerSingleMainListModel;
-use crate::{GuiState, MainWindow, SingleMainListModel};
+use crate::{
+    GuiState, MainWindow, SingleMainListModel, connect_row_selection::checker::get_number_of_enabled_items,
+    simpler_model::SimplerSingleMainListModel,
+};
 
 pub type ProcessingResult = Vec<(usize, SimplerSingleMainListModel, Option<Result<(), String>>)>;
 
@@ -39,7 +40,10 @@ impl DebugPrintModelRc for ModelRc<SingleMainListModel> {
 }
 
 // Removes orphan items in groups
-pub(crate) fn remove_single_items_in_groups(mut items: Vec<SingleMainListModel>, have_header: bool) -> Vec<SingleMainListModel> {
+pub(crate) fn remove_single_items_in_groups(
+    mut items: Vec<SingleMainListModel>,
+    have_header: bool,
+) -> Vec<SingleMainListModel> {
     // When have header, we must also throw out orphaned items
     if have_header && !items.is_empty() {
         // First row must be header

@@ -1,5 +1,4 @@
-use std::cmp::Reverse;
-use std::io::Write;
+use std::{cmp::Reverse, io::Write};
 
 use humansize::{BINARY, format_size};
 use serde::Serialize;
@@ -21,7 +20,10 @@ pub struct ReportNode {
 /// Keeps `max_depth` levels (roots are level 1) and the `max_entries` biggest children of every directory.
 pub fn build_report(tree: &DiskTree, max_depth: usize, max_entries: usize) -> Vec<ReportNode> {
     let total = tree.total_size();
-    tree.roots.iter().map(|root| report_node(root, 1, max_depth, max_entries, total)).collect()
+    tree.roots
+        .iter()
+        .map(|root| report_node(root, 1, max_depth, max_entries, total))
+        .collect()
 }
 
 fn report_node(node: &DiskNode, depth: usize, max_depth: usize, max_entries: usize, total: u64) -> ReportNode {
@@ -47,7 +49,11 @@ fn report_node(node: &DiskNode, depth: usize, max_depth: usize, max_entries: usi
 }
 
 fn percent_of(size: u64, total: u64) -> f64 {
-    if total == 0 { 0.0 } else { size as f64 * 100.0 / total as f64 }
+    if total == 0 {
+        0.0
+    } else {
+        size as f64 * 100.0 / total as f64
+    }
 }
 
 const fn kind_name(kind: NodeKind) -> &'static str {
@@ -74,5 +80,7 @@ fn write_report_node<T: Write>(writer: &mut T, node: &ReportNode, indent: usize)
         node.name,
         indent = indent * 2
     )?;
-    node.children.iter().try_for_each(|child| write_report_node(writer, child, indent + 1))
+    node.children
+        .iter()
+        .try_for_each(|child| write_report_node(writer, child, indent + 1))
 }

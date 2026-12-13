@@ -3,7 +3,7 @@ import { CediniaColors } from "../../globals/colors.slint";
 
 export component ToolGroupHeader inherits Rectangle {
     in property <string> label;
-    in property <string> emoji: "";
+    in property <image>  icon;
 
     height: 40px;
     background: CediniaColors.accent_muted;
@@ -12,8 +12,19 @@ export component ToolGroupHeader inherits Rectangle {
         padding-left: 16px;
         padding-right: 16px;
 
+        spacing: 8px;
+        if root.icon.width > 0 : VerticalLayout {
+            alignment: LayoutAlignment.center;
+            horizontal-stretch: 0.0;
+            Image {
+                source: root.icon;
+                colorize: CediniaColors.accent_light;
+                width: 18px;
+                height: 18px;
+            }
+        }
         Text {
-            text: (root.emoji != "" ? root.emoji + "  " : "") + root.label;
+            text: root.label;
             color: CediniaColors.accent_light;
             font-size: Fonts.body;
             font-weight: Fonts.bold;

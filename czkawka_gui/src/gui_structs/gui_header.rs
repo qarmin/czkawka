@@ -1,7 +1,6 @@
 use gtk4::prelude::*;
 
-use crate::helpers::image_operations::set_icon_of_button;
-use crate::{CZK_ICON_INFO, CZK_ICON_KROKIET, CZK_ICON_SETTINGS, flg};
+use crate::{CZK_ICON_INFO, CZK_ICON_KROKIET, CZK_ICON_SETTINGS, flg, helpers::image_operations::set_icon_of_button};
 
 #[derive(Clone)]
 pub struct GuiHeader {
@@ -28,8 +27,11 @@ impl GuiHeader {
     }
 
     pub(crate) fn update_language(&self) {
-        self.button_settings.set_tooltip_text(Some(&flg!("header_setting_button_tooltip")));
-        self.button_app_info.set_tooltip_text(Some(&flg!("header_about_button_tooltip")));
-        self.button_krokiet.set_tooltip_text(Some(&flg!("header_krokiet_button_tooltip")));
+        self.button_settings
+            .set_tooltip_text(Some(&flg!("header_setting_button_tooltip")));
+        self.button_app_info
+            .set_tooltip_text(Some(&flg!("header_about_button_tooltip")));
+        self.button_krokiet
+            .set_tooltip_text(Some(&flg!("header_krokiet_button_tooltip")));
     }
 }

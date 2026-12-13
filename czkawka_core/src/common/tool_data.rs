@@ -1,18 +1,23 @@
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use crossbeam_channel::Sender;
 
-use crate::common::deletion;
 pub use crate::common::deletion::{DeleteItemType, DeleteResult};
-use crate::common::directories::Directories;
-use crate::common::extensions::Extensions;
-use crate::common::items::ExcludedItems;
-use crate::common::model::{CheckingMethod, ToolType, WorkContinueStatus};
-use crate::common::progress_data::ProgressData;
-use crate::common::traits::ResultEntry;
-use crate::helpers::messages::Messages;
+use crate::{
+    common::{
+        deletion,
+        directories::Directories,
+        extensions::Extensions,
+        items::ExcludedItems,
+        model::{CheckingMethod, ToolType, WorkContinueStatus},
+        progress_data::ProgressData,
+        traits::ResultEntry,
+    },
+    helpers::messages::Messages,
+};
 
 #[derive(Debug, Clone, Default)]
 pub struct CommonToolData {
@@ -153,7 +158,9 @@ pub trait CommonData {
 
     #[cfg(target_family = "unix")]
     fn set_exclude_other_filesystems(&mut self, exclude_other_filesystems: bool) {
-        self.get_cd_mut().directories.set_exclude_other_filesystems(exclude_other_filesystems);
+        self.get_cd_mut()
+            .directories
+            .set_exclude_other_filesystems(exclude_other_filesystems);
     }
     #[cfg(not(target_family = "unix"))]
     fn set_exclude_other_filesystems(&mut self, _exclude_other_filesystems: bool) {}
@@ -222,7 +229,10 @@ pub trait CommonData {
     }
 
     fn set_excluded_extensions(&mut self, excluded_extensions: Vec<String>) {
-        let messages = self.get_cd_mut().extensions.set_excluded_extensions(excluded_extensions);
+        let messages = self
+            .get_cd_mut()
+            .extensions
+            .set_excluded_extensions(excluded_extensions);
         self.get_cd_mut().text_messages.extend_with_another_messages(messages);
     }
 
@@ -239,7 +249,11 @@ pub trait CommonData {
     fn prepare_items(&mut self, tool_extensions: Option<&[&str]>) -> Result<(), ()> {
         let recursive_search = self.get_cd().recursive_search;
         // Optimizes directories and removes recursive calls
-        match self.get_cd_mut().directories.optimize_directories(recursive_search, false) {
+        match self
+            .get_cd_mut()
+            .directories
+            .optimize_directories(recursive_search, false)
+        {
             Ok(messages) => {
                 self.get_cd_mut().text_messages.extend_with_another_messages(messages);
             }
@@ -263,7 +277,12 @@ pub trait CommonData {
         progress_sender: Option<&Sender<ProgressData>>,
         delete_item_type: DeleteItemType<T>,
     ) -> WorkContinueStatus {
-        deletion::delete_simple_elements_and_add_to_messages(self.get_cd_mut(), stop_flag, progress_sender, delete_item_type)
+        deletion::delete_simple_elements_and_add_to_messages(
+            self.get_cd_mut(),
+            stop_flag,
+            progress_sender,
+            delete_item_type,
+        )
     }
 
     fn delete_advanced_elements_and_add_to_messages<T: ResultEntry + Sized + Send + Sync + Clone>(
@@ -272,7 +291,12 @@ pub trait CommonData {
         progress_sender: Option<&Sender<ProgressData>>,
         files_to_process: Vec<Vec<T>>,
     ) -> WorkContinueStatus {
-        deletion::delete_advanced_elements_and_add_to_messages(self.get_cd_mut(), stop_flag, progress_sender, files_to_process)
+        deletion::delete_advanced_elements_and_add_to_messages(
+            self.get_cd_mut(),
+            stop_flag,
+            progress_sender,
+            files_to_process,
+        )
     }
 
     fn delete_elements<T: ResultEntry + Sized + Send + Sync>(
@@ -287,15 +311,42 @@ pub trait CommonData {
     #[expect(clippy::print_stdout)]
     fn debug_print_common(&self) {
         println!("---------------DEBUG PRINT COMMON---------------");
-        println!("Included paths(before optimization) - {:?}", self.get_cd().directories.original_included_paths);
-        println!("Excluded paths(before optimization) - {:?}", self.get_cd().directories.original_excluded_paths);
-        println!("Reference paths(before optimization) - {:?}", self.get_cd().directories.original_reference_paths);
-        println!("Included directories(optimized) - {:?}", self.get_cd().directories.included_directories);
-        println!("Included files(optimized) - {:?}", self.get_cd().directories.included_files);
-        println!("Excluded directories(optimized) - {:?}", self.get_cd().directories.excluded_directories);
-        println!("Excluded files(optimized) - {:?}", self.get_cd().directories.excluded_files);
-        println!("Reference directories(optimized) - {:?}", self.get_cd().directories.reference_directories);
-        println!("Reference files(optimized) - {:?}", self.get_cd().directories.reference_files);
+        println!(
+            "Included paths(before optimization) - {:?}",
+            self.get_cd().directories.original_included_paths
+        );
+        println!(
+            "Excluded paths(before optimization) - {:?}",
+            self.get_cd().directories.original_excluded_paths
+        );
+        println!(
+            "Reference paths(before optimization) - {:?}",
+            self.get_cd().directories.original_reference_paths
+        );
+        println!(
+            "Included directories(optimized) - {:?}",
+            self.get_cd().directories.included_directories
+        );
+        println!(
+            "Included files(optimized) - {:?}",
+            self.get_cd().directories.included_files
+        );
+        println!(
+            "Excluded directories(optimized) - {:?}",
+            self.get_cd().directories.excluded_directories
+        );
+        println!(
+            "Excluded files(optimized) - {:?}",
+            self.get_cd().directories.excluded_files
+        );
+        println!(
+            "Reference directories(optimized) - {:?}",
+            self.get_cd().directories.reference_directories
+        );
+        println!(
+            "Reference files(optimized) - {:?}",
+            self.get_cd().directories.reference_files
+        );
         println!("Tool type: {:?}", self.get_cd().tool_type);
         println!("Directories: {:?}", self.get_cd().directories);
         println!("Extensions: {:?}", self.get_cd().extensions);

@@ -1,14 +1,15 @@
-use std::fs;
-use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Once};
+use std::{
+    fs,
+    path::PathBuf,
+    sync::{Arc, Once, atomic::AtomicBool},
+};
 
 use tempfile::TempDir;
 
-use crate::common::config_cache_path::set_config_cache_path_test;
-use crate::common::tool_data::CommonData;
-use crate::common::traits::Search;
-use crate::tools::exif_remover::{ExifRemover, ExifRemoverParameters};
+use crate::{
+    common::{config_cache_path::set_config_cache_path_test, tool_data::CommonData, traits::Search},
+    tools::exif_remover::{ExifRemover, ExifRemoverParameters},
+};
 
 static INIT: Once = Once::new();
 
@@ -23,7 +24,9 @@ fn setup_cache_path() {
 }
 
 fn get_test_resources_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_resources").join("images")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("test_resources")
+        .join("images")
 }
 
 #[test]
@@ -43,7 +46,10 @@ fn test_find_exif_files() {
     finder.search(&stop_flag, None);
 
     let info = finder.get_information();
-    assert_eq!(info.number_of_files_with_exif, 1, "Should find at least one file with EXIF data");
+    assert_eq!(
+        info.number_of_files_with_exif, 1,
+        "Should find at least one file with EXIF data"
+    );
 
     let exif_files = finder.get_exif_files();
     assert_eq!(exif_files.len(), 1, "Should find exactly one file with EXIF");

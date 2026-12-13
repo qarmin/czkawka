@@ -1,7 +1,6 @@
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
-use crate::scan_runner::FileItem;
-use crate::{AppState, FileEntry, MainWindow, SimilarGroupCard, SimilarImageItem};
+use crate::{AppState, FileEntry, MainWindow, SimilarGroupCard, SimilarImageItem, scan_runner::FileItem};
 
 pub fn make_file_model(items: Vec<FileItem>) -> ModelRc<FileEntry> {
     let entries: Vec<FileEntry> = items
@@ -23,9 +22,12 @@ pub fn make_file_model(items: Vec<FileItem>) -> ModelRc<FileEntry> {
 }
 
 pub fn toggle_row(model: &ModelRc<FileEntry>, index: usize) {
-    let mut entry = model
-        .row_data(index)
-        .unwrap_or_else(|| panic!("toggle_row: index {index} out of bounds (row_count={})", model.row_count()));
+    let mut entry = model.row_data(index).unwrap_or_else(|| {
+        panic!(
+            "toggle_row: index {index} out of bounds (row_count={})",
+            model.row_count()
+        )
+    });
     if !entry.is_header && !entry.is_reference {
         entry.checked = !entry.checked;
         model.set_row_data(index, entry);
@@ -57,12 +59,21 @@ pub(crate) fn build_gallery_groups(items: &[FileItem], placeholder: &slint::Imag
             let name = &item.val_str[STR_IDX_NAME];
             let path = &item.val_str[STR_IDX_PATH];
             let size = &item.val_str[STR_IDX_SIZE];
-            let full_path = if path.is_empty() { name.clone() } else { format!("{path}/{name}") };
+            let full_path = if path.is_empty() {
+                name.clone()
+            } else {
+                format!("{path}/{name}")
+            };
             cur_items.push(SimilarImageItem {
                 full_path: SharedString::from(full_path),
                 name: SharedString::from(name),
                 size: SharedString::from(size),
-                val_str: ModelRc::new(VecModel::from(item.val_str.iter().map(|s| SharedString::from(s.as_str())).collect::<Vec<_>>())),
+                val_str: ModelRc::new(VecModel::from(
+                    item.val_str
+                        .iter()
+                        .map(|s| SharedString::from(s.as_str()))
+                        .collect::<Vec<_>>(),
+                )),
                 flat_idx: flat_idx as i32,
                 thumbnail: placeholder.clone(),
                 checked: false,
@@ -171,7 +182,11 @@ mod tests {
 
     #[test]
     fn count_checked_some_selected() {
-        let model = make_model(vec![make_entry(true, false, false), make_entry(false, false, false), make_entry(true, false, false)]);
+        let model = make_model(vec![
+            make_entry(true, false, false),
+            make_entry(false, false, false),
+            make_entry(true, false, false),
+        ]);
         assert_eq!(count_checked(&model), 2);
     }
 
@@ -185,28 +200,60 @@ mod tests {
     fn toggle_row_checks_unchecked_entry() {
         let model = make_model(vec![make_entry(false, false, false)]);
         toggle_row(&model, 0);
-        assert!(model.as_any().downcast_ref::<VecModel<FileEntry>>().unwrap().row_data(0).unwrap().checked);
+        assert!(
+            model
+                .as_any()
+                .downcast_ref::<VecModel<FileEntry>>()
+                .unwrap()
+                .row_data(0)
+                .unwrap()
+                .checked
+        );
     }
 
     #[test]
     fn toggle_row_unchecks_checked_entry() {
         let model = make_model(vec![make_entry(true, false, false)]);
         toggle_row(&model, 0);
-        assert!(!model.as_any().downcast_ref::<VecModel<FileEntry>>().unwrap().row_data(0).unwrap().checked);
+        assert!(
+            !model
+                .as_any()
+                .downcast_ref::<VecModel<FileEntry>>()
+                .unwrap()
+                .row_data(0)
+                .unwrap()
+                .checked
+        );
     }
 
     #[test]
     fn toggle_row_skips_header() {
         let model = make_model(vec![make_entry(false, true, false)]);
         toggle_row(&model, 0);
-        assert!(!model.as_any().downcast_ref::<VecModel<FileEntry>>().unwrap().row_data(0).unwrap().checked);
+        assert!(
+            !model
+                .as_any()
+                .downcast_ref::<VecModel<FileEntry>>()
+                .unwrap()
+                .row_data(0)
+                .unwrap()
+                .checked
+        );
     }
 
     #[test]
     fn toggle_row_skips_reference() {
         let model = make_model(vec![make_entry(false, false, true)]);
         toggle_row(&model, 0);
-        assert!(!model.as_any().downcast_ref::<VecModel<FileEntry>>().unwrap().row_data(0).unwrap().checked);
+        assert!(
+            !model
+                .as_any()
+                .downcast_ref::<VecModel<FileEntry>>()
+                .unwrap()
+                .row_data(0)
+                .unwrap()
+                .checked
+        );
     }
 
     #[test]

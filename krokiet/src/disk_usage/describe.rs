@@ -1,5 +1,7 @@
-use czkawka_core::tools::disk_usage::category::FileCategory;
-use czkawka_core::tools::disk_usage::tree::{DiskNode, DiskTree};
+use czkawka_core::tools::disk_usage::{
+    category::FileCategory,
+    tree::{DiskNode, DiskTree},
+};
 use humansize::{BINARY, format_size};
 use slint::ComponentHandle;
 
@@ -48,7 +50,13 @@ pub(super) fn node_info(tree: &DiskTree, address: &[u32], size: u64, total: u64)
 }
 
 /// The block that stands for entries too small to be drawn one by one; `parent_address` is the directory holding them.
-pub(super) fn omitted_info(tree: &DiskTree, parent_address: &[u32], count: u32, size: u64, total: u64) -> Option<ItemInfo> {
+pub(super) fn omitted_info(
+    tree: &DiskTree,
+    parent_address: &[u32],
+    count: u32,
+    size: u64,
+    total: u64,
+) -> Option<ItemInfo> {
     let path = tree.path(parent_address)?;
     Some(ItemInfo {
         title: flk!("disk_usage_small_items", count = count),
@@ -63,7 +71,11 @@ pub(super) fn omitted_info(tree: &DiskTree, parent_address: &[u32], count: u32, 
 
 /// Name of the directory a chart zoomed into `zoom` shows; of the scan itself when `zoom` is empty.
 pub(super) fn root_label(tree: &DiskTree, zoom: &[u32]) -> String {
-    let address = if zoom.is_empty() && tree.roots.len() == 1 { &[0][..] } else { zoom };
+    let address = if zoom.is_empty() && tree.roots.len() == 1 {
+        &[0][..]
+    } else {
+        zoom
+    };
     match tree.node(address).zip(tree.path(address)) {
         Some((node, path)) => display_name(node, &path),
         None => flk!("disk_usage_whole_scan"),
@@ -82,11 +94,16 @@ pub(super) fn node_name(node: &DiskNode) -> String {
 }
 
 fn display_name(node: &DiskNode, path: &std::path::Path) -> String {
-    path.file_name().map_or_else(|| node.name.to_string(), |name| name.to_string_lossy().into_owned())
+    path.file_name()
+        .map_or_else(|| node.name.to_string(), |name| name.to_string_lossy().into_owned())
 }
 
 fn share(size: u64, total: u64) -> String {
-    let percent = if total == 0 { 0.0 } else { size as f64 * 100.0 / total as f64 };
+    let percent = if total == 0 {
+        0.0
+    } else {
+        size as f64 * 100.0 / total as f64
+    };
     if percent > 0.0 && percent < 0.1 {
         "<0.1%".to_string()
     } else {
@@ -132,7 +149,10 @@ pub(super) fn show_selection(app: &MainWindow, info: Option<&ItemInfo>) {
     state.set_selected_is_directory(info.is_some_and(|info| info.is_directory));
     state.set_selected_title(info.map_or(String::new(), |info| info.title.clone()).into());
     state.set_selected_meta(info.map_or(String::new(), ItemInfo::meta).into());
-    state.set_selected_text(info.map_or(String::new(), |info| format!("{}  -  {}", info.path, info.meta())).into());
+    state.set_selected_text(
+        info.map_or(String::new(), |info| format!("{}  -  {}", info.path, info.meta()))
+            .into(),
+    );
     if let Some(info) = info {
         state.set_selected_color(info.color);
     }

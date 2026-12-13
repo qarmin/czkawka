@@ -1,27 +1,39 @@
-use std::path::PathBuf;
-use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::{
+    path::PathBuf,
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU32, Ordering},
+    },
+};
 
-use czkawka_core::common::config_cache_path::{print_infos_and_warnings, set_config_cache_path};
 #[cfg(not(target_os = "android"))]
 use czkawka_core::common::logger::setup_logger;
-use czkawka_core::common::logger::{filtering_messages, print_version_mode};
+use czkawka_core::common::{
+    config_cache_path::{print_infos_and_warnings, set_config_cache_path},
+    logger::{filtering_messages, print_version_mode},
+};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 
-use crate::callbacks::{
-    DeleteEvent, build_excluded_model, build_included_model, get_model_for_tool, wire_cache_info, wire_collect_test, wire_directories, wire_export_logs, wire_language_change,
-    wire_licenses_popup, wire_notification_settings, wire_open_path, wire_open_url, wire_permission, wire_save_settings_now, wire_scan, wire_selection,
+use crate::{
+    ActiveTool, AppState, FileEntry, MainWindow, ProgressData, ScanState,
+    callbacks::{
+        DeleteEvent, build_excluded_model, build_included_model, get_model_for_tool, wire_cache_info,
+        wire_collect_test, wire_directories, wire_export_logs, wire_language_change, wire_licenses_popup,
+        wire_notification_settings, wire_open_path, wire_open_url, wire_permission, wire_save_settings_now, wire_scan,
+        wire_selection,
+    },
+    compare::wire_compare,
+    model::make_file_model,
+    scan_runner::{FileItem, ScanResult, ScanResultHandler, start_worker},
+    set_initial_gui_infos::set_initial_gui_infos,
+    settings::{apply_settings_to_gui, collect_settings_from_gui, load_dirs, load_settings, save_dirs, save_settings},
+    thumbnail_loader::{
+        ThumbnailData, collect_thumb_tasks, make_placeholder_image, rgba_to_slint_image, spawn_thumbnail_loader,
+    },
+    translations::translate_items,
+    volumes::home_dir,
 };
-use crate::compare::wire_compare;
-use crate::model::make_file_model;
-use crate::scan_runner::{FileItem, ScanResult, ScanResultHandler, start_worker};
-use crate::set_initial_gui_infos::set_initial_gui_infos;
-use crate::settings::{apply_settings_to_gui, collect_settings_from_gui, load_dirs, load_settings, save_dirs, save_settings};
-use crate::thumbnail_loader::{ThumbnailData, collect_thumb_tasks, make_placeholder_image, rgba_to_slint_image, spawn_thumbnail_loader};
-use crate::translations::translate_items;
-use crate::volumes::home_dir;
-use crate::{ActiveTool, AppState, FileEntry, MainWindow, ProgressData, ScanState};
 
 #[cfg(target_os = "android")]
 thread_local! {
@@ -160,7 +172,8 @@ impl ScanResultHandler for GuiHandler {
                     let was_stopping = win.global::<AppState>().get_scan_state() == ScanState::Stopping;
                     if was_stopping {
                         win.global::<AppState>().set_scan_state(ScanState::Stopped);
-                        win.global::<AppState>().set_status_message(SharedString::from(crate::flc!("status_stopped")));
+                        win.global::<AppState>()
+                            .set_status_message(SharedString::from(crate::flc!("status_stopped")));
                     } else {
                         win.global::<AppState>().set_scan_state(ScanState::Done);
                         let tool = win.global::<AppState>().get_active_tool();
@@ -168,10 +181,16 @@ impl ScanResultHandler for GuiHandler {
                             crate::disk_usage::file_count()
                         } else {
                             let model = get_model_for_tool(&win, tool);
-                            (0..model.row_count()).filter(|&i| model.row_data(i).is_some_and(|e| !e.is_header)).count()
+                            (0..model.row_count())
+                                .filter(|&i| model.row_data(i).is_some_and(|e| !e.is_header))
+                                .count()
                         };
                         let status = if file_count > 0 {
-                            format!("{} {file_count} {}", crate::flc!("found_items_prefix"), crate::flc!("found_items_suffix"))
+                            format!(
+                                "{} {file_count} {}",
+                                crate::flc!("found_items_prefix"),
+                                crate::flc!("found_items_suffix")
+                            )
                         } else {
                             crate::flc!("status_no_results")
                         };
@@ -207,7 +226,9 @@ fn run_app_inner(
 
     translate_items(&window);
     set_initial_gui_infos(&window);
-    window.global::<AppState>().set_status_message(SharedString::from(crate::flc!("status_ready")));
+    window
+        .global::<AppState>()
+        .set_status_message(SharedString::from(crate::flc!("status_ready")));
 
     let bot_lp = inset_bottom_px / scale;
     window.global::<AppState>().set_inset_bottom(bot_lp);
@@ -238,13 +259,18 @@ fn run_app_inner(
     }
 
     let (saved_included, saved_excluded, saved_referenced) = load_dirs();
-    let included_dirs = Rc::new(std::cell::RefCell::new(if saved_included.is_empty() { vec![home_dir()] } else { saved_included }));
+    let included_dirs = Rc::new(std::cell::RefCell::new(if saved_included.is_empty() {
+        vec![home_dir()]
+    } else {
+        saved_included
+    }));
     let excluded_dirs: Rc<std::cell::RefCell<Vec<PathBuf>>> = Rc::new(std::cell::RefCell::new(saved_excluded));
     let referenced_dirs: Rc<std::cell::RefCell<Vec<PathBuf>>> = Rc::new(std::cell::RefCell::new(saved_referenced));
     let scan_gen: Arc<AtomicU32> = Arc::new(AtomicU32::new(0));
 
     let (thumb_tx, thumb_rx) = std::sync::mpsc::channel::<crate::thumbnail_loader::ThumbnailResult>();
-    let thumb_cancel: Arc<std::sync::Mutex<Arc<AtomicBool>>> = Arc::new(std::sync::Mutex::new(Arc::new(AtomicBool::new(false))));
+    let thumb_cancel: Arc<std::sync::Mutex<Arc<AtomicBool>>> =
+        Arc::new(std::sync::Mutex::new(Arc::new(AtomicBool::new(false))));
     let placeholder: Rc<std::cell::OnceCell<slint::Image>> = Rc::new(std::cell::OnceCell::new());
 
     let handler = GuiHandler {
@@ -258,7 +284,12 @@ fn run_app_inner(
 
     #[cfg(target_os = "android")]
     DIR_STATE.with(|cell| {
-        *cell.borrow_mut() = Some((window.as_weak(), included_dirs.clone(), excluded_dirs.clone(), referenced_dirs.clone()));
+        *cell.borrow_mut() = Some((
+            window.as_weak(),
+            included_dirs.clone(),
+            excluded_dirs.clone(),
+            referenced_dirs.clone(),
+        ));
     });
 
     window.set_included_dirs_model(build_included_model(&included_dirs.borrow(), &referenced_dirs.borrow()));
@@ -266,7 +297,8 @@ fn run_app_inner(
 
     let (delete_tx, delete_rx) = std::sync::mpsc::channel::<DeleteEvent>();
     let delete_rx = Rc::new(std::cell::RefCell::new(delete_rx));
-    let delete_stop: Rc<std::cell::RefCell<Arc<AtomicBool>>> = Rc::new(std::cell::RefCell::new(Arc::new(AtomicBool::new(false))));
+    let delete_stop: Rc<std::cell::RefCell<Arc<AtomicBool>>> =
+        Rc::new(std::cell::RefCell::new(Arc::new(AtomicBool::new(false))));
 
     wire_scan(
         &window,
@@ -280,7 +312,12 @@ fn run_app_inner(
     wire_permission(&window);
     wire_notification_settings(&window);
     wire_selection(&window, delete_tx, Rc::clone(&delete_stop));
-    wire_directories(&window, included_dirs.clone(), excluded_dirs.clone(), referenced_dirs.clone());
+    wire_directories(
+        &window,
+        included_dirs.clone(),
+        excluded_dirs.clone(),
+        referenced_dirs.clone(),
+    );
     wire_collect_test(&window);
     wire_open_path(&window);
     wire_language_change(&window);
@@ -288,7 +325,12 @@ fn run_app_inner(
     wire_cache_info(&window);
     wire_export_logs(&window);
     wire_licenses_popup(&window);
-    wire_save_settings_now(&window, included_dirs.clone(), excluded_dirs.clone(), referenced_dirs.clone());
+    wire_save_settings_now(
+        &window,
+        included_dirs.clone(),
+        excluded_dirs.clone(),
+        referenced_dirs.clone(),
+    );
     wire_compare(&window);
     crate::disk_usage::wire_disk_usage(&window);
 
@@ -300,7 +342,9 @@ fn run_app_inner(
     #[cfg(target_os = "android")]
     let mut perm_poll_counter: u32 = 0;
     timer.start(TimerMode::Repeated, std::time::Duration::from_millis(50), move || {
-        let win = weak.upgrade().expect("Failed to upgrade MainWindow weak reference in timer");
+        let win = weak
+            .upgrade()
+            .expect("Failed to upgrade MainWindow weak reference in timer");
         let current_gen = scan_gen_poll.load(Ordering::SeqCst);
 
         {
@@ -346,7 +390,11 @@ fn run_app_inner(
 
     let current_settings = collect_settings_from_gui(&window);
     save_settings(&current_settings);
-    save_dirs(&included_dirs.borrow(), &excluded_dirs.borrow(), &referenced_dirs.borrow());
+    save_dirs(
+        &included_dirs.borrow(),
+        &excluded_dirs.borrow(),
+        &referenced_dirs.borrow(),
+    );
 }
 
 pub(crate) fn setup_logger_cache() {
@@ -365,7 +413,10 @@ pub(crate) fn setup_logger_cache() {
     setup_android_logger();
 
     print_version_mode("Cedinia");
-    print_infos_and_warnings(config_cache_path_set_result.infos, config_cache_path_set_result.warnings);
+    print_infos_and_warnings(
+        config_cache_path_set_result.infos,
+        config_cache_path_set_result.warnings,
+    );
 }
 
 #[cfg(target_os = "android")]
@@ -409,7 +460,11 @@ impl log::Log for DualLogger {
 
 #[cfg(target_os = "android")]
 fn setup_android_logger() {
-    let android = android_logger::AndroidLogger::new(android_logger::Config::default().with_max_level(log::LevelFilter::Debug).with_tag("cedinia"));
+    let android = android_logger::AndroidLogger::new(
+        android_logger::Config::default()
+            .with_max_level(log::LevelFilter::Debug)
+            .with_tag("cedinia"),
+    );
 
     let file = czkawka_core::common::config_cache_path::get_config_cache_path().and_then(|p| {
         let path = p.cache_folder.join("cedinia.log");

@@ -3,14 +3,14 @@ pub mod core;
 mod tests;
 pub mod traits;
 
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use serde::{Deserialize, Serialize};
 
-use crate::common::model::FileEntry;
-use crate::common::tool_data::CommonToolData;
-use crate::common::traits::ResultEntry;
+use crate::common::{model::FileEntry, tool_data::CommonToolData, traits::ResultEntry};
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct BadNameEntry {
@@ -32,7 +32,7 @@ impl ResultEntry for BadNameEntry {
     }
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct NameIssues {
     pub uppercase_extension: bool,
     pub emoji_used: bool,
@@ -68,7 +68,7 @@ impl NameIssues {
     }
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct NameFixerParams {
     // Empty - fixing has no parameters
 }

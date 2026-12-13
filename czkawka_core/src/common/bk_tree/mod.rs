@@ -1,6 +1,8 @@
 // Based on bk-tree 0.5.0 by Eugene Bulkin (MIT), https://github.com/eugene-bulkin/rust-bk-tree
-use std::borrow::Borrow;
-use std::fmt::{Debug, Formatter, Result as FmtResult};
+use std::{
+    borrow::Borrow,
+    fmt::{Debug, Formatter, Result as FmtResult},
+};
 
 /// A *metric* (distance function), which should follow the metric axioms:
 ///
@@ -42,13 +44,19 @@ pub struct BKTree<K, M> {
 
 impl<K, M: Metric<K>> BKTree<K, M> {
     pub fn new(metric: M) -> Self {
-        Self { nodes: Vec::new(), metric }
+        Self {
+            nodes: Vec::new(),
+            metric,
+        }
     }
 
     /// Adds a key to the tree. A key equal to an already present one is ignored.
     pub fn add(&mut self, key: K) {
         let Some(root) = self.nodes.first() else {
-            self.nodes.push(BKNode { key, children: Vec::new() });
+            self.nodes.push(BKNode {
+                key,
+                children: Vec::new(),
+            });
             return;
         };
         let mut current_index = 0;
@@ -57,7 +65,10 @@ impl<K, M: Metric<K>> BKTree<K, M> {
             let Some(current) = self.nodes.get(current_index) else {
                 return;
             };
-            match current.children.binary_search_by_key(&current_distance, |(distance, _)| *distance) {
+            match current
+                .children
+                .binary_search_by_key(&current_distance, |(distance, _)| *distance)
+            {
                 Ok(position) => {
                     current_index = current.children.get(position).map_or(0, |(_, index)| *index as usize);
                     let Some(next) = self.nodes.get(current_index) else {
@@ -66,8 +77,12 @@ impl<K, M: Metric<K>> BKTree<K, M> {
                     current_distance = self.metric.distance(&next.key, &key);
                 }
                 Err(position) => {
-                    let new_index = u32::try_from(self.nodes.len()).expect("BK-tree cannot hold more than u32::MAX nodes");
-                    self.nodes.push(BKNode { key, children: Vec::new() });
+                    let new_index =
+                        u32::try_from(self.nodes.len()).expect("BK-tree cannot hold more than u32::MAX nodes");
+                    self.nodes.push(BKNode {
+                        key,
+                        children: Vec::new(),
+                    });
                     if let Some(parent) = self.nodes.get_mut(current_index) {
                         parent.children.insert(position, (current_distance, new_index));
                     }
@@ -131,15 +146,23 @@ where
                 continue;
             };
             let distance_cutoff = current.max_child_distance().saturating_add(self.tolerance);
-            let Some(distance) = self.metric.threshold_distance(self.key, current.key.borrow(), distance_cutoff) else {
+            let Some(distance) = self
+                .metric
+                .threshold_distance(self.key, current.key.borrow(), distance_cutoff)
+            else {
                 continue;
             };
             let min_distance = distance.saturating_sub(self.tolerance);
             let max_distance = distance.saturating_add(self.tolerance);
-            let first = current.children.partition_point(|(child_distance, _)| *child_distance < min_distance);
-            let last = current.children.partition_point(|(child_distance, _)| *child_distance <= max_distance);
+            let first = current
+                .children
+                .partition_point(|(child_distance, _)| *child_distance < min_distance);
+            let last = current
+                .children
+                .partition_point(|(child_distance, _)| *child_distance <= max_distance);
             if let Some(matching_children) = current.children.get(first..last) {
-                self.candidates.extend(matching_children.iter().map(|(_, index)| *index));
+                self.candidates
+                    .extend(matching_children.iter().map(|(_, index)| *index));
             }
             if distance <= self.tolerance {
                 return Some((distance, &current.key));

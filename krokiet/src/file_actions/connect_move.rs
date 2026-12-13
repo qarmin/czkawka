@@ -1,16 +1,23 @@
-use std::collections::HashSet;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
-use std::{fs, path, thread};
+use std::{
+    collections::HashSet,
+    fs, path,
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+};
 
 use crossbeam_channel::Sender;
 use czkawka_core::common::progress_data::ProgressData;
 use slint::{ComponentHandle, Weak};
 
-use crate::model_operations::model_processor::{MessageType, ModelProcessor, ProcessFunction};
-use crate::simpler_model::{SimplerSingleMainListModel, ToSimplerVec};
-use crate::{Callabler, GuiState, MainWindow, Settings, flk};
+use crate::{
+    Callabler, GuiState, MainWindow, Settings, flk,
+    model_operations::model_processor::{MessageType, ModelProcessor, ProcessFunction},
+    simpler_model::{SimplerSingleMainListModel, ToSimplerVec},
+};
 
 pub(crate) fn connect_move(app: &MainWindow, progress_sender: Sender<ProgressData>, stop_flag: Arc<AtomicBool>) {
     let a = app.as_weak();
@@ -27,7 +34,15 @@ pub(crate) fn connect_move(app: &MainWindow, progress_sender: Sender<ProgressDat
         let rename_on_conflict = app.global::<Settings>().get_popup_move_rename_on_conflict();
 
         let processor = ModelProcessor::new(active_tab);
-        processor.move_selected_items(progress_sender, weak_app, stop_flag, preserve_structure, copy_mode, rename_on_conflict, &output_folder);
+        processor.move_selected_items(
+            progress_sender,
+            weak_app,
+            stop_flag,
+            preserve_structure,
+            copy_mode,
+            rename_on_conflict,
+            &output_folder,
+        );
     });
 }
 
@@ -44,12 +59,20 @@ impl ModelProcessor {
     ) {
         if let Err(err) = fs::create_dir_all(output_folder) {
             let app = weak_app.upgrade().expect("Failed to upgrade app :(");
-            app.global::<GuiState>()
-                .set_info_text(flk!("rust_cannot_create_output_folder", output_folder = output_folder, error = err.to_string()).into());
+            app.global::<GuiState>().set_info_text(
+                flk!(
+                    "rust_cannot_create_output_folder",
+                    output_folder = output_folder,
+                    error = err.to_string()
+                )
+                .into(),
+            );
             return;
         }
 
-        let model = self.active_tab.get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
+        let model = self
+            .active_tab
+            .get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
         let simpler_model = model.to_simpler_enumerated_vec();
         let output_folder = output_folder.to_string();
         thread::spawn(move || {
@@ -58,7 +81,16 @@ impl ModelProcessor {
 
             let claimed_paths = Mutex::new(HashSet::new());
             let mlt_fnc = move |data: &SimplerSingleMainListModel| {
-                move_single_item(data, path_idx, name_idx, &output_folder, preserve_structure, copy_mode, rename_on_conflict, &claimed_paths)
+                move_single_item(
+                    data,
+                    path_idx,
+                    name_idx,
+                    &output_folder,
+                    preserve_structure,
+                    copy_mode,
+                    rename_on_conflict,
+                    &claimed_paths,
+                )
             };
 
             self.process_and_update_gui_state(
@@ -88,7 +120,8 @@ fn move_single_item(
     let path = &data.val_str[path_idx];
     let name = &data.val_str[name_idx];
 
-    let (input_file, desired_output_file) = collect_path_and_create_folders(path, name, output_folder, preserve_structure);
+    let (input_file, desired_output_file) =
+        collect_path_and_create_folders(path, name, output_folder, preserve_structure);
 
     let output_file = if rename_on_conflict {
         let mut claimed = claimed_paths.lock().expect("Mutex poisoned");
@@ -97,7 +130,10 @@ fn move_single_item(
         free
     } else {
         if desired_output_file.exists() {
-            return Err(flk!("rust_file_already_exists", file = desired_output_file.to_string_lossy().to_string()));
+            return Err(flk!(
+                "rust_file_already_exists",
+                file = desired_output_file.to_string_lossy().to_string()
+            ));
         }
         desired_output_file
     };
@@ -147,12 +183,21 @@ fn try_to_copy_item(input_file: &Path, output_file: &Path) -> Result<(), String>
 }
 
 // Create input/output paths, and create output folder
-fn collect_path_and_create_folders(input_path: &str, input_file: &str, output_path: &str, preserve_structure: bool) -> (PathBuf, PathBuf) {
+fn collect_path_and_create_folders(
+    input_path: &str,
+    input_file: &str,
+    output_path: &str,
+    preserve_structure: bool,
+) -> (PathBuf, PathBuf) {
     let input_full_path = PathBuf::from(input_path).join(input_file);
 
     let mut output_full_path = PathBuf::from(output_path);
     if preserve_structure {
-        output_full_path.extend(Path::new(input_path).components().filter(|c| matches!(c, path::Component::Normal(_))));
+        output_full_path.extend(
+            Path::new(input_path)
+                .components()
+                .filter(|c| matches!(c, path::Component::Normal(_))),
+        );
     }
     let _ = fs::create_dir_all(&output_full_path);
     output_full_path.push(input_file);
@@ -188,9 +233,7 @@ fn find_free_output_path(desired: &Path, claimed: &HashSet<PathBuf>) -> PathBuf 
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
-    use std::path::PathBuf;
-    use std::{env, fs};
+    use std::{collections::HashSet, env, fs, path::PathBuf};
 
     use super::find_free_output_path;
 
@@ -198,7 +241,10 @@ mod tests {
     // the `claimed` set drives the result (no filesystem side effects needed).
     // The path includes the process ID to avoid collisions on CI runners or shared machines.
     fn nonexistent_dir() -> PathBuf {
-        env::temp_dir().join(format!("krokiet_move_conflict_nonexistent_dir_1304_{}", std::process::id()))
+        env::temp_dir().join(format!(
+            "krokiet_move_conflict_nonexistent_dir_1304_{}",
+            std::process::id()
+        ))
     }
 
     #[test]

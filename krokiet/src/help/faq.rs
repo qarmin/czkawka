@@ -106,5 +106,8 @@ fn faq_troubleshooting() -> HelpTab {
 }
 
 pub(super) fn faq() -> HelpSection {
-    general_section(flk!("help_section_faq"), vec![faq_general(), faq_scanning(), faq_results(), faq_troubleshooting()])
+    general_section(
+        flk!("help_section_faq"),
+        vec![faq_general(), faq_scanning(), faq_results(), faq_troubleshooting()],
+    )
 }

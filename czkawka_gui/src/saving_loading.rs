@@ -1,27 +1,32 @@
-use std::env;
-use std::path::{Path, PathBuf};
+use std::{
+    env,
+    path::{Path, PathBuf},
+};
 
-use czkawka_core::common::basic_gui_cli::CliResult;
-use czkawka_core::common::config_cache_path::get_config_cache_path;
-use czkawka_core::common::get_all_available_threads;
-use czkawka_core::common::items::DEFAULT_EXCLUDED_ITEMS;
-use czkawka_core::common::model::CheckingMethod;
-use czkawka_core::tools::similar_images::SIMILAR_VALUES;
-use gtk4::prelude::*;
-use gtk4::{ListStore, ScrolledWindow, TextView, TreeView};
+use czkawka_core::{
+    common::{
+        basic_gui_cli::CliResult, config_cache_path::get_config_cache_path, get_all_available_threads,
+        items::DEFAULT_EXCLUDED_ITEMS, model::CheckingMethod,
+    },
+    tools::similar_images::SIMILAR_VALUES,
+};
+use gtk4::{ListStore, ScrolledWindow, TextView, TreeView, prelude::*};
 use serde::{Deserialize, Serialize};
 
-use crate::flg;
-use crate::gui_structs::common_tree_view::TreeViewListStoreTrait;
-use crate::gui_structs::common_upper_tree_view::UpperTreeViewEnum;
-use crate::gui_structs::gui_main_notebook::GuiMainNotebook;
-use crate::gui_structs::gui_settings::GuiSettings;
-use crate::gui_structs::gui_upper_notebook::GuiUpperNotebook;
-use crate::help_combo_box::DUPLICATES_CHECK_METHOD_COMBO_BOX;
-use crate::help_functions::{add_text_to_text_view, reset_text_view, scale_step_function};
-use crate::helpers::enums::{ColumnsExcludedDirectory, ColumnsIncludedDirectory};
-use crate::helpers::list_store_operations::{append_row_to_list_store, get_from_list_store_fnc, get_string_from_list_store};
-use crate::language_functions::{LANGUAGES_ALL, get_language_from_combo_box_text};
+use crate::{
+    flg,
+    gui_structs::{
+        common_tree_view::TreeViewListStoreTrait, common_upper_tree_view::UpperTreeViewEnum,
+        gui_main_notebook::GuiMainNotebook, gui_settings::GuiSettings, gui_upper_notebook::GuiUpperNotebook,
+    },
+    help_combo_box::DUPLICATES_CHECK_METHOD_COMBO_BOX,
+    help_functions::{add_text_to_text_view, reset_text_view, scale_step_function},
+    helpers::{
+        enums::{ColumnsExcludedDirectory, ColumnsIncludedDirectory},
+        list_store_operations::{append_row_to_list_store, get_from_list_store_fnc, get_string_from_list_store},
+    },
+    language_functions::{LANGUAGES_ALL, get_language_from_combo_box_text},
+};
 
 const SAVE_FILE_NAME_JSON: &str = "czkawka_gui_config.json";
 
@@ -92,14 +97,16 @@ impl LoadSaveStruct {
     }
 
     pub(crate) fn open_and_read_content(&mut self, text_view_errors: &TextView, manual_execution: bool) {
-        let json_file = match get_config_cache_path() {
-            Some(cfg) => cfg.config_folder.join(Path::new(SAVE_FILE_NAME_JSON)),
-            None => {
-                if manual_execution {
-                    add_text_to_text_view(text_view_errors, &flg!("saving_loading_failed_to_read_config_file", path = SAVE_FILE_NAME_JSON));
-                }
-                return;
+        let json_file = if let Some(cfg) = get_config_cache_path() {
+            cfg.config_folder.join(Path::new(SAVE_FILE_NAME_JSON))
+        } else {
+            if manual_execution {
+                add_text_to_text_view(
+                    text_view_errors,
+                    &flg!("saving_loading_failed_to_read_config_file", path = SAVE_FILE_NAME_JSON),
+                );
             }
+            return;
         };
 
         if !json_file.is_file() {
@@ -157,7 +164,13 @@ impl LoadSaveStruct {
         match serde_json::to_string_pretty(&self.settings) {
             Ok(json_string) => match std::fs::write(&json_file, json_string) {
                 Ok(()) => {
-                    add_text_to_text_view(text_view_errors, &flg!("saving_loading_saving_success", name = json_file.to_string_lossy().to_string()));
+                    add_text_to_text_view(
+                        text_view_errors,
+                        &flg!(
+                            "saving_loading_saving_success",
+                            name = json_file.to_string_lossy().to_string()
+                        ),
+                    );
                 }
                 Err(e) => {
                     add_text_to_text_view(
@@ -173,7 +186,11 @@ impl LoadSaveStruct {
             Err(e) => {
                 add_text_to_text_view(
                     text_view_errors,
-                    &flg!("saving_loading_saving_failure", name = json_file.to_string_lossy().to_string(), reason = e.to_string()),
+                    &flg!(
+                        "saving_loading_saving_failure",
+                        name = json_file.to_string_lossy().to_string(),
+                        reason = e.to_string()
+                    ),
                 );
             }
         }
@@ -344,7 +361,10 @@ fn default_included_directories() -> Vec<String> {
     Vec::new()
 }
 fn default_excluded_directories() -> Vec<String> {
-    DEFAULT_EXCLUDED_DIRECTORIES.iter().map(|s| s.to_string()).collect()
+    DEFAULT_EXCLUDED_DIRECTORIES
+        .iter()
+        .map(std::string::ToString::to_string)
+        .collect()
 }
 fn default_excluded_items() -> String {
     DEFAULT_EXCLUDED_ITEMS.to_string()
@@ -461,14 +481,26 @@ fn default_music_compare_by_title() -> bool {
     DEFAULT_MUSIC_GROUP_CONTENT_BY_TITLE
 }
 
-fn set_included_reference_folders(tree_view_included_directories: &TreeView, included_directories: &[String], referenced_directories: &[String]) {
+fn set_included_reference_folders(
+    tree_view_included_directories: &TreeView,
+    included_directories: &[String],
+    referenced_directories: &[String],
+) {
     let list_store = tree_view_included_directories.get_model();
     list_store.clear();
 
     // Referenced directories must be also in included directories
-    let referenced_directories: Vec<String> = referenced_directories.iter().filter(|s| included_directories.contains(s)).cloned().collect();
+    let referenced_directories: Vec<String> = referenced_directories
+        .iter()
+        .filter(|s| included_directories.contains(s))
+        .cloned()
+        .collect();
 
-    let only_included_directories: Vec<String> = included_directories.iter().filter(|s| !referenced_directories.contains(s)).cloned().collect();
+    let only_included_directories: Vec<String> = included_directories
+        .iter()
+        .filter(|s| !referenced_directories.contains(s))
+        .cloned()
+        .collect();
 
     for (directories, is_referenced) in [(only_included_directories, false), (referenced_directories, true)] {
         for directory in directories {
@@ -481,13 +513,26 @@ fn set_included_reference_folders(tree_view_included_directories: &TreeView, inc
     }
 }
 
-fn set_configuration_to_gui_internal(upper_notebook: &GuiUpperNotebook, main_notebook: &GuiMainNotebook, settings: &GuiSettings, default_config: &SettingsJson) {
-    let tree_view_included_directories = upper_notebook.common_upper_tree_views.get_tree_view(UpperTreeViewEnum::IncludedDirectories);
-    let tree_view_excluded_directories = upper_notebook.common_upper_tree_views.get_tree_view(UpperTreeViewEnum::ExcludedDirectories);
+fn set_configuration_to_gui_internal(
+    upper_notebook: &GuiUpperNotebook,
+    main_notebook: &GuiMainNotebook,
+    settings: &GuiSettings,
+    default_config: &SettingsJson,
+) {
+    let tree_view_included_directories = upper_notebook
+        .common_upper_tree_views
+        .get_tree_view(UpperTreeViewEnum::IncludedDirectories);
+    let tree_view_excluded_directories = upper_notebook
+        .common_upper_tree_views
+        .get_tree_view(UpperTreeViewEnum::ExcludedDirectories);
 
     // Resetting included directories
     {
-        set_included_reference_folders(tree_view_included_directories, &default_config.included_directories, &default_config.reference_directories);
+        set_included_reference_folders(
+            tree_view_included_directories,
+            &default_config.included_directories,
+            &default_config.reference_directories,
+        );
     }
     // Resetting excluded directories
     {
@@ -500,29 +545,61 @@ fn set_configuration_to_gui_internal(upper_notebook: &GuiUpperNotebook, main_not
     }
     // Resetting excluded items
     {
-        upper_notebook.entry_excluded_items.set_text(&default_config.excluded_items);
-        upper_notebook.entry_allowed_extensions.set_text(&default_config.allowed_extensions);
-        upper_notebook.entry_general_minimal_size.set_text(&default_config.minimal_file_size);
-        upper_notebook.entry_general_maximal_size.set_text(&default_config.maximal_file_size);
+        upper_notebook
+            .entry_excluded_items
+            .set_text(&default_config.excluded_items);
+        upper_notebook
+            .entry_allowed_extensions
+            .set_text(&default_config.allowed_extensions);
+        upper_notebook
+            .entry_general_minimal_size
+            .set_text(&default_config.minimal_file_size);
+        upper_notebook
+            .entry_general_maximal_size
+            .set_text(&default_config.maximal_file_size);
     }
 
     // Set default settings
     {
-        settings.check_button_settings_save_at_exit.set_active(default_config.save_at_exit);
-        settings.check_button_settings_load_at_start.set_active(default_config.load_at_start);
-        settings.check_button_settings_confirm_deletion.set_active(default_config.confirm_deletion_files);
+        settings
+            .check_button_settings_save_at_exit
+            .set_active(default_config.save_at_exit);
+        settings
+            .check_button_settings_load_at_start
+            .set_active(default_config.load_at_start);
+        settings
+            .check_button_settings_confirm_deletion
+            .set_active(default_config.confirm_deletion_files);
         settings
             .check_button_settings_confirm_group_deletion
             .set_active(default_config.confirm_deletion_all_files_in_group);
-        settings.check_button_settings_confirm_link.set_active(default_config.confirm_deletion_links);
-        settings.check_button_settings_show_preview_similar_images.set_active(default_config.image_preview_image);
-        settings.check_button_settings_show_preview_duplicates.set_active(default_config.duplicate_preview_image);
-        settings.check_button_settings_show_text_view.set_active(default_config.show_bottom_text_panel);
-        settings.check_button_settings_hide_hard_links.set_active(default_config.hide_hard_links);
-        settings.check_button_settings_use_cache.set_active(default_config.use_cache);
-        settings.check_button_settings_save_also_json.set_active(default_config.use_json_cache_file);
-        settings.check_button_settings_use_trash.set_active(default_config.delete_to_trash);
-        settings.entry_settings_cache_file_minimal_size.set_text(&default_config.minimal_cache_size);
+        settings
+            .check_button_settings_confirm_link
+            .set_active(default_config.confirm_deletion_links);
+        settings
+            .check_button_settings_show_preview_similar_images
+            .set_active(default_config.image_preview_image);
+        settings
+            .check_button_settings_show_preview_duplicates
+            .set_active(default_config.duplicate_preview_image);
+        settings
+            .check_button_settings_show_text_view
+            .set_active(default_config.show_bottom_text_panel);
+        settings
+            .check_button_settings_hide_hard_links
+            .set_active(default_config.hide_hard_links);
+        settings
+            .check_button_settings_use_cache
+            .set_active(default_config.use_cache);
+        settings
+            .check_button_settings_save_also_json
+            .set_active(default_config.use_json_cache_file);
+        settings
+            .check_button_settings_use_trash
+            .set_active(default_config.delete_to_trash);
+        settings
+            .entry_settings_cache_file_minimal_size
+            .set_text(&default_config.minimal_cache_size);
         settings
             .check_button_settings_similar_videos_delete_outdated_cache
             .set_active(default_config.video_delete_outdated_cache_entries);
@@ -532,45 +609,82 @@ fn set_configuration_to_gui_internal(upper_notebook: &GuiUpperNotebook, main_not
         settings
             .check_button_settings_duplicates_delete_outdated_cache
             .set_active(default_config.duplicate_delete_outdated_cache_entries);
-        settings.check_button_duplicates_use_prehash_cache.set_active(default_config.use_prehash_cache);
-        settings.entry_settings_prehash_cache_file_minimal_size.set_text(&default_config.minimal_prehash_cache_size);
+        settings
+            .check_button_duplicates_use_prehash_cache
+            .set_active(default_config.use_prehash_cache);
+        settings
+            .entry_settings_prehash_cache_file_minimal_size
+            .set_text(&default_config.minimal_prehash_cache_size);
 
-        let lang_idx = LANGUAGES_ALL.iter().position(|l| l.short_text == default_config.language).unwrap_or(0);
+        let lang_idx = LANGUAGES_ALL
+            .iter()
+            .position(|l| l.short_text == default_config.language)
+            .unwrap_or(0);
         settings.combo_box_settings_language.set_active(Some(lang_idx as u32));
 
-        settings.check_button_settings_one_filesystem.set_active(default_config.ignore_other_filesystems);
+        settings
+            .check_button_settings_one_filesystem
+            .set_active(default_config.ignore_other_filesystems);
 
         // Set combo boxes and check buttons as before
-        main_notebook.combo_box_duplicate_hash_type.set_active(Some(default_config.combo_box_duplicate_hash_type));
+        main_notebook
+            .combo_box_duplicate_hash_type
+            .set_active(Some(default_config.combo_box_duplicate_hash_type));
         main_notebook
             .combo_box_duplicate_check_method
             .set_active(Some(default_config.combo_box_duplicate_check_method));
-        main_notebook.combo_box_image_hash_algorithm.set_active(Some(default_config.combo_box_image_hash_type));
+        main_notebook
+            .combo_box_image_hash_algorithm
+            .set_active(Some(default_config.combo_box_image_hash_type));
         main_notebook
             .combo_box_image_resize_algorithm
             .set_active(Some(default_config.combo_box_image_resize_algorithm));
-        main_notebook.combo_box_image_hash_size.set_active(Some(default_config.combo_box_image_hash_size));
+        main_notebook
+            .combo_box_image_hash_size
+            .set_active(Some(default_config.combo_box_image_hash_size));
         main_notebook
             .combo_box_image_geometric_invariance
             .set_active(Some(default_config.similar_images_geometric_invariance));
-        main_notebook.combo_box_big_files_mode.set_active(Some(default_config.combo_box_big_files_mode));
+        main_notebook
+            .combo_box_big_files_mode
+            .set_active(Some(default_config.combo_box_big_files_mode));
 
-        main_notebook.check_button_broken_files_audio.set_active(default_config.broken_files_audio);
-        main_notebook.check_button_broken_files_pdf.set_active(default_config.broken_files_pdf);
-        main_notebook.check_button_broken_files_archive.set_active(default_config.broken_files_archive);
-        main_notebook.check_button_broken_files_image.set_active(default_config.broken_files_image);
-        main_notebook.check_button_broken_files_video.set_active(default_config.broken_files_video);
+        main_notebook
+            .check_button_broken_files_audio
+            .set_active(default_config.broken_files_audio);
+        main_notebook
+            .check_button_broken_files_pdf
+            .set_active(default_config.broken_files_pdf);
+        main_notebook
+            .check_button_broken_files_archive
+            .set_active(default_config.broken_files_archive);
+        main_notebook
+            .check_button_broken_files_image
+            .set_active(default_config.broken_files_image);
+        main_notebook
+            .check_button_broken_files_video
+            .set_active(default_config.broken_files_video);
 
         // Set similarity scale range/value based on chosen image hash size index
         let index = default_config.combo_box_image_hash_size as usize;
         let max_similar = SIMILAR_VALUES[index][5] as f64;
-        main_notebook.scale_similarity_similar_images.set_range(0_f64, max_similar);
-        main_notebook.scale_similarity_similar_images.set_fill_level(max_similar);
-        main_notebook.scale_similarity_similar_images.connect_change_value(scale_step_function);
-        main_notebook.scale_similarity_similar_images.set_value(default_config.similar_images_similarity);
+        main_notebook
+            .scale_similarity_similar_images
+            .set_range(0_f64, max_similar);
+        main_notebook
+            .scale_similarity_similar_images
+            .set_fill_level(max_similar);
+        main_notebook
+            .scale_similarity_similar_images
+            .connect_change_value(scale_step_function);
+        main_notebook
+            .scale_similarity_similar_images
+            .set_value(default_config.similar_images_similarity);
 
         // Set similar videos scale value
-        main_notebook.scale_similarity_similar_videos.set_value(default_config.similar_videos_similarity);
+        main_notebook
+            .scale_similarity_similar_videos
+            .set_value(default_config.similar_videos_similarity);
 
         // Update duplicate-related widget visibility according to chosen method
         {
@@ -583,18 +697,32 @@ fn set_configuration_to_gui_internal(upper_notebook: &GuiUpperNotebook, main_not
                 main_notebook.label_duplicate_hash_type.set_visible(false);
             }
 
-            if [CheckingMethod::Name, CheckingMethod::SizeName].contains(&DUPLICATES_CHECK_METHOD_COMBO_BOX[combo_chosen_index].check_method) {
-                main_notebook.check_button_duplicate_case_sensitive_name.set_visible(true);
+            if [CheckingMethod::Name, CheckingMethod::SizeName]
+                .contains(&DUPLICATES_CHECK_METHOD_COMBO_BOX[combo_chosen_index].check_method)
+            {
+                main_notebook
+                    .check_button_duplicate_case_sensitive_name
+                    .set_visible(true);
             } else {
-                main_notebook.check_button_duplicate_case_sensitive_name.set_visible(false);
+                main_notebook
+                    .check_button_duplicate_case_sensitive_name
+                    .set_visible(false);
             }
         }
 
         // Threads slider
-        settings.scale_settings_number_of_threads.set_range(0_f64, get_all_available_threads() as f64);
-        settings.scale_settings_number_of_threads.set_fill_level(get_all_available_threads() as f64);
-        settings.scale_settings_number_of_threads.connect_change_value(scale_step_function);
-        settings.scale_settings_number_of_threads.set_value(default_config.thread_number as f64);
+        settings
+            .scale_settings_number_of_threads
+            .set_range(0_f64, get_all_available_threads() as f64);
+        settings
+            .scale_settings_number_of_threads
+            .set_fill_level(get_all_available_threads() as f64);
+        settings
+            .scale_settings_number_of_threads
+            .connect_change_value(scale_step_function);
+        settings
+            .scale_settings_number_of_threads
+            .set_value(default_config.thread_number as f64);
     }
 }
 
@@ -613,13 +741,29 @@ fn get_current_directory() -> String {
     }
 }
 
-fn gui_to_settings(upper_notebook: &GuiUpperNotebook, main_notebook: &GuiMainNotebook, settings: &GuiSettings) -> SettingsJson {
-    let tree_view_included_directories = &upper_notebook.common_upper_tree_views.get_tree_view(UpperTreeViewEnum::IncludedDirectories);
-    let tree_view_excluded_directories = &upper_notebook.common_upper_tree_views.get_tree_view(UpperTreeViewEnum::ExcludedDirectories);
+fn gui_to_settings(
+    upper_notebook: &GuiUpperNotebook,
+    main_notebook: &GuiMainNotebook,
+    settings: &GuiSettings,
+) -> SettingsJson {
+    let tree_view_included_directories = &upper_notebook
+        .common_upper_tree_views
+        .get_tree_view(UpperTreeViewEnum::IncludedDirectories);
+    let tree_view_excluded_directories = &upper_notebook
+        .common_upper_tree_views
+        .get_tree_view(UpperTreeViewEnum::ExcludedDirectories);
 
     // Gather directories
-    let included_directories = get_string_from_list_store(tree_view_included_directories, ColumnsIncludedDirectory::Path as i32, None);
-    let excluded_directories = get_string_from_list_store(tree_view_excluded_directories, ColumnsExcludedDirectory::Path as i32, None);
+    let included_directories = get_string_from_list_store(
+        tree_view_included_directories,
+        ColumnsIncludedDirectory::Path as i32,
+        None,
+    );
+    let excluded_directories = get_string_from_list_store(
+        tree_view_excluded_directories,
+        ColumnsExcludedDirectory::Path as i32,
+        None,
+    );
 
     let ref_fnc: &dyn Fn(&ListStore, &gtk4::TreeIter, &mut Vec<String>) = &|list_store, tree_iter, vec| {
         if list_store.get::<bool>(tree_iter, ColumnsIncludedDirectory::ReferenceButton as i32) {
@@ -656,11 +800,20 @@ fn gui_to_settings(upper_notebook: &GuiUpperNotebook, main_notebook: &GuiMainNot
         minimal_cache_size: settings.entry_settings_cache_file_minimal_size.text().to_string(),
         image_preview_image: settings.check_button_settings_show_preview_similar_images.is_active(),
         duplicate_preview_image: settings.check_button_settings_show_preview_duplicates.is_active(),
-        duplicate_delete_outdated_cache_entries: settings.check_button_settings_duplicates_delete_outdated_cache.is_active(),
-        image_delete_outdated_cache_entries: settings.check_button_settings_similar_images_delete_outdated_cache.is_active(),
-        video_delete_outdated_cache_entries: settings.check_button_settings_similar_videos_delete_outdated_cache.is_active(),
+        duplicate_delete_outdated_cache_entries: settings
+            .check_button_settings_duplicates_delete_outdated_cache
+            .is_active(),
+        image_delete_outdated_cache_entries: settings
+            .check_button_settings_similar_images_delete_outdated_cache
+            .is_active(),
+        video_delete_outdated_cache_entries: settings
+            .check_button_settings_similar_videos_delete_outdated_cache
+            .is_active(),
         use_prehash_cache: settings.check_button_duplicates_use_prehash_cache.is_active(),
-        minimal_prehash_cache_size: settings.entry_settings_prehash_cache_file_minimal_size.text().to_string(),
+        minimal_prehash_cache_size: settings
+            .entry_settings_prehash_cache_file_minimal_size
+            .text()
+            .to_string(),
         language: language_text,
         combo_box_duplicate_hash_type: main_notebook.combo_box_duplicate_hash_type.active().unwrap_or(0),
         combo_box_duplicate_check_method: main_notebook.combo_box_duplicate_check_method.active().unwrap_or(0),
@@ -708,10 +861,10 @@ pub fn load_configuration(
     let loaded_settings = loader.settings_mut();
 
     // Show/hide bottom text panel
-    if !loaded_settings.show_bottom_text_panel {
-        scrolled_window_errors.set_visible(false);
-    } else {
+    if loaded_settings.show_bottom_text_panel {
         scrolled_window_errors.set_visible(true);
+    } else {
+        scrolled_window_errors.set_visible(false);
     }
 
     reset_text_view(text_view_errors);
@@ -724,15 +877,18 @@ pub fn load_configuration(
         excluded_directories = cli.excluded_items.clone();
         referenced_directories = cli.referenced_items.clone();
     } else {
-        included_directories = if !loaded_settings.included_directories.is_empty() {
-            loaded_settings.included_directories.clone()
-        } else {
+        included_directories = if loaded_settings.included_directories.is_empty() {
             vec![get_current_directory()]
-        };
-        excluded_directories = if !loaded_settings.excluded_directories.is_empty() {
-            loaded_settings.excluded_directories.clone()
         } else {
-            DEFAULT_EXCLUDED_DIRECTORIES.iter().map(|s| s.to_string()).collect()
+            loaded_settings.included_directories.clone()
+        };
+        excluded_directories = if loaded_settings.excluded_directories.is_empty() {
+            DEFAULT_EXCLUDED_DIRECTORIES
+                .iter()
+                .map(std::string::ToString::to_string)
+                .collect()
+        } else {
+            loaded_settings.excluded_directories.clone()
         };
         referenced_directories = loaded_settings
             .reference_directories
@@ -751,8 +907,12 @@ pub fn load_configuration(
     // When starting app wtih arguments, we want to set folders
     if set_start_folders {
         set_directories(
-            upper_notebook.common_upper_tree_views.get_tree_view(UpperTreeViewEnum::IncludedDirectories),
-            upper_notebook.common_upper_tree_views.get_tree_view(UpperTreeViewEnum::ExcludedDirectories),
+            upper_notebook
+                .common_upper_tree_views
+                .get_tree_view(UpperTreeViewEnum::IncludedDirectories),
+            upper_notebook
+                .common_upper_tree_views
+                .get_tree_view(UpperTreeViewEnum::ExcludedDirectories),
             &included_directories,
             &referenced_directories,
             &excluded_directories,
@@ -770,7 +930,11 @@ fn set_directories(
     referenced_directories: &[String],
     excluded_directories: &[String],
 ) {
-    set_included_reference_folders(tree_view_included_directories, included_directories, referenced_directories);
+    set_included_reference_folders(
+        tree_view_included_directories,
+        included_directories,
+        referenced_directories,
+    );
 
     //// Exclude Directories
     let list_store = tree_view_excluded_directories.get_model();
@@ -782,7 +946,13 @@ fn set_directories(
     }
 }
 
-pub fn save_configuration(manual_execution: bool, upper_notebook: &GuiUpperNotebook, main_notebook: &GuiMainNotebook, settings: &GuiSettings, text_view_errors: &TextView) {
+pub fn save_configuration(
+    manual_execution: bool,
+    upper_notebook: &GuiUpperNotebook,
+    main_notebook: &GuiMainNotebook,
+    settings: &GuiSettings,
+    text_view_errors: &TextView,
+) {
     let check_button_settings_save_at_exit = settings.check_button_settings_save_at_exit.clone();
     let text_view_errors = text_view_errors.clone();
 
@@ -797,7 +967,13 @@ pub fn save_configuration(manual_execution: bool, upper_notebook: &GuiUpperNoteb
     saver.settings = gui_to_settings(upper_notebook, main_notebook, settings);
     saver.save_to_file(&text_view_errors);
 }
-pub(crate) fn reset_configuration(manual_clearing: bool, upper_notebook: &GuiUpperNotebook, main_notebook: &GuiMainNotebook, settings: &GuiSettings, text_view_errors: &TextView) {
+pub(crate) fn reset_configuration(
+    manual_clearing: bool,
+    upper_notebook: &GuiUpperNotebook,
+    main_notebook: &GuiMainNotebook,
+    settings: &GuiSettings,
+    text_view_errors: &TextView,
+) {
     // TODO Maybe add popup dialog to confirm resetting
     let text_view_errors = text_view_errors.clone();
 

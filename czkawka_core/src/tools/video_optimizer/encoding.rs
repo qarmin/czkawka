@@ -85,7 +85,7 @@ impl HardwareEncoder {
     /// Each hardware encoder family uses a different rate-control mechanism:
     /// - NVENC: VBR with a constant quality target (`-rc:v vbr -cq:v`)
     /// - VAAPI / QSV: Intelligent Constant Quality (`-global_quality`)
-    /// - VideoToolbox: quality scale 1-100 (`-q:v`)
+    /// - `VideoToolbox`: quality scale 1-100 (`-q:v`)
     /// - AMF: constant QP for I- and P-frames (`-rc cqp -qp_i -qp_p`)
     pub fn quality_args(self, quality: u32) -> Vec<String> {
         let q = quality.to_string();
@@ -94,7 +94,14 @@ impl HardwareEncoder {
             Self::Nvenc => vec!["-rc:v".into(), "vbr".into(), "-cq:v".into(), q],
             Self::Vaapi | Self::Qsv => vec!["-global_quality".into(), q],
             Self::VideoToolbox => vec!["-q:v".into(), q],
-            Self::Amf => vec!["-rc".into(), "cqp".into(), "-qp_i".into(), quality.to_string(), "-qp_p".into(), quality.to_string()],
+            Self::Amf => vec![
+                "-rc".into(),
+                "cqp".into(),
+                "-qp_i".into(),
+                quality.to_string(),
+                "-qp_p".into(),
+                quality.to_string(),
+            ],
         }
     }
 
@@ -136,7 +143,7 @@ impl std::str::FromStr for HardwareEncoder {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum NoiseReductionMethod {
     #[default]
     None,
@@ -155,7 +162,13 @@ impl NoiseReductionMethod {
         let s = strength.clamp(1, 10) as f32;
         match self {
             Self::None => None,
-            Self::Hqdn3d => Some(format!("hqdn3d={:.1}:{:.1}:{:.1}:{:.1}", s * 0.8, s * 0.6, s * 1.2, s * 0.9)),
+            Self::Hqdn3d => Some(format!(
+                "hqdn3d={:.1}:{:.1}:{:.1}:{:.1}",
+                s * 0.8,
+                s * 0.6,
+                s * 1.2,
+                s * 0.9
+            )),
         }
     }
 }

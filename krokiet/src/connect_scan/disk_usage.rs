@@ -1,15 +1,17 @@
 use std::thread;
 
-use czkawka_core::common::consts::DEFAULT_THREAD_SIZE;
-use czkawka_core::common::format_time;
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::common::traits::Search;
-use czkawka_core::tools::disk_usage::{DiskUsage, DiskUsageParameters, Info};
+use czkawka_core::{
+    common::{consts::DEFAULT_THREAD_SIZE, format_time, tool_data::CommonData, traits::Search},
+    tools::disk_usage::{DiskUsage, DiskUsageParameters, Info},
+};
 use humansize::{BINARY, format_size};
 use slint::{ComponentHandle, Weak};
 
-use crate::connect_scan::{MessagesData, ScanData, get_text_messages, set_common_settings};
-use crate::{DiskUsageState, GuiState, MainWindow, flk};
+use crate::{
+    DiskUsageState, GuiState, MainWindow,
+    connect_scan::{MessagesData, ScanData, get_text_messages, set_common_settings},
+    flk,
+};
 
 pub(crate) fn scan_disk_usage(a: Weak<MainWindow>, sd: ScanData) {
     thread::Builder::new()
@@ -39,7 +41,13 @@ pub(crate) fn scan_disk_usage(a: Weak<MainWindow>, sd: ScanData) {
         .expect("Cannot start thread - not much we can do here");
 }
 
-fn write_disk_usage_results(app: &MainWindow, messages_data: MessagesData, info: Info, sd: ScanData, stopped_search: bool) {
+fn write_disk_usage_results(
+    app: &MainWindow,
+    messages_data: MessagesData,
+    info: Info,
+    sd: ScanData,
+    stopped_search: bool,
+) {
     let state = app.global::<DiskUsageState>();
     state.set_has_results(messages_data.critical.is_none() && info.number_of_files > 0);
     state.invoke_results_changed();

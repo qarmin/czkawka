@@ -1,13 +1,12 @@
-use std::panic;
-use std::path::Path;
+use std::{panic, path::Path};
 
-use imagia::ops::Filter;
-use imagia::{ColorType, Decode, Encode, Format, Image, Limits};
+use imagia::{ColorType, Decode, Encode, Format, Image, Limits, ops::Filter};
 use log::{error, trace};
 
-use crate::common::create_crash_message;
-use crate::common::image_extensions::IMAGE_EXTENSIONS;
-use crate::flc;
+use crate::{
+    common::{create_crash_message, image_extensions::IMAGE_EXTENSIONS},
+    flc,
+};
 
 const MAXIMUM_IMAGE_PIXELS: u32 = 2_000_000_000;
 const MAXIMUM_IMAGE_FILE_SIZE: u64 = 500 * 1024 * 1024;
@@ -25,7 +24,15 @@ impl std::fmt::Debug for LoadedImage {
         f.debug_struct("LoadedImage")
             .field("original_width", &self.original_width)
             .field("original_height", &self.original_height)
-            .field("image", &format!("{:?} image {}x{}", self.image.color(), self.image.width(), self.image.height()))
+            .field(
+                "image",
+                &format!(
+                    "{:?} image {}x{}",
+                    self.image.color(),
+                    self.image.width(),
+                    self.image.height()
+                ),
+            )
             .finish()
     }
 }
@@ -64,7 +71,12 @@ fn read_image_file(path: &str) -> Result<Vec<u8>, String> {
 }
 
 fn decode_bytes(bytes: &[u8], path: &Path, strict: bool) -> Result<Image, String> {
-    let mut decode = Decode::new(bytes).limits(decode_limits()).threads(1).orient(true).raw_preview(true).strict(strict);
+    let mut decode = Decode::new(bytes)
+        .limits(decode_limits())
+        .threads(1)
+        .orient(true)
+        .raw_preview(true)
+        .strict(strict);
     if let Some(format) = format_of(bytes, path) {
         decode = decode.format(format);
     }
@@ -76,7 +88,12 @@ fn check_image_size(image: &Image, path: &str) -> Result<(), String> {
         return Err(flc!("core_image_zero_dimensions", path = path));
     }
     if u64::from(image.width()) * u64::from(image.height()) > u64::from(MAXIMUM_IMAGE_PIXELS) {
-        return Err(flc!("core_image_too_large", width = image.width(), height = image.height(), max = MAXIMUM_IMAGE_PIXELS));
+        return Err(flc!(
+            "core_image_too_large",
+            width = image.width(),
+            height = image.height(),
+            max = MAXIMUM_IMAGE_PIXELS
+        ));
     }
     Ok(())
 }
@@ -106,11 +123,12 @@ fn load_image(path: &str, opts: Option<ImgResizeOptions>) -> Result<LoadedImage,
 pub fn load_image_from_path(path: &str, opts: Option<ImgResizeOptions>) -> Result<LoadedImage, String> {
     trace!("decoding file \"{path}\"");
 
-    panic::catch_unwind(|| load_image(path, opts).map_err(|e| flc!("core_image_open_failed", path = path, reason = e))).unwrap_or_else(|_| {
-        let message = create_crash_message("imagia", path, IMAGIA_ISSUES_URL);
-        error!("{message}");
-        Err(message)
-    })
+    panic::catch_unwind(|| load_image(path, opts).map_err(|e| flc!("core_image_open_failed", path = path, reason = e)))
+        .unwrap_or_else(|_| {
+            let message = create_crash_message("imagia", path, IMAGIA_ISSUES_URL);
+            error!("{message}");
+            Err(message)
+        })
 }
 
 /// Fails on everything the decoders normally tolerate (cut data, bad checksums, trailing garbage).
@@ -133,7 +151,12 @@ pub fn encode_rgba_as_png(rgba: Vec<u8>, width: u32, height: u32) -> Result<Vec<
 }
 
 pub fn decode_png_as_rgba(bytes: &[u8]) -> Result<(Vec<u8>, u32, u32), String> {
-    let image = Decode::new(bytes).format(Format::Png).limits(decode_limits()).threads(1).run().map_err(|e| e.to_string())?;
+    let image = Decode::new(bytes)
+        .format(Format::Png)
+        .limits(decode_limits())
+        .threads(1)
+        .run()
+        .map_err(|e| e.to_string())?;
     let (width, height) = (image.width(), image.height());
     Ok((image.into_rgba8(), width, height))
 }
@@ -165,7 +188,9 @@ mod tests {
         assert!(rotated.image.width() > 0 && rotated.image.height() > 0);
 
         let raw_rotated = imagia::decode(&std::fs::read(TEST_ROTATED_IMAGE).unwrap()).unwrap();
-        let orientation = imagia::read_exif(&std::fs::read(TEST_ROTATED_IMAGE).unwrap()).unwrap().and_then(|exif| exif.orientation());
+        let orientation = imagia::read_exif(&std::fs::read(TEST_ROTATED_IMAGE).unwrap())
+            .unwrap()
+            .and_then(|exif| exif.orientation());
         if matches!(orientation, Some(5..=8)) {
             assert_eq!(rotated.image.width(), raw_rotated.height());
             assert_eq!(rotated.image.height(), raw_rotated.width());
@@ -175,9 +200,19 @@ mod tests {
     #[test]
     fn test_loading_with_resize_keeps_aspect_and_reports_original_size() {
         let full = load_image_from_path(TEST_NORMAL_IMAGE, None).unwrap();
-        let small = load_image_from_path(TEST_NORMAL_IMAGE, Some(ImgResizeOptions { max_width: 32, max_height: 32 })).unwrap();
+        let small = load_image_from_path(
+            TEST_NORMAL_IMAGE,
+            Some(ImgResizeOptions {
+                max_width: 32,
+                max_height: 32,
+            }),
+        )
+        .unwrap();
         assert!(small.image.width() <= 32 && small.image.height() <= 32);
-        assert_eq!((small.original_width, small.original_height), (full.image.width(), full.image.height()));
+        assert_eq!(
+            (small.original_width, small.original_height),
+            (full.image.width(), full.image.height())
+        );
     }
 
     #[test]

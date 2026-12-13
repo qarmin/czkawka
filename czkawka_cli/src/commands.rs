@@ -4,28 +4,37 @@ use std::path::PathBuf;
 use clap::builder::Styles;
 #[cfg(not(feature = "no_colors"))]
 use clap::builder::styling::AnsiColor;
-use czkawka_core::CZKAWKA_VERSION;
-use czkawka_core::common::model::{CheckingMethod, HashType};
-use czkawka_core::common::tool_data::DeleteMethod;
-use czkawka_core::re_exported::{FilterType, HashAlg};
-use czkawka_core::tools::broken_files::CheckedTypes;
-use czkawka_core::tools::disk_usage::{ContentDetection, DiskUsageParameters};
-use czkawka_core::tools::same_music::MusicSimilarity;
-use czkawka_core::tools::similar_images::GeometricInvariance;
-use czkawka_core::tools::similar_videos::{
-    DEFAULT_AUDIO_LENGTH_RATIO, DEFAULT_AUDIO_MAXIMUM_DIFFERENCE, DEFAULT_AUDIO_MIN_DURATION_SECONDS, DEFAULT_AUDIO_SIMILARITY_PERCENT, DEFAULT_CROP_DETECT,
-    DEFAULT_DURATION_TOLERANCE_PCT, DEFAULT_MIN_MATCHING_WINDOWS, DEFAULT_SKIP_FORWARD_AMOUNT, DEFAULT_SUBCLIP_MIN_MATCH, DEFAULT_THUMBNAIL_GRID_TILES_PER_SIDE,
-    DEFAULT_VIDEO_PERCENTAGE_FOR_THUMBNAIL, DEFAULT_WINDOW_COUNT,
+use czkawka_core::{
+    CZKAWKA_VERSION,
+    common::{
+        model::{CheckingMethod, HashType},
+        tool_data::DeleteMethod,
+    },
+    re_exported::{FilterType, HashAlg},
+    tools::{
+        broken_files::CheckedTypes,
+        disk_usage::{ContentDetection, DiskUsageParameters},
+        same_music::MusicSimilarity,
+        similar_images::GeometricInvariance,
+        similar_videos::{
+            DEFAULT_AUDIO_LENGTH_RATIO, DEFAULT_AUDIO_MAXIMUM_DIFFERENCE, DEFAULT_AUDIO_MIN_DURATION_SECONDS,
+            DEFAULT_AUDIO_SIMILARITY_PERCENT, DEFAULT_CROP_DETECT, DEFAULT_DURATION_TOLERANCE_PCT,
+            DEFAULT_MIN_MATCHING_WINDOWS, DEFAULT_SKIP_FORWARD_AMOUNT, DEFAULT_SUBCLIP_MIN_MATCH,
+            DEFAULT_THUMBNAIL_GRID_TILES_PER_SIDE, DEFAULT_VIDEO_PERCENTAGE_FOR_THUMBNAIL, DEFAULT_WINDOW_COUNT,
+        },
+        video_optimizer::{NoiseReductionMethod, VideoCodec},
+    },
 };
-use czkawka_core::tools::video_optimizer::{NoiseReductionMethod, VideoCodec};
 use log::error;
 
 use crate::parsers::{
-    parse_audio_length_ratio, parse_audio_maximum_difference, parse_audio_similarity_percent, parse_broken_files, parse_checking_method_duplicate,
-    parse_checking_method_same_music, parse_crop_mechanism, parse_delete_method, parse_duration_tolerance_pct, parse_geometric_invariance, parse_hash_type, parse_image_hash_size,
-    parse_match_fraction, parse_max_samples, parse_maximal_file_size, parse_maximum_difference, parse_min_crop_size, parse_minimal_file_size, parse_minimum_segment_duration,
-    parse_music_duplicate_type, parse_noise_reduction, parse_scan_duration, parse_similar_hash_algorithm, parse_similar_image_filter, parse_skip_forward_amount, parse_tolerance,
-    parse_video_codec, parse_window_count,
+    parse_audio_length_ratio, parse_audio_maximum_difference, parse_audio_similarity_percent, parse_broken_files,
+    parse_checking_method_duplicate, parse_checking_method_same_music, parse_crop_mechanism, parse_delete_method,
+    parse_duration_tolerance_pct, parse_geometric_invariance, parse_hash_type, parse_image_hash_size,
+    parse_match_fraction, parse_max_samples, parse_maximal_file_size, parse_maximum_difference, parse_min_crop_size,
+    parse_minimal_file_size, parse_minimum_segment_duration, parse_music_duplicate_type, parse_noise_reduction,
+    parse_scan_duration, parse_similar_hash_algorithm, parse_similar_image_filter, parse_skip_forward_amount,
+    parse_tolerance, parse_video_codec, parse_window_count,
 };
 
 #[cfg(not(feature = "no_colors"))]
@@ -103,7 +112,11 @@ pub enum Commands {
         after_help = "EXAMPLE:\n    czkawka image -d /home/rafal/ -E */.git */tmp* *Pulpit -f results.txt"
     )]
     SimilarImages(SimilarImagesArgs),
-    #[clap(name = "music", about = "Finds same music by tags", after_help = "EXAMPLE:\n    czkawka music -d /home/rafal -f results.txt")]
+    #[clap(
+        name = "music",
+        about = "Finds same music by tags",
+        after_help = "EXAMPLE:\n    czkawka music -d /home/rafal -f results.txt"
+    )]
     SameMusic(SameMusicArgs),
     #[clap(
         name = "symlinks",
@@ -117,7 +130,11 @@ pub enum Commands {
         after_help = "EXAMPLE:\n    czkawka broken -d /home/kicikici/ /home/szczek -e /home/kicikici/jestempsem -x jpg -f results.txt"
     )]
     BrokenFiles(BrokenFilesArgs),
-    #[clap(name = "video", about = "Finds similar video files", after_help = "EXAMPLE:\n    czkawka video -d /home/rafal -f results.txt")]
+    #[clap(
+        name = "video",
+        about = "Finds similar video files",
+        after_help = "EXAMPLE:\n    czkawka video -d /home/rafal -f results.txt"
+    )]
     SimilarVideos(SimilarVideosArgs),
     #[clap(
         name = "ext",
@@ -730,7 +747,12 @@ pub struct BadNamesArgs {
         long_help = "Detects files with uppercase extensions (e.g., .JPG instead of .jpg)"
     )]
     pub uppercase_extension: bool,
-    #[clap(short = 'j', long, help = "Check for emoji in filenames", long_help = "Detects files with emoji characters in their names")]
+    #[clap(
+        short = 'j',
+        long,
+        help = "Check for emoji in filenames",
+        long_help = "Detects files with emoji characters in their names"
+    )]
     pub emoji_used: bool,
     #[clap(
         short = 'w',
@@ -794,7 +816,12 @@ pub struct TranscodeArgs {
         long_help = "Comma-separated list of video codecs to exclude from transcoding (e.g., 'h265,av1,vp9')"
     )]
     pub excluded_codecs: Option<String>,
-    #[clap(short = 't', long, help = "Generate thumbnails", long_help = "Generate video thumbnails for preview")]
+    #[clap(
+        short = 't',
+        long,
+        help = "Generate thumbnails",
+        long_help = "Generate video thumbnails for preview"
+    )]
     pub generate_thumbnails: bool,
     #[clap(
         short = 'V',
@@ -805,7 +832,12 @@ pub struct TranscodeArgs {
         long_help = "Percentage from start of video where thumbnail should be taken (1-99%)"
     )]
     pub thumbnail_percentage: u8,
-    #[clap(short = 'g', long, help = "Generate thumbnail grid", long_help = "Generate a grid of thumbnails instead of single thumbnail")]
+    #[clap(
+        short = 'g',
+        long,
+        help = "Generate thumbnail grid",
+        long_help = "Generate a grid of thumbnails instead of single thumbnail"
+    )]
     pub thumbnail_grid: bool,
     #[clap(
         short = 'Z',
@@ -816,7 +848,12 @@ pub struct TranscodeArgs {
         long_help = "Number of tiles per side for thumbnail grid (2-6). Only used if -g is enabled."
     )]
     pub thumbnail_grid_tiles_per_side: u8,
-    #[clap(short = 'F', long, help = "Fix/optimize videos", long_help = "Actually perform the transcoding on found videos")]
+    #[clap(
+        short = 'F',
+        long,
+        help = "Fix/optimize videos",
+        long_help = "Actually perform the transcoding on found videos"
+    )]
     pub fix_videos: bool,
     #[clap(
         long,
@@ -834,9 +871,17 @@ pub struct TranscodeArgs {
         long_help = "Video encoding quality (0-51). Lower values mean better quality. 23 is default for h264/h265, 30 for av1/vp9."
     )]
     pub quality: u32,
-    #[clap(long, help = "Fail if result not smaller", long_help = "Fail the optimization if resulting file is not smaller than original")]
+    #[clap(
+        long,
+        help = "Fail if result not smaller",
+        long_help = "Fail the optimization if resulting file is not smaller than original"
+    )]
     pub fail_if_not_smaller: bool,
-    #[clap(long, help = "Overwrite original files", long_help = "Overwrite original video files with optimized versions")]
+    #[clap(
+        long,
+        help = "Overwrite original files",
+        long_help = "Overwrite original video files with optimized versions"
+    )]
     pub overwrite_original: bool,
     #[clap(
         long,
@@ -930,7 +975,12 @@ pub struct CropArgs {
         long_help = "Minimum size in pixels for crop area to be considered (1-1000)"
     )]
     pub min_crop_size: u32,
-    #[clap(short = 't', long, help = "Generate thumbnails", long_help = "Generate video thumbnails for preview")]
+    #[clap(
+        short = 't',
+        long,
+        help = "Generate thumbnails",
+        long_help = "Generate video thumbnails for preview"
+    )]
     pub generate_thumbnails: bool,
     #[clap(
         short = 'V',
@@ -941,7 +991,12 @@ pub struct CropArgs {
         long_help = "Percentage from start of video where thumbnail should be taken (1-99%)"
     )]
     pub thumbnail_percentage: u8,
-    #[clap(short = 'g', long, help = "Generate thumbnail grid", long_help = "Generate a grid of thumbnails instead of single thumbnail")]
+    #[clap(
+        short = 'g',
+        long,
+        help = "Generate thumbnail grid",
+        long_help = "Generate a grid of thumbnails instead of single thumbnail"
+    )]
     pub thumbnail_grid: bool,
     #[clap(
         short = 'Z',
@@ -952,9 +1007,18 @@ pub struct CropArgs {
         long_help = "Number of tiles per side for thumbnail grid (2-6). Only used if -g is enabled."
     )]
     pub thumbnail_grid_tiles_per_side: u8,
-    #[clap(short = 'F', long, help = "Fix/crop videos", long_help = "Actually perform the cropping on found videos")]
+    #[clap(
+        short = 'F',
+        long,
+        help = "Fix/crop videos",
+        long_help = "Actually perform the cropping on found videos"
+    )]
     pub fix_videos: bool,
-    #[clap(long, help = "Overwrite original files", long_help = "Overwrite original video files with cropped versions")]
+    #[clap(
+        long,
+        help = "Overwrite original files",
+        long_help = "Overwrite original video files with cropped versions"
+    )]
     pub overwrite_original: bool,
     #[clap(
         long,
@@ -983,7 +1047,12 @@ pub struct ExifRemoverArgs {
         long_help = "Comma-separated list of EXIF tag names to ignore (not remove). Example: 'Orientation,DateTime,Software'"
     )]
     pub ignored_tags: Option<String>,
-    #[clap(short = 'F', long, help = "Remove EXIF tags", long_help = "Actually remove EXIF tags from files")]
+    #[clap(
+        short = 'F',
+        long,
+        help = "Remove EXIF tags",
+        long_help = "Actually remove EXIF tags from files"
+    )]
     pub fix_exif: bool,
     #[clap(
         short = 'o',
@@ -1129,7 +1198,12 @@ pub struct DMethod {
 // Simple delete method - delete files or not
 #[derive(Debug, clap::Args, Clone, Copy)]
 pub struct SDMethod {
-    #[clap(short = 'D', long, help = "Delete found items", long_help = "Automatically delete all found items matching the criteria.")]
+    #[clap(
+        short = 'D',
+        long,
+        help = "Delete found items",
+        long_help = "Automatically delete all found items matching the criteria."
+    )]
     pub delete_files: bool,
     #[clap(
         short = 'Q',
@@ -1268,7 +1342,9 @@ impl JsonPrettyFileToSave {
 
 pub fn validate_file_sizes(minimal: u64, maximal: u64) {
     if maximal < minimal {
-        error!("WARNING: Maximum file size ({maximal}) is smaller than minimum file size ({minimal}), no files will match.");
+        error!(
+            "WARNING: Maximum file size ({maximal}) is smaller than minimum file size ({minimal}), no files will match."
+        );
     }
 }
 

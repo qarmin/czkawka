@@ -1,30 +1,39 @@
-use std::collections::HashSet;
-use std::path::PathBuf;
+use std::{collections::HashSet, path::PathBuf};
 
 #[cfg(target_family = "windows")]
 use czkawka_core::common::normalize_windows_path;
 use gdk4::{DragAction, FileList};
-use gtk4::prelude::*;
-use gtk4::{DropTarget, FileChooserNative, Notebook, Orientation, ResponseType, TreeView, Window};
+use gtk4::{DropTarget, FileChooserNative, Notebook, Orientation, ResponseType, TreeView, Window, prelude::*};
 
-use crate::connect_things::file_chooser_helpers::extract_paths_from_file_chooser;
-use crate::flg;
-use crate::gui_structs::common_tree_view::TreeViewListStoreTrait;
-use crate::gui_structs::common_upper_tree_view::UpperTreeViewEnum;
-use crate::gui_structs::gui_data::GuiData;
-use crate::helpers::enums::{ColumnsExcludedDirectory, ColumnsIncludedDirectory};
-use crate::helpers::list_store_operations::{append_row_to_list_store, check_if_value_is_in_list_store};
-use crate::notebook_enums::{NotebookUpperEnum, to_notebook_upper_enum};
+use crate::{
+    connect_things::file_chooser_helpers::extract_paths_from_file_chooser,
+    flg,
+    gui_structs::{
+        common_tree_view::TreeViewListStoreTrait, common_upper_tree_view::UpperTreeViewEnum, gui_data::GuiData,
+    },
+    helpers::{
+        enums::{ColumnsExcludedDirectory, ColumnsIncludedDirectory},
+        list_store_operations::{append_row_to_list_store, check_if_value_is_in_list_store},
+    },
+    notebook_enums::{NotebookUpperEnum, to_notebook_upper_enum},
+};
 
 pub(crate) fn connect_selection_of_directories(gui_data: &GuiData) {
-    let tree_view_included_directories = gui_data.upper_notebook.common_upper_tree_views.get_tree_view(UpperTreeViewEnum::IncludedDirectories);
-    let tree_view_excluded_directories = gui_data.upper_notebook.common_upper_tree_views.get_tree_view(UpperTreeViewEnum::ExcludedDirectories);
+    let tree_view_included_directories = gui_data
+        .upper_notebook
+        .common_upper_tree_views
+        .get_tree_view(UpperTreeViewEnum::IncludedDirectories);
+    let tree_view_excluded_directories = gui_data
+        .upper_notebook
+        .common_upper_tree_views
+        .get_tree_view(UpperTreeViewEnum::ExcludedDirectories);
 
     // Add manually directory
     {
         let tree_view_included_directories = tree_view_included_directories.clone();
         let window_main = gui_data.window_main.clone();
-        let buttons_manual_add_included_directory = gui_data.upper_notebook.buttons_manual_add_included_directory.clone();
+        let buttons_manual_add_included_directory =
+            gui_data.upper_notebook.buttons_manual_add_included_directory.clone();
         buttons_manual_add_included_directory.connect_clicked(move |_| {
             add_manually_directories(&window_main, &tree_view_included_directories, false);
         });
@@ -33,7 +42,8 @@ pub(crate) fn connect_selection_of_directories(gui_data: &GuiData) {
     {
         let tree_view_excluded_directories = tree_view_excluded_directories.clone();
         let window_main = gui_data.window_main.clone();
-        let buttons_manual_add_excluded_directory = gui_data.upper_notebook.buttons_manual_add_excluded_directory.clone();
+        let buttons_manual_add_excluded_directory =
+            gui_data.upper_notebook.buttons_manual_add_excluded_directory.clone();
         buttons_manual_add_excluded_directory.connect_clicked(move |_| {
             add_manually_directories(&window_main, &tree_view_excluded_directories, true);
         });
@@ -41,7 +51,8 @@ pub(crate) fn connect_selection_of_directories(gui_data: &GuiData) {
     // Add included directory
     {
         let buttons_add_included_directory = gui_data.upper_notebook.buttons_add_included_directory.clone();
-        let file_dialog_include_exclude_folder_selection = gui_data.file_dialog_include_exclude_folder_selection.clone();
+        let file_dialog_include_exclude_folder_selection =
+            gui_data.file_dialog_include_exclude_folder_selection.clone();
         buttons_add_included_directory.connect_clicked(move |_| {
             file_dialog_include_exclude_folder_selection.set_visible(true);
             file_dialog_include_exclude_folder_selection.set_title(&flg!("include_folders_dialog_title"));
@@ -50,7 +61,8 @@ pub(crate) fn connect_selection_of_directories(gui_data: &GuiData) {
     // Add excluded directory
     {
         let buttons_add_excluded_directory = gui_data.upper_notebook.buttons_add_excluded_directory.clone();
-        let file_dialog_include_exclude_folder_selection = gui_data.file_dialog_include_exclude_folder_selection.clone();
+        let file_dialog_include_exclude_folder_selection =
+            gui_data.file_dialog_include_exclude_folder_selection.clone();
         buttons_add_excluded_directory.connect_clicked(move |_| {
             file_dialog_include_exclude_folder_selection.set_visible(true);
             file_dialog_include_exclude_folder_selection.set_title(&flg!("exclude_folders_dialog_title"));
@@ -61,7 +73,8 @@ pub(crate) fn connect_selection_of_directories(gui_data: &GuiData) {
         let notebook_upper = gui_data.upper_notebook.notebook_upper.clone();
         let tree_view_included_directories = tree_view_included_directories.clone();
         let tree_view_excluded_directories = tree_view_excluded_directories.clone();
-        let file_dialog_include_exclude_folder_selection = gui_data.file_dialog_include_exclude_folder_selection.clone();
+        let file_dialog_include_exclude_folder_selection =
+            gui_data.file_dialog_include_exclude_folder_selection.clone();
         connect_file_dialog(
             &file_dialog_include_exclude_folder_selection,
             tree_view_included_directories,
@@ -105,7 +118,10 @@ fn remove_item_directory(tree_view: &TreeView) {
 
 fn configure_directory_drop(tree_view: &TreeView, excluded_items: bool) {
     let tv = tree_view.clone();
-    let drop_target = DropTarget::builder().name("file-drop-target").actions(DragAction::COPY).build();
+    let drop_target = DropTarget::builder()
+        .name("file-drop-target")
+        .actions(DragAction::COPY)
+        .build();
     drop_target.set_types(&[FileList::static_type()]);
     drop_target.connect_drop(move |_, value, _, _| {
         if let Ok(file_list) = value.get::<FileList>() {
@@ -129,7 +145,12 @@ fn configure_directory_drop(tree_view: &TreeView, excluded_items: bool) {
     tree_view.add_controller(drop_target);
 }
 
-fn connect_file_dialog(file_dialog_include_exclude_folder_selection: &FileChooserNative, include_tree_view: TreeView, exclude_tree_view: TreeView, notebook_upper: Notebook) {
+fn connect_file_dialog(
+    file_dialog_include_exclude_folder_selection: &FileChooserNative,
+    include_tree_view: TreeView,
+    exclude_tree_view: TreeView,
+    notebook_upper: Notebook,
+) {
     file_dialog_include_exclude_folder_selection.connect_response(move |file_chooser, response_type| {
         if response_type == ResponseType::Accept {
             let excluded_items;
@@ -157,13 +178,19 @@ fn add_directories(tree_view: &TreeView, folders: &Vec<PathBuf>, excluded_items:
 
     if excluded_items {
         for file_entry in folders {
-            let values: [(u32, &dyn ToValue); 1] = [(ColumnsExcludedDirectory::Path as u32, &file_entry.to_string_lossy().to_string())];
+            let values: [(u32, &dyn ToValue); 1] = [(
+                ColumnsExcludedDirectory::Path as u32,
+                &file_entry.to_string_lossy().to_string(),
+            )];
             append_row_to_list_store(&list_store, &values);
         }
     } else {
         for file_entry in folders {
             let values: [(u32, &dyn ToValue); 2] = [
-                (ColumnsIncludedDirectory::Path as u32, &file_entry.to_string_lossy().to_string()),
+                (
+                    ColumnsIncludedDirectory::Path as u32,
+                    &file_entry.to_string_lossy().to_string(),
+                ),
                 (ColumnsIncludedDirectory::ReferenceButton as u32, &false),
             ];
             append_row_to_list_store(&list_store, &values);
@@ -185,7 +212,13 @@ fn add_manually_directories(window_main: &Window, tree_view: &TreeView, excluded
     let added_button = dialog.add_button(&flg!("general_ok_button"), ResponseType::Ok);
     dialog.add_button(&flg!("general_close_button"), ResponseType::Cancel);
 
-    let parent = added_button.parent().expect("Hack 1").parent().expect("Hack 2").downcast::<gtk4::Box>().expect("Hack 3"); // TODO Hack, but not so ugly as before
+    let parent = added_button
+        .parent()
+        .expect("Hack 1")
+        .parent()
+        .expect("Hack 2")
+        .downcast::<gtk4::Box>()
+        .expect("Hack 3"); // TODO Hack, but not so ugly as before
     parent.set_orientation(Orientation::Vertical);
     parent.insert_child_after(&entry, None::<&gtk4::Widget>);
 
@@ -210,8 +243,15 @@ fn add_manually_directories(window_main: &Window, tree_view: &TreeView, excluded
                             let values: [(u32, &dyn ToValue); 1] = [(ColumnsExcludedDirectory::Path as u32, &text)];
                             append_row_to_list_store(&list_store, &values);
                         }
-                    } else if !check_if_value_is_in_list_store(&list_store, ColumnsIncludedDirectory::Path as i32, &text) {
-                        let values: [(u32, &dyn ToValue); 2] = [(ColumnsIncludedDirectory::Path as u32, &text), (ColumnsIncludedDirectory::ReferenceButton as u32, &false)];
+                    } else if !check_if_value_is_in_list_store(
+                        &list_store,
+                        ColumnsIncludedDirectory::Path as i32,
+                        &text,
+                    ) {
+                        let values: [(u32, &dyn ToValue); 2] = [
+                            (ColumnsIncludedDirectory::Path as u32, &text),
+                            (ColumnsIncludedDirectory::ReferenceButton as u32, &false),
+                        ];
                         append_row_to_list_store(&list_store, &values);
                     }
                 }
@@ -233,7 +273,9 @@ fn remove_ending_slashes(original_string: &mut String) {
         original_string.push('/'); // In case of adding window path without ending slash e.g. C: instead C:/ or C:\
     }
 
-    while (original_string != "/" && (original_string.ends_with('/') || original_string.ends_with('\\'))) && (!windows_disk_path || original_string.len() > 3) {
+    while (original_string != "/" && (original_string.ends_with('/') || original_string.ends_with('\\')))
+        && (!windows_disk_path || original_string.len() > 3)
+    {
         original_string.pop();
     }
 }

@@ -123,20 +123,20 @@ def main() -> None:
     for density, size in MIPMAP_SIZES.items():
         out = res_dir / f"mipmap-{density}" / "ic_launcher.png"
         render(svg, out, size)
-        print(f"  {str(out.relative_to(project_root)): <60}  {size}×{size} px")
+        print(f"  {out.relative_to(project_root)!s: <60}  {size}×{size} px")
 
     print()
 
     # Adaptive icon foreground PNG (drawable-nodpi so the system uses it unscaled)
     fg_png = res_dir / "drawable-nodpi" / "ic_launcher_fg_src.png"
     render(svg, fg_png, FOREGROUND_SIZE)
-    print(f"  {str(fg_png.relative_to(project_root)): <60}  {FOREGROUND_SIZE}×{FOREGROUND_SIZE} px")
+    print(f"  {fg_png.relative_to(project_root)!s: <60}  {FOREGROUND_SIZE}×{FOREGROUND_SIZE} px")
 
     # Adaptive icon foreground XML (bitmap wrapper)
     fg_xml = res_dir / "drawable" / "ic_launcher_foreground.xml"
     fg_xml.parent.mkdir(parents=True, exist_ok=True)
     fg_xml.write_text(FOREGROUND_XML, encoding="utf-8")
-    print(f"  {str(fg_xml.relative_to(project_root)): <60}  (bitmap drawable)")
+    print(f"  {fg_xml.relative_to(project_root)!s: <60}  (bitmap drawable)")
 
     print()
     print("Done.")

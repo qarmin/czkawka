@@ -432,7 +432,8 @@ export component ImageCompareOverlay inherits Rectangle {
                             x: parent.width - self.width - 6px;
                             y: parent.height - self.height - 6px;
                             width: 38px; height: 34px;
-                            text: (left_valid && GuiState.compare_images[GuiState.compare_left_idx].checked) ? "✓" : "□";
+                            icon: (left_valid && GuiState.compare_images[GuiState.compare_left_idx].checked) ? @image-url("../icons/check.svg") : @image-url("../icons/square.svg");
+                            colorize-icon: true;
                             checked: left_valid && GuiState.compare_images[GuiState.compare_left_idx].checked;
                             clicked => { Callabler.compare_toggle_checkbox(GuiState.compare_left_idx); }
                         }
@@ -463,7 +464,8 @@ export component ImageCompareOverlay inherits Rectangle {
                             x: 6px;
                             y: parent.height - self.height - 6px;
                             width: 38px; height: 34px;
-                            text: (right_valid && GuiState.compare_images[GuiState.compare_right_idx].checked) ? "✓" : "□";
+                            icon: (right_valid && GuiState.compare_images[GuiState.compare_right_idx].checked) ? @image-url("../icons/check.svg") : @image-url("../icons/square.svg");
+                            colorize-icon: true;
                             checked: right_valid && GuiState.compare_images[GuiState.compare_right_idx].checked;
                             clicked => { Callabler.compare_toggle_checkbox(GuiState.compare_right_idx); }
                         }
@@ -538,19 +540,20 @@ export component ImageCompareOverlay inherits Rectangle {
                     HorizontalLayout {
                         height: 26px; spacing: 2px;
                         Button {
-                            text: "←"; height: parent.height; horizontal-stretch: 1;
+                            icon: @image-url("../icons/arrow-left.svg"); colorize-icon: true; height: parent.height; horizontal-stretch: 1;
                             checked: idx == GuiState.compare_left_idx;
                             enabled: idx != GuiState.compare_right_idx;
                             clicked => { Callabler.compare_set_left(idx); }
                         }
                         Button {
                             width: 38px; height: parent.height;
-                            text: img.checked ? "✓" : "□";
+                            icon: img.checked ? @image-url("../icons/check.svg") : @image-url("../icons/square.svg");
+                            colorize-icon: true;
                             checked: img.checked;
                             clicked => { Callabler.compare_toggle_checkbox(idx); }
                         }
                         Button {
-                            text: "→"; height: parent.height; horizontal-stretch: 1;
+                            icon: @image-url("../icons/arrow-right.svg"); colorize-icon: true; height: parent.height; horizontal-stretch: 1;
                             checked: idx == GuiState.compare_right_idx;
                             enabled: idx != GuiState.compare_left_idx;
                             clicked => { Callabler.compare_set_right(idx); }

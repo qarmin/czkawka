@@ -13,7 +13,10 @@ pub(crate) struct PlainRow {
 
 impl PlainRow {
     pub(crate) fn item(content: RowContent) -> Self {
-        Self { filled_header_row: None, content }
+        Self {
+            filled_header_row: None,
+            content,
+        }
     }
 
     pub(crate) fn header(content: RowContent) -> Self {
@@ -32,10 +35,16 @@ impl PlainRow {
 }
 
 pub(crate) fn flat_rows<T: Send>(entries: Vec<T>, prepare: impl Fn(T) -> RowContent + Sync + Send) -> Vec<PlainRow> {
-    entries.into_par_iter().map(|entry| PlainRow::item(prepare(entry))).collect()
+    entries
+        .into_par_iter()
+        .map(|entry| PlainRow::item(prepare(entry)))
+        .collect()
 }
 
-pub(crate) fn grouped_rows<T: Send>(groups: Vec<(Option<T>, Vec<T>)>, prepare: impl Fn(T) -> RowContent + Sync + Send) -> Vec<PlainRow> {
+pub(crate) fn grouped_rows<T: Send>(
+    groups: Vec<(Option<T>, Vec<T>)>,
+    prepare: impl Fn(T) -> RowContent + Sync + Send,
+) -> Vec<PlainRow> {
     let group_rows = |(reference, entries): (Option<T>, Vec<T>)| {
         let header = match reference {
             Some(reference) => PlainRow::header(prepare(reference)),
@@ -111,7 +120,11 @@ mod tests {
 
     #[test]
     fn test_rows_into_model_sets_header_flags_and_content() {
-        let rows = vec![PlainRow::header(content("ref", 1)), PlainRow::item(content("a", 2)), PlainRow::empty_header()];
+        let rows = vec![
+            PlainRow::header(content("ref", 1)),
+            PlainRow::item(content("a", 2)),
+            PlainRow::empty_header(),
+        ];
         let model = rows_into_model(rows);
 
         assert_eq!(model.row_count(), 3);
@@ -135,13 +148,20 @@ mod tests {
     fn test_simpler_model_round_trip_keeps_content() {
         use crate::simpler_model::{SimplerSingleMainListModel, ToSimplerVec, ToSlintModel};
 
-        let model = rows_into_model(vec![PlainRow::header(content("ref", 1)), PlainRow::item(content("a", 2))]);
+        let model = rows_into_model(vec![
+            PlainRow::header(content("ref", 1)),
+            PlainRow::item(content("a", 2)),
+        ]);
         let simpler = model.to_simpler_enumerated_vec();
         assert_eq!(simpler.iter().map(|(idx, _)| *idx).collect::<Vec<_>>(), vec![0, 1]);
         assert_eq!(simpler[1].1.val_str, vec![SharedString::from("a")]);
 
         let back = ModelRc::new(VecModel::from(
-            simpler.into_iter().map(|(_, m)| m).collect::<Vec<SimplerSingleMainListModel>>().to_vec_model(),
+            simpler
+                .into_iter()
+                .map(|(_, m)| m)
+                .collect::<Vec<SimplerSingleMainListModel>>()
+                .to_vec_model(),
         ));
         assert_eq!(read_row(&back, 0), (true, true, vec!["ref".to_string()], vec![1]));
         assert_eq!(read_row(&back, 1), (false, false, vec!["a".to_string()], vec![2]));

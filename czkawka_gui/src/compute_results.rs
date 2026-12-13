@@ -1,48 +1,55 @@
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::rc::Rc;
-use std::time::Duration;
+use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
 use chrono::DateTime;
 use crossbeam_channel::Receiver;
-use czkawka_core::common::model::CheckingMethod;
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::common::traits::ResultEntry;
-use czkawka_core::common::{format_time, split_path, split_path_compare};
-use czkawka_core::tools::bad_extensions::BadExtensions;
-use czkawka_core::tools::big_file::BigFile;
-use czkawka_core::tools::broken_files::BrokenFiles;
-use czkawka_core::tools::duplicate::DuplicateFinder;
-use czkawka_core::tools::empty_files::EmptyFiles;
-use czkawka_core::tools::empty_folder::EmptyFolder;
-use czkawka_core::tools::invalid_symlinks::InvalidSymlinks;
-use czkawka_core::tools::same_music::core::format_audio_duration;
-use czkawka_core::tools::same_music::{MusicSimilarity, SameMusic};
-use czkawka_core::tools::similar_images::core::get_string_from_similarity;
-use czkawka_core::tools::similar_images::{ImagesEntry, SimilarImages};
-use czkawka_core::tools::similar_videos::SimilarVideos;
-use czkawka_core::tools::similar_videos::core::{format_bitrate_opt, format_duration_opt};
-use czkawka_core::tools::temporary::Temporary;
+use czkawka_core::{
+    common::{
+        format_time, model::CheckingMethod, split_path, split_path_compare, tool_data::CommonData, traits::ResultEntry,
+    },
+    tools::{
+        bad_extensions::BadExtensions,
+        big_file::BigFile,
+        broken_files::BrokenFiles,
+        duplicate::DuplicateFinder,
+        empty_files::EmptyFiles,
+        empty_folder::EmptyFolder,
+        invalid_symlinks::InvalidSymlinks,
+        same_music::{MusicSimilarity, SameMusic, core::format_audio_duration},
+        similar_images::{ImagesEntry, SimilarImages, core::get_string_from_similarity},
+        similar_videos::{
+            SimilarVideos,
+            core::{format_bitrate_opt, format_duration_opt},
+        },
+        temporary::Temporary,
+    },
+};
 use fun_time::fun_time;
-use gtk4::prelude::*;
-use gtk4::{Entry, ListStore, TextView};
+use gtk4::{Entry, ListStore, TextView, prelude::*};
 use humansize::{BINARY, format_size};
 use rayon::prelude::*;
 
-use crate::flg;
-use crate::gui_structs::common_tree_view::{SharedModelEnum, SubView, TreeViewListStoreTrait};
-use crate::gui_structs::gui_data::GuiData;
-use crate::help_combo_box::IMAGES_HASH_SIZE_COMBO_BOX;
-use crate::help_functions::{HEADER_ROW_COLOR, MAIN_ROW_COLOR, TEXT_COLOR, print_text_messages_to_text_view, set_buttons};
-use crate::helpers::enums::{
-    BottomButtonsEnum, ColumnsBadExtensions, ColumnsBigFiles, ColumnsBrokenFiles, ColumnsDuplicates, ColumnsEmptyFiles, ColumnsEmptyFolders, ColumnsInvalidSymlinks,
-    ColumnsSameMusic, ColumnsSimilarImages, ColumnsSimilarVideos, ColumnsTemporaryFiles, Message,
-};
-use crate::helpers::list_store_operations::append_row_to_list_store;
-use crate::notebook_enums::NotebookMainEnum;
-use crate::notebook_info::NOTEBOOKS_INFO;
-use crate::opening_selecting_records::{
-    select_function_always_true, select_function_duplicates, select_function_same_music, select_function_similar_images, select_function_similar_videos,
+use crate::{
+    flg,
+    gui_structs::{
+        common_tree_view::{SharedModelEnum, SubView, TreeViewListStoreTrait},
+        gui_data::GuiData,
+    },
+    help_combo_box::IMAGES_HASH_SIZE_COMBO_BOX,
+    help_functions::{HEADER_ROW_COLOR, MAIN_ROW_COLOR, TEXT_COLOR, print_text_messages_to_text_view, set_buttons},
+    helpers::{
+        enums::{
+            BottomButtonsEnum, ColumnsBadExtensions, ColumnsBigFiles, ColumnsBrokenFiles, ColumnsDuplicates,
+            ColumnsEmptyFiles, ColumnsEmptyFolders, ColumnsInvalidSymlinks, ColumnsSameMusic, ColumnsSimilarImages,
+            ColumnsSimilarVideos, ColumnsTemporaryFiles, Message,
+        },
+        list_store_operations::append_row_to_list_store,
+    },
+    notebook_enums::NotebookMainEnum,
+    notebook_info::NOTEBOOKS_INFO,
+    opening_selecting_records::{
+        select_function_always_true, select_function_duplicates, select_function_same_music,
+        select_function_similar_images, select_function_similar_videos,
+    },
 };
 
 // Helper functions for deduplication
@@ -132,10 +139,14 @@ pub(crate) fn connect_compute_results(gui_data: &GuiData, result_receiver: Recei
                     Message::EmptyFiles(vf) => compute_empty_files(vf, &entry_info, &text_view_errors, subview),
                     Message::BigFiles(bf) => compute_big_files(bf, &entry_info, &text_view_errors, subview),
                     Message::Temporary(tf) => compute_temporary_files(tf, &entry_info, &text_view_errors, subview),
-                    Message::SimilarImages(sf) => compute_similar_images(sf, &entry_info, &text_view_errors, subview, hash_size),
+                    Message::SimilarImages(sf) => {
+                        compute_similar_images(sf, &entry_info, &text_view_errors, subview, hash_size)
+                    }
                     Message::SimilarVideos(ff) => compute_similar_videos(ff, &entry_info, &text_view_errors, subview),
                     Message::SameMusic(mf) => compute_same_music(mf, &entry_info, &text_view_errors, subview),
-                    Message::InvalidSymlinks(ifs) => compute_invalid_symlinks(ifs, &entry_info, &text_view_errors, subview),
+                    Message::InvalidSymlinks(ifs) => {
+                        compute_invalid_symlinks(ifs, &entry_info, &text_view_errors, subview)
+                    }
                     Message::BrokenFiles(br) => compute_broken_files(br, &entry_info, &text_view_errors, subview),
                     Message::BadExtensions(be) => compute_bad_extensions(be, &entry_info, &text_view_errors, subview),
                 };
@@ -144,7 +155,10 @@ pub(crate) fn connect_compute_results(gui_data: &GuiData, result_receiver: Recei
                     set_specific_buttons_as_active(&shared_buttons, msg_type, found_duplicates);
 
                     set_buttons(
-                        &mut *shared_buttons.borrow_mut().get_mut(&msg_type).expect("Failed to borrow buttons"),
+                        &mut *shared_buttons
+                            .borrow_mut()
+                            .get_mut(&msg_type)
+                            .expect("Failed to borrow buttons"),
                         &buttons_array,
                         &buttons_names,
                     );
@@ -156,7 +170,12 @@ pub(crate) fn connect_compute_results(gui_data: &GuiData, result_receiver: Recei
 }
 
 #[fun_time(message = "compute_bad_extensions", level = "debug")]
-fn compute_bad_extensions(be: BadExtensions, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView) -> Option<bool> {
+fn compute_bad_extensions(
+    be: BadExtensions,
+    entry_info: &Entry,
+    text_view_errors: &TextView,
+    subview: &SubView,
+) -> Option<bool> {
     if handle_stopped_search(&be, entry_info) {
         return None;
     }
@@ -168,7 +187,14 @@ fn compute_bad_extensions(be: BadExtensions, entry_info: &Entry, text_view_error
     if let Some(critical) = text_messages.critical.clone() {
         entry_info.set_text(&critical);
     } else {
-        entry_info.set_text(flg!("compute_found_bad_extensions", number_files = bad_extensions_number, time = scanning_time_str).as_str());
+        entry_info.set_text(
+            flg!(
+                "compute_found_bad_extensions",
+                number_files = bad_extensions_number,
+                time = scanning_time_str
+            )
+            .as_str(),
+        );
     }
 
     let list_store = subview.tree_view.get_model();
@@ -181,10 +207,22 @@ fn compute_bad_extensions(be: BadExtensions, entry_info: &Entry, text_view_error
             (ColumnsBadExtensions::SelectionButton as u32, &false),
             (ColumnsBadExtensions::Name as u32, &file),
             (ColumnsBadExtensions::Path as u32, &directory),
-            (ColumnsBadExtensions::CurrentExtension as u32, &file_entry.current_extension),
-            (ColumnsBadExtensions::ValidExtensions as u32, &file_entry.proper_extensions_group),
-            (ColumnsBadExtensions::Modification as u32, &(get_dt_timestamp_string(file_entry.modified_date))),
-            (ColumnsBadExtensions::ModificationAsSecs as u32, &(file_entry.modified_date as i64)),
+            (
+                ColumnsBadExtensions::CurrentExtension as u32,
+                &file_entry.current_extension,
+            ),
+            (
+                ColumnsBadExtensions::ValidExtensions as u32,
+                &file_entry.proper_extensions_group,
+            ),
+            (
+                ColumnsBadExtensions::Modification as u32,
+                &(get_dt_timestamp_string(file_entry.modified_date)),
+            ),
+            (
+                ColumnsBadExtensions::ModificationAsSecs as u32,
+                &(file_entry.modified_date as i64),
+            ),
         ];
         append_row_to_list_store(&list_store, &values);
     }
@@ -193,7 +231,12 @@ fn compute_bad_extensions(be: BadExtensions, entry_info: &Entry, text_view_error
 }
 
 #[fun_time(message = "compute_broken_files", level = "debug")]
-fn compute_broken_files(br: BrokenFiles, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView) -> Option<bool> {
+fn compute_broken_files(
+    br: BrokenFiles,
+    entry_info: &Entry,
+    text_view_errors: &TextView,
+    subview: &SubView,
+) -> Option<bool> {
     if handle_stopped_search(&br, entry_info) {
         return None;
     }
@@ -205,7 +248,14 @@ fn compute_broken_files(br: BrokenFiles, entry_info: &Entry, text_view_errors: &
     if let Some(critical) = text_messages.critical.clone() {
         entry_info.set_text(&critical);
     } else {
-        entry_info.set_text(flg!("compute_found_broken_files", number_files = broken_files_number, time = scanning_time_str).as_str());
+        entry_info.set_text(
+            flg!(
+                "compute_found_broken_files",
+                number_files = broken_files_number,
+                time = scanning_time_str
+            )
+            .as_str(),
+        );
     }
 
     let list_store = subview.tree_view.get_model();
@@ -220,8 +270,14 @@ fn compute_broken_files(br: BrokenFiles, entry_info: &Entry, text_view_errors: &
             (ColumnsBrokenFiles::Name as u32, &file),
             (ColumnsBrokenFiles::Path as u32, &directory),
             (ColumnsBrokenFiles::ErrorType as u32, &error_string),
-            (ColumnsBrokenFiles::Modification as u32, &(get_dt_timestamp_string(file_entry.modified_date))),
-            (ColumnsBrokenFiles::ModificationAsSecs as u32, &(file_entry.modified_date as i64)),
+            (
+                ColumnsBrokenFiles::Modification as u32,
+                &(get_dt_timestamp_string(file_entry.modified_date)),
+            ),
+            (
+                ColumnsBrokenFiles::ModificationAsSecs as u32,
+                &(file_entry.modified_date as i64),
+            ),
         ];
         append_row_to_list_store(&list_store, &values);
     }
@@ -230,7 +286,12 @@ fn compute_broken_files(br: BrokenFiles, entry_info: &Entry, text_view_errors: &
 }
 
 #[fun_time(message = "compute_invalid_symlinks", level = "debug")]
-fn compute_invalid_symlinks(ifs: InvalidSymlinks, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView) -> Option<bool> {
+fn compute_invalid_symlinks(
+    ifs: InvalidSymlinks,
+    entry_info: &Entry,
+    text_view_errors: &TextView,
+    subview: &SubView,
+) -> Option<bool> {
     if handle_stopped_search(&ifs, entry_info) {
         return None;
     }
@@ -242,7 +303,11 @@ fn compute_invalid_symlinks(ifs: InvalidSymlinks, entry_info: &Entry, text_view_
     if let Some(critical) = text_messages.critical.clone() {
         entry_info.set_text(&critical);
     } else {
-        entry_info.set_text(&flg!("compute_found_invalid_symlinks", number_files = invalid_symlinks, time = scanning_time_str));
+        entry_info.set_text(&flg!(
+            "compute_found_invalid_symlinks",
+            number_files = invalid_symlinks,
+            time = scanning_time_str
+        ));
     }
 
     let list_store = subview.tree_view.get_model();
@@ -255,10 +320,22 @@ fn compute_invalid_symlinks(ifs: InvalidSymlinks, entry_info: &Entry, text_view_
             (ColumnsInvalidSymlinks::SelectionButton as u32, &false),
             (ColumnsInvalidSymlinks::Name as u32, &file),
             (ColumnsInvalidSymlinks::Path as u32, &directory),
-            (ColumnsInvalidSymlinks::DestinationPath as u32, &symlink_info.destination_path.to_string_lossy().to_string()),
-            (ColumnsInvalidSymlinks::TypeOfError as u32, &symlink_info.type_of_error.translate()),
-            (ColumnsInvalidSymlinks::Modification as u32, &(get_dt_timestamp_string(file_entry.modified_date))),
-            (ColumnsInvalidSymlinks::ModificationAsSecs as u32, &(file_entry.modified_date as i64)),
+            (
+                ColumnsInvalidSymlinks::DestinationPath as u32,
+                &symlink_info.destination_path.to_string_lossy().to_string(),
+            ),
+            (
+                ColumnsInvalidSymlinks::TypeOfError as u32,
+                &symlink_info.type_of_error.translate(),
+            ),
+            (
+                ColumnsInvalidSymlinks::Modification as u32,
+                &(get_dt_timestamp_string(file_entry.modified_date)),
+            ),
+            (
+                ColumnsInvalidSymlinks::ModificationAsSecs as u32,
+                &(file_entry.modified_date as i64),
+            ),
         ];
         append_row_to_list_store(&list_store, &values);
     }
@@ -267,14 +344,25 @@ fn compute_invalid_symlinks(ifs: InvalidSymlinks, entry_info: &Entry, text_view_
 }
 
 #[fun_time(message = "compute_same_music", level = "debug")]
-fn compute_same_music(mf: SameMusic, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView) -> Option<bool> {
+fn compute_same_music(
+    mf: SameMusic,
+    entry_info: &Entry,
+    text_view_errors: &TextView,
+    subview: &SubView,
+) -> Option<bool> {
     if handle_stopped_search(&mf, entry_info) {
         return None;
     }
     if mf.get_use_reference() {
-        subview.tree_view.selection().set_select_function(select_function_always_true);
+        subview
+            .tree_view
+            .selection()
+            .set_select_function(select_function_always_true);
     } else {
-        subview.tree_view.selection().set_select_function(select_function_same_music);
+        subview
+            .tree_view
+            .selection()
+            .set_select_function(select_function_same_music);
     }
 
     let information = mf.get_information();
@@ -353,7 +441,11 @@ fn compute_same_music(mf: SameMusic, entry_info: &Entry, text_view_errors: &Text
         } else {
             let vector = mf.get_duplicated_music_entries();
 
-            let text: &str = if mf.get_params().check_type == CheckingMethod::AudioTags { "-----" } else { "" };
+            let text: &str = if mf.get_params().check_type == CheckingMethod::AudioTags {
+                "-----"
+            } else {
+                ""
+            };
 
             for vec_file_entry in vector {
                 let vec_file_entry = vector_sort_unstable_entry_by_path(vec_file_entry);
@@ -402,14 +494,25 @@ fn compute_same_music(mf: SameMusic, entry_info: &Entry, text_view_errors: &Text
 }
 
 #[fun_time(message = "compute_similar_videos", level = "debug")]
-fn compute_similar_videos(ff: SimilarVideos, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView) -> Option<bool> {
+fn compute_similar_videos(
+    ff: SimilarVideos,
+    entry_info: &Entry,
+    text_view_errors: &TextView,
+    subview: &SubView,
+) -> Option<bool> {
     if handle_stopped_search(&ff, entry_info) {
         return None;
     }
     if ff.get_use_reference() {
-        subview.tree_view.selection().set_select_function(select_function_always_true);
+        subview
+            .tree_view
+            .selection()
+            .set_select_function(select_function_always_true);
     } else {
-        subview.tree_view.selection().set_select_function(select_function_similar_videos);
+        subview
+            .tree_view
+            .selection()
+            .set_select_function(select_function_similar_videos);
     }
     let information = ff.get_information();
     let text_messages = ff.get_text_messages();
@@ -478,7 +581,21 @@ fn compute_similar_videos(ff: SimilarVideos, entry_info: &Entry, text_view_error
             for vec_file_entry in vec_struct_similar {
                 let vec_file_entry = vector_sort_unstable_entry_by_path(vec_file_entry);
 
-                similar_videos_add_to_list_store(&list_store, "", "", 0, 0, true, false, None, None, None, None, None, None);
+                similar_videos_add_to_list_store(
+                    &list_store,
+                    "",
+                    "",
+                    0,
+                    0,
+                    true,
+                    false,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                );
                 for file_entry in &vec_file_entry {
                     let (directory, file) = split_path(&file_entry.path);
                     similar_videos_add_to_list_store(
@@ -507,14 +624,26 @@ fn compute_similar_videos(ff: SimilarVideos, entry_info: &Entry, text_view_error
 }
 
 #[fun_time(message = "compute_similar_images", level = "debug")]
-fn compute_similar_images(sf: SimilarImages, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView, hash_size: u8) -> Option<bool> {
+fn compute_similar_images(
+    sf: SimilarImages,
+    entry_info: &Entry,
+    text_view_errors: &TextView,
+    subview: &SubView,
+    hash_size: u8,
+) -> Option<bool> {
     if handle_stopped_search(&sf, entry_info) {
         return None;
     }
     if sf.get_use_reference() {
-        subview.tree_view.selection().set_select_function(select_function_always_true);
+        subview
+            .tree_view
+            .selection()
+            .set_select_function(select_function_always_true);
     } else {
-        subview.tree_view.selection().set_select_function(select_function_similar_images);
+        subview
+            .tree_view
+            .selection()
+            .set_select_function(select_function_similar_images);
     }
     let information = sf.get_information();
     let text_messages = sf.get_text_messages();
@@ -603,7 +732,12 @@ fn compute_similar_images(sf: SimilarImages, entry_info: &Entry, text_view_error
 }
 
 #[fun_time(message = "compute_temporary_files", level = "debug")]
-fn compute_temporary_files(tf: Temporary, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView) -> Option<bool> {
+fn compute_temporary_files(
+    tf: Temporary,
+    entry_info: &Entry,
+    text_view_errors: &TextView,
+    subview: &SubView,
+) -> Option<bool> {
     if handle_stopped_search(&tf, entry_info) {
         return None;
     }
@@ -615,7 +749,11 @@ fn compute_temporary_files(tf: Temporary, entry_info: &Entry, text_view_errors: 
     if let Some(critical) = text_messages.critical.clone() {
         entry_info.set_text(&critical);
     } else {
-        entry_info.set_text(&flg!("compute_found_temporary_files", number_files = temporary_files_number, time = scanning_time_str));
+        entry_info.set_text(&flg!(
+            "compute_found_temporary_files",
+            number_files = temporary_files_number,
+            time = scanning_time_str
+        ));
     }
 
     let list_store = subview.tree_view.get_model();
@@ -628,8 +766,14 @@ fn compute_temporary_files(tf: Temporary, entry_info: &Entry, text_view_errors: 
             (ColumnsTemporaryFiles::SelectionButton as u32, &false),
             (ColumnsTemporaryFiles::Name as u32, &file),
             (ColumnsTemporaryFiles::Path as u32, &directory),
-            (ColumnsTemporaryFiles::Modification as u32, &(get_dt_timestamp_string(file_entry.modified_date))),
-            (ColumnsTemporaryFiles::ModificationAsSecs as u32, &(file_entry.modified_date as i64)),
+            (
+                ColumnsTemporaryFiles::Modification as u32,
+                &(get_dt_timestamp_string(file_entry.modified_date)),
+            ),
+            (
+                ColumnsTemporaryFiles::ModificationAsSecs as u32,
+                &(file_entry.modified_date as i64),
+            ),
         ];
         append_row_to_list_store(&list_store, &values);
     }
@@ -650,7 +794,11 @@ fn compute_big_files(bf: BigFile, entry_info: &Entry, text_view_errors: &TextVie
     if let Some(critical) = text_messages.critical.clone() {
         entry_info.set_text(&critical);
     } else {
-        entry_info.set_text(&flg!("compute_found_big_files", number_files = biggest_files_number, time = scanning_time_str));
+        entry_info.set_text(&flg!(
+            "compute_found_big_files",
+            number_files = biggest_files_number,
+            time = scanning_time_str
+        ));
     }
 
     let list_store = subview.tree_view.get_model();
@@ -663,8 +811,14 @@ fn compute_big_files(bf: BigFile, entry_info: &Entry, text_view_errors: &TextVie
             (ColumnsBigFiles::Size as u32, &(format_size(file_entry.size, BINARY))),
             (ColumnsBigFiles::Name as u32, &file),
             (ColumnsBigFiles::Path as u32, &directory),
-            (ColumnsBigFiles::Modification as u32, &(get_dt_timestamp_string(file_entry.modified_date))),
-            (ColumnsBigFiles::ModificationAsSecs as u32, &(file_entry.modified_date as i64)),
+            (
+                ColumnsBigFiles::Modification as u32,
+                &(get_dt_timestamp_string(file_entry.modified_date)),
+            ),
+            (
+                ColumnsBigFiles::ModificationAsSecs as u32,
+                &(file_entry.modified_date as i64),
+            ),
             (ColumnsBigFiles::SizeAsBytes as u32, &(file_entry.size)),
         ];
         append_row_to_list_store(&list_store, &values);
@@ -674,7 +828,12 @@ fn compute_big_files(bf: BigFile, entry_info: &Entry, text_view_errors: &TextVie
 }
 
 #[fun_time(message = "compute_empty_files", level = "debug")]
-fn compute_empty_files(vf: EmptyFiles, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView) -> Option<bool> {
+fn compute_empty_files(
+    vf: EmptyFiles,
+    entry_info: &Entry,
+    text_view_errors: &TextView,
+    subview: &SubView,
+) -> Option<bool> {
     if handle_stopped_search(&vf, entry_info) {
         return None;
     }
@@ -686,7 +845,11 @@ fn compute_empty_files(vf: EmptyFiles, entry_info: &Entry, text_view_errors: &Te
     if let Some(critical) = text_messages.critical.clone() {
         entry_info.set_text(&critical);
     } else {
-        entry_info.set_text(&flg!("compute_found_empty_files", number_files = empty_files_number, time = scanning_time_str));
+        entry_info.set_text(&flg!(
+            "compute_found_empty_files",
+            number_files = empty_files_number,
+            time = scanning_time_str
+        ));
     }
 
     let list_store = subview.tree_view.get_model();
@@ -698,8 +861,14 @@ fn compute_empty_files(vf: EmptyFiles, entry_info: &Entry, text_view_errors: &Te
             (ColumnsEmptyFiles::SelectionButton as u32, &false),
             (ColumnsEmptyFiles::Name as u32, &file),
             (ColumnsEmptyFiles::Path as u32, &directory),
-            (ColumnsEmptyFiles::Modification as u32, &(get_dt_timestamp_string(file_entry.modified_date))),
-            (ColumnsEmptyFiles::ModificationAsSecs as u32, &(file_entry.modified_date as i64)),
+            (
+                ColumnsEmptyFiles::Modification as u32,
+                &(get_dt_timestamp_string(file_entry.modified_date)),
+            ),
+            (
+                ColumnsEmptyFiles::ModificationAsSecs as u32,
+                &(file_entry.modified_date as i64),
+            ),
         ];
         append_row_to_list_store(&list_store, &values);
     }
@@ -708,7 +877,12 @@ fn compute_empty_files(vf: EmptyFiles, entry_info: &Entry, text_view_errors: &Te
 }
 
 #[fun_time(message = "compute_empty_folders", level = "debug")]
-fn compute_empty_folders(ef: EmptyFolder, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView) -> Option<bool> {
+fn compute_empty_folders(
+    ef: EmptyFolder,
+    entry_info: &Entry,
+    text_view_errors: &TextView,
+    subview: &SubView,
+) -> Option<bool> {
     if handle_stopped_search(&ef, entry_info) {
         return None;
     }
@@ -720,7 +894,11 @@ fn compute_empty_folders(ef: EmptyFolder, entry_info: &Entry, text_view_errors: 
     if let Some(critical) = text_messages.critical.clone() {
         entry_info.set_text(&critical);
     } else {
-        entry_info.set_text(&flg!("compute_found_empty_folders", number_files = empty_folder_number, time = scanning_time_str));
+        entry_info.set_text(&flg!(
+            "compute_found_empty_folders",
+            number_files = empty_folder_number,
+            time = scanning_time_str
+        ));
     }
 
     let list_store = subview.tree_view.get_model();
@@ -734,7 +912,10 @@ fn compute_empty_folders(ef: EmptyFolder, entry_info: &Entry, text_view_errors: 
             (ColumnsEmptyFolders::SelectionButton as u32, &false),
             (ColumnsEmptyFolders::Name as u32, &file),
             (ColumnsEmptyFolders::Path as u32, &directory),
-            (ColumnsEmptyFolders::Modification as u32, &(get_dt_timestamp_string(fe.modified_date))),
+            (
+                ColumnsEmptyFolders::Modification as u32,
+                &(get_dt_timestamp_string(fe.modified_date)),
+            ),
             (ColumnsEmptyFolders::ModificationAsSecs as u32, &(fe.modified_date)),
         ];
         append_row_to_list_store(&list_store, &values);
@@ -744,15 +925,26 @@ fn compute_empty_folders(ef: EmptyFolder, entry_info: &Entry, text_view_errors: 
 }
 
 #[fun_time(message = "compute_duplicate_finder", level = "debug")]
-fn compute_duplicate_finder(df: DuplicateFinder, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView) -> Option<bool> {
+fn compute_duplicate_finder(
+    df: DuplicateFinder,
+    entry_info: &Entry,
+    text_view_errors: &TextView,
+    subview: &SubView,
+) -> Option<bool> {
     if handle_stopped_search(&df, entry_info) {
         return None;
     }
 
     if df.get_use_reference() {
-        subview.tree_view.selection().set_select_function(select_function_always_true);
+        subview
+            .tree_view
+            .selection()
+            .set_select_function(select_function_always_true);
     } else {
-        subview.tree_view.selection().set_select_function(select_function_duplicates);
+        subview
+            .tree_view
+            .selection()
+            .set_select_function(select_function_duplicates);
     }
 
     let information = df.get_information();
@@ -826,11 +1018,27 @@ fn compute_duplicate_finder(df: DuplicateFinder, entry_info: &Entry, text_view_e
                     for (_name, (base_file_entry, vector)) in btreemap.iter().rev() {
                         let vector = vector_sort_unstable_entry_by_path(vector);
                         let (directory, file) = split_path(&base_file_entry.path);
-                        duplicates_add_to_list_store(&list_store, &file, &directory, base_file_entry.size, base_file_entry.modified_date, true, true);
+                        duplicates_add_to_list_store(
+                            &list_store,
+                            &file,
+                            &directory,
+                            base_file_entry.size,
+                            base_file_entry.modified_date,
+                            true,
+                            true,
+                        );
 
                         for entry in vector {
                             let (directory, file) = split_path(&entry.path);
-                            duplicates_add_to_list_store(&list_store, &file, &directory, entry.size, entry.modified_date, false, true);
+                            duplicates_add_to_list_store(
+                                &list_store,
+                                &file,
+                                &directory,
+                                entry.size,
+                                entry.modified_date,
+                                false,
+                                true,
+                            );
                         }
                     }
                 }
@@ -841,10 +1049,26 @@ fn compute_duplicate_finder(df: DuplicateFinder, entry_info: &Entry, text_view_e
                         for (base_file_entry, vector) in vectors_vector {
                             let vector = vector_sort_unstable_entry_by_path(vector);
                             let (directory, file) = split_path(&base_file_entry.path);
-                            duplicates_add_to_list_store(&list_store, &file, &directory, base_file_entry.size, base_file_entry.modified_date, true, true);
+                            duplicates_add_to_list_store(
+                                &list_store,
+                                &file,
+                                &directory,
+                                base_file_entry.size,
+                                base_file_entry.modified_date,
+                                true,
+                                true,
+                            );
                             for entry in vector {
                                 let (directory, file) = split_path(&entry.path);
-                                duplicates_add_to_list_store(&list_store, &file, &directory, entry.size, entry.modified_date, false, true);
+                                duplicates_add_to_list_store(
+                                    &list_store,
+                                    &file,
+                                    &directory,
+                                    entry.size,
+                                    entry.modified_date,
+                                    false,
+                                    true,
+                                );
                             }
                         }
                     }
@@ -855,10 +1079,26 @@ fn compute_duplicate_finder(df: DuplicateFinder, entry_info: &Entry, text_view_e
                     for (_size, (base_file_entry, vector)) in btreemap.iter().rev() {
                         let vector = vector_sort_unstable_entry_by_path(vector);
                         let (directory, file) = split_path(&base_file_entry.path);
-                        duplicates_add_to_list_store(&list_store, &file, &directory, base_file_entry.size, base_file_entry.modified_date, true, true);
+                        duplicates_add_to_list_store(
+                            &list_store,
+                            &file,
+                            &directory,
+                            base_file_entry.size,
+                            base_file_entry.modified_date,
+                            true,
+                            true,
+                        );
                         for entry in vector {
                             let (directory, file) = split_path(&entry.path);
-                            duplicates_add_to_list_store(&list_store, &file, &directory, entry.size, entry.modified_date, false, true);
+                            duplicates_add_to_list_store(
+                                &list_store,
+                                &file,
+                                &directory,
+                                entry.size,
+                                entry.modified_date,
+                                false,
+                                true,
+                            );
                         }
                     }
                 }
@@ -868,10 +1108,26 @@ fn compute_duplicate_finder(df: DuplicateFinder, entry_info: &Entry, text_view_e
                     for (_size, (base_file_entry, vector)) in btreemap.iter().rev() {
                         let vector = vector_sort_unstable_entry_by_path(vector);
                         let (directory, file) = split_path(&base_file_entry.path);
-                        duplicates_add_to_list_store(&list_store, &file, &directory, base_file_entry.size, base_file_entry.modified_date, true, true);
+                        duplicates_add_to_list_store(
+                            &list_store,
+                            &file,
+                            &directory,
+                            base_file_entry.size,
+                            base_file_entry.modified_date,
+                            true,
+                            true,
+                        );
                         for entry in vector {
                             let (directory, file) = split_path(&entry.path);
-                            duplicates_add_to_list_store(&list_store, &file, &directory, entry.size, entry.modified_date, false, true);
+                            duplicates_add_to_list_store(
+                                &list_store,
+                                &file,
+                                &directory,
+                                entry.size,
+                                entry.modified_date,
+                                false,
+                                true,
+                            );
                         }
                     }
                 }
@@ -887,7 +1143,15 @@ fn compute_duplicate_finder(df: DuplicateFinder, entry_info: &Entry, text_view_e
                         duplicates_add_to_list_store(&list_store, "", "", 0, 0, true, false);
                         for entry in vector {
                             let (directory, file) = split_path(&entry.path);
-                            duplicates_add_to_list_store(&list_store, &file, &directory, entry.size, entry.modified_date, false, false);
+                            duplicates_add_to_list_store(
+                                &list_store,
+                                &file,
+                                &directory,
+                                entry.size,
+                                entry.modified_date,
+                                false,
+                                false,
+                            );
                         }
                     }
                 }
@@ -901,7 +1165,15 @@ fn compute_duplicate_finder(df: DuplicateFinder, entry_info: &Entry, text_view_e
 
                             for entry in vector {
                                 let (directory, file) = split_path(&entry.path);
-                                duplicates_add_to_list_store(&list_store, &file, &directory, entry.size, entry.modified_date, false, false);
+                                duplicates_add_to_list_store(
+                                    &list_store,
+                                    &file,
+                                    &directory,
+                                    entry.size,
+                                    entry.modified_date,
+                                    false,
+                                    false,
+                                );
                             }
                         }
                     }
@@ -915,7 +1187,15 @@ fn compute_duplicate_finder(df: DuplicateFinder, entry_info: &Entry, text_view_e
 
                         for entry in vector {
                             let (directory, file) = split_path(&entry.path);
-                            duplicates_add_to_list_store(&list_store, &file, &directory, entry.size, entry.modified_date, false, false);
+                            duplicates_add_to_list_store(
+                                &list_store,
+                                &file,
+                                &directory,
+                                entry.size,
+                                entry.modified_date,
+                                false,
+                                false,
+                            );
                         }
                     }
                 }
@@ -928,7 +1208,15 @@ fn compute_duplicate_finder(df: DuplicateFinder, entry_info: &Entry, text_view_e
 
                         for entry in vector {
                             let (directory, file) = split_path(&entry.path);
-                            duplicates_add_to_list_store(&list_store, &file, &directory, entry.size, entry.modified_date, false, false);
+                            duplicates_add_to_list_store(
+                                &list_store,
+                                &file,
+                                &directory,
+                                entry.size,
+                                entry.modified_date,
+                                false,
+                                false,
+                            );
                         }
                     }
                 }
@@ -954,7 +1242,15 @@ where
     }
 }
 
-fn duplicates_add_to_list_store(list_store: &ListStore, file: &str, directory: &str, size: u64, modified_date: u64, is_header: bool, is_reference_folder: bool) {
+fn duplicates_add_to_list_store(
+    list_store: &ListStore,
+    file: &str,
+    directory: &str,
+    size: u64,
+    modified_date: u64,
+    is_header: bool,
+    is_reference_folder: bool,
+) {
     const COLUMNS_NUMBER: usize = 11;
     let (size_str, string_date) = format_size_and_date(size, modified_date, is_header, is_reference_folder);
     let color = get_row_color(is_header);
@@ -990,7 +1286,11 @@ fn similar_images_add_to_list_store(
     const COLUMNS_NUMBER: usize = 13;
     let (size_str, string_date) = format_size_and_date(size, modified_date, is_header, is_reference_folder);
     let color = get_row_color(is_header);
-    let similarity_string = if is_header { String::new() } else { get_string_from_similarity(similarity, hash_size) };
+    let similarity_string = if is_header {
+        String::new()
+    } else {
+        get_string_from_similarity(similarity, hash_size)
+    };
 
     let values: [(u32, &dyn ToValue); COLUMNS_NUMBER] = [
         (ColumnsSimilarImages::ActivatableSelectButton as u32, &(!is_header)),
@@ -1034,7 +1334,7 @@ fn similar_videos_add_to_list_store(
     let codec_str = codec.unwrap_or_default();
     let dimensions = match (width, height) {
         (Some(w), Some(h)) => format!("{w}x{h}"),
-        _ => "".to_string(),
+        _ => String::new(),
     };
     let duration_str = format_duration_opt(duration);
 
@@ -1110,7 +1410,11 @@ fn get_dt_timestamp_string(timestamp: u64) -> String {
         .to_string()
 }
 
-fn set_specific_buttons_as_active(buttons_array: &Rc<RefCell<HashMap<NotebookMainEnum, HashMap<BottomButtonsEnum, bool>>>>, notebook_enum: NotebookMainEnum, value_to_set: bool) {
+fn set_specific_buttons_as_active(
+    buttons_array: &Rc<RefCell<HashMap<NotebookMainEnum, HashMap<BottomButtonsEnum, bool>>>>,
+    notebook_enum: NotebookMainEnum,
+    value_to_set: bool,
+) {
     let mut b_mut = buttons_array.borrow_mut();
     let butt = b_mut.get_mut(&notebook_enum).expect("Failed to borrow buttons");
     let allowed_buttons = NOTEBOOKS_INFO[notebook_enum as usize].bottom_buttons;

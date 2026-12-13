@@ -1,6 +1,8 @@
-use std::cmp::Ordering;
-use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::{
+    cmp::Ordering,
+    ffi::OsString,
+    path::{Path, PathBuf},
+};
 
 use crate::common::items::SingleExcludedItem;
 
@@ -44,7 +46,12 @@ pub fn regex_check(expression_item: &SingleExcludedItem, directory_name: &str) -
     }
     // `*home` shouldn't be true for `/homeowner`
     if !expression_item.expression.ends_with('*')
-        && !directory_name.ends_with(expression_item.expression_splits.last().expect("Cannot fail, because at least one item is available"))
+        && !directory_name.ends_with(
+            expression_item
+                .expression_splits
+                .last()
+                .expect("Cannot fail, because at least one item is available"),
+        )
     {
         return false;
     }
@@ -53,10 +60,14 @@ pub fn regex_check(expression_item: &SingleExcludedItem, directory_name: &str) -
     // Cursor tracks the byte position immediately after the previously matched split;
     // each subsequent split must be found at or after that cursor.
     let first = &expression_item.expression_splits[0];
-    let first_pos = directory_name.find(first).expect("Cannot fail, because is checked earlier");
+    let first_pos = directory_name
+        .find(first)
+        .expect("Cannot fail, because is checked earlier");
     let mut cursor = first_pos + first.len();
     for spl in &expression_item.expression_splits[1..] {
-        let Some(rel) = directory_name[cursor..].find(spl) else { return false };
+        let Some(rel) = directory_name[cursor..].find(spl) else {
+            return false;
+        };
         cursor += rel + spl.len();
     }
     true

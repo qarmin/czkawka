@@ -1,17 +1,22 @@
 #![cfg(target_os = "windows")]
 extern crate winapi;
 
-use std::cell::RefCell;
-use std::convert::From;
-use std::ptr;
+use std::{cell::RefCell, convert::From, ptr};
 
-use winapi::Interface;
-use winapi::ctypes::c_void;
-use winapi::shared::windef::HWND;
-use winapi::shared::winerror::{E_POINTER, S_OK};
-use winapi::shared::wtypesbase::CLSCTX_INPROC_SERVER;
-use winapi::um::shobjidl_core::{CLSID_TaskbarList, ITaskbarList3, TBPFLAG};
-use winapi::um::{combaseapi, objbase, winuser};
+use winapi::{
+    Interface,
+    ctypes::c_void,
+    shared::{
+        windef::HWND,
+        winerror::{E_POINTER, S_OK},
+        wtypesbase::CLSCTX_INPROC_SERVER,
+    },
+    um::{
+        combaseapi, objbase,
+        shobjidl_core::{CLSID_TaskbarList, ITaskbarList3, TBPFLAG},
+        winuser,
+    },
+};
 
 pub mod tbp_flags {
     pub use winapi::um::shobjidl_core::{TBPF_ERROR, TBPF_INDETERMINATE, TBPF_NOPROGRESS, TBPF_NORMAL, TBPF_PAUSED};
@@ -67,7 +72,9 @@ impl TaskbarProgress {
         };
         if result == S_OK {
             self.current_progress.replace((completed, total));
-            if *self.current_state.borrow() == tbp_flags::TBPF_NOPROGRESS || *self.current_state.borrow() == tbp_flags::TBPF_INDETERMINATE {
+            if *self.current_state.borrow() == tbp_flags::TBPF_NOPROGRESS
+                || *self.current_state.borrow() == tbp_flags::TBPF_INDETERMINATE
+            {
                 self.current_state.replace(tbp_flags::TBPF_NORMAL);
             }
         }

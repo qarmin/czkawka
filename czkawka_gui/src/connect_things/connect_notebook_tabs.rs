@@ -1,6 +1,4 @@
-use crate::gui_structs::gui_data::GuiData;
-use crate::help_functions::set_buttons;
-use crate::notebook_enums::to_notebook_main_enum;
+use crate::{gui_structs::gui_data::GuiData, help_functions::set_buttons, notebook_enums::to_notebook_main_enum};
 
 pub(crate) fn connect_notebook_tabs(gui_data: &GuiData) {
     let shared_buttons = gui_data.shared_buttons.clone();
@@ -13,7 +11,10 @@ pub(crate) fn connect_notebook_tabs(gui_data: &GuiData) {
 
         // Buttons
         set_buttons(
-            &mut *shared_buttons.borrow_mut().get_mut(&current_tab_in_main_notebook).expect("Failed to get current tab"),
+            &mut *shared_buttons
+                .borrow_mut()
+                .get_mut(&current_tab_in_main_notebook)
+                .expect("Failed to get current tab"),
             &buttons_array,
             &buttons_names,
         );

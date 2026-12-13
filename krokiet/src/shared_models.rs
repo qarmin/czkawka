@@ -1,22 +1,15 @@
 use std::sync::{Arc, Mutex};
 
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::common::traits::PrintResults;
-use czkawka_core::tools::bad_extensions::BadExtensions;
-use czkawka_core::tools::bad_names::BadNames;
-use czkawka_core::tools::big_file::BigFile;
-use czkawka_core::tools::broken_files::BrokenFiles;
-use czkawka_core::tools::disk_usage::DiskUsage;
-use czkawka_core::tools::duplicate::DuplicateFinder;
-use czkawka_core::tools::empty_files::EmptyFiles;
-use czkawka_core::tools::empty_folder::EmptyFolder;
-use czkawka_core::tools::exif_remover::ExifRemover;
-use czkawka_core::tools::invalid_symlinks::InvalidSymlinks;
-use czkawka_core::tools::same_music::SameMusic;
-use czkawka_core::tools::similar_images::SimilarImages;
-use czkawka_core::tools::similar_videos::SimilarVideos;
-use czkawka_core::tools::temporary::Temporary;
-use czkawka_core::tools::video_optimizer::VideoOptimizer;
+use czkawka_core::{
+    common::traits::PrintResults,
+    tools::{
+        bad_extensions::BadExtensions, bad_names::BadNames, big_file::BigFile, broken_files::BrokenFiles,
+        disk_usage::DiskUsage, duplicate::DuplicateFinder, empty_files::EmptyFiles, empty_folder::EmptyFolder,
+        exif_remover::ExifRemover, invalid_symlinks::InvalidSymlinks, same_music::SameMusic,
+        similar_images::SimilarImages, similar_videos::SimilarVideos, temporary::Temporary,
+        video_optimizer::VideoOptimizer,
+    },
+};
 
 use crate::ActiveTab;
 
@@ -66,21 +59,66 @@ impl SharedModels {
     pub(crate) fn save_results(&self, active_tab: ActiveTab, chosen_dir: &str) -> Result<(), String> {
         let cd = chosen_dir;
         let result = match active_tab {
-            ActiveTab::DuplicateFiles => self.shared_duplication_state.as_ref().map(|x| x.save_all_in_one(cd, "results_duplicates")),
-            ActiveTab::EmptyFolders => self.shared_empty_folders_state.as_ref().map(|x| x.save_all_in_one(cd, "results_empty_directories")),
-            ActiveTab::EmptyFiles => self.shared_empty_files_state.as_ref().map(|x| x.save_all_in_one(cd, "results_empty_files")),
-            ActiveTab::TemporaryFiles => self.shared_temporary_files_state.as_ref().map(|x| x.save_all_in_one(cd, "results_temporary_files")),
-            ActiveTab::BigFiles => self.shared_big_files_state.as_ref().map(|x| x.save_all_in_one(cd, "results_big_files")),
-            ActiveTab::SimilarImages => self.shared_similar_images_state.as_ref().map(|x| x.save_all_in_one(cd, "results_similar_images")),
-            ActiveTab::SimilarVideos => self.shared_similar_videos_state.as_ref().map(|x| x.save_all_in_one(cd, "results_similar_videos")),
-            ActiveTab::SimilarMusic => self.shared_same_music_state.as_ref().map(|x| x.save_all_in_one(cd, "results_same_music")),
-            ActiveTab::InvalidSymlinks => self.shared_same_invalid_symlinks.as_ref().map(|x| x.save_all_in_one(cd, "results_invalid_symlinks")),
-            ActiveTab::BrokenFiles => self.shared_broken_files_state.as_ref().map(|x| x.save_all_in_one(cd, "results_broken_files")),
-            ActiveTab::BadExtensions => self.shared_bad_extensions_state.as_ref().map(|x| x.save_all_in_one(cd, "results_bad_extensions")),
-            ActiveTab::BadNames => self.shared_bad_names_state.as_ref().map(|x| x.save_all_in_one(cd, "results_bad_names")),
-            ActiveTab::ExifRemover => self.shared_exif_remover_state.as_ref().map(|x| x.save_all_in_one(cd, "results_exif_remover")),
-            ActiveTab::VideoOptimizer => self.shared_video_optimizer_state.as_ref().map(|x| x.save_all_in_one(cd, "results_video_optimizer")),
-            ActiveTab::DiskUsage => self.shared_disk_usage_state.as_ref().map(|x| x.save_all_in_one(cd, "results_disk_usage")),
+            ActiveTab::DuplicateFiles => self
+                .shared_duplication_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_duplicates")),
+            ActiveTab::EmptyFolders => self
+                .shared_empty_folders_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_empty_directories")),
+            ActiveTab::EmptyFiles => self
+                .shared_empty_files_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_empty_files")),
+            ActiveTab::TemporaryFiles => self
+                .shared_temporary_files_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_temporary_files")),
+            ActiveTab::BigFiles => self
+                .shared_big_files_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_big_files")),
+            ActiveTab::SimilarImages => self
+                .shared_similar_images_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_similar_images")),
+            ActiveTab::SimilarVideos => self
+                .shared_similar_videos_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_similar_videos")),
+            ActiveTab::SimilarMusic => self
+                .shared_same_music_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_same_music")),
+            ActiveTab::InvalidSymlinks => self
+                .shared_same_invalid_symlinks
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_invalid_symlinks")),
+            ActiveTab::BrokenFiles => self
+                .shared_broken_files_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_broken_files")),
+            ActiveTab::BadExtensions => self
+                .shared_bad_extensions_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_bad_extensions")),
+            ActiveTab::BadNames => self
+                .shared_bad_names_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_bad_names")),
+            ActiveTab::ExifRemover => self
+                .shared_exif_remover_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_exif_remover")),
+            ActiveTab::VideoOptimizer => self
+                .shared_video_optimizer_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_video_optimizer")),
+            ActiveTab::DiskUsage => self
+                .shared_disk_usage_state
+                .as_ref()
+                .map(|x| x.save_all_in_one(cd, "results_disk_usage")),
             ActiveTab::Settings | ActiveTab::About => panic!("Cannot save results for settings or about tab"),
         };
 
@@ -91,28 +129,74 @@ impl SharedModels {
 
         match result.expect("Tried to save results, without running scan(bug which needs to be fixed)") {
             Ok(()) => Ok(()),
-            Err(e) => Err(format!("Failed to save results to folder \"{current_path}\", reason {e}")),
+            Err(e) => Err(format!(
+                "Failed to save results to folder \"{current_path}\", reason {e}"
+            )),
         }
     }
 
     pub(crate) fn get_use_reference_folders(&self, active_tab: ActiveTab) -> bool {
         let used_reference_folder = match active_tab {
-            ActiveTab::DuplicateFiles => self.shared_duplication_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::EmptyFolders => self.shared_empty_folders_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::EmptyFiles => self.shared_empty_files_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::TemporaryFiles => self.shared_temporary_files_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::BigFiles => self.shared_big_files_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::SimilarImages => self.shared_similar_images_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::SimilarVideos => self.shared_similar_videos_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::SimilarMusic => self.shared_same_music_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::InvalidSymlinks => self.shared_same_invalid_symlinks.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::BrokenFiles => self.shared_broken_files_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::BadExtensions => self.shared_bad_extensions_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::BadNames => self.shared_bad_names_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::ExifRemover => self.shared_exif_remover_state.as_ref().map(|e| e.get_use_reference_folders()),
-            ActiveTab::VideoOptimizer => self.shared_video_optimizer_state.as_ref().map(|e| e.get_use_reference_folders()),
+            ActiveTab::DuplicateFiles => self
+                .shared_duplication_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::EmptyFolders => self
+                .shared_empty_folders_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::EmptyFiles => self
+                .shared_empty_files_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::TemporaryFiles => self
+                .shared_temporary_files_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::BigFiles => self
+                .shared_big_files_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::SimilarImages => self
+                .shared_similar_images_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::SimilarVideos => self
+                .shared_similar_videos_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::SimilarMusic => self
+                .shared_same_music_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::InvalidSymlinks => self
+                .shared_same_invalid_symlinks
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::BrokenFiles => self
+                .shared_broken_files_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::BadExtensions => self
+                .shared_bad_extensions_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::BadNames => self
+                .shared_bad_names_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::ExifRemover => self
+                .shared_exif_remover_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
+            ActiveTab::VideoOptimizer => self
+                .shared_video_optimizer_state
+                .as_ref()
+                .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
             ActiveTab::DiskUsage => None,
-            ActiveTab::Settings | ActiveTab::About => panic!("Cannot get use reference folders for settings or about tab"),
+            ActiveTab::Settings | ActiveTab::About => {
+                panic!("Cannot get use reference folders for settings or about tab")
+            }
         }
         .unwrap_or(false);
 

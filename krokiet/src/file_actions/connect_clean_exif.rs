@@ -1,15 +1,21 @@
-use std::path::MAIN_SEPARATOR;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
+use std::{
+    path::MAIN_SEPARATOR,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+};
 
 use crossbeam_channel::Sender;
 use czkawka_core::common::progress_data::ProgressData;
 use slint::{ComponentHandle, Weak};
 
-use crate::model_operations::model_processor::{MessageType, ModelProcessor, ProcessFunction};
-use crate::simpler_model::{SimplerSingleMainListModel, ToSimplerVec};
-use crate::{Callabler, GuiState, MainWindow, Settings};
+use crate::{
+    Callabler, GuiState, MainWindow, Settings,
+    model_operations::model_processor::{MessageType, ModelProcessor, ProcessFunction},
+    simpler_model::{SimplerSingleMainListModel, ToSimplerVec},
+};
 
 pub(crate) fn connect_clean(app: &MainWindow, progress_sender: Sender<ProgressData>, stop_flag: Arc<AtomicBool>) {
     let a = app.as_weak();
@@ -29,8 +35,16 @@ pub(crate) fn connect_clean(app: &MainWindow, progress_sender: Sender<ProgressDa
 }
 
 impl ModelProcessor {
-    fn clean_exif_selected_files(self, progress_sender: Sender<ProgressData>, weak_app: Weak<MainWindow>, stop_flag: Arc<AtomicBool>, override_file: bool) {
-        let model = self.active_tab.get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
+    fn clean_exif_selected_files(
+        self,
+        progress_sender: Sender<ProgressData>,
+        weak_app: Weak<MainWindow>,
+        stop_flag: Arc<AtomicBool>,
+        override_file: bool,
+    ) {
+        let model = self
+            .active_tab
+            .get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
         let simpler_model = model.to_simpler_enumerated_vec();
         thread::spawn(move || {
             let path_idx = self.active_tab.get_str_path_idx();
@@ -41,8 +55,14 @@ impl ModelProcessor {
             let clean_fnc = move |data: &SimplerSingleMainListModel| {
                 clean_exif_single_file(
                     &format!("{}{MAIN_SEPARATOR}{}", data.val_str[path_idx], data.val_str[name_idx]),
-                    &data.val_str[tag_groups_idx].split(',').map(|s| s.to_string()).collect::<Vec<_>>(),
-                    &data.val_str[tag_u16_idx].split(',').map(|s| s.to_string()).collect::<Vec<_>>(),
+                    &data.val_str[tag_groups_idx]
+                        .split(',')
+                        .map(std::string::ToString::to_string)
+                        .collect::<Vec<_>>(),
+                    &data.val_str[tag_u16_idx]
+                        .split(',')
+                        .map(std::string::ToString::to_string)
+                        .collect::<Vec<_>>(),
                     override_file,
                 )
             };
@@ -61,7 +81,12 @@ impl ModelProcessor {
 }
 
 #[cfg(not(test))]
-fn clean_exif_single_file(file_path: &str, tag_groups: &[String], tags_u16: &[String], override_file: bool) -> Result<(), String> {
+fn clean_exif_single_file(
+    file_path: &str,
+    tag_groups: &[String],
+    tags_u16: &[String],
+    override_file: bool,
+) -> Result<(), String> {
     // Such data are split into multiple vectors, but in Krokiet they are not changed
     assert_eq!(tags_u16.len(), tag_groups.len());
     let connected_tags = tag_groups
@@ -70,7 +95,9 @@ fn clean_exif_single_file(file_path: &str, tag_groups: &[String], tags_u16: &[St
         .map(|(group, code)| {
             (
                 code.parse::<u16>()
-                    .inspect_err(|e| log::error!("Failed to parse EXIF tag code {code} for file {file_path:?}, reason: {e}"))
+                    .inspect_err(|e| {
+                        log::error!("Failed to parse EXIF tag code {code} for file {file_path:?}, reason: {e}");
+                    })
                     .unwrap_or_default(),
                 group.clone(),
             )
@@ -82,7 +109,12 @@ fn clean_exif_single_file(file_path: &str, tag_groups: &[String], tags_u16: &[St
 }
 
 #[cfg(test)]
-fn clean_exif_single_file(full_path: &str, _tag_groups: &[String], _tags_u16: &[String], _override_file: bool) -> Result<(), String> {
+fn clean_exif_single_file(
+    full_path: &str,
+    _tag_groups: &[String],
+    _tags_u16: &[String],
+    _override_file: bool,
+) -> Result<(), String> {
     if full_path.contains("test_error") {
         return Err(format!("Test error for item: {full_path}"));
     }

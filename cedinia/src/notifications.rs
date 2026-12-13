@@ -65,7 +65,12 @@ fn send_notification(title: &str, body: &str) {
 
 #[cfg(target_os = "linux")]
 fn try_notify_send(summary: &str, body: &str) -> bool {
-    match std::process::Command::new("notify-send").arg("--app-name=cedinia").arg(summary).arg(body).status() {
+    match std::process::Command::new("notify-send")
+        .arg("--app-name=cedinia")
+        .arg(summary)
+        .arg(body)
+        .status()
+    {
         Ok(s) if s.success() => true,
         Err(e) => {
             log::error!("Failed to execute notify-send: {e}");

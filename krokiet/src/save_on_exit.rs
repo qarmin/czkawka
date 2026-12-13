@@ -1,5 +1,4 @@
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc};
 
 /// Runs the registered save at most once - whichever comes first: the event loop exiting or `run()` returning.
 #[derive(Clone, Default)]
@@ -22,7 +21,9 @@ impl SaveOnExit {
 /// so the save has to happen when winit reports that the event loop is exiting.
 #[cfg(target_os = "macos")]
 pub(crate) fn install_quit_hook(save: &SaveOnExit) -> Result<(), slint::PlatformError> {
-    slint::BackendSelector::new().with_winit_custom_application_handler(QuitHandler(save.clone())).select()
+    slint::BackendSelector::new()
+        .with_winit_custom_application_handler(QuitHandler(save.clone()))
+        .select()
 }
 
 #[cfg(target_os = "macos")]
@@ -30,7 +31,10 @@ struct QuitHandler(SaveOnExit);
 
 #[cfg(target_os = "macos")]
 impl slint::winit_030::CustomApplicationHandler for QuitHandler {
-    fn exiting(&mut self, _event_loop: &slint::winit_030::winit::event_loop::ActiveEventLoop) -> slint::winit_030::EventResult {
+    fn exiting(
+        &mut self,
+        _event_loop: &slint::winit_030::winit::event_loop::ActiveEventLoop,
+    ) -> slint::winit_030::EventResult {
         self.0.run();
         slint::winit_030::EventResult::Propagate
     }

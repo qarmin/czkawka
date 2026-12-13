@@ -1,12 +1,14 @@
-use std::fs;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::{
+    fs,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use tempfile::TempDir;
 
-use crate::common::tool_data::CommonData;
-use crate::common::traits::Search;
-use crate::tools::big_file::{BigFile, BigFileParameters, SearchMode};
+use crate::{
+    common::{tool_data::CommonData, traits::Search},
+    tools::big_file::{BigFile, BigFileParameters, SearchMode},
+};
 
 #[test]
 fn test_find_biggest_files() {

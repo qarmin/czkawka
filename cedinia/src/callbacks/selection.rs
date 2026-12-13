@@ -1,22 +1,35 @@
-use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::{
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
-use crate::callbacks::selection_ops::{
-    select_all_except_highest_resolution, select_all_except_largest, select_all_except_lowest_resolution, select_all_except_smallest, select_except_one_per_group,
-    select_highest_resolution_per_group, select_largest_per_group, select_lowest_resolution_per_group, select_smallest_per_group, set_all_checked, vm_of,
+use crate::{
+    ActiveTool, AppState, ConfirmPopupAction, FileEntry, MainWindow, SimilarGroupCard, SimilarImageItem,
+    callbacks::selection_ops::{
+        select_all_except_highest_resolution, select_all_except_largest, select_all_except_lowest_resolution,
+        select_all_except_smallest, select_except_one_per_group, select_highest_resolution_per_group,
+        select_largest_per_group, select_lowest_resolution_per_group, select_smallest_per_group, set_all_checked,
+        vm_of,
+    },
+    file_actions::{
+        DeleteEvent, delete_path, execute_clean_exif_selected, execute_delete_selected, execute_rename_bad_names,
+        execute_rename_selected,
+    },
+    model::{count_checked, toggle_row},
 };
-use crate::file_actions::{DeleteEvent, delete_path, execute_clean_exif_selected, execute_delete_selected, execute_rename_bad_names, execute_rename_selected};
-use crate::model::{count_checked, toggle_row};
-use crate::{ActiveTool, AppState, ConfirmPopupAction, FileEntry, MainWindow, SimilarGroupCard, SimilarImageItem};
 
 macro_rules! wire_select {
     ($window:expr, $setter:ident, $action:expr) => {{
         let weak = $window.as_weak();
         $window.global::<AppState>().$setter(move || {
-            let win = weak.upgrade().expect(concat!("MainWindow dropped in ", stringify!($setter)));
+            let win = weak
+                .upgrade()
+                .expect(concat!("MainWindow dropped in ", stringify!($setter)));
             let tool = win.global::<AppState>().get_active_tool();
             let model = get_model_for_tool(&win, tool);
             let action = $action;
@@ -27,7 +40,11 @@ macro_rules! wire_select {
     }};
 }
 
-pub(crate) fn wire_selection(window: &MainWindow, delete_tx: std::sync::mpsc::Sender<DeleteEvent>, delete_stop: Rc<std::cell::RefCell<Arc<AtomicBool>>>) {
+pub(crate) fn wire_selection(
+    window: &MainWindow,
+    delete_tx: std::sync::mpsc::Sender<DeleteEvent>,
+    delete_stop: Rc<std::cell::RefCell<Arc<AtomicBool>>>,
+) {
     {
         let weak = window.as_weak();
         let tx = delete_tx.clone();
@@ -64,9 +81,15 @@ pub(crate) fn wire_selection(window: &MainWindow, delete_tx: std::sync::mpsc::Se
         });
     }
     wire_select!(window, on_select_all, |m: &ModelRc<FileEntry>| set_all_checked(m, true));
-    wire_select!(window, on_deselect_all, |m: &ModelRc<FileEntry>| set_all_checked(m, false));
-    wire_select!(window, on_select_all_except_one, |m: &ModelRc<FileEntry>| select_except_one_per_group(m, true));
-    wire_select!(window, on_deselect_all_except_one, |m: &ModelRc<FileEntry>| select_except_one_per_group(m, false));
+    wire_select!(window, on_deselect_all, |m: &ModelRc<FileEntry>| set_all_checked(
+        m, false
+    ));
+    wire_select!(window, on_select_all_except_one, |m: &ModelRc<FileEntry>| {
+        select_except_one_per_group(m, true);
+    });
+    wire_select!(window, on_deselect_all_except_one, |m: &ModelRc<FileEntry>| {
+        select_except_one_per_group(m, false);
+    });
     wire_select!(window, on_invert_selection, |m: &ModelRc<FileEntry>| {
         let vm = vm_of(m);
         let mut items: Vec<FileEntry> = vm.iter().collect::<Vec<_>>();
@@ -81,10 +104,26 @@ pub(crate) fn wire_selection(window: &MainWindow, delete_tx: std::sync::mpsc::Se
     wire_select!(window, on_select_all_except_largest, select_all_except_largest);
     wire_select!(window, on_select_smallest_per_group, select_smallest_per_group);
     wire_select!(window, on_select_all_except_smallest, select_all_except_smallest);
-    wire_select!(window, on_select_highest_resolution_per_group, select_highest_resolution_per_group);
-    wire_select!(window, on_select_all_except_highest_resolution, select_all_except_highest_resolution);
-    wire_select!(window, on_select_lowest_resolution_per_group, select_lowest_resolution_per_group);
-    wire_select!(window, on_select_all_except_lowest_resolution, select_all_except_lowest_resolution);
+    wire_select!(
+        window,
+        on_select_highest_resolution_per_group,
+        select_highest_resolution_per_group
+    );
+    wire_select!(
+        window,
+        on_select_all_except_highest_resolution,
+        select_all_except_highest_resolution
+    );
+    wire_select!(
+        window,
+        on_select_lowest_resolution_per_group,
+        select_lowest_resolution_per_group
+    );
+    wire_select!(
+        window,
+        on_select_all_except_lowest_resolution,
+        select_all_except_lowest_resolution
+    );
     {
         let weak = window.as_weak();
         window.global::<AppState>().on_toggle_file_checked(move |idx| {
@@ -120,9 +159,16 @@ pub(crate) fn wire_selection(window: &MainWindow, delete_tx: std::sync::mpsc::Se
                 }
             }
 
-            let msg = slint::SharedString::from(crate::flc!("gallery_confirm_delete_msg", total_images = total_images, total_groups = total_groups));
+            let msg = slint::SharedString::from(crate::flc!(
+                "gallery_confirm_delete_msg",
+                total_images = total_images,
+                total_groups = total_groups
+            ));
             let warn = if unsafe_groups > 0 {
-                slint::SharedString::from(crate::flc!("gallery_confirm_delete_warning", unsafe_groups = unsafe_groups))
+                slint::SharedString::from(crate::flc!(
+                    "gallery_confirm_delete_warning",
+                    unsafe_groups = unsafe_groups
+                ))
             } else {
                 slint::SharedString::default()
             };
@@ -256,7 +302,9 @@ pub(crate) fn get_model_for_tool(win: &MainWindow, tool: ActiveTool) -> ModelRc<
         ActiveTool::BadNames => win.get_bad_names_model(),
         ActiveTool::ExifRemover => win.get_exif_remover_model(),
         ActiveTool::SimilarVideos => win.get_similar_videos_model(),
-        ActiveTool::Home | ActiveTool::DiskUsage | ActiveTool::Directories | ActiveTool::Settings => ModelRc::new(VecModel::from(Vec::new())),
+        ActiveTool::Home | ActiveTool::DiskUsage | ActiveTool::Directories | ActiveTool::Settings => {
+            ModelRc::new(VecModel::from(Vec::new()))
+        }
     }
 }
 

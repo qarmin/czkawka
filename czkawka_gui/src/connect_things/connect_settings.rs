@@ -1,35 +1,47 @@
-use std::collections::BTreeMap;
-use std::default::Default;
+use std::{collections::BTreeMap, default::Default};
 
-use czkawka_core::common::cache::{load_cache_from_file_generalized_by_path, load_cache_from_file_generalized_by_size, save_cache_to_file_generalized};
-use czkawka_core::common::config_cache_path::get_config_cache_path;
-use czkawka_core::common::model::HashType;
-use czkawka_core::helpers::messages::{MessageLimit, Messages};
-use czkawka_core::re_exported::{FilterType, HashAlg};
-use czkawka_core::tools::duplicate::DuplicateEntry;
-use czkawka_core::tools::duplicate::core::get_duplicate_cache_file;
-use czkawka_core::tools::similar_images::GeometricInvariance;
-use czkawka_core::tools::similar_images::core::get_similar_images_cache_file;
-use czkawka_core::tools::similar_videos::core::get_similar_videos_cache_file;
-use czkawka_core::tools::similar_videos::{DEFAULT_CROP_DETECT, DEFAULT_SKIP_FORWARD_AMOUNT, DEFAULT_VID_HASH_DURATION, DEFAULT_WINDOW_COUNT};
-use gtk4::prelude::*;
-use gtk4::{Label, ResponseType, Window};
+use czkawka_core::{
+    common::{
+        cache::{
+            load_cache_from_file_generalized_by_path, load_cache_from_file_generalized_by_size,
+            save_cache_to_file_generalized,
+        },
+        config_cache_path::get_config_cache_path,
+        model::HashType,
+    },
+    helpers::messages::{MessageLimit, Messages},
+    re_exported::{FilterType, HashAlg},
+    tools::{
+        duplicate::{DuplicateEntry, core::get_duplicate_cache_file},
+        similar_images::{GeometricInvariance, core::get_similar_images_cache_file},
+        similar_videos::{
+            DEFAULT_CROP_DETECT, DEFAULT_SKIP_FORWARD_AMOUNT, DEFAULT_VID_HASH_DURATION, DEFAULT_WINDOW_COUNT,
+            core::get_similar_videos_cache_file,
+        },
+    },
+};
+use gtk4::{Label, ResponseType, Window, prelude::*};
 use log::error;
 
-use crate::flg;
-use crate::gtk_traits::DialogTraits;
-use crate::gui_structs::gui_data::GuiData;
-use crate::saving_loading::{load_configuration, reset_configuration, save_configuration};
+use crate::{
+    flg,
+    gtk_traits::DialogTraits,
+    gui_structs::gui_data::GuiData,
+    saving_loading::{load_configuration, reset_configuration, save_configuration},
+};
 
 pub(crate) fn connect_settings(gui_data: &GuiData) {
     // Connect scale
     {
         let label_restart_needed = gui_data.settings.label_restart_needed.clone();
-        gui_data.settings.scale_settings_number_of_threads.connect_value_changed(move |_| {
-            if label_restart_needed.label().is_empty() {
-                label_restart_needed.set_label(&flg!("settings_label_restart"));
-            }
-        });
+        gui_data
+            .settings
+            .scale_settings_number_of_threads
+            .connect_value_changed(move |_| {
+                if label_restart_needed.label().is_empty() {
+                    label_restart_needed.set_label(&flg!("settings_label_restart"));
+                }
+            });
     }
     // Connect button settings
     {
@@ -67,7 +79,15 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
         let button_settings_load_configuration = gui_data.settings.button_settings_load_configuration.clone();
         let scrolled_window_errors = gui_data.scrolled_window_errors.clone();
         button_settings_load_configuration.connect_clicked(move |_| {
-            load_configuration(true, &upper_notebook, &main_notebook, &settings, &text_view_errors, &scrolled_window_errors, None);
+            load_configuration(
+                true,
+                &upper_notebook,
+                &main_notebook,
+                &settings,
+                &text_view_errors,
+                &scrolled_window_errors,
+                None,
+            );
         });
     }
     // Connect reset configuration button
@@ -87,7 +107,10 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
         button_settings_open_cache_folder.connect_clicked(move |_| {
             if let Some(config_cache_path) = get_config_cache_path() {
                 if let Err(e) = open::that(&config_cache_path.cache_folder) {
-                    error!("Failed to open config folder \"{}\", reason {e}", config_cache_path.cache_folder.to_string_lossy());
+                    error!(
+                        "Failed to open config folder \"{}\", reason {e}",
+                        config_cache_path.cache_folder.to_string_lossy()
+                    );
                 }
             } else {
                 error!("Failed to get cache folder path");
@@ -100,7 +123,10 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
         button_settings_open_settings_folder.connect_clicked(move |_| {
             if let Some(config_cache_path) = get_config_cache_path() {
                 if let Err(e) = open::that(&config_cache_path.config_folder) {
-                    error!("Failed to open config folder \"{}\", reason {e}", config_cache_path.config_folder.to_string_lossy());
+                    error!(
+                        "Failed to open config folder \"{}\", reason {e}",
+                        config_cache_path.config_folder.to_string_lossy()
+                    );
                 }
             } else {
                 error!("Failed to get settings folder path");
@@ -110,10 +136,12 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
     // Connect clear cache methods
     {
         {
-            let button_settings_duplicates_clear_cache = gui_data.settings.button_settings_duplicates_clear_cache.clone();
+            let button_settings_duplicates_clear_cache =
+                gui_data.settings.button_settings_duplicates_clear_cache.clone();
             let settings_window = gui_data.settings.window_settings.clone();
             let text_view_errors = gui_data.text_view_errors.clone();
-            let entry_settings_cache_file_minimal_size = gui_data.settings.entry_settings_cache_file_minimal_size.clone();
+            let entry_settings_cache_file_minimal_size =
+                gui_data.settings.entry_settings_cache_file_minimal_size.clone();
 
             button_settings_duplicates_clear_cache.connect_clicked(move |_| {
                 let dialog = create_clear_cache_dialog(&flg!("cache_clear_duplicates_title"), &settings_window);
@@ -128,19 +156,33 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
                         for use_prehash in [true, false] {
                             for type_of_hash in [HashType::Xxh3, HashType::Blake3, HashType::Crc32] {
                                 let file_name = get_duplicate_cache_file(type_of_hash, use_prehash);
-                                let (mut cache_messages, loaded_items) = load_cache_from_file_generalized_by_size::<DuplicateEntry>(&file_name, true, &Default::default());
+                                let (mut cache_messages, loaded_items) = load_cache_from_file_generalized_by_size::<
+                                    DuplicateEntry,
+                                >(
+                                    &file_name, true, &Default::default()
+                                );
 
                                 if let Some(cache_entries) = loaded_items {
                                     let mut hashmap_to_save: BTreeMap<String, DuplicateEntry> = Default::default();
                                     for (_, vec_file_entry) in cache_entries {
                                         for file_entry in vec_file_entry {
-                                            hashmap_to_save.insert(file_entry.path.to_string_lossy().to_string(), file_entry);
+                                            hashmap_to_save
+                                                .insert(file_entry.path.to_string_lossy().to_string(), file_entry);
                                         }
                                     }
 
-                                    let minimal_cache_size = entry_settings_cache_file_minimal_size.text().as_str().parse::<u64>().unwrap_or(2 * 1024 * 1024);
+                                    let minimal_cache_size = entry_settings_cache_file_minimal_size
+                                        .text()
+                                        .as_str()
+                                        .parse::<u64>()
+                                        .unwrap_or(2 * 1024 * 1024);
 
-                                    let save_messages = save_cache_to_file_generalized(&file_name, &hashmap_to_save, false, minimal_cache_size);
+                                    let save_messages = save_cache_to_file_generalized(
+                                        &file_name,
+                                        &hashmap_to_save,
+                                        false,
+                                        minimal_cache_size,
+                                    );
                                     cache_messages.extend_with_another_messages(save_messages);
                                 }
                                 messages.extend_with_another_messages(cache_messages);
@@ -148,14 +190,17 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
                         }
 
                         messages.messages.push(flg!("cache_properly_cleared"));
-                        text_view_errors.buffer().set_text(messages.create_messages_text(MessageLimit::NoLimit).as_str());
+                        text_view_errors
+                            .buffer()
+                            .set_text(messages.create_messages_text(MessageLimit::NoLimit).as_str());
                     }
                     dialog.close();
                 });
             });
         }
         {
-            let button_settings_similar_images_clear_cache = gui_data.settings.button_settings_similar_images_clear_cache.clone();
+            let button_settings_similar_images_clear_cache =
+                gui_data.settings.button_settings_similar_images_clear_cache.clone();
             let settings_window = gui_data.settings.window_settings.clone();
             let text_view_errors = gui_data.text_view_errors.clone();
 
@@ -184,13 +229,27 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
                                     HashAlg::Mean,
                                     HashAlg::Median,
                                 ] {
-                                    for geometric_invariance in [GeometricInvariance::Off, GeometricInvariance::MirrorFlip, GeometricInvariance::MirrorFlipRotate90] {
-                                        let file_name = get_similar_images_cache_file(hash_size, hash_alg, image_filter, geometric_invariance);
+                                    for geometric_invariance in [
+                                        GeometricInvariance::Off,
+                                        GeometricInvariance::MirrorFlip,
+                                        GeometricInvariance::MirrorFlipRotate90,
+                                    ] {
+                                        let file_name = get_similar_images_cache_file(
+                                            hash_size,
+                                            hash_alg,
+                                            image_filter,
+                                            geometric_invariance,
+                                        );
                                         let (mut cache_messages, loaded_items) =
-                                            load_cache_from_file_generalized_by_path::<czkawka_core::tools::similar_images::ImagesEntry>(&file_name, true, &Default::default());
+                                            load_cache_from_file_generalized_by_path::<
+                                                czkawka_core::tools::similar_images::ImagesEntry,
+                                            >(
+                                                &file_name, true, &Default::default()
+                                            );
 
                                         if let Some(cache_entries) = loaded_items {
-                                            let save_messages = save_cache_to_file_generalized(&file_name, &cache_entries, false, 0);
+                                            let save_messages =
+                                                save_cache_to_file_generalized(&file_name, &cache_entries, false, 0);
                                             cache_messages.extend_with_another_messages(save_messages);
                                         }
                                         messages.extend_with_another_messages(cache_messages);
@@ -200,14 +259,17 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
                         }
 
                         messages.messages.push(flg!("cache_properly_cleared"));
-                        text_view_errors.buffer().set_text(messages.create_messages_text(MessageLimit::NoLimit).as_str());
+                        text_view_errors
+                            .buffer()
+                            .set_text(messages.create_messages_text(MessageLimit::NoLimit).as_str());
                     }
                     dialog.close();
                 });
             });
         }
         {
-            let button_settings_similar_videos_clear_cache = gui_data.settings.button_settings_similar_videos_clear_cache.clone();
+            let button_settings_similar_videos_clear_cache =
+                gui_data.settings.button_settings_similar_videos_clear_cache.clone();
             let settings_window = gui_data.settings.window_settings.clone();
             let text_view_errors = gui_data.text_view_errors.clone();
 
@@ -219,9 +281,17 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
 
                 dialog.connect_response(move |dialog, response_type| {
                     if response_type == ResponseType::Ok {
-                        let file_name = get_similar_videos_cache_file(DEFAULT_SKIP_FORWARD_AMOUNT, DEFAULT_VID_HASH_DURATION, DEFAULT_CROP_DETECT, DEFAULT_WINDOW_COUNT);
-                        let (mut messages, loaded_items) =
-                            load_cache_from_file_generalized_by_path::<czkawka_core::tools::similar_videos::VideosEntry>(&file_name, true, &Default::default());
+                        let file_name = get_similar_videos_cache_file(
+                            DEFAULT_SKIP_FORWARD_AMOUNT,
+                            DEFAULT_VID_HASH_DURATION,
+                            DEFAULT_CROP_DETECT,
+                            DEFAULT_WINDOW_COUNT,
+                        );
+                        let (mut messages, loaded_items) = load_cache_from_file_generalized_by_path::<
+                            czkawka_core::tools::similar_videos::VideosEntry,
+                        >(
+                            &file_name, true, &Default::default()
+                        );
 
                         if let Some(cache_entries) = loaded_items {
                             let save_messages = save_cache_to_file_generalized(&file_name, &cache_entries, false, 0);
@@ -229,7 +299,9 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
                         }
 
                         messages.messages.push(flg!("cache_properly_cleared"));
-                        text_view_errors.buffer().set_text(messages.create_messages_text(MessageLimit::NoLimit).as_str());
+                        text_view_errors
+                            .buffer()
+                            .set_text(messages.create_messages_text(MessageLimit::NoLimit).as_str());
                     }
                     dialog.close();
                 });
@@ -239,7 +311,11 @@ pub(crate) fn connect_settings(gui_data: &GuiData) {
 }
 
 fn create_clear_cache_dialog(title_str: &str, window_settings: &Window) -> gtk4::Dialog {
-    let dialog = gtk4::Dialog::builder().title(title_str).modal(true).transient_for(window_settings).build();
+    let dialog = gtk4::Dialog::builder()
+        .title(title_str)
+        .modal(true)
+        .transient_for(window_settings)
+        .build();
     dialog.add_button(&flg!("general_ok_button"), ResponseType::Ok);
     dialog.add_button(&flg!("general_close_button"), ResponseType::Cancel);
 

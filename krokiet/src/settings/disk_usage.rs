@@ -3,7 +3,7 @@ use slint::{ComponentHandle, Model};
 
 use crate::{DiskUsageMode, DiskUsageState, MainWindow};
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DiskUsageSettings {
     #[serde(default)]
     pub sunburst: bool,
@@ -59,7 +59,11 @@ const fn default_min_item_px() -> u32 {
 pub(crate) fn set_disk_usage_settings_to_gui(app: &MainWindow, settings: &DiskUsageSettings) {
     crate::disk_usage::ensure_categories(app);
     let state = app.global::<DiskUsageState>();
-    state.set_mode(if settings.sunburst { DiskUsageMode::Sunburst } else { DiskUsageMode::Treemap });
+    state.set_mode(if settings.sunburst {
+        DiskUsageMode::Sunburst
+    } else {
+        DiskUsageMode::Treemap
+    });
     state.set_depth(settings.depth as f32);
     state.set_content_detection_index(settings.content_detection_index);
     state.set_ignore_excluded_items(settings.ignore_excluded_items);

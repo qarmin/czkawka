@@ -1,10 +1,11 @@
-use std::collections::BTreeMap;
-use std::fs::File;
-use std::path::Path;
-use std::process::Command;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::{mem, panic};
+use std::{
+    collections::BTreeMap,
+    fs::File,
+    mem, panic,
+    path::Path,
+    process::Command,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
@@ -12,23 +13,34 @@ use log::{debug, error};
 use lopdf::Document;
 use rayon::prelude::*;
 
-use crate::common::cache::{CACHE_BROKEN_FILES_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path};
-use crate::common::consts::{
-    AUDIO_FILES_CONTENT_EXTENSIONS, BZ2_FILES_EXTENSIONS, FONT_FILES_EXTENSIONS, GZ_FILES_EXTENSIONS, JSON_FILES_EXTENSIONS, PDF_FILES_EXTENSIONS, SEVENZ_FILES_EXTENSIONS,
-    SVG_FILES_EXTENSIONS, TAR_FILES_EXTENSIONS, TOML_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS, XML_FILES_EXTENSIONS, XZ_FILES_EXTENSIONS, YAML_FILES_EXTENSIONS,
-    ZIP_FILES_EXTENSIONS, ZST_FILES_EXTENSIONS,
+use crate::{
+    common::{
+        cache::{
+            CACHE_BROKEN_FILES_VERSION, load_and_split_cache_generalized_by_path,
+            save_and_connect_cache_generalized_by_path,
+        },
+        consts::{
+            AUDIO_FILES_CONTENT_EXTENSIONS, BZ2_FILES_EXTENSIONS, FONT_FILES_EXTENSIONS, GZ_FILES_EXTENSIONS,
+            JSON_FILES_EXTENSIONS, PDF_FILES_EXTENSIONS, SEVENZ_FILES_EXTENSIONS, SVG_FILES_EXTENSIONS,
+            TAR_FILES_EXTENSIONS, TOML_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS, XML_FILES_EXTENSIONS,
+            XZ_FILES_EXTENSIONS, YAML_FILES_EXTENSIONS, ZIP_FILES_EXTENSIONS, ZST_FILES_EXTENSIONS,
+        },
+        create_crash_message_generic,
+        dir_traversal::{DirTraversalBuilder, DirTraversalResult},
+        image::check_image_decodes_strictly,
+        image_extensions::BROKEN_IMAGE_FILES_EXTENSIONS,
+        model::{ToolType, WorkContinueStatus},
+        normalize_error_string,
+        process_utils::run_command_interruptible,
+        progress_data::{ProgressData, ToolStage},
+        progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        tool_data::CommonToolData,
+    },
+    helpers::audio_checker,
+    tools::broken_files::{
+        BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes, CheckedTypesSingle, Info, TypeOfFile,
+    },
 };
-use crate::common::dir_traversal::{DirTraversalBuilder, DirTraversalResult};
-use crate::common::image::check_image_decodes_strictly;
-use crate::common::image_extensions::BROKEN_IMAGE_FILES_EXTENSIONS;
-use crate::common::model::{ToolType, WorkContinueStatus};
-use crate::common::process_utils::run_command_interruptible;
-use crate::common::progress_data::{ProgressData, ToolStage};
-use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
-use crate::common::tool_data::CommonToolData;
-use crate::common::{create_crash_message_generic, normalize_error_string};
-use crate::helpers::audio_checker;
-use crate::tools::broken_files::{BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes, CheckedTypesSingle, Info, TypeOfFile};
 
 impl BrokenFiles {
     pub fn new(params: BrokenFilesParameters) -> Self {
@@ -42,7 +54,11 @@ impl BrokenFiles {
     }
 
     #[fun_time(message = "check_files", level = "debug")]
-    pub(crate) fn check_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn check_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         let result = DirTraversalBuilder::new()
             .group_by(|_fe| ())
             .stop_flag(stop_flag)
@@ -52,7 +68,10 @@ impl BrokenFiles {
             .run();
 
         match result {
-            DirTraversalResult::SuccessFiles { grouped_file_entries, warnings } => {
+            DirTraversalResult::SuccessFiles {
+                grouped_file_entries,
+                warnings,
+            } => {
                 self.files_to_check = grouped_file_entries
                     .into_values()
                     .flatten()
@@ -71,7 +90,9 @@ impl BrokenFiles {
     }
 
     fn check_broken_image(mut file_entry: BrokenEntry) -> BrokenEntry {
-        let error = check_image_decodes_strictly(&file_entry.path.to_string_lossy()).err().map(|e| normalize_error_string(&e));
+        let error = check_image_decodes_strictly(&file_entry.path.to_string_lossy())
+            .err()
+            .map(|e| normalize_error_string(&e));
         file_entry.errors.insert(CheckedTypesSingle::Image, error);
         file_entry
     }
@@ -321,8 +342,13 @@ impl BrokenFiles {
             Some(Ok(output)) => {
                 let combined = format!("{}{}", output.stdout.trim(), output.stderr.trim());
 
-                if let Some((error_message, additional_message)) = ffprobe_errors.iter().find(|(err, _)| combined.contains(err)) {
-                    Some(format!("{error_message}{}", additional_message.map_or_default(|e| format!(" ({e})"))))
+                if let Some((error_message, additional_message)) =
+                    ffprobe_errors.iter().find(|(err, _)| combined.contains(err))
+                {
+                    Some(format!(
+                        "{error_message}{}",
+                        additional_message.map_or_default(|e| format!(" ({e})"))
+                    ))
                 } else if !output.status.success() {
                     // debug_save_file("ffprobe_failed_output.txt", &format!("{} --- \n{}", file_entry.path.to_string_lossy(), combined));
                     Some(format!("ffprobe exited with non-zero status: {}", output.status))
@@ -337,17 +363,32 @@ impl BrokenFiles {
 
     fn check_broken_video_ffmpeg(mut file_entry: BrokenEntry, stop_flag: &Arc<AtomicBool>) -> Option<BrokenEntry> {
         let ffmpeg_message = [
-            ("Output file does not contain any stream", Some("cannot find video stream - possible not even video file")),
+            (
+                "Output file does not contain any stream",
+                Some("cannot find video stream - possible not even video file"),
+            ),
             ("missing mandatory atoms, broken header", Some("broken file structure")),
             ("Cannot determine format of input", None),
-            ("decode_slice_header error", Some("corrupted video data, may be still fully/partially playable")),
-            ("Truncating packet", Some("corrupted video data, may be still fully/partially playable")),
-            ("Invalid NAL unit size", Some("corrupted video data, may be still fully/partially playable")),
+            (
+                "decode_slice_header error",
+                Some("corrupted video data, may be still fully/partially playable"),
+            ),
+            (
+                "Truncating packet",
+                Some("corrupted video data, may be still fully/partially playable"),
+            ),
+            (
+                "Invalid NAL unit size",
+                Some("corrupted video data, may be still fully/partially playable"),
+            ),
             (
                 "exceeds containing master element ending",
                 Some("corrupted video data, may be still fully/partially playable"),
             ),
-            ("corrupt input packet in stream", Some("Possible corruption in audio/video stream, may be still playable")),
+            (
+                "corrupt input packet in stream",
+                Some("Possible corruption in audio/video stream, may be still playable"),
+            ),
             (
                 "invalid as first byte of an EBML number",
                 Some("corrupted video data, may be still fully/partially playable"),
@@ -359,7 +400,7 @@ impl BrokenFiles {
         ];
         let ffmpeg_allowed_messages = [
             "Input buffer exhausted before END element found", // Looks like quite popular message, so ignoring it
-            "Invalid color space",                             // https://fftrac-bg.ffmpeg.org/ticket/11020 - seems to be non-fatal
+            "Invalid color space", // https://fftrac-bg.ffmpeg.org/ticket/11020 - seems to be non-fatal
         ];
 
         let mut command = Command::new("ffmpeg");
@@ -386,8 +427,13 @@ impl BrokenFiles {
 
                 if ffmpeg_allowed_messages.iter().any(|msg| combined.contains(msg)) {
                     None
-                } else if let Some((error_message, additional_message)) = ffmpeg_message.iter().find(|(err, _)| combined.contains(err)) {
-                    Some(format!("{error_message}{}", additional_message.map_or_default(|e| format!(" ({e})"))))
+                } else if let Some((error_message, additional_message)) =
+                    ffmpeg_message.iter().find(|(err, _)| combined.contains(err))
+                {
+                    Some(format!(
+                        "{error_message}{}",
+                        additional_message.map_or_default(|e| format!(" ({e})"))
+                    ))
                 } else if !output.status.success() {
                     // debug_save_file("ffmpeg_failed_output.txt", &format!("{} --- \n{}", file_entry.path.to_string_lossy(), combined));
                     Some(format!("ffmpeg exited with non-zero status: {}", output.status))
@@ -400,11 +446,19 @@ impl BrokenFiles {
         Some(file_entry)
     }
 
-    fn check_broken_video(mut file_entry: BrokenEntry, stop_flag: &Arc<AtomicBool>, checked_types: CheckedTypes) -> Option<BrokenEntry> {
-        if checked_types.contains(CheckedTypes::VIDEO_FFPROBE) && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfprobe) {
+    fn check_broken_video(
+        mut file_entry: BrokenEntry,
+        stop_flag: &Arc<AtomicBool>,
+        checked_types: CheckedTypes,
+    ) -> Option<BrokenEntry> {
+        if checked_types.contains(CheckedTypes::VIDEO_FFPROBE)
+            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfprobe)
+        {
             file_entry = Self::check_broken_video_ffprobe(file_entry, stop_flag)?;
         }
-        if checked_types.contains(CheckedTypes::VIDEO_FFMPEG) && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfmpeg) {
+        if checked_types.contains(CheckedTypes::VIDEO_FFMPEG)
+            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfmpeg)
+        {
             file_entry = Self::check_broken_video_ffmpeg(file_entry, stop_flag)?;
         }
         Some(file_entry)
@@ -414,8 +468,10 @@ impl BrokenFiles {
         if check_extension_availability(&file_entry.path) != Some(TypeOfFile::Video) {
             return false;
         }
-        (checked_types.contains(CheckedTypes::VIDEO_FFPROBE) && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfprobe))
-            || (checked_types.contains(CheckedTypes::VIDEO_FFMPEG) && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfmpeg))
+        (checked_types.contains(CheckedTypes::VIDEO_FFPROBE)
+            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfprobe))
+            || (checked_types.contains(CheckedTypes::VIDEO_FFMPEG)
+                && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfmpeg))
     }
 
     pub(crate) fn move_cached_entries_missing_required_checks(
@@ -437,13 +493,28 @@ impl BrokenFiles {
     }
 
     #[fun_time(message = "load_cache", level = "debug")]
-    fn load_cache(&mut self) -> (BTreeMap<String, BrokenEntry>, BTreeMap<String, BrokenEntry>, BTreeMap<String, BrokenEntry>) {
-        load_and_split_cache_generalized_by_path(&get_broken_files_cache_file(), mem::take(&mut self.files_to_check), self)
+    fn load_cache(
+        &mut self,
+    ) -> (
+        BTreeMap<String, BrokenEntry>,
+        BTreeMap<String, BrokenEntry>,
+        BTreeMap<String, BrokenEntry>,
+    ) {
+        load_and_split_cache_generalized_by_path(
+            &get_broken_files_cache_file(),
+            mem::take(&mut self.files_to_check),
+            self,
+        )
     }
 
     #[fun_time(message = "save_to_cache", level = "debug")]
     fn save_to_cache(&mut self, vec_file_entry: &[BrokenEntry], loaded_hash_map: BTreeMap<String, BrokenEntry>) {
-        save_and_connect_cache_generalized_by_path(&get_broken_files_cache_file(), vec_file_entry, loaded_hash_map, self);
+        save_and_connect_cache_generalized_by_path(
+            &get_broken_files_cache_file(),
+            vec_file_entry,
+            loaded_hash_map,
+            self,
+        );
     }
 
     fn file_type_to_checked_type_single(file_type: TypeOfFile) -> CheckedTypesSingle {
@@ -460,11 +531,17 @@ impl BrokenFiles {
             TypeOfFile::Pdf => CheckedTypesSingle::Pdf,
             TypeOfFile::Video => CheckedTypesSingle::VideoFfprobe,
             TypeOfFile::Font => CheckedTypesSingle::Font,
-            TypeOfFile::Json | TypeOfFile::Xml | TypeOfFile::Toml | TypeOfFile::Yaml | TypeOfFile::Svg => CheckedTypesSingle::Markup,
+            TypeOfFile::Json | TypeOfFile::Xml | TypeOfFile::Toml | TypeOfFile::Yaml | TypeOfFile::Svg => {
+                CheckedTypesSingle::Markup
+            }
         }
     }
 
-    fn check_file(file_entry: BrokenEntry, stop_flag: &Arc<AtomicBool>, checked_types: CheckedTypes) -> Option<Option<BrokenEntry>> {
+    fn check_file(
+        file_entry: BrokenEntry,
+        stop_flag: &Arc<AtomicBool>,
+        checked_types: CheckedTypes,
+    ) -> Option<Option<BrokenEntry>> {
         let Some(file_type) = check_extension_availability(&file_entry.path) else {
             error!("Unknown file type of: {file_entry:?}");
             debug_assert!(false, "Unknown file type: {:?}", file_entry.path);
@@ -493,20 +570,23 @@ impl BrokenFiles {
             TypeOfFile::Video => Self::check_broken_video(file_entry, stop_flag, checked_types).map(Some),
         }));
 
-        match result {
-            Ok(v) => v,
-            Err(_) => {
-                let checked_type_single = Self::file_type_to_checked_type_single(file_type);
-                let message = create_crash_message_generic(&file_entry_fallback.path.to_string_lossy());
-                error!("{message}");
-                file_entry_fallback.errors.insert(checked_type_single, Some(message));
-                Some(Some(file_entry_fallback))
-            }
+        if let Ok(v) = result {
+            v
+        } else {
+            let checked_type_single = Self::file_type_to_checked_type_single(file_type);
+            let message = create_crash_message_generic(&file_entry_fallback.path.to_string_lossy());
+            error!("{message}");
+            file_entry_fallback.errors.insert(checked_type_single, Some(message));
+            Some(Some(file_entry_fallback))
         }
     }
 
     #[fun_time(message = "look_for_broken_files", level = "debug")]
-    pub(crate) fn look_for_broken_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn look_for_broken_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.files_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -514,7 +594,11 @@ impl BrokenFiles {
         let (loaded_hash_map, mut records_already_cached, mut non_cached_files_to_check) = self.load_cache();
 
         let checked_types = self.params.checked_types;
-        Self::move_cached_entries_missing_required_checks(&mut records_already_cached, &mut non_cached_files_to_check, checked_types);
+        Self::move_cached_entries_missing_required_checks(
+            &mut records_already_cached,
+            &mut non_cached_files_to_check,
+            checked_types,
+        );
 
         let progress_handler = prepare_thread_handler_common(
             progress_sender,
@@ -554,7 +638,10 @@ impl BrokenFiles {
 
         self.save_to_cache(&vec_file_entry, loaded_hash_map);
 
-        self.broken_files = vec_file_entry.into_iter().filter(|f| f.has_errors()).collect();
+        self.broken_files = vec_file_entry
+            .into_iter()
+            .filter(super::BrokenEntry::has_errors)
+            .collect();
 
         self.information.number_of_broken_files = self.broken_files.len();
         debug!("Found {} broken files.", self.information.number_of_broken_files);
@@ -619,8 +706,15 @@ fn check_extension_availability(full_name: &Path) -> Option<TypeOfFile> {
     } else if VIDEO_FILES_EXTENSIONS.contains(&extension_lowercase.as_str()) {
         Some(TypeOfFile::Video)
     } else {
-        error!("File with unknown extension: \"{}\" - {extension_lowercase}", full_name.to_string_lossy());
-        debug_assert!(false, "File with unknown extension - \"{}\" - {extension_lowercase}", full_name.to_string_lossy());
+        error!(
+            "File with unknown extension: \"{}\" - {extension_lowercase}",
+            full_name.to_string_lossy()
+        );
+        debug_assert!(
+            false,
+            "File with unknown extension - \"{}\" - {extension_lowercase}",
+            full_name.to_string_lossy()
+        );
         None
     }
 }

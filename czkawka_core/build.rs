@@ -18,7 +18,13 @@ fn main() {
         .args(["rev-parse", "HEAD"])
         .output()
         .ok()
-        .and_then(|output| if output.status.success() { String::from_utf8(output.stdout).ok() } else { None })
+        .and_then(|output| {
+            if output.status.success() {
+                String::from_utf8(output.stdout).ok()
+            } else {
+                None
+            }
+        })
         .map_or_else(|| "<unknown>".to_string(), |s| s.trim().to_string());
     println!("cargo:rustc-env=CZKAWKA_GIT_COMMIT={git_commit}");
 
@@ -35,7 +41,13 @@ fn main() {
         .args(["log", "-1", "--format=%cd", "--date=format:%Y-%m-%d"])
         .output()
         .ok()
-        .and_then(|output| if output.status.success() { String::from_utf8(output.stdout).ok() } else { None })
+        .and_then(|output| {
+            if output.status.success() {
+                String::from_utf8(output.stdout).ok()
+            } else {
+                None
+            }
+        })
         .map_or_else(|| "<unknown>".to_string(), |s| s.trim().to_string());
     println!("cargo:rustc-env=CZKAWKA_GIT_COMMIT_DATE={git_commit_date}");
 
@@ -46,8 +58,8 @@ fn main() {
         println!("cargo:rustc-env=CZKAWKA_OFFICIAL_BUILD=0");
     }
 
-    let using_cranelift =
-        std::env::var("CARGO_PROFILE_DEV_CODEGEN_BACKEND").as_deref() == Ok("cranelift") || std::env::var("CARGO_PROFILE_RELEASE_CODEGEN_BACKEND").as_deref() == Ok("cranelift");
+    let using_cranelift = std::env::var("CARGO_PROFILE_DEV_CODEGEN_BACKEND").as_deref() == Ok("cranelift")
+        || std::env::var("CARGO_PROFILE_RELEASE_CODEGEN_BACKEND").as_deref() == Ok("cranelift");
 
     if using_cranelift {
         println!("cargo:rustc-env=USING_CRANELIFT=1");

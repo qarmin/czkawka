@@ -1,38 +1,42 @@
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc};
 
-use czkawka_core::common::image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path};
-use czkawka_core::common::traits::PrintResults;
-use czkawka_core::tools::bad_extensions::BadExtensions;
-use czkawka_core::tools::big_file::BigFile;
-use czkawka_core::tools::broken_files::BrokenFiles;
-use czkawka_core::tools::duplicate::DuplicateFinder;
-use czkawka_core::tools::empty_files::EmptyFiles;
-use czkawka_core::tools::empty_folder::EmptyFolder;
-use czkawka_core::tools::invalid_symlinks::InvalidSymlinks;
-use czkawka_core::tools::same_music::SameMusic;
-use czkawka_core::tools::similar_images::SimilarImages;
-use czkawka_core::tools::similar_videos::SimilarVideos;
-use czkawka_core::tools::temporary::Temporary;
+use czkawka_core::{
+    common::{
+        image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path},
+        traits::PrintResults,
+    },
+    tools::{
+        bad_extensions::BadExtensions, big_file::BigFile, broken_files::BrokenFiles, duplicate::DuplicateFinder,
+        empty_files::EmptyFiles, empty_folder::EmptyFolder, invalid_symlinks::InvalidSymlinks, same_music::SameMusic,
+        similar_images::SimilarImages, similar_videos::SimilarVideos, temporary::Temporary,
+    },
+};
 use gdk4::gdk_pixbuf::InterpType;
-use gtk4::prelude::*;
 use gtk4::{
-    Builder, CellRendererText, CellRendererToggle, CheckButton, EventControllerKey, GestureClick, ListStore, Notebook, Picture, ScrolledWindow, SelectionMode, TextView, TreeModel,
-    TreeSelection, TreeView, TreeViewColumn,
+    Builder, CellRendererText, CellRendererToggle, CheckButton, EventControllerKey, GestureClick, ListStore, Notebook,
+    Picture, ScrolledWindow, SelectionMode, TextView, TreeModel, TreeSelection, TreeView, TreeViewColumn, prelude::*,
 };
 
-use crate::connect_things::connect_button_delete::delete_things;
-use crate::flg;
-use crate::gui_structs::gui_data::GuiData;
-use crate::help_functions::{KEY_DELETE, SharedState, add_text_to_text_view, get_full_name_from_path_name};
-use crate::helpers::enums::{
-    ColumnsBadExtensions, ColumnsBigFiles, ColumnsBrokenFiles, ColumnsDuplicates, ColumnsEmptyFiles, ColumnsEmptyFolders, ColumnsInvalidSymlinks, ColumnsSameMusic,
-    ColumnsSimilarImages, ColumnsSimilarVideos, ColumnsTemporaryFiles,
+use crate::{
+    connect_things::connect_button_delete::delete_things,
+    flg,
+    gui_structs::gui_data::GuiData,
+    help_functions::{KEY_DELETE, SharedState, add_text_to_text_view, get_full_name_from_path_name},
+    helpers::{
+        enums::{
+            ColumnsBadExtensions, ColumnsBigFiles, ColumnsBrokenFiles, ColumnsDuplicates, ColumnsEmptyFiles,
+            ColumnsEmptyFolders, ColumnsInvalidSymlinks, ColumnsSameMusic, ColumnsSimilarImages, ColumnsSimilarVideos,
+            ColumnsTemporaryFiles,
+        },
+        image_operations::{get_pixbuf_from_image, resize_pixbuf_dimension},
+    },
+    notebook_enums::NotebookMainEnum,
+    notebook_info::{NOTEBOOKS_INFO, NotebookObject},
+    opening_selecting_records::{
+        opening_double_click_function, opening_enter_function_ported, opening_middle_mouse_function,
+        select_function_header,
+    },
 };
-use crate::helpers::image_operations::{get_pixbuf_from_image, resize_pixbuf_dimension};
-use crate::notebook_enums::NotebookMainEnum;
-use crate::notebook_info::{NOTEBOOKS_INFO, NotebookObject};
-use crate::opening_selecting_records::{opening_double_click_function, opening_enter_function_ported, opening_middle_mouse_function, select_function_header};
 
 #[derive(Clone)]
 pub struct CommonTreeViews {
@@ -42,14 +46,23 @@ pub struct CommonTreeViews {
 }
 impl CommonTreeViews {
     pub fn get_subview(&self, item: NotebookMainEnum) -> &SubView {
-        self.subviews.iter().find(|s| s.enum_value == item).expect("Cannot find subview")
+        self.subviews
+            .iter()
+            .find(|s| s.enum_value == item)
+            .expect("Cannot find subview")
     }
     pub fn get_current_page(&self) -> NotebookMainEnum {
-        let current_page = self.notebook_main.current_page().expect("Cannot get current page from notebook");
+        let current_page = self
+            .notebook_main
+            .current_page()
+            .expect("Cannot get current page from notebook");
         NOTEBOOKS_INFO[current_page as usize].notebook_type
     }
     pub fn get_current_subview(&self) -> &SubView {
-        let current_page = self.notebook_main.current_page().expect("Cannot get current page from notebook");
+        let current_page = self
+            .notebook_main
+            .current_page()
+            .expect("Cannot get current page from notebook");
         let enum_value = NOTEBOOKS_INFO[current_page as usize].notebook_type;
         self.get_subview(enum_value)
     }
@@ -151,22 +164,29 @@ impl SubView {
         let gesture_click: GestureClick = GestureClick::new();
         tree_view.add_controller(gesture_click.clone());
 
-        let image_preview = preview_str.map(|name| builder.object(name).unwrap_or_else(|| panic!("Cannot find preview image {name}")));
+        let image_preview = preview_str.map(|name| {
+            builder
+                .object(name)
+                .unwrap_or_else(|| panic!("Cannot find preview image {name}"))
+        });
 
         let nb_object = NOTEBOOKS_INFO[enum_value as usize].clone();
         assert_eq!(nb_object.notebook_type, enum_value);
 
-        let preview_struct = if let (Some(image_preview), Some(settings_show_preview)) = (image_preview, settings_show_preview) {
-            Some(PreviewStruct {
-                image_preview,
-                settings_show_preview,
-            })
-        } else {
-            None
-        };
+        let preview_struct =
+            if let (Some(image_preview), Some(settings_show_preview)) = (image_preview, settings_show_preview) {
+                Some(PreviewStruct {
+                    image_preview,
+                    settings_show_preview,
+                })
+            } else {
+                None
+            };
 
         Self {
-            scrolled_window: builder.object(scrolled_name).unwrap_or_else(|| panic!("Cannot find scrolled window {scrolled_name}")),
+            scrolled_window: builder
+                .object(scrolled_name)
+                .unwrap_or_else(|| panic!("Cannot find scrolled window {scrolled_name}")),
             tree_view,
             gesture_click,
             event_controller_key,
@@ -178,11 +198,14 @@ impl SubView {
     }
 
     fn _setup_tree_view(&self) {
-        self.tree_view.set_model(Some(&ListStore::new(self.nb_object.columns_types)));
+        self.tree_view
+            .set_model(Some(&ListStore::new(self.nb_object.columns_types)));
         self.tree_view.selection().set_mode(SelectionMode::Multiple);
 
         if let Some(column_header) = self.nb_object.column_header {
-            self.tree_view.selection().set_select_function(select_function_header(column_header));
+            self.tree_view
+                .selection()
+                .set_select_function(select_function_header(column_header));
         }
 
         self.tree_view.set_vexpand(true);
@@ -201,14 +224,16 @@ impl SubView {
 
     fn _setup_evk(&self, gui_data: &GuiData) {
         let gui_data_clone = gui_data.clone();
-        self.event_controller_key.connect_key_pressed(opening_enter_function_ported);
-
         self.event_controller_key
-            .connect_key_released(move |_event_controller_key, _key_value, key_code, _modifier_type| {
+            .connect_key_pressed(opening_enter_function_ported);
+
+        self.event_controller_key.connect_key_released(
+            move |_event_controller_key, _key_value, key_code, _modifier_type| {
                 if key_code == KEY_DELETE {
                     glib::MainContext::default().spawn_local(delete_things(gui_data_clone.clone()));
                 }
-            });
+            },
+        );
     }
 
     fn _connect_show_mouse_preview(&self, gui_data: &GuiData, preview_path: &Rc<RefCell<String>>) {
@@ -233,19 +258,24 @@ impl SubView {
             });
         }
     }
-    fn _connect_show_keyboard_preview(&self, gui_data: &GuiData, preview_path: &Rc<RefCell<String>>, preview_struct: &PreviewStruct) {
+    fn _connect_show_keyboard_preview(
+        &self,
+        gui_data: &GuiData,
+        preview_path: &Rc<RefCell<String>>,
+        preview_struct: &PreviewStruct,
+    ) {
         let text_view_errors = gui_data.text_view_errors.clone();
         let check_button_settings_show_preview = preview_struct.settings_show_preview.clone();
         let image_preview = preview_struct.image_preview.clone();
         let gui_data_clone = gui_data.clone();
 
-        self.event_controller_key.connect_key_pressed(opening_enter_function_ported);
+        self.event_controller_key
+            .connect_key_pressed(opening_enter_function_ported);
         let preview_path = preview_path.clone();
         let nb_object = self.nb_object.clone();
 
-        self.event_controller_key
-            .clone()
-            .connect_key_released(move |event_controller_key, _key_value, key_code, _modifier_type| {
+        self.event_controller_key.clone().connect_key_released(
+            move |event_controller_key, _key_value, key_code, _modifier_type| {
                 if key_code == KEY_DELETE {
                     glib::MainContext::default().spawn_local(delete_things(gui_data_clone.clone()));
                 }
@@ -258,7 +288,8 @@ impl SubView {
                     nb_object.column_path,
                     nb_object.column_name,
                 );
-            });
+            },
+        );
     }
 
     fn setup(&self, preview_path: &Rc<RefCell<String>>, gui_data: &GuiData) {
@@ -282,8 +313,16 @@ impl SubView {
         match self.enum_value {
             NotebookMainEnum::Duplicate => {
                 let columns_colors = (ColumnsDuplicates::Color as i32, ColumnsDuplicates::TextColor as i32);
-                let activatable_colors = (ColumnsDuplicates::ActivatableSelectButton as i32, ColumnsDuplicates::Color as i32);
-                create_default_selection_button_column(tree_view, ColumnsDuplicates::SelectionButton as i32, model, Some(activatable_colors));
+                let activatable_colors = (
+                    ColumnsDuplicates::ActivatableSelectButton as i32,
+                    ColumnsDuplicates::Color as i32,
+                );
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsDuplicates::SelectionButton as i32,
+                    model,
+                    Some(activatable_colors),
+                );
                 create_default_columns(
                     tree_view,
                     &[
@@ -297,13 +336,21 @@ impl SubView {
                 assert_eq!(tree_view.columns().len(), 5);
             }
             NotebookMainEnum::EmptyDirectories => {
-                create_default_selection_button_column(tree_view, ColumnsEmptyFolders::SelectionButton as i32, model, None);
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsEmptyFolders::SelectionButton as i32,
+                    model,
+                    None,
+                );
                 create_default_columns(
                     tree_view,
                     &[
                         (ColumnsEmptyFolders::Name as i32, ColumnSort::Default),
                         (ColumnsEmptyFolders::Path as i32, ColumnSort::Default),
-                        (ColumnsEmptyFolders::Modification as i32, ColumnSort::Custom(ColumnsEmptyFolders::ModificationAsSecs as i32)),
+                        (
+                            ColumnsEmptyFolders::Modification as i32,
+                            ColumnSort::Custom(ColumnsEmptyFolders::ModificationAsSecs as i32),
+                        ),
                     ],
                     None,
                 );
@@ -314,30 +361,49 @@ impl SubView {
                 create_default_columns(
                     tree_view,
                     &[
-                        (ColumnsBigFiles::Size as i32, ColumnSort::Custom(ColumnsBigFiles::SizeAsBytes as i32)),
+                        (
+                            ColumnsBigFiles::Size as i32,
+                            ColumnSort::Custom(ColumnsBigFiles::SizeAsBytes as i32),
+                        ),
                         (ColumnsBigFiles::Name as i32, ColumnSort::Default),
                         (ColumnsBigFiles::Path as i32, ColumnSort::Default),
-                        (ColumnsBigFiles::Modification as i32, ColumnSort::Custom(ColumnsBigFiles::ModificationAsSecs as i32)),
+                        (
+                            ColumnsBigFiles::Modification as i32,
+                            ColumnSort::Custom(ColumnsBigFiles::ModificationAsSecs as i32),
+                        ),
                     ],
                     None,
                 );
                 assert_eq!(tree_view.columns().len(), 5);
             }
             NotebookMainEnum::EmptyFiles => {
-                create_default_selection_button_column(tree_view, ColumnsEmptyFiles::SelectionButton as i32, model, None);
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsEmptyFiles::SelectionButton as i32,
+                    model,
+                    None,
+                );
                 create_default_columns(
                     tree_view,
                     &[
                         (ColumnsEmptyFiles::Name as i32, ColumnSort::Default),
                         (ColumnsEmptyFiles::Path as i32, ColumnSort::Default),
-                        (ColumnsEmptyFiles::Modification as i32, ColumnSort::Custom(ColumnsEmptyFiles::ModificationAsSecs as i32)),
+                        (
+                            ColumnsEmptyFiles::Modification as i32,
+                            ColumnSort::Custom(ColumnsEmptyFiles::ModificationAsSecs as i32),
+                        ),
                     ],
                     None,
                 );
                 assert_eq!(tree_view.columns().len(), 4);
             }
             NotebookMainEnum::Temporary => {
-                create_default_selection_button_column(tree_view, ColumnsTemporaryFiles::SelectionButton as i32, model, None);
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsTemporaryFiles::SelectionButton as i32,
+                    model,
+                    None,
+                );
                 create_default_columns(
                     tree_view,
                     &[
@@ -353,9 +419,20 @@ impl SubView {
                 assert_eq!(tree_view.columns().len(), 4);
             }
             NotebookMainEnum::SimilarImages => {
-                let columns_colors = (ColumnsSimilarImages::Color as i32, ColumnsSimilarImages::TextColor as i32);
-                let activatable_colors = (ColumnsSimilarImages::ActivatableSelectButton as i32, ColumnsSimilarImages::Color as i32);
-                create_default_selection_button_column(tree_view, ColumnsSimilarImages::SelectionButton as i32, model, Some(activatable_colors));
+                let columns_colors = (
+                    ColumnsSimilarImages::Color as i32,
+                    ColumnsSimilarImages::TextColor as i32,
+                );
+                let activatable_colors = (
+                    ColumnsSimilarImages::ActivatableSelectButton as i32,
+                    ColumnsSimilarImages::Color as i32,
+                );
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsSimilarImages::SelectionButton as i32,
+                    model,
+                    Some(activatable_colors),
+                );
                 create_default_columns(
                     tree_view,
                     &[
@@ -371,9 +448,20 @@ impl SubView {
                 assert_eq!(tree_view.columns().len(), 7);
             }
             NotebookMainEnum::SimilarVideos => {
-                let columns_colors = (ColumnsSimilarVideos::Color as i32, ColumnsSimilarVideos::TextColor as i32);
-                let activatable_colors = (ColumnsSimilarVideos::ActivatableSelectButton as i32, ColumnsSimilarVideos::Color as i32);
-                create_default_selection_button_column(tree_view, ColumnsSimilarVideos::SelectionButton as i32, model, Some(activatable_colors));
+                let columns_colors = (
+                    ColumnsSimilarVideos::Color as i32,
+                    ColumnsSimilarVideos::TextColor as i32,
+                );
+                let activatable_colors = (
+                    ColumnsSimilarVideos::ActivatableSelectButton as i32,
+                    ColumnsSimilarVideos::Color as i32,
+                );
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsSimilarVideos::SelectionButton as i32,
+                    model,
+                    Some(activatable_colors),
+                );
                 create_default_columns(
                     tree_view,
                     &[
@@ -392,8 +480,16 @@ impl SubView {
             }
             NotebookMainEnum::SameMusic => {
                 let columns_colors = (ColumnsSameMusic::Color as i32, ColumnsSameMusic::TextColor as i32);
-                let activatable_colors = (ColumnsSameMusic::ActivatableSelectButton as i32, ColumnsSameMusic::Color as i32);
-                create_default_selection_button_column(tree_view, ColumnsSameMusic::SelectionButton as i32, model, Some(activatable_colors));
+                let activatable_colors = (
+                    ColumnsSameMusic::ActivatableSelectButton as i32,
+                    ColumnsSameMusic::Color as i32,
+                );
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsSameMusic::SelectionButton as i32,
+                    model,
+                    Some(activatable_colors),
+                );
                 create_default_columns(
                     tree_view,
                     &[
@@ -413,7 +509,12 @@ impl SubView {
                 assert_eq!(tree_view.columns().len(), 11);
             }
             NotebookMainEnum::Symlinks => {
-                create_default_selection_button_column(tree_view, ColumnsInvalidSymlinks::SelectionButton as i32, model, None);
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsInvalidSymlinks::SelectionButton as i32,
+                    model,
+                    None,
+                );
                 create_default_columns(
                     tree_view,
                     &[
@@ -431,21 +532,34 @@ impl SubView {
                 assert_eq!(tree_view.columns().len(), 6);
             }
             NotebookMainEnum::BrokenFiles => {
-                create_default_selection_button_column(tree_view, ColumnsBrokenFiles::SelectionButton as i32, model, None);
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsBrokenFiles::SelectionButton as i32,
+                    model,
+                    None,
+                );
                 create_default_columns(
                     tree_view,
                     &[
                         (ColumnsBrokenFiles::Name as i32, ColumnSort::Default),
                         (ColumnsBrokenFiles::Path as i32, ColumnSort::Default),
                         (ColumnsBrokenFiles::ErrorType as i32, ColumnSort::Default),
-                        (ColumnsBrokenFiles::Modification as i32, ColumnSort::Custom(ColumnsBrokenFiles::ModificationAsSecs as i32)),
+                        (
+                            ColumnsBrokenFiles::Modification as i32,
+                            ColumnSort::Custom(ColumnsBrokenFiles::ModificationAsSecs as i32),
+                        ),
                     ],
                     None,
                 );
                 assert_eq!(tree_view.columns().len(), 5);
             }
             NotebookMainEnum::BadExtensions => {
-                create_default_selection_button_column(tree_view, ColumnsBadExtensions::SelectionButton as i32, model, None);
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsBadExtensions::SelectionButton as i32,
+                    model,
+                    None,
+                );
                 create_default_columns(
                     tree_view,
                     &[
@@ -495,7 +609,11 @@ pub(crate) fn create_default_selection_button_column(
     (renderer, column)
 }
 
-pub(crate) fn create_default_columns(tree_view: &TreeView, columns: &[(i32, ColumnSort)], colors_columns_id: Option<(i32, i32)>) {
+pub(crate) fn create_default_columns(
+    tree_view: &TreeView,
+    columns: &[(i32, ColumnSort)],
+    colors_columns_id: Option<(i32, i32)>,
+) {
     for (col_id, sort_method) in columns {
         let renderer = CellRendererText::new();
         let column: TreeViewColumn = TreeViewColumn::new();
@@ -557,12 +675,19 @@ pub(crate) fn show_preview(
             ) {
                 Ok(t) => t.image,
                 Err(e) => {
-                    add_text_to_text_view(text_view_errors, &flg!("preview_image_opening_failure", name = file_name, reason = e));
+                    add_text_to_text_view(
+                        text_view_errors,
+                        &flg!("preview_image_opening_failure", name = file_name, reason = e),
+                    );
                     break 'dir;
                 }
             };
-            let Some(pixbuf) = resize_pixbuf_dimension(&get_pixbuf_from_image(image), (800, 800), InterpType::Bilinear) else {
-                add_text_to_text_view(text_view_errors, &flg!("preview_image_resize_failure", name = file_name));
+            let Some(pixbuf) = resize_pixbuf_dimension(&get_pixbuf_from_image(image), (800, 800), InterpType::Bilinear)
+            else {
+                add_text_to_text_view(
+                    text_view_errors,
+                    &flg!("preview_image_resize_failure", name = file_name),
+                );
                 break 'dir;
             };
 
@@ -605,17 +730,50 @@ pub enum SharedModelEnum {
 impl SharedModelEnum {
     pub(crate) fn save_all_in_one(&self, path: &str) -> Result<(), String> {
         match self {
-            Self::Duplicates(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_duplicates")),
-            Self::EmptyFolder(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_empty_directories")),
-            Self::EmptyFiles(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_empty_files")),
-            Self::Temporary(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_temporary_files")),
-            Self::BigFile(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_big_files")),
-            Self::SimilarImages(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_similar_images")),
-            Self::SimilarVideos(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_similar_videos")),
-            Self::SameMusic(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_same_music")),
-            Self::Symlinks(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_invalid_symlinks")),
-            Self::BrokenFiles(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_broken_files")),
-            Self::BadExtensions(state) => state.borrow().as_ref().map(|x| x.save_all_in_one(path, "results_bad_extensions")),
+            Self::Duplicates(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_duplicates")),
+            Self::EmptyFolder(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_empty_directories")),
+            Self::EmptyFiles(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_empty_files")),
+            Self::Temporary(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_temporary_files")),
+            Self::BigFile(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_big_files")),
+            Self::SimilarImages(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_similar_images")),
+            Self::SimilarVideos(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_similar_videos")),
+            Self::SameMusic(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_same_music")),
+            Self::Symlinks(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_invalid_symlinks")),
+            Self::BrokenFiles(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_broken_files")),
+            Self::BadExtensions(state) => state
+                .borrow()
+                .as_ref()
+                .map(|x| x.save_all_in_one(path, "results_bad_extensions")),
         }
         .transpose()
         .map_err(|e| e.to_string())?;

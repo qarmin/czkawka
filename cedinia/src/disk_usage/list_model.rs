@@ -1,5 +1,7 @@
-use czkawka_core::tools::disk_usage::category::FileCategory;
-use czkawka_core::tools::disk_usage::tree::{DiskNode, DiskTree, NodeKind};
+use czkawka_core::tools::disk_usage::{
+    category::FileCategory,
+    tree::{DiskNode, DiskTree, NodeKind},
+};
 
 /// The list shows only the biggest entries of a directory so that huge directories stay fast on phones.
 pub(crate) const MAX_ROWS: usize = 200;
@@ -44,7 +46,11 @@ fn size_of_level(tree: &DiskTree, current: &[u32]) -> u64 {
 }
 
 fn fraction(size: u64, total: u64) -> f32 {
-    if total == 0 { 0.0 } else { (size as f64 / total as f64) as f32 }
+    if total == 0 {
+        0.0
+    } else {
+        (size as f64 / total as f64) as f32
+    }
 }
 
 fn row_kind(node: &DiskNode) -> RowKind {
@@ -99,7 +105,8 @@ pub(crate) fn build_rows(tree: &DiskTree, current: &[u32]) -> Vec<Row> {
 
 /// Names of the directories leading to `current`, starting with `all_label` for the whole scan.
 pub(crate) fn breadcrumb(tree: &DiskTree, current: &[u32], all_label: &str) -> Vec<String> {
-    let names = (1..=current.len()).filter_map(|length| tree.node(&current[..length]).map(|node| node.name.to_string()));
+    let names =
+        (1..=current.len()).filter_map(|length| tree.node(&current[..length]).map(|node| node.name.to_string()));
     std::iter::once(all_label.to_string()).chain(names).collect()
 }
 
@@ -119,9 +126,15 @@ mod tests {
     fn sample_tree() -> DiskTree {
         let photos = DiskNode::directory(
             "photos",
-            vec![DiskNode::file("a.jpg", 600, FileCategory::Image), DiskNode::file("b.jpg", 200, FileCategory::Image)],
+            vec![
+                DiskNode::file("a.jpg", 600, FileCategory::Image),
+                DiskNode::file("b.jpg", 200, FileCategory::Image),
+            ],
         );
-        let root = DiskNode::directory("/data", vec![photos, DiskNode::file("movie.mkv", 200, FileCategory::Video)]);
+        let root = DiskNode::directory(
+            "/data",
+            vec![photos, DiskNode::file("movie.mkv", 200, FileCategory::Video)],
+        );
         DiskTree::new(vec![root])
     }
 
@@ -141,7 +154,10 @@ mod tests {
     fn directory_level_lists_children_biggest_first_with_fractions() {
         let rows = build_rows(&sample_tree(), &[0]);
 
-        assert_eq!(rows.iter().map(|row| row.name.as_str()).collect::<Vec<_>>(), ["photos", "movie.mkv"]);
+        assert_eq!(
+            rows.iter().map(|row| row.name.as_str()).collect::<Vec<_>>(),
+            ["photos", "movie.mkv"]
+        );
         assert_fraction(rows[0].fraction, 0.8);
         assert_fraction(rows[1].fraction, 0.2);
         assert_eq!(rows[0].address, Some(vec![0, 0]));
@@ -155,7 +171,9 @@ mod tests {
 
     #[test]
     fn entries_over_the_limit_are_merged_into_one_others_row() {
-        let files = (0..MAX_ROWS + 3).map(|index| DiskNode::file(format!("f{index:04}"), 10, FileCategory::Other)).collect();
+        let files = (0..MAX_ROWS + 3)
+            .map(|index| DiskNode::file(format!("f{index:04}"), 10, FileCategory::Other))
+            .collect();
         let tree = DiskTree::new(vec![DiskNode::directory("/many", files)]);
 
         let rows = build_rows(&tree, &[0]);

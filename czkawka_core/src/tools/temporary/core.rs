@@ -1,20 +1,28 @@
-use std::fs::DirEntry;
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::{
+    fs::DirEntry,
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use rayon::prelude::*;
 
-use crate::common::dir_traversal::{common_read_dir, get_modified_time};
-use crate::common::directories::Directories;
-use crate::common::items::ExcludedItems;
-use crate::common::model::{CheckingMethod, ToolType, WorkContinueStatus};
-use crate::common::progress_data::{ProgressData, ToolStage};
-use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
-use crate::common::tool_data::CommonToolData;
-use crate::tools::temporary::{Info, Temporary, TemporaryFileEntry, TemporaryParameters};
+use crate::{
+    common::{
+        dir_traversal::{common_read_dir, get_modified_time},
+        directories::Directories,
+        items::ExcludedItems,
+        model::{CheckingMethod, ToolType, WorkContinueStatus},
+        progress_data::{ProgressData, ToolStage},
+        progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        tool_data::CommonToolData,
+    },
+    tools::temporary::{Info, Temporary, TemporaryFileEntry, TemporaryParameters},
+};
 
 impl Temporary {
     pub fn new(params: TemporaryParameters) -> Self {
@@ -27,15 +35,21 @@ impl Temporary {
     }
 
     #[fun_time(message = "check_files", level = "debug")]
-    pub(crate) fn check_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn check_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.params.extensions.is_empty() {
-            self.common_data.text_messages.critical = Some("No temporary file extensions defined. Add at least one extension to search for.".to_string());
+            self.common_data.text_messages.critical =
+                Some("No temporary file extensions defined. Add at least one extension to search for.".to_string());
             return WorkContinueStatus::Stop;
         }
 
         let mut folders_to_check: Vec<PathBuf> = self.common_data.directories.included_directories.clone();
 
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::CollectingFiles(CheckingMethod::None), 0, 0);
+        let progress_handler =
+            prepare_thread_handler_common(progress_sender, ToolStage::CollectingFiles(CheckingMethod::None), 0, 0);
 
         while !folders_to_check.is_empty() {
             if check_if_stop_received(stop_flag) {
@@ -73,7 +87,8 @@ impl Temporary {
                                 &self.common_data.excluded_items,
                             );
                         } else if file_type.is_file()
-                            && let Some(file_entry) = self.get_file_entry(progress_handler.items_counter(), &entry_data, &mut warnings)
+                            && let Some(file_entry) =
+                                self.get_file_entry(progress_handler.items_counter(), &entry_data, &mut warnings)
                         {
                             fe_result.push(file_entry);
                         }
@@ -101,7 +116,12 @@ impl Temporary {
         WorkContinueStatus::Continue
     }
 
-    pub(crate) fn get_file_entry(&self, items_counter: &Arc<AtomicUsize>, entry_data: &DirEntry, warnings: &mut Vec<String>) -> Option<TemporaryFileEntry> {
+    pub(crate) fn get_file_entry(
+        &self,
+        items_counter: &Arc<AtomicUsize>,
+        entry_data: &DirEntry,
+        warnings: &mut Vec<String>,
+    ) -> Option<TemporaryFileEntry> {
         items_counter.fetch_add(1, Ordering::Relaxed);
 
         let current_file_name = entry_data.path();
@@ -112,7 +132,12 @@ impl Temporary {
         let file_name = entry_data.file_name();
         let file_name_ascii_lowercase = file_name.to_ascii_lowercase();
         let file_name_lowercase = file_name_ascii_lowercase.to_string_lossy();
-        if !self.params.extensions.iter().any(|f| file_name_lowercase.ends_with(f.as_str())) {
+        if !self
+            .params
+            .extensions
+            .iter()
+            .any(|f| file_name_lowercase.ends_with(f.as_str()))
+        {
             return None;
         }
 

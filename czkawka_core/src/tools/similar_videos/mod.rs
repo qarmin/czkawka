@@ -4,18 +4,18 @@ pub mod traits;
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeMap;
-use std::ops::RangeInclusive;
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::{
+    collections::BTreeMap,
+    ops::RangeInclusive,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use rusty_chromaprint::Configuration;
 use serde::{Deserialize, Serialize};
 use similario_core::VideoSignature;
 
-use crate::common::model::FileEntry;
-use crate::common::tool_data::CommonToolData;
-use crate::common::traits::ResultEntry;
+use crate::common::{model::FileEntry, tool_data::CommonToolData, traits::ResultEntry};
 
 pub const MAX_TOLERANCE: i32 = 20;
 

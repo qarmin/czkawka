@@ -1,19 +1,28 @@
-use std::io::Read;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::{fs, io, mem};
+use std::{
+    fs, io,
+    io::Read,
+    mem,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use log::debug;
 use rayon::prelude::*;
 
-use crate::common::dir_traversal::{DirTraversalBuilder, DirTraversalResult};
-use crate::common::model::{CheckingMethod, FileEntry, ToolType, WorkContinueStatus};
-use crate::common::progress_data::{ProgressData, ToolStage};
-use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
-use crate::common::tool_data::CommonToolData;
-use crate::tools::empty_files::{EmptyFiles, EmptyFilesParameters, Info};
+use crate::{
+    common::{
+        dir_traversal::{DirTraversalBuilder, DirTraversalResult},
+        model::{CheckingMethod, FileEntry, ToolType, WorkContinueStatus},
+        progress_data::{ProgressData, ToolStage},
+        progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        tool_data::CommonToolData,
+    },
+    tools::empty_files::{EmptyFiles, EmptyFilesParameters, Info},
+};
 
 const CHUNK_SIZE: usize = 8 * 1024;
 
@@ -58,9 +67,17 @@ impl EmptyFiles {
     }
 
     #[fun_time(message = "collect_files", level = "debug")]
-    pub(crate) fn collect_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn collect_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         let checking_method = self.effective_checking_method();
-        let max_size = if checking_method == CheckingMethod::EmptyFilesContent { u64::MAX } else { 0 };
+        let max_size = if checking_method == CheckingMethod::EmptyFilesContent {
+            u64::MAX
+        } else {
+            0
+        };
 
         let result = DirTraversalBuilder::new()
             .common_data(&self.common_data)
@@ -73,7 +90,10 @@ impl EmptyFiles {
             .run();
 
         match result {
-            DirTraversalResult::SuccessFiles { grouped_file_entries, warnings } => {
+            DirTraversalResult::SuccessFiles {
+                grouped_file_entries,
+                warnings,
+            } => {
                 for fe in grouped_file_entries.into_values().flatten() {
                     if fe.size == 0 {
                         self.empty_files.push(fe);
@@ -94,14 +114,23 @@ impl EmptyFiles {
     }
 
     #[fun_time(message = "check_content", level = "debug")]
-    pub(crate) fn check_content(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn check_content(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         let files = mem::take(&mut self.files_to_check);
         if files.is_empty() {
             return WorkContinueStatus::Continue;
         }
 
         let total_size: u64 = files.iter().map(|fe| fe.size).sum();
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::EmptyFilesCheckingContent, files.len(), total_size);
+        let progress_handler = prepare_thread_handler_common(
+            progress_sender,
+            ToolStage::EmptyFilesCheckingContent,
+            files.len(),
+            total_size,
+        );
 
         let search_non_printable = self.params.search_non_printable_content_files;
         let stopped = AtomicBool::new(false);
@@ -138,7 +167,11 @@ impl EmptyFiles {
     }
 
     #[fun_time(message = "check_files", level = "debug")]
-    pub(crate) fn check_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn check_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.collect_files(stop_flag, progress_sender) == WorkContinueStatus::Stop {
             return WorkContinueStatus::Stop;
         }

@@ -1,15 +1,19 @@
-use std::collections::HashMap;
-use std::sync::Arc;
-use std::sync::atomic::Ordering;
-use std::thread;
+use std::{
+    collections::HashMap,
+    sync::{Arc, atomic::Ordering},
+    thread,
+};
 
 use czkawka_core::tools::disk_usage::extensions::{ExtensionStat, extension_stats};
 use humansize::{BINARY, format_size};
 use log::error;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
-use crate::disk_usage::view::{ChartContext, request_render};
-use crate::{DiskUsageExtensionRow, DiskUsageState, MainWindow, flk};
+use crate::{
+    DiskUsageExtensionRow, DiskUsageState, MainWindow,
+    disk_usage::view::{ChartContext, request_render},
+    flk,
+};
 
 const MAX_ROWS: usize = 300;
 
@@ -39,7 +43,8 @@ fn stats_for_zoom(context: &ChartContext, zoom: &[u32]) -> Arc<Vec<ExtensionStat
             if zoom.is_empty() {
                 extension_stats(&tree.roots)
             } else {
-                tree.node(zoom).map_or_else(Vec::new, |node| extension_stats(std::slice::from_ref(node)))
+                tree.node(zoom)
+                    .map_or_else(Vec::new, |node| extension_stats(std::slice::from_ref(node)))
             }
         })
     };
@@ -56,7 +61,13 @@ pub(super) fn toggled(app: &MainWindow, context: &Arc<ChartContext>) {
         refresh(app, context);
         return;
     }
-    let had_highlight = context.view.lock().expect("View mutex poisoned").highlighted_extension.take().is_some();
+    let had_highlight = context
+        .view
+        .lock()
+        .expect("View mutex poisoned")
+        .highlighted_extension
+        .take()
+        .is_some();
     if had_highlight {
         request_render(app, context);
     }
@@ -70,13 +81,15 @@ pub(super) fn refresh(app: &MainWindow, context: &Arc<ChartContext>) {
     let generation = context.extensions_generation.fetch_add(1, Ordering::Relaxed) + 1;
     let zoom = context.view.lock().expect("View mutex poisoned").zoom.clone();
     let (weak, context) = (app.as_weak(), Arc::clone(context));
-    let spawned = thread::Builder::new().name("disk-usage-extensions".into()).spawn(move || {
-        let stats = stats_for_zoom(&context, &zoom);
-        let published = weak.upgrade_in_event_loop(move |app| publish(&app, &context, generation, &stats));
-        if let Err(e) = published {
-            error!("Failed to show the extension list: {e}");
-        }
-    });
+    let spawned = thread::Builder::new()
+        .name("disk-usage-extensions".into())
+        .spawn(move || {
+            let stats = stats_for_zoom(&context, &zoom);
+            let published = weak.upgrade_in_event_loop(move |app| publish(&app, &context, generation, &stats));
+            if let Err(e) = published {
+                error!("Failed to show the extension list: {e}");
+            }
+        });
     if let Err(e) = spawned {
         error!("Failed to start the thread counting extensions: {e}");
     }
@@ -105,7 +118,8 @@ fn publish(app: &MainWindow, context: &ChartContext, generation: u64, stats: &[E
         })
         .collect::<Vec<_>>();
     drop(view);
-    app.global::<DiskUsageState>().set_extension_rows(ModelRc::new(VecModel::from(rows)));
+    app.global::<DiskUsageState>()
+        .set_extension_rows(ModelRc::new(VecModel::from(rows)));
 }
 
 fn display_name(extension: &str) -> String {

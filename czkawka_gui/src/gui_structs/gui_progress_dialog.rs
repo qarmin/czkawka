@@ -1,9 +1,6 @@
-use gtk4::prelude::*;
-use gtk4::{Builder, EventControllerKey, Label, Window};
+use gtk4::{Builder, EventControllerKey, Label, Window, prelude::*};
 
-use crate::gtk_traits::WidgetTraits;
-use crate::helpers::image_operations::set_icon_of_button;
-use crate::{CZK_ICON_STOP, flg};
+use crate::{CZK_ICON_STOP, flg, gtk_traits::WidgetTraits, helpers::image_operations::set_icon_of_button};
 
 #[derive(Clone)]
 pub struct GuiProgressDialog {
@@ -32,11 +29,13 @@ impl GuiProgressDialog {
         window_progress.set_transient_for(Some(window_main));
         window_progress.set_modal(true);
 
-        let progress_bar_current_stage: gtk4::ProgressBar = builder.object("progress_bar_current_stage").expect("Cambalache");
+        let progress_bar_current_stage: gtk4::ProgressBar =
+            builder.object("progress_bar_current_stage").expect("Cambalache");
         let progress_bar_all_stages: gtk4::ProgressBar = builder.object("progress_bar_all_stages").expect("Cambalache");
 
         let label_stage: gtk4::Label = builder.object("label_stage").expect("Cambalache");
-        let label_progress_current_stage: gtk4::Label = builder.object("label_progress_current_stage").expect("Cambalache");
+        let label_progress_current_stage: gtk4::Label =
+            builder.object("label_progress_current_stage").expect("Cambalache");
         let label_progress_all_stages: gtk4::Label = builder.object("label_progress_all_stages").expect("Cambalache");
 
         let grid_progress: gtk4::Grid = builder.object("grid_progress").expect("Cambalache");
@@ -62,9 +61,12 @@ impl GuiProgressDialog {
     pub(crate) fn update_language(&self) {
         self.window_progress.set_title(Some(&flg!("window_progress_title")));
 
-        self.button_stop_in_dialog.get_widget_of_type::<Label>(true).set_text(&flg!("progress_stop_button"));
+        self.button_stop_in_dialog
+            .get_widget_of_type::<Label>(true)
+            .set_text(&flg!("progress_stop_button"));
 
-        self.label_progress_current_stage.set_label(&flg!("progress_current_stage"));
+        self.label_progress_current_stage
+            .set_label(&flg!("progress_current_stage"));
         self.label_progress_all_stages.set_label(&flg!("progress_all_stages"));
     }
 }

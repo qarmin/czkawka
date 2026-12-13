@@ -1,6 +1,6 @@
 import os
-import sys
 import re
+import sys
 
 excluded = ["theme_changed"]  # Executed from Slint
 
@@ -26,14 +26,14 @@ def find_files(root: str, ext: str, folder: str | None) -> list[str]:
 def read_files(files: list[str]) -> str:
     content = ""
     for f in files:
-        with open(f, "r", encoding="utf-8") as file:
+        with open(f, encoding="utf-8") as file:
             content += file.read() + "\n"
     return content
 
 
 def extract_callbacks(slint_path: str) -> list[str]:
     callbacks = []
-    with open(slint_path, "r", encoding="utf-8") as f:
+    with open(slint_path, encoding="utf-8") as f:
         content = f.read()
 
     pattern = r"callback\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\("

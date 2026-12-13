@@ -1,10 +1,14 @@
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::{
+    process::{Command, Stdio},
+    time::{Duration, Instant},
+};
 
-use crate::common::process_utils::disable_windows_console_window;
-use crate::flc;
-use crate::helpers::messages::Messages;
-use crate::tools::video_optimizer::{HardwareEncoder, VideoCodec};
+use crate::{
+    common::process_utils::disable_windows_console_window,
+    flc,
+    helpers::messages::Messages,
+    tools::video_optimizer::{HardwareEncoder, VideoCodec},
+};
 
 /// Whether the external programs needed by the video tools can be started from `PATH`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +43,12 @@ impl FfmpegAvailability {
 fn program_starts(name: &str) -> bool {
     let mut command = Command::new(name);
     disable_windows_console_window(&mut command);
-    command.arg("-version").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+    command
+        .arg("-version")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
 }
 
 /// Checks which of `ffmpeg` and `ffprobe` can be started from `PATH`.
@@ -62,7 +71,10 @@ pub(crate) fn ensure_ffmpeg_programs_available(messages: &mut Messages) -> bool 
     messages.critical = Some(format!(
         "{}\n{}",
         flc!("core_ffmpeg_not_found"),
-        flc!("core_ffmpeg_missing_programs", programs = availability.missing_programs())
+        flc!(
+            "core_ffmpeg_missing_programs",
+            programs = availability.missing_programs()
+        )
     ));
     #[cfg(target_os = "windows")]
     messages.errors.push(flc!("core_ffmpeg_not_found_windows"));
@@ -73,7 +85,11 @@ pub(crate) fn ensure_ffmpeg_programs_available(messages: &mut Messages) -> bool 
 /// Each candidate is tested by attempting a 1-frame encode; encoders that fail
 /// (missing driver, missing library like libcuda.so, unsupported GPU, ...) are excluded.
 pub fn get_working_hardware_encoders() -> Vec<HardwareEncoder> {
-    HardwareEncoder::all_non_none().iter().copied().filter(|&enc| test_hardware_encoder(enc)).collect()
+    HardwareEncoder::all_non_none()
+        .iter()
+        .copied()
+        .filter(|&enc| test_hardware_encoder(enc))
+        .collect()
 }
 
 fn test_hardware_encoder(encoder: HardwareEncoder) -> bool {
@@ -87,7 +103,9 @@ fn test_hardware_encoder(encoder: HardwareEncoder) -> bool {
 }
 
 fn test_encoder_simple(encoder_name: &str) -> bool {
-    PROBE_FRAME_SIZES.iter().any(|&size| run_probe(encoder_name, size, None))
+    PROBE_FRAME_SIZES
+        .iter()
+        .any(|&size| run_probe(encoder_name, size, None))
 }
 
 fn run_probe(encoder_name: &str, size: u32, vaapi_device: Option<&str>) -> bool {
@@ -145,7 +163,11 @@ fn test_vaapi_encoder(encoder_name: &str) -> bool {
     (128..=132u32)
         .map(|index| format!("/dev/dri/renderD{index}"))
         .filter(|device| std::path::Path::new(device).exists())
-        .any(|device| PROBE_FRAME_SIZES.iter().any(|&size| run_probe(encoder_name, size, Some(&device))))
+        .any(|device| {
+            PROBE_FRAME_SIZES
+                .iter()
+                .any(|&size| run_probe(encoder_name, size, Some(&device)))
+        })
 }
 
 /// Returns a list of hardware acceleration methods supported by the installed ffmpeg,
@@ -173,9 +195,21 @@ mod tests {
 
     #[test]
     fn availability_from_probes() {
-        assert_eq!(FfmpegAvailability::from_probes(true, true), FfmpegAvailability::Available);
-        assert_eq!(FfmpegAvailability::from_probes(false, true), FfmpegAvailability::MissingFfmpeg);
-        assert_eq!(FfmpegAvailability::from_probes(true, false), FfmpegAvailability::MissingFfprobe);
-        assert_eq!(FfmpegAvailability::from_probes(false, false), FfmpegAvailability::MissingFfmpegAndFfprobe);
+        assert_eq!(
+            FfmpegAvailability::from_probes(true, true),
+            FfmpegAvailability::Available
+        );
+        assert_eq!(
+            FfmpegAvailability::from_probes(false, true),
+            FfmpegAvailability::MissingFfmpeg
+        );
+        assert_eq!(
+            FfmpegAvailability::from_probes(true, false),
+            FfmpegAvailability::MissingFfprobe
+        );
+        assert_eq!(
+            FfmpegAvailability::from_probes(false, false),
+            FfmpegAvailability::MissingFfmpegAndFfprobe
+        );
     }
 }

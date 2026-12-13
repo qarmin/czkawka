@@ -1,15 +1,9 @@
 // ...new file: enums.rs...
-use czkawka_core::tools::bad_extensions::BadExtensions;
-use czkawka_core::tools::big_file::BigFile;
-use czkawka_core::tools::broken_files::BrokenFiles;
-use czkawka_core::tools::duplicate::DuplicateFinder;
-use czkawka_core::tools::empty_files::EmptyFiles;
-use czkawka_core::tools::empty_folder::EmptyFolder;
-use czkawka_core::tools::invalid_symlinks::InvalidSymlinks;
-use czkawka_core::tools::same_music::SameMusic;
-use czkawka_core::tools::similar_images::SimilarImages;
-use czkawka_core::tools::similar_videos::SimilarVideos;
-use czkawka_core::tools::temporary::Temporary;
+use czkawka_core::tools::{
+    bad_extensions::BadExtensions, big_file::BigFile, broken_files::BrokenFiles, duplicate::DuplicateFinder,
+    empty_files::EmptyFiles, empty_folder::EmptyFolder, invalid_symlinks::InvalidSymlinks, same_music::SameMusic,
+    similar_images::SimilarImages, similar_videos::SimilarVideos, temporary::Temporary,
+};
 
 #[derive(Eq, PartialEq, Copy, Clone, Debug)]
 pub enum PopoverTypes {

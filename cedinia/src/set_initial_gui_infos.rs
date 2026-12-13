@@ -1,13 +1,20 @@
 use slint::{ComponentHandle, Model, SharedString};
 
-use crate::settings::gui_settings_values::StringComboBoxItems;
-use crate::{BigFilesSettings, DuplicateSettings, GeneralSettings, MainWindow, SameMusicSettings, SimilarImagesSettings};
+use crate::{
+    BigFilesSettings, DuplicateSettings, GeneralSettings, MainWindow, SameMusicSettings, SimilarImagesSettings,
+    settings::gui_settings_values::StringComboBoxItems,
+};
 
 pub(crate) fn set_initial_gui_infos(app: &MainWindow) {
     let items = StringComboBoxItems::new();
 
-    fn display_names<T: std::fmt::Debug + Clone>(items: &[crate::settings::gui_settings_values::StringComboBoxItem<T>]) -> Vec<SharedString> {
-        items.iter().map(|e| SharedString::from(e.translated_display_name())).collect()
+    fn display_names<T: std::fmt::Debug + Clone>(
+        items: &[crate::settings::gui_settings_values::StringComboBoxItem<T>],
+    ) -> Vec<SharedString> {
+        items
+            .iter()
+            .map(|e| SharedString::from(e.translated_display_name()))
+            .collect()
     }
 
     let general = app.global::<GeneralSettings>();

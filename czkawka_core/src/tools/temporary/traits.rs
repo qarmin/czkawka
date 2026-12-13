@@ -1,16 +1,21 @@
-use std::io::prelude::*;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::prelude::*,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search};
-use crate::tools::temporary::{Info, Temporary, TemporaryParameters};
+use crate::{
+    common::{
+        model::WorkContinueStatus,
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
+        traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
+    },
+    tools::temporary::{Info, Temporary, TemporaryParameters},
+};
 
 impl AllTraits for Temporary {}
 
@@ -42,19 +47,31 @@ impl Search for Temporary {
 
 impl DeletingItems for Temporary {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.get_cd().delete_method == DeleteMethod::None {
             return WorkContinueStatus::Continue;
         }
         let files_to_delete = self.temporary_files.clone();
-        self.delete_simple_elements_and_add_to_messages(stop_flag, progress_sender, DeleteItemType::DeletingFiles(files_to_delete))
+        self.delete_simple_elements_and_add_to_messages(
+            stop_flag,
+            progress_sender,
+            DeleteItemType::DeletingFiles(files_to_delete),
+        )
     }
 }
 
 impl PrintResults for Temporary {
     fn write_results<T: Write>(&self, writer: &mut T) -> std::io::Result<()> {
         self.write_base_search_paths(writer)?;
-        writeln!(writer, "Found {} temporary files.\n", self.information.number_of_temporary_files)?;
+        writeln!(
+            writer,
+            "Found {} temporary files.\n",
+            self.information.number_of_temporary_files
+        )?;
 
         for file_entry in &self.temporary_files {
             writeln!(writer, "\"{}\"", file_entry.path.to_string_lossy())?;

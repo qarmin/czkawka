@@ -74,22 +74,27 @@ impl FileCategory {
     }
 
     pub fn from_path(path: &Path) -> Self {
-        path.extension().and_then(|extension| extension.to_str()).map_or(Self::Other, Self::from_extension)
+        path.extension()
+            .and_then(|extension| extension.to_str())
+            .map_or(Self::Other, Self::from_extension)
     }
 
     pub fn from_extension(extension: &str) -> Self {
         match extension.to_ascii_lowercase().as_str() {
             "mp3" | "flac" | "wav" | "aac" | "ogg" | "opus" | "m4a" | "wma" | "aiff" | "alac" => Self::Audio,
             "mp4" | "mkv" | "avi" | "mov" | "webm" | "m4v" | "wmv" | "mpg" | "mpeg" | "ts" | "flv" => Self::Video,
-            "jpg" | "jpeg" | "png" | "gif" | "bmp" | "webp" | "tiff" | "tif" | "svg" | "heic" | "avif" | "jxl" | "raw" | "cr2" | "nef" | "arw" | "dng" | "rw2" | "raf" | "orf"
-            | "3fr" | "fff" | "pef" | "srw" | "rwl" | "x3f" => Self::Image,
+            "jpg" | "jpeg" | "png" | "gif" | "bmp" | "webp" | "tiff" | "tif" | "svg" | "heic" | "avif" | "jxl"
+            | "raw" | "cr2" | "nef" | "arw" | "dng" | "rw2" | "raf" | "orf" | "3fr" | "fff" | "pef" | "srw" | "rwl"
+            | "x3f" => Self::Image,
             "zip" | "7z" | "rar" | "tar" | "gz" | "xz" | "bz2" | "zst" | "cab" | "lz4" => Self::Archive,
-            "pdf" | "doc" | "docx" | "odt" | "rtf" | "txt" | "md" | "xls" | "xlsx" | "ods" | "ppt" | "pptx" | "odp" | "epub" => Self::Document,
-            "rs" | "c" | "h" | "hpp" | "cpp" | "cc" | "py" | "js" | "tsx" | "jsx" | "java" | "kt" | "go" | "php" | "rb" | "swift" | "cs" | "toml" | "json" | "yaml" | "yml"
-            | "xml" | "html" | "css" | "scss" | "sh" | "slint" | "gd" | "comp" | "vert" | "frag" | "geom" | "wasm" | "d" => Self::Code,
+            "pdf" | "doc" | "docx" | "odt" | "rtf" | "txt" | "md" | "xls" | "xlsx" | "ods" | "ppt" | "pptx" | "odp"
+            | "epub" => Self::Document,
+            "rs" | "c" | "h" | "hpp" | "cpp" | "cc" | "py" | "js" | "tsx" | "jsx" | "java" | "kt" | "go" | "php"
+            | "rb" | "swift" | "cs" | "toml" | "json" | "yaml" | "yml" | "xml" | "html" | "css" | "scss" | "sh"
+            | "slint" | "gd" | "comp" | "vert" | "frag" | "geom" | "wasm" | "d" => Self::Code,
             "iso" | "img" | "dmg" | "vmdk" | "qcow2" | "vdi" | "vhd" | "vhdx" => Self::DiskImage,
-            "exe" | "dll" | "so" | "bin" | "appimage" | "deb" | "rpm" | "msi" | "apk" | "msu" | "ocx" | "node" | "rlib" | "rmeta" | "o" | "a" | "obj" | "pdb" | "bc" | "class"
-            | "pyc" => Self::Binary,
+            "exe" | "dll" | "so" | "bin" | "appimage" | "deb" | "rpm" | "msi" | "apk" | "msu" | "ocx" | "node"
+            | "rlib" | "rmeta" | "o" | "a" | "obj" | "pdb" | "bc" | "class" | "pyc" => Self::Binary,
             _ => Self::Other,
         }
     }
@@ -108,11 +113,21 @@ impl FileCategory {
             Some(Self::Video)
         } else if mime.starts_with("image/") {
             Some(Self::Image)
-        } else if ["zip", "tar", "rar", "7z", "archive", "compressed"].iter().any(|part| mime.contains(part)) {
+        } else if ["zip", "tar", "rar", "7z", "archive", "compressed"]
+            .iter()
+            .any(|part| mime.contains(part))
+        {
             Some(Self::Archive)
-        } else if mime.starts_with("text/") || ["pdf", "document", "sheet", "presentation"].iter().any(|part| mime.contains(part)) {
+        } else if mime.starts_with("text/")
+            || ["pdf", "document", "sheet", "presentation"]
+                .iter()
+                .any(|part| mime.contains(part))
+        {
             Some(Self::Document)
-        } else if ["elf", "executable", "sharedlib", "mach-binary", "pe32"].iter().any(|part| mime.contains(part)) {
+        } else if ["elf", "executable", "sharedlib", "mach-binary", "pe32"]
+            .iter()
+            .any(|part| mime.contains(part))
+        {
             Some(Self::Binary)
         } else {
             None

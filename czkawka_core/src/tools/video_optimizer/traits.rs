@@ -1,25 +1,34 @@
-use std::io::Write;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::Write,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use humansize::{BINARY, format_size};
 
-use crate::common::consts::VIDEO_FILES_EXTENSIONS;
-use crate::common::ffmpeg_utils::ensure_ffmpeg_programs_available;
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, FixingItems, PrintResults, Search};
-use crate::tools::video_optimizer::{Info, VideoOptimizer, VideoOptimizerFixParams, VideoOptimizerParameters};
+use crate::{
+    common::{
+        consts::VIDEO_FILES_EXTENSIONS,
+        ffmpeg_utils::ensure_ffmpeg_programs_available,
+        model::WorkContinueStatus,
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData},
+        traits::{AllTraits, DebugPrint, DeletingItems, FixingItems, PrintResults, Search},
+    },
+    tools::video_optimizer::{Info, VideoOptimizer, VideoOptimizerFixParams, VideoOptimizerParameters},
+};
 
 impl AllTraits for VideoOptimizer {}
 
 impl DeletingItems for VideoOptimizer {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, _stop_flag: &Arc<AtomicBool>, _progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        _stop_flag: &Arc<AtomicBool>,
+        _progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         unreachable!("VideoOptimizer does not support deleting files");
     }
 }
@@ -27,7 +36,12 @@ impl DeletingItems for VideoOptimizer {
 impl FixingItems for VideoOptimizer {
     type FixParams = VideoOptimizerFixParams;
     #[fun_time(message = "fix_items", level = "debug")]
-    fn fix_items(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>, fix_params: Self::FixParams) {
+    fn fix_items(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+        fix_params: Self::FixParams,
+    ) {
         self.fix_files(stop_flag, progress_sender, fix_params);
     }
 }
@@ -58,8 +72,16 @@ impl PrintResults for VideoOptimizer {
                 writeln!(writer)?;
 
                 let total_entries = self.video_transcode_result_entries.len();
-                let entries_needing_optimization = self.video_transcode_result_entries.iter().filter(|e| !e.codec.is_empty() && e.error.is_none()).count();
-                let failed_entries = self.video_transcode_result_entries.iter().filter(|e| e.error.is_some()).count();
+                let entries_needing_optimization = self
+                    .video_transcode_result_entries
+                    .iter()
+                    .filter(|e| !e.codec.is_empty() && e.error.is_none())
+                    .count();
+                let failed_entries = self
+                    .video_transcode_result_entries
+                    .iter()
+                    .filter(|e| e.error.is_some())
+                    .count();
 
                 writeln!(writer, "Total files found: {total_entries}")?;
                 writeln!(writer, "Files needing optimization: {entries_needing_optimization}")?;
@@ -84,8 +106,16 @@ impl PrintResults for VideoOptimizer {
                 writeln!(writer)?;
 
                 let total_entries = self.video_crop_result_entries.len();
-                let entries_with_crop_info = self.video_crop_result_entries.iter().filter(|e| !e.codec.is_empty() && e.error.is_none()).count();
-                let failed_entries = self.video_crop_result_entries.iter().filter(|e| e.error.is_some()).count();
+                let entries_with_crop_info = self
+                    .video_crop_result_entries
+                    .iter()
+                    .filter(|e| !e.codec.is_empty() && e.error.is_none())
+                    .count();
+                let failed_entries = self
+                    .video_crop_result_entries
+                    .iter()
+                    .filter(|e| e.error.is_some())
+                    .count();
 
                 writeln!(writer, "Total files found: {total_entries}")?;
                 writeln!(writer, "Files with crop information: {entries_with_crop_info}")?;
@@ -95,7 +125,8 @@ impl PrintResults for VideoOptimizer {
                 for entry in &self.video_crop_result_entries {
                     if !entry.codec.is_empty() {
                         let (left, top, right, bottom) = entry.new_image_dimensions;
-                        let new_image_dimensions = format!("  Crop: left={left}, top={top}, right={right}, bottom={bottom}");
+                        let new_image_dimensions =
+                            format!("  Crop: left={left}, top={top}, right={right}, bottom={bottom}");
                         writeln!(
                             writer,
                             "\"{}\" - Codec: {} - Dimensions: {}x{} - Size: {}{new_image_dimensions}",
@@ -115,8 +146,14 @@ impl PrintResults for VideoOptimizer {
 
     fn save_results_to_file_as_json(&self, file_name: &str, pretty_print: bool) -> std::io::Result<()> {
         match &self.params {
-            VideoOptimizerParameters::VideoTranscode(_) => self.save_results_to_file_as_json_internal(file_name, &self.video_transcode_result_entries, pretty_print),
-            VideoOptimizerParameters::VideoCrop(_) => self.save_results_to_file_as_json_internal(file_name, &self.video_crop_result_entries, pretty_print),
+            VideoOptimizerParameters::VideoTranscode(_) => self.save_results_to_file_as_json_internal(
+                file_name,
+                &self.video_transcode_result_entries,
+                pretty_print,
+            ),
+            VideoOptimizerParameters::VideoCrop(_) => {
+                self.save_results_to_file_as_json_internal(file_name, &self.video_crop_result_entries, pretty_print)
+            }
         }
     }
 }

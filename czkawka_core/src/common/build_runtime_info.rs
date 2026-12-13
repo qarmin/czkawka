@@ -21,7 +21,10 @@ impl BuildRuntimeInfo {
     /// Before `start_background_probes` or `detect_and_store` completes, all `*_runtime`
     /// fields are `false` and `probes_complete` is `false`.
     pub fn get() -> Self {
-        INFO.get_or_init(|| RwLock::new(Self::defaults())).read().expect("BuildRuntimeInfo lock poisoned").clone()
+        INFO.get_or_init(|| RwLock::new(Self::defaults()))
+            .read()
+            .expect("BuildRuntimeInfo lock poisoned")
+            .clone()
     }
 
     /// Spawns a background thread that runs all probes and stores the result.
@@ -59,7 +62,11 @@ impl BuildRuntimeInfo {
     /// Logs a compact one-line summary of runtime probe results via `log::info!`.
     pub fn log_runtime_summary(&self) {
         let yn = |b: bool| if b { "yes" } else { "no" };
-        log::info!("Runtime probes: FFmpeg={} FFprobe={}", yn(self.ffmpeg_runtime), yn(self.ffprobe_runtime),);
+        log::info!(
+            "Runtime probes: FFmpeg={} FFprobe={}",
+            yn(self.ffmpeg_runtime),
+            yn(self.ffprobe_runtime)
+        );
     }
 
     /// Returns a multi-line string with the full version line and runtime probe results,
@@ -100,6 +107,10 @@ impl BuildRuntimeInfo {
 
         let mut cmd = std::process::Command::new(name);
         disable_windows_console_window(&mut cmd);
-        cmd.arg("-version").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+        cmd.arg("-version")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success())
     }
 }

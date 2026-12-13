@@ -1,10 +1,16 @@
-use czkawka_core::tools::disk_usage::layout::{Layout, Shape};
-use czkawka_core::tools::disk_usage::tree::DiskTree;
+use czkawka_core::tools::disk_usage::{
+    layout::{Layout, Shape},
+    tree::DiskTree,
+};
 use slint::{ModelRc, SharedString, VecModel};
 
-use crate::DiskUsageHeaderLabel;
-use crate::disk_usage::describe::{format_total, node_name};
-use crate::disk_usage::view::absolute_address;
+use crate::{
+    DiskUsageHeaderLabel,
+    disk_usage::{
+        describe::{format_total, node_name},
+        view::absolute_address,
+    },
+};
 
 const LABEL_PADDING_PX: f32 = 4.0;
 /// Enough for any chart that is readable; keeps the Slint scene small when thousands of tiny folders are open.
@@ -19,7 +25,12 @@ pub(super) struct HeaderLabel {
 }
 
 /// Name and size of every folder that has a header bar, placed over the bar.
-pub(super) fn collect(tree: &DiskTree, layout: &Layout, zoom: &[u32], (chart_width, chart_height): (u32, u32)) -> Vec<HeaderLabel> {
+pub(super) fn collect(
+    tree: &DiskTree,
+    layout: &Layout,
+    zoom: &[u32],
+    (chart_width, chart_height): (u32, u32),
+) -> Vec<HeaderLabel> {
     layout
         .items
         .iter()

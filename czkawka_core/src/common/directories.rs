@@ -2,9 +2,7 @@ use std::path::{Path, PathBuf};
 #[cfg(target_family = "unix")]
 use std::{fs, os::unix::fs::MetadataExt};
 
-use crate::common::traits::ResultEntry;
-use crate::flc;
-use crate::helpers::messages::Messages;
+use crate::{common::traits::ResultEntry, flc, helpers::messages::Messages};
 
 #[derive(Debug, Clone, Default)]
 pub struct Directories {
@@ -92,13 +90,18 @@ impl Directories {
         let mut path = path.to_path_buf();
         if !path.exists() {
             if !is_excluded {
-                messages.warnings.push(flc!("core_path_must_exists", path = path.to_string_lossy().to_string()));
+                messages
+                    .warnings
+                    .push(flc!("core_path_must_exists", path = path.to_string_lossy().to_string()));
             }
             return (None, messages);
         }
 
         if !path.is_dir() && !path.is_file() {
-            messages.warnings.push(flc!("core_must_be_directory_or_file", path = path.to_string_lossy().to_string()));
+            messages.warnings.push(flc!(
+                "core_must_be_directory_or_file",
+                path = path.to_string_lossy().to_string()
+            ));
             return (None, messages);
         }
 
@@ -129,7 +132,11 @@ impl Directories {
         self.exclude_other_filesystems = Some(exclude_other_filesystems);
     }
 
-    pub(crate) fn optimize_directories(&mut self, recursive_search: bool, skip_exist_check: bool) -> Result<Messages, Messages> {
+    pub(crate) fn optimize_directories(
+        &mut self,
+        recursive_search: bool,
+        skip_exist_check: bool,
+    ) -> Result<Messages, Messages> {
         let mut messages: Messages = Messages::new();
 
         if self.original_included_paths.is_empty() {
@@ -160,7 +167,11 @@ impl Directories {
         if recursive_search && !self.exclude_other_filesystems.unwrap_or(false) {
             for kk in [&mut self.included_directories, &mut self.excluded_directories] {
                 let cloned = kk.clone();
-                kk.retain(|item| !cloned.iter().any(|other_item| item != other_item && item.starts_with(other_item)));
+                kk.retain(|item| {
+                    !cloned
+                        .iter()
+                        .any(|other_item| item != other_item && item.starts_with(other_item))
+                });
             }
         }
 
@@ -197,14 +208,19 @@ impl Directories {
         // Excluded paths must are inside included path, because otherwise they are pointless
         // So first, removing included files, that are inside excluded directories
         // So this will allow to remove excluded directories outside included directories
-        self.included_files.retain(|ifile| !self.excluded_directories.iter().any(|ed| ifile.starts_with(ed)));
-        self.excluded_directories.retain(|ed| self.included_directories.iter().any(|id| ed.starts_with(id)));
+        self.included_files
+            .retain(|ifile| !self.excluded_directories.iter().any(|ed| ifile.starts_with(ed)));
+        self.excluded_directories
+            .retain(|ed| self.included_directories.iter().any(|id| ed.starts_with(id)));
 
         // Selecting Reference folders
         {
-            self.reference_directories.retain(|folder| self.included_directories.iter().any(|e| folder.starts_with(e)));
-            self.reference_files
-                .retain(|file| self.included_directories.iter().any(|e| file.starts_with(e)) || self.included_files.iter().any(|f| file == f));
+            self.reference_directories
+                .retain(|folder| self.included_directories.iter().any(|e| folder.starts_with(e)));
+            self.reference_files.retain(|file| {
+                self.included_directories.iter().any(|e| file.starts_with(e))
+                    || self.included_files.iter().any(|f| file == f)
+            });
         }
 
         // Not needed, but better is to have sorted everything
@@ -225,7 +241,10 @@ impl Directories {
             for d in &self.included_directories {
                 match fs::metadata(d) {
                     Ok(m) => self.included_dev_ids.push(m.dev()),
-                    Err(_) => messages.errors.push(flc!("core_paths_unable_to_get_device_id", path = d.to_string_lossy().to_string())),
+                    Err(_) => messages.errors.push(flc!(
+                        "core_paths_unable_to_get_device_id",
+                        path = d.to_string_lossy().to_string()
+                    )),
                 }
             }
         }
@@ -244,7 +263,8 @@ impl Directories {
     }
 
     pub(crate) fn is_in_referenced_directory(&self, path: &Path) -> bool {
-        self.reference_directories.iter().any(|e| path.starts_with(e)) || self.reference_files.iter().any(|e| e.as_path() == path)
+        self.reference_directories.iter().any(|e| path.starts_with(e))
+            || self.reference_files.iter().any(|e| e.as_path() == path)
     }
 
     pub(crate) fn is_excluded_dir(&self, path: &Path) -> bool {
@@ -283,12 +303,18 @@ impl Directories {
         let path = path.as_ref();
         match fs::metadata(path) {
             Ok(m) => {
-                if m.file_type().is_file() && !self.included_files.is_empty() && self.included_files.contains(&path.to_path_buf()) {
+                if m.file_type().is_file()
+                    && !self.included_files.is_empty()
+                    && self.included_files.contains(&path.to_path_buf())
+                {
                     return Ok(false); // Exact equality for included files is always allowed
                 }
                 Ok(!self.included_dev_ids.iter().any(|&id| id == m.dev()))
             }
-            Err(_) => Err(flc!("core_paths_unable_to_get_device_id", path = path.to_string_lossy().to_string())),
+            Err(_) => Err(flc!(
+                "core_paths_unable_to_get_device_id",
+                path = path.to_string_lossy().to_string()
+            )),
         }
     }
 
@@ -299,7 +325,9 @@ impl Directories {
         entries_to_check
             .into_iter()
             .filter_map(|vec_file_entry| {
-                let (mut files_from_referenced_folders, normal_files): (Vec<_>, Vec<_>) = vec_file_entry.into_iter().partition(|e| self.is_in_referenced_directory(e.get_path()));
+                let (mut files_from_referenced_folders, normal_files): (Vec<_>, Vec<_>) = vec_file_entry
+                    .into_iter()
+                    .partition(|e| self.is_in_referenced_directory(e.get_path()));
 
                 if normal_files.is_empty() {
                     None

@@ -1,16 +1,26 @@
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+};
 
 use crossbeam_channel::Sender;
 use czkawka_core::common::cache::{CacheProgressCleaning, clean_all_cache_files};
 use humansize::{BINARY, format_size};
 use slint::ComponentHandle;
 
-use crate::create_calculate_task_size::{SizeCountResult, update_cache_sizes};
-use crate::{CacheCleaningProgress, CacheCleaningResult, Callabler, GuiState, MainWindow, flk};
+use crate::{
+    CacheCleaningProgress, CacheCleaningResult, Callabler, GuiState, MainWindow,
+    create_calculate_task_size::{SizeCountResult, update_cache_sizes},
+    flk,
+};
 
-pub(crate) fn connect_clean_cache(app: &MainWindow, cache_size_task_sender: std::sync::mpsc::Sender<std::sync::mpsc::Sender<SizeCountResult>>) {
+pub(crate) fn connect_clean_cache(
+    app: &MainWindow,
+    cache_size_task_sender: std::sync::mpsc::Sender<std::sync::mpsc::Sender<SizeCountResult>>,
+) {
     let app_weak = app.as_weak();
     let stop_flag: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let stop_flag_start: Arc<AtomicBool> = stop_flag.clone();
@@ -24,7 +34,8 @@ pub(crate) fn connect_clean_cache(app: &MainWindow, cache_size_task_sender: std:
         thread::spawn(move || {
             let start_time = std::time::Instant::now();
 
-            let (progress_sender, progress_receiver): (Sender<CacheProgressCleaning>, _) = crossbeam_channel::unbounded();
+            let (progress_sender, progress_receiver): (Sender<CacheProgressCleaning>, _) =
+                crossbeam_channel::unbounded();
 
             let app_weak_progress = app_weak.clone();
             let stop_flag_progress = stop_flag.clone();
@@ -71,7 +82,8 @@ pub(crate) fn connect_clean_cache(app: &MainWindow, cache_size_task_sender: std:
 
                     match result {
                         Ok(stats) => {
-                            let processed_files_text = flk!("rust_cache_processed_files", files = stats.total_files_found);
+                            let processed_files_text =
+                                flk!("rust_cache_processed_files", files = stats.total_files_found);
                             let entries_stats_text = flk!(
                                 "rust_cache_entries_stats",
                                 removed = stats.total_entries_removed,
@@ -79,7 +91,8 @@ pub(crate) fn connect_clean_cache(app: &MainWindow, cache_size_task_sender: std:
                                 left = stats.total_entries_left
                             );
                             let size_reduced = stats.total_size_before.saturating_sub(stats.total_size_after);
-                            let size_stats_text = flk!("rust_cache_size_reduced", size = format_size(size_reduced, BINARY));
+                            let size_stats_text =
+                                flk!("rust_cache_size_reduced", size = format_size(size_reduced, BINARY));
                             let time_text = flk!("rust_cache_time_elapsed", time = elapsed);
 
                             let slint_result = CacheCleaningResult {

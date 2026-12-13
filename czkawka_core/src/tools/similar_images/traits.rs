@@ -1,19 +1,23 @@
-use std::io::Write;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::Write,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use humansize::{BINARY, format_size};
 
-use crate::common::image_extensions::SIMILAR_IMAGES_EXTENSIONS;
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search};
-use crate::tools::similar_images::core::get_string_from_similarity;
-use crate::tools::similar_images::{Info, SimilarImages, SimilarImagesParameters};
+use crate::{
+    common::{
+        image_extensions::SIMILAR_IMAGES_EXTENSIONS,
+        model::WorkContinueStatus,
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
+        traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
+    },
+    tools::similar_images::{Info, SimilarImages, SimilarImagesParameters, core::get_string_from_similarity},
+};
 
 impl AllTraits for SimilarImages {}
 
@@ -26,7 +30,8 @@ impl Search for SimilarImages {
             if self.prepare_items(Some(SIMILAR_IMAGES_EXTENSIONS)).is_err() {
                 return;
             }
-            self.common_data.use_reference_folders = !self.common_data.directories.reference_directories.is_empty() || !self.common_data.directories.reference_files.is_empty();
+            self.common_data.use_reference_folders = !self.common_data.directories.reference_directories.is_empty()
+                || !self.common_data.directories.reference_files.is_empty();
             if self.check_for_similar_images(stop_flag, progress_sender) == WorkContinueStatus::Stop {
                 self.common_data.stopped_search = true;
                 return;
@@ -69,10 +74,18 @@ impl PrintResults for SimilarImages {
     fn write_results<T: Write>(&self, writer: &mut T) -> std::io::Result<()> {
         self.write_base_search_paths(writer)?;
         if !self.similar_vectors.is_empty() {
-            write!(writer, "{} images which have similar friends\n\n", self.similar_vectors.len())?;
+            write!(
+                writer,
+                "{} images which have similar friends\n\n",
+                self.similar_vectors.len()
+            )?;
 
             for struct_similar in &self.similar_vectors {
-                writeln!(writer, "Found {} images which have similar friends", struct_similar.len())?;
+                writeln!(
+                    writer,
+                    "Found {} images which have similar friends",
+                    struct_similar.len()
+                )?;
                 for file_entry in struct_similar {
                     writeln!(
                         writer,
@@ -87,10 +100,18 @@ impl PrintResults for SimilarImages {
                 writeln!(writer)?;
             }
         } else if !self.similar_referenced_vectors.is_empty() {
-            writeln!(writer, "{} images which have similar friends\n\n", self.similar_referenced_vectors.len())?;
+            writeln!(
+                writer,
+                "{} images which have similar friends\n\n",
+                self.similar_referenced_vectors.len()
+            )?;
 
             for (file_entry, vec_file_entry) in &self.similar_referenced_vectors {
-                writeln!(writer, "Found {} images which have similar friends", vec_file_entry.len())?;
+                writeln!(
+                    writer,
+                    "Found {} images which have similar friends",
+                    vec_file_entry.len()
+                )?;
                 writeln!(writer)?;
                 writeln!(
                     writer,
@@ -152,13 +173,25 @@ impl CommonData for SimilarImages {
 
 impl DeletingItems for SimilarImages {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.get_cd().delete_method == DeleteMethod::None {
             return WorkContinueStatus::Continue;
         }
         if self.get_use_reference_folders() {
-            let files_to_delete: Vec<_> = self.similar_referenced_vectors.iter().flat_map(|(_, files)| files.iter().cloned()).collect();
-            return self.delete_simple_elements_and_add_to_messages(stop_flag, progress_sender, DeleteItemType::DeletingFiles(files_to_delete));
+            let files_to_delete: Vec<_> = self
+                .similar_referenced_vectors
+                .iter()
+                .flat_map(|(_, files)| files.iter().cloned())
+                .collect();
+            return self.delete_simple_elements_and_add_to_messages(
+                stop_flag,
+                progress_sender,
+                DeleteItemType::DeletingFiles(files_to_delete),
+            );
         }
         let files_to_delete = self.similar_vectors.clone();
         self.delete_advanced_elements_and_add_to_messages(stop_flag, progress_sender, files_to_delete)

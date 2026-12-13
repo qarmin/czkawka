@@ -1,4 +1,4 @@
-//! LongOperationWatcher: logs an escalating warning when a registered operation runs long.
+//! `LongOperationWatcher`: logs an escalating warning when a registered operation runs long.
 //!
 //! A single shared background thread (started lazily, once per process) polls a registry of
 //! in-flight operations and emits a warning when one crosses each threshold in
@@ -7,10 +7,12 @@
 //! the registry and emits warnings so a hang on a single file/command is visible in the logs
 //! instead of silently freezing the scan.
 
-use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::{
+    collections::HashMap,
+    sync::{Mutex, OnceLock},
+    thread,
+    time::{Duration, Instant},
+};
 
 use log::{error, warn};
 
@@ -37,14 +39,19 @@ fn ensure_watcher_thread() {
     let spawn_result = thread::Builder::new().name("long-op-watcher".to_string()).spawn(|| {
         loop {
             thread::sleep(Duration::from_millis(100));
-            let mut guard = watcher_operations().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut guard = watcher_operations()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             for (key, record) in guard.iter_mut() {
                 let elapsed_secs = record.start.elapsed().as_secs();
                 while let Some(warning_time) = WARNING_STEPS_SECS.get(record.next_warning_idx).copied() {
                     if elapsed_secs < warning_time {
                         break;
                     }
-                    warn!("Operation \"{}\" is still running after {warning_time} seconds, for: {key}", record.operation);
+                    warn!(
+                        "Operation \"{}\" is still running after {warning_time} seconds, for: {key}",
+                        record.operation
+                    );
                     record.next_warning_idx += 1;
                 }
             }
@@ -63,19 +70,25 @@ impl LongOperationWatcher {
     // cannot be missed.
     pub fn start(operation: &str, key: &str) {
         ensure_watcher_thread();
-        watcher_operations().lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(
-            key.to_string(),
-            OperationRecord {
-                operation: operation.to_string(),
-                start: Instant::now(),
-                next_warning_idx: 0,
-            },
-        );
+        watcher_operations()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(
+                key.to_string(),
+                OperationRecord {
+                    operation: operation.to_string(),
+                    start: Instant::now(),
+                    next_warning_idx: 0,
+                },
+            );
     }
 
     pub fn stop(key: &str) {
         if let Some(operations) = WATCHER_OPERATIONS.get() {
-            operations.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(key);
+            operations
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .remove(key);
         }
     }
 

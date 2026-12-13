@@ -1,7 +1,11 @@
-use std::collections::BTreeSet;
-use std::mem;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::{
+    collections::BTreeSet,
+    mem,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
@@ -10,13 +14,19 @@ use log::debug;
 use mime_guess::get_mime_extensions;
 use rayon::prelude::*;
 
-use crate::common::dir_traversal::{DirTraversalBuilder, DirTraversalResult};
-use crate::common::model::{FileEntry, ToolType, WorkContinueStatus};
-use crate::common::progress_data::{ProgressData, ToolStage};
-use crate::common::progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common};
-use crate::common::tool_data::CommonToolData;
-use crate::tools::bad_extensions::workarounds::{DISABLED_EXTENSIONS, WORKAROUNDS};
-use crate::tools::bad_extensions::{BadExtensions, BadExtensionsParameters, BadFileEntry, Info};
+use crate::{
+    common::{
+        dir_traversal::{DirTraversalBuilder, DirTraversalResult},
+        model::{FileEntry, ToolType, WorkContinueStatus},
+        progress_data::{ProgressData, ToolStage},
+        progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        tool_data::CommonToolData,
+    },
+    tools::bad_extensions::{
+        BadExtensions, BadExtensionsParameters, BadFileEntry, Info,
+        workarounds::{DISABLED_EXTENSIONS, WORKAROUNDS},
+    },
+};
 
 // Text longer than 10 characters is not considered as extension
 const MAX_EXTENSION_LENGTH: usize = 10;
@@ -33,7 +43,11 @@ impl BadExtensions {
     }
 
     #[fun_time(message = "check_files", level = "debug")]
-    pub(crate) fn check_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn check_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         let result = DirTraversalBuilder::new()
             .common_data(&self.common_data)
             .group_by(|_fe| ())
@@ -43,7 +57,10 @@ impl BadExtensions {
             .run();
 
         match result {
-            DirTraversalResult::SuccessFiles { grouped_file_entries, warnings } => {
+            DirTraversalResult::SuccessFiles {
+                grouped_file_entries,
+                warnings,
+            } => {
                 self.files_to_check = grouped_file_entries.into_values().flatten().collect();
                 self.common_data.text_messages.warnings.extend(warnings);
 
@@ -55,12 +72,21 @@ impl BadExtensions {
     }
 
     #[fun_time(message = "look_for_bad_extensions_files", level = "debug")]
-    pub(crate) fn look_for_bad_extensions_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    pub(crate) fn look_for_bad_extensions_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.files_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
 
-        let progress_handler = prepare_thread_handler_common(progress_sender, ToolStage::BadExtensionsChecking, self.files_to_check.len(), 0);
+        let progress_handler = prepare_thread_handler_common(
+            progress_sender,
+            ToolStage::BadExtensionsChecking,
+            self.files_to_check.len(),
+            0,
+        );
 
         let files_to_check = mem::take(&mut self.files_to_check);
 
@@ -69,7 +95,12 @@ impl BadExtensions {
             workarounds.entry(found).or_default().push(proper);
         }
 
-        self.bad_extensions_files = self.verify_extensions(files_to_check, progress_handler.items_counter(), stop_flag, &workarounds);
+        self.bad_extensions_files = self.verify_extensions(
+            files_to_check,
+            progress_handler.items_counter(),
+            stop_flag,
+            &workarounds,
+        );
 
         progress_handler.join_thread();
 
@@ -80,12 +111,19 @@ impl BadExtensions {
 
         self.information.number_of_files_with_bad_extension = self.bad_extensions_files.len();
 
-        debug!("Found {} files with invalid extension.", self.information.number_of_files_with_bad_extension);
+        debug!(
+            "Found {} files with invalid extension.",
+            self.information.number_of_files_with_bad_extension
+        );
 
         WorkContinueStatus::Continue
     }
 
-    fn verify_extension_of_file(&self, file_entry: FileEntry, workarounds: &IndexMap<&str, Vec<&str>>) -> Option<BadFileEntry> {
+    fn verify_extension_of_file(
+        &self,
+        file_entry: FileEntry,
+        workarounds: &IndexMap<&str, Vec<&str>>,
+    ) -> Option<BadFileEntry> {
         // Check what exactly content file contains
         let kind = match infer::get_from_path(&file_entry.path) {
             Ok(k) => k?,
@@ -96,7 +134,8 @@ impl BadExtensions {
         let current_extension = Self::get_and_validate_extension(&file_entry, proper_extension)?;
 
         // Check for all extensions that file can use(not sure if it is worth to do it)
-        let (mut all_available_extensions, valid_extensions) = Self::check_for_all_extensions_that_file_can_use(workarounds, &current_extension, proper_extension);
+        let (mut all_available_extensions, valid_extensions) =
+            Self::check_for_all_extensions_that_file_can_use(workarounds, &current_extension, proper_extension);
 
         if all_available_extensions.is_empty() {
             // Not found any extension
@@ -167,7 +206,11 @@ impl BadExtensions {
         Some(current_extension)
     }
 
-    fn check_for_all_extensions_that_file_can_use(workarounds: &IndexMap<&str, Vec<&str>>, current_extension: &str, proper_extension: &str) -> (BTreeSet<String>, String) {
+    fn check_for_all_extensions_that_file_can_use(
+        workarounds: &IndexMap<&str, Vec<&str>>,
+        current_extension: &str,
+        proper_extension: &str,
+    ) -> (BTreeSet<String>, String) {
         let mut all_available_extensions: BTreeSet<String> = Default::default();
         for mim in mime_guess::from_ext(proper_extension) {
             if let Some(all_ext) = get_mime_extensions(&mim) {
@@ -192,7 +235,10 @@ impl BadExtensions {
         let valid_extensions = if all_available_extensions.is_empty() {
             String::new()
         } else {
-            format!("({proper_extension}) - {}", all_available_extensions.iter().cloned().collect::<Vec<_>>().join(","))
+            format!(
+                "({proper_extension}) - {}",
+                all_available_extensions.iter().cloned().collect::<Vec<_>>().join(",")
+            )
         };
 
         (all_available_extensions, valid_extensions)
@@ -210,12 +256,18 @@ impl BadExtensions {
                 let new_path = entry.path.with_extension(&entry.proper_extension);
 
                 if new_path.exists() {
-                    return Some(Some(format!("Cannot rename {:?} to {:?}: target file already exists", entry.path, new_path)));
+                    return Some(Some(format!(
+                        "Cannot rename {:?} to {:?}: target file already exists",
+                        entry.path, new_path
+                    )));
                 }
 
                 match std::fs::rename(&entry.path, &new_path) {
                     Ok(()) => Some(None),
-                    Err(e) => Some(Some(format!("Failed to rename {:?} to {:?}: {}", entry.path, new_path, e))),
+                    Err(e) => Some(Some(format!(
+                        "Failed to rename {:?} to {:?}: {}",
+                        entry.path, new_path, e
+                    ))),
                 }
             })
             .while_some()

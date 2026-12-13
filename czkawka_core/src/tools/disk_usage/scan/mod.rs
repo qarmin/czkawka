@@ -1,13 +1,17 @@
 pub(crate) mod portable;
 
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize};
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize},
+    },
+};
 
-use crate::common::directories::Directories;
-use crate::common::items::ExcludedItems;
-use crate::tools::disk_usage::ContentDetection;
-use crate::tools::disk_usage::tree::DiskTree;
+use crate::{
+    common::{directories::Directories, items::ExcludedItems},
+    tools::disk_usage::{ContentDetection, tree::DiskTree},
+};
 
 pub(crate) struct ScanContext<'a> {
     pub directories: &'a Directories,

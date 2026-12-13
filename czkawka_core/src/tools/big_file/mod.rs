@@ -5,8 +5,7 @@ pub mod traits;
 
 use std::time::Duration;
 
-use crate::common::model::FileEntry;
-use crate::common::tool_data::CommonToolData;
+use crate::common::{model::FileEntry, tool_data::CommonToolData};
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum SearchMode {

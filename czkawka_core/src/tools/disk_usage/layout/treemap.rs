@@ -1,5 +1,7 @@
-use crate::tools::disk_usage::layout::{LayoutItem, LayoutOptions, MeasuredChild, Omitted, Shape, measured_children, measured_composition};
-use crate::tools::disk_usage::tree::DiskNode;
+use crate::tools::disk_usage::{
+    layout::{LayoutItem, LayoutOptions, MeasuredChild, Omitted, Shape, measured_children, measured_composition},
+    tree::DiskNode,
+};
 
 /// Only keeps a split away from the very edge of a rectangle, so no item gets a degenerate zero-sized one.
 const MIN_SPLIT_SHARE: f64 = 1e-9;
@@ -64,7 +66,10 @@ enum Task<'a> {
 }
 
 pub(super) fn layout(roots: &[DiskNode], options: &LayoutOptions) -> Vec<LayoutItem> {
-    let mut builder = Builder { options, items: Vec::new() };
+    let mut builder = Builder {
+        options,
+        items: Vec::new(),
+    };
     // Laid out in a space as wide as the target area, so that squares stay squares once stretched back to the unit square
     let area = Rect {
         x: 0.0,
@@ -76,8 +81,23 @@ pub(super) fn layout(roots: &[DiskNode], options: &LayoutOptions) -> Vec<LayoutI
     builder.schedule(roots, None, 0, area, &mut stack);
     while let Some(task) = stack.pop() {
         match task {
-            Task::Node { child, parent, depth, rect } => builder.place_node(child, parent, depth, rect, &mut stack),
-            Task::Other { omitted, parent, depth, rect } => builder.items.push(LayoutItem::omitted_block(builder.unit_shape(rect), depth, parent, omitted)),
+            Task::Node {
+                child,
+                parent,
+                depth,
+                rect,
+            } => builder.place_node(child, parent, depth, rect, &mut stack),
+            Task::Other {
+                omitted,
+                parent,
+                depth,
+                rect,
+            } => builder.items.push(LayoutItem::omitted_block(
+                builder.unit_shape(rect),
+                depth,
+                parent,
+                omitted,
+            )),
         }
     }
     builder.items
@@ -87,7 +107,14 @@ impl<'a> Builder<'a> {
     /// Divides `area` between the siblings and queues them, the first one on top of the stack so that items come out
     /// parents first and every subtree in one piece. Returns `false` when nothing could be shown inside `area`,
     /// so the caller can draw the directory as a plain block.
-    fn schedule(&self, siblings: &'a [DiskNode], parent: Option<u32>, depth: usize, area: Rect, stack: &mut Vec<Task<'a>>) -> bool {
+    fn schedule(
+        &self,
+        siblings: &'a [DiskNode],
+        parent: Option<u32>,
+        depth: usize,
+        area: Rect,
+        stack: &mut Vec<Task<'a>>,
+    ) -> bool {
         let measured = measured_children(siblings, self.options);
         let mut entries = measured.kept.into_iter().map(Entry::Node).collect::<Vec<_>>();
         if measured.omitted.count > 0 {
@@ -95,7 +122,11 @@ impl<'a> Builder<'a> {
         }
         let mut rects = arrange(&mut entries, area, &|rect| self.is_too_small(rect));
 
-        if entries.iter().zip(&rects).any(|(entry, rect)| matches!(entry, Entry::Node(_)) && self.is_too_small(*rect)) {
+        if entries
+            .iter()
+            .zip(&rects)
+            .any(|(entry, rect)| matches!(entry, Entry::Node(_)) && self.is_too_small(*rect))
+        {
             entries = self.merge_too_small_into_other(entries, &rects);
             rects = arrange(&mut entries, area, &|rect| self.is_too_small(rect));
         }
@@ -109,8 +140,18 @@ impl<'a> Builder<'a> {
                 continue;
             }
             stack.push(match entry {
-                Entry::Node(child) => Task::Node { child, parent, depth, rect },
-                Entry::Other(omitted) => Task::Other { omitted, parent, depth, rect },
+                Entry::Node(child) => Task::Node {
+                    child,
+                    parent,
+                    depth,
+                    rect,
+                },
+                Entry::Other(omitted) => Task::Other {
+                    omitted,
+                    parent,
+                    depth,
+                    rect,
+                },
             });
         }
         if let Some(new_tasks) = stack.get_mut(first_new_task..) {
@@ -119,7 +160,14 @@ impl<'a> Builder<'a> {
         true
     }
 
-    fn place_node(&mut self, child: MeasuredChild<'a>, parent: Option<u32>, depth: usize, rect: Rect, stack: &mut Vec<Task<'a>>) {
+    fn place_node(
+        &mut self,
+        child: MeasuredChild<'a>,
+        parent: Option<u32>,
+        depth: usize,
+        rect: Rect,
+        stack: &mut Vec<Task<'a>>,
+    ) {
         let MeasuredChild { index, node, size } = child;
         let item_index = self.items.len() as u32;
         self.items.push(LayoutItem {
@@ -140,7 +188,13 @@ impl<'a> Builder<'a> {
         let header = self.header_height(rect);
         let has_content = depth + 1 < self.options.max_depth
             && !self.is_too_small_to_open(rect)
-            && self.schedule(&node.children, Some(item_index), depth + 1, self.content_area(rect, header), stack);
+            && self.schedule(
+                &node.children,
+                Some(item_index),
+                depth + 1,
+                self.content_area(rect, header),
+                stack,
+            );
         if has_content && let Some(item) = self.items.get_mut(item_index as usize) {
             item.header_height = header as f32;
         }
@@ -169,7 +223,10 @@ impl<'a> Builder<'a> {
     /// Height of the header of a directory in a rectangle of this size, in the units of the layout; `0.0` when it gets none.
     fn header_height(&self, rect: Rect) -> f64 {
         let canvas_height = f64::from(self.options.canvas_size_px.1);
-        if self.options.folder_header_px <= 0.0 || canvas_height <= 0.0 || self.pixel_side(rect) < f64::from(self.options.min_header_directory_px) {
+        if self.options.folder_header_px <= 0.0
+            || canvas_height <= 0.0
+            || self.pixel_side(rect) < f64::from(self.options.min_header_directory_px)
+        {
             return 0.0;
         }
         (f64::from(self.options.folder_header_px) / canvas_height).min(rect.height / 2.0)
@@ -219,14 +276,23 @@ fn arrange(entries: &mut [Entry], area: Rect, negligible: &dyn Fn(Rect) -> bool)
     if total <= 0.0 || area.area() <= 0.0 {
         return Vec::new();
     }
-    let areas = entries.iter().map(|entry| area.area() * entry.size() as f64 / total).collect::<Vec<_>>();
+    let areas = entries
+        .iter()
+        .map(|entry| area.area() * entry.size() as f64 / total)
+        .collect::<Vec<_>>();
     let mut rects = Vec::with_capacity(areas.len());
     split_part(&areas, || areas.iter().sum(), area, negligible, &mut rects);
     rects
 }
 
 /// `total` is only added up when the rectangle is divided, so that a negligible one costs nothing but its entries' places in `rects`.
-fn split_part(areas: &[f64], total: impl FnOnce() -> f64, rect: Rect, negligible: &dyn Fn(Rect) -> bool, rects: &mut Vec<Rect>) {
+fn split_part(
+    areas: &[f64],
+    total: impl FnOnce() -> f64,
+    rect: Rect,
+    negligible: &dyn Fn(Rect) -> bool,
+    rects: &mut Vec<Rect>,
+) {
     if negligible(rect) {
         rects.extend(std::iter::repeat_n(rect, areas.len()));
     } else {
@@ -313,7 +379,8 @@ mod tests {
                     best = (count + 1, difference);
                 }
                 let (first, rest) = areas.split_at(best.0);
-                let share = (first.iter().sum::<f64>() / total).clamp(super::MIN_SPLIT_SHARE, 1.0 - super::MIN_SPLIT_SHARE);
+                let share =
+                    (first.iter().sum::<f64>() / total).clamp(super::MIN_SPLIT_SHARE, 1.0 - super::MIN_SPLIT_SHARE);
                 let (left, right) = if rect.width >= rect.height {
                     let width = rect.width * share;
                     (
@@ -354,8 +421,18 @@ mod tests {
         assert_eq!(expected.len(), actual.len());
         for (expected, actual) in expected.iter().zip(&actual) {
             assert_eq!(
-                [expected.x.to_bits(), expected.y.to_bits(), expected.width.to_bits(), expected.height.to_bits()],
-                [actual.x.to_bits(), actual.y.to_bits(), actual.width.to_bits(), actual.height.to_bits()],
+                [
+                    expected.x.to_bits(),
+                    expected.y.to_bits(),
+                    expected.width.to_bits(),
+                    expected.height.to_bits()
+                ],
+                [
+                    actual.x.to_bits(),
+                    actual.y.to_bits(),
+                    actual.width.to_bits(),
+                    actual.height.to_bits()
+                ],
                 "areas {areas:?}"
             );
         }
@@ -365,7 +442,9 @@ mod tests {
     fn passing_sums_down_gives_bit_for_bit_the_same_rectangles() {
         let mut seed = 99_u64;
         let mut next = move |limit: u64| {
-            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             (seed >> 33) % limit + 1
         };
         for count in [2, 3, 5, 10, 37, 200] {
@@ -392,10 +471,15 @@ mod tests {
         let too_small = |rect: Rect| (rect.width / 1.5 * 300.0).min(rect.height * 200.0) < 1.0;
         let mut seed = 5_u64;
         let mut next = move |limit: u64| {
-            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             (seed >> 33) % limit + 1
         };
-        let mut lists = vec![vec![1.0; 5000], (1..=3000).map(|rank| 1.0 / f64::from(rank)).collect::<Vec<_>>()];
+        let mut lists = vec![
+            vec![1.0; 5000],
+            (1..=3000).map(|rank| 1.0 / f64::from(rank)).collect::<Vec<_>>(),
+        ];
         for count in [3, 40, 700, 9000] {
             let mut sizes = (0..count).map(|_| (next(1_000_000) as f64).powi(2)).collect::<Vec<_>>();
             sizes.sort_by(|a, b| b.total_cmp(a));
@@ -418,8 +502,18 @@ mod tests {
                 assert_eq!(too_small(*exact), too_small(*pruned));
                 if !too_small(*exact) {
                     assert_eq!(
-                        [exact.x.to_bits(), exact.y.to_bits(), exact.width.to_bits(), exact.height.to_bits()],
-                        [pruned.x.to_bits(), pruned.y.to_bits(), pruned.width.to_bits(), pruned.height.to_bits()]
+                        [
+                            exact.x.to_bits(),
+                            exact.y.to_bits(),
+                            exact.width.to_bits(),
+                            exact.height.to_bits()
+                        ],
+                        [
+                            pruned.x.to_bits(),
+                            pruned.y.to_bits(),
+                            pruned.width.to_bits(),
+                            pruned.height.to_bits()
+                        ]
                     );
                 }
             }

@@ -1,9 +1,9 @@
 import { CediniaColors } from "../../globals/colors.slint";
 
 export component CircleIconButton {
-    in property <string> emoji;
+    in property <image>  icon;
     in property <length> size: 40px;
-    in property <length> emoji_font_size: 18px;
+    in property <length> icon_size: 18px;
     in property <color>  tint: CediniaColors.text_secondary;
     in property <color>  hover_bg: CediniaColors.accent.with-alpha(0.15);
     callback clicked;
@@ -19,15 +19,13 @@ export component CircleIconButton {
         ta := TouchArea {
             clicked => { root.clicked(); }
         }
-        VerticalLayout {
-            alignment: LayoutAlignment.center;
-            Text {
-                text: root.emoji;
-                color: root.tint;
-                font-size: root.emoji_font_size;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
+        Image {
+            source: root.icon;
+            colorize: root.tint;
+            width: root.icon_size;
+            height: root.icon_size;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
         }
     }
 }

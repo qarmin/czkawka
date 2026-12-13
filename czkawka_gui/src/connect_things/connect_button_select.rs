@@ -1,9 +1,9 @@
 use gtk4::prelude::*;
 
-use crate::gui_structs::common_tree_view::SubView;
-use crate::gui_structs::gui_data::GuiData;
-use crate::gui_structs::gui_popovers_select::GuiSelectPopovers;
-use crate::helpers::enums::PopoverTypes;
+use crate::{
+    gui_structs::{common_tree_view::SubView, gui_data::GuiData, gui_popovers_select::GuiSelectPopovers},
+    helpers::enums::PopoverTypes,
+};
 
 pub(crate) fn connect_button_select(gui_data: &GuiData) {
     let popovers_select = gui_data.popovers_select.clone();
@@ -19,16 +19,21 @@ fn show_required_popovers(popovers_select: &GuiSelectPopovers, sv: &SubView) {
     let buttons_popover_select_all = popovers_select.buttons_popover_select_all.clone();
     let buttons_popover_unselect_all = popovers_select.buttons_popover_unselect_all.clone();
     let buttons_popover_reverse = popovers_select.buttons_popover_reverse.clone();
-    let buttons_popover_select_all_except_shortest_path = popovers_select.buttons_popover_select_all_except_shortest_path.clone();
-    let buttons_popover_select_all_except_longest_path = popovers_select.buttons_popover_select_all_except_longest_path.clone();
+    let buttons_popover_select_all_except_shortest_path =
+        popovers_select.buttons_popover_select_all_except_shortest_path.clone();
+    let buttons_popover_select_all_except_longest_path =
+        popovers_select.buttons_popover_select_all_except_longest_path.clone();
     let buttons_popover_select_all_except_oldest = popovers_select.buttons_popover_select_all_except_oldest.clone();
     let buttons_popover_select_all_except_newest = popovers_select.buttons_popover_select_all_except_newest.clone();
     let buttons_popover_select_one_oldest = popovers_select.buttons_popover_select_one_oldest.clone();
     let buttons_popover_select_one_newest = popovers_select.buttons_popover_select_one_newest.clone();
     let buttons_popover_select_custom = popovers_select.buttons_popover_select_custom.clone();
     let buttons_popover_unselect_custom = popovers_select.buttons_popover_unselect_custom.clone();
-    let buttons_popover_select_all_images_except_biggest = popovers_select.buttons_popover_select_all_images_except_biggest.clone();
-    let buttons_popover_select_all_images_except_smallest = popovers_select.buttons_popover_select_all_images_except_smallest.clone();
+    let buttons_popover_select_all_images_except_biggest =
+        popovers_select.buttons_popover_select_all_images_except_biggest.clone();
+    let buttons_popover_select_all_images_except_smallest = popovers_select
+        .buttons_popover_select_all_images_except_smallest
+        .clone();
 
     let separator_select_shortest_path = popovers_select.separator_select_shortest_path.clone();
     let separator_select_custom = popovers_select.separator_select_custom.clone();

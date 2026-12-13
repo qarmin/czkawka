@@ -43,7 +43,10 @@ pub(crate) fn apply_preferred_renderer() {
 pub(crate) fn restart_with_next_renderer() -> Option<i32> {
     let attempt = attempt_from_env()?;
     let next_renderer = PREFERRED_RENDERERS.get(attempt + 1)?;
-    warn!("Renderer \"{}\" failed to start, restarting with \"{next_renderer}\"", PREFERRED_RENDERERS[attempt]);
+    warn!(
+        "Renderer \"{}\" failed to start, restarting with \"{next_renderer}\"",
+        PREFERRED_RENDERERS[attempt]
+    );
 
     let exe = std::env::current_exe()
         .inspect_err(|e| error!("Failed to get path of current executable, cannot try next renderer: {e}"))

@@ -25,8 +25,8 @@ export component IconButton {
             colorize: root.enabled ? root.tint : CediniaColors.text_disabled;
             width: 24px;
             height: 24px;
-            horizontal-alignment: ImageHorizontalAlignment.center;
-            vertical-alignment: ImageVerticalAlignment.center;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
         }
     }
 }

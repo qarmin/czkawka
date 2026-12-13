@@ -10,18 +10,22 @@
 #[path = "../src/disk_usage/render.rs"]
 mod render;
 
-use std::hint::black_box;
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::{Duration, Instant};
+use std::{
+    hint::black_box,
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+    time::{Duration, Instant},
+};
 
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::common::traits::Search;
-use czkawka_core::tools::disk_usage::category::FileCategory;
-use czkawka_core::tools::disk_usage::layout::{Layout, LayoutKind, LayoutOptions};
-use czkawka_core::tools::disk_usage::tree::{DiskNode, DiskTree};
-use czkawka_core::tools::disk_usage::{ContentDetection, DiskUsage, DiskUsageParameters};
+use czkawka_core::{
+    common::{tool_data::CommonData, traits::Search},
+    tools::disk_usage::{
+        ContentDetection, DiskUsage, DiskUsageParameters,
+        category::FileCategory,
+        layout::{Layout, LayoutKind, LayoutOptions},
+        tree::{DiskNode, DiskTree},
+    },
+};
 use render::{ChartGeometry, RenderSettings, render_chart};
 
 const DEFAULT_FILES: usize = 1_000_000;
@@ -50,7 +54,10 @@ impl Rng {
 }
 
 fn environment_number<T: std::str::FromStr>(name: &str, default: T) -> T {
-    std::env::var(name).ok().and_then(|value| value.parse().ok()).unwrap_or(default)
+    std::env::var(name)
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(default)
 }
 
 /// Looks like a real disk: most directories hold a few files, a few hold thousands, sizes span many orders of magnitude.
@@ -69,14 +76,20 @@ fn synthetic_directory(name: String, depth: usize, allowance: usize, rng: &mut R
         970..=997 => rng.below(5000) + 200,
         _ => rng.below(60_000) + 5000,
     } as usize;
-    let own_files = if depth >= MAX_DIRECTORY_DEPTH { allowance } else { wanted.min(allowance) };
+    let own_files = if depth >= MAX_DIRECTORY_DEPTH {
+        allowance
+    } else {
+        wanted.min(allowance)
+    };
 
     let categories = &FileCategory::ALL[1..];
     let mut children = Vec::with_capacity(own_files);
     for index in 0..own_files {
         let bits = rng.below(28);
         let size = (1_u64 << bits) + rng.below(1 << bits.max(1));
-        let category = *categories.get(rng.below(categories.len() as u64) as usize).expect("index is below the length");
+        let category = *categories
+            .get(rng.below(categories.len() as u64) as usize)
+            .expect("index is below the length");
         children.push(DiskNode::file(format!("file_{index}.dat"), size, category));
     }
 
@@ -109,7 +122,11 @@ fn scanned_tree(path: PathBuf) -> DiskTree {
 }
 
 fn count_files(node: &DiskNode) -> usize {
-    if node.is_directory() { node.children.iter().map(count_files).sum() } else { 1 }
+    if node.is_directory() {
+        node.children.iter().map(count_files).sum()
+    } else {
+        1
+    }
 }
 
 /// The options Krokiet builds from its defaults (see `layout_options` in `src/disk_usage/view.rs`).
@@ -142,12 +159,20 @@ fn milliseconds(duration: Duration) -> f64 {
 
 fn report(mode: &str, stage: &str, times: &[Duration]) {
     let fastest = times.iter().min().copied().unwrap_or_default();
-    println!("RESULT {mode} {stage} {:.3} {:.3}", milliseconds(median(times)), milliseconds(fastest));
+    println!(
+        "RESULT {mode} {stage} {:.3} {:.3}",
+        milliseconds(median(times)),
+        milliseconds(fastest)
+    );
 }
 
 /// One run of what `build_and_render` does: the layout first, then the picture, each timed on its own.
 fn measure_chart(tree: &DiskTree, kind: LayoutKind, size: (u32, u32), runs: usize) {
-    let mode = if kind == LayoutKind::Treemap { "treemap" } else { "sunburst" };
+    let mode = if kind == LayoutKind::Treemap {
+        "treemap"
+    } else {
+        "sunburst"
+    };
     let options = chart_options(kind, size);
     let settings = RenderSettings {
         geometry: ChartGeometry {
@@ -207,7 +232,10 @@ fn measure_chart(tree: &DiskTree, kind: LayoutKind, size: (u32, u32), runs: usiz
 
 fn main() {
     let runs = environment_number("BENCH_RUNS", DEFAULT_RUNS).max(1);
-    let size = (environment_number("BENCH_WIDTH", DEFAULT_SIZE.0), environment_number("BENCH_HEIGHT", DEFAULT_SIZE.1));
+    let size = (
+        environment_number("BENCH_WIDTH", DEFAULT_SIZE.0),
+        environment_number("BENCH_HEIGHT", DEFAULT_SIZE.1),
+    );
     let tree = match std::env::var_os("BENCH_PATH") {
         Some(path) => scanned_tree(PathBuf::from(path)),
         None => synthetic_tree(environment_number("BENCH_FILES", DEFAULT_FILES)),

@@ -1,10 +1,8 @@
 use gtk4::prelude::*;
-use i18n_embed::DesktopLanguageRequester;
-use i18n_embed::unic_langid::LanguageIdentifier;
+use i18n_embed::{DesktopLanguageRequester, unic_langid::LanguageIdentifier};
 use log::error;
 
-use crate::language_functions::get_language_from_combo_box_text;
-use crate::{GuiData, LANGUAGES_ALL, localizer_gui};
+use crate::{GuiData, LANGUAGES_ALL, language_functions::get_language_from_combo_box_text, localizer_gui};
 
 // use i18n_embed::{DesktopLanguageRequester, Localizer};
 
@@ -24,9 +22,17 @@ fn change_language(gui_data: &GuiData) {
         ("czkawka_gui", localizer_gui::localizer_gui()),
     ];
 
-    let lang_short = get_language_from_combo_box_text(&gui_data.settings.combo_box_settings_language.active_text().expect("No active text")).short_text;
+    let lang_short = get_language_from_combo_box_text(
+        &gui_data
+            .settings
+            .combo_box_settings_language
+            .active_text()
+            .expect("No active text"),
+    )
+    .short_text;
 
-    let lang_identifier = vec![LanguageIdentifier::from_bytes(lang_short.as_bytes()).expect("Failed to create LanguageIdentifier")];
+    let lang_identifier =
+        vec![LanguageIdentifier::from_bytes(lang_short.as_bytes()).expect("Failed to create LanguageIdentifier")];
     for (lib, localizer) in localizers {
         if let Err(error) = localizer.select(&lang_identifier) {
             error!("Error while loading languages for {lib} {error:?}");
@@ -51,7 +57,10 @@ pub(crate) fn load_system_language(gui_data: &GuiData) {
         }
         for (index, lang) in LANGUAGES_ALL.iter().enumerate() {
             if lang.short_text == short_lang {
-                gui_data.settings.combo_box_settings_language.set_active(Some(index as u32));
+                gui_data
+                    .settings
+                    .combo_box_settings_language
+                    .set_active(Some(index as u32));
                 break;
             }
         }

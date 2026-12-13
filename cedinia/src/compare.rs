@@ -1,10 +1,16 @@
-use std::cell::RefCell;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::thread;
+use std::{
+    cell::RefCell,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
+    thread,
+};
 
-use czkawka_core::common::image::{ImgResizeOptions, load_image_from_path};
-use czkawka_core::re_exported::{ColorType, Image, ResizeFilter};
+use czkawka_core::{
+    common::image::{ImgResizeOptions, load_image_from_path},
+    re_exported::{ColorType, Image, ResizeFilter},
+};
 use log::error;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -121,15 +127,21 @@ fn compute_diff_image(left_path: &str, right_path: &str) -> Option<RawPixels> {
 
     let (w, h) = (left.width, left.height);
 
-    let right_data: Vec<u8> = if (right.width, right.height) != (w, h) {
+    let right_data: Vec<u8> = if (right.width, right.height) == (w, h) {
+        right.data
+    } else {
         let right_image = Image::from_u8(right.width, right.height, ColorType::Rgba, right.data).ok()?;
         right_image.resize(w, h, ResizeFilter::Lanczos3).ok()?.into_rgba8()
-    } else {
-        right.data
     };
 
     let mut out: Vec<u8> = Vec::with_capacity((w * h * 4) as usize);
-    for (lp, rp) in left.data.as_chunks::<4>().0.iter().zip(right_data.as_chunks::<4>().0.iter()) {
+    for (lp, rp) in left
+        .data
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(right_data.as_chunks::<4>().0.iter())
+    {
         let dr = (lp[0] as f32 - rp[0] as f32).powi(2);
         let dg = (lp[1] as f32 - rp[1] as f32).powi(2);
         let db = (lp[2] as f32 - rp[2] as f32).powi(2);
@@ -138,7 +150,11 @@ fn compute_diff_image(left_path: &str, right_path: &str) -> Option<RawPixels> {
         out.extend_from_slice(&[val, val, val, 255]);
     }
 
-    Some(RawPixels { data: out, width: w, height: h })
+    Some(RawPixels {
+        data: out,
+        width: w,
+        height: h,
+    })
 }
 
 pub fn wire_compare(app: &MainWindow) {
@@ -265,20 +281,25 @@ fn wire_compare_toggle_checkbox(app: &MainWindow) {
 
         // checked state lives in three separate models (flat, gallery groups, compare) - update all.
         let flat_model = app.get_similar_images_model();
-        let mut row = flat_model
-            .row_data(flat_idx)
-            .unwrap_or_else(|| panic!("wire_compare_toggle_checkbox: flat_idx {flat_idx} out of bounds (row_count={})", flat_model.row_count()));
+        let mut row = flat_model.row_data(flat_idx).unwrap_or_else(|| {
+            panic!(
+                "wire_compare_toggle_checkbox: flat_idx {flat_idx} out of bounds (row_count={})",
+                flat_model.row_count()
+            )
+        });
         row.checked = new_checked;
         flat_model.set_row_data(flat_idx, row);
 
         let groups = app.get_similar_images_groups();
-        let group = groups
-            .row_data(group_idx)
-            .unwrap_or_else(|| panic!("wire_compare_toggle_checkbox: group_idx {group_idx} out of bounds (row_count={})", groups.row_count()));
-        let mut gi = group
-            .items
-            .row_data(item_idx)
-            .unwrap_or_else(|| panic!("wire_compare_toggle_checkbox: item_idx {item_idx} out of bounds in group {group_idx}"));
+        let group = groups.row_data(group_idx).unwrap_or_else(|| {
+            panic!(
+                "wire_compare_toggle_checkbox: group_idx {group_idx} out of bounds (row_count={})",
+                groups.row_count()
+            )
+        });
+        let mut gi = group.items.row_data(item_idx).unwrap_or_else(|| {
+            panic!("wire_compare_toggle_checkbox: item_idx {item_idx} out of bounds in group {group_idx}")
+        });
         gi.checked = new_checked;
         group.items.set_row_data(item_idx, gi);
 
@@ -386,7 +407,9 @@ fn open_group(app: &MainWindow, group_idx: usize) {
     if group_idx >= groups.row_count() {
         return;
     }
-    let group = groups.row_data(group_idx).unwrap_or_else(|| panic!("open_group: invalid group_idx {group_idx}"));
+    let group = groups
+        .row_data(group_idx)
+        .unwrap_or_else(|| panic!("open_group: invalid group_idx {group_idx}"));
     if group.items.row_count() == 0 {
         return;
     }
@@ -395,16 +418,24 @@ fn open_group(app: &MainWindow, group_idx: usize) {
     let mut compare_data: Vec<CompareImageData> = Vec::with_capacity(group.items.row_count());
 
     for i in 0..group.items.row_count() {
-        let item = group.items.row_data(i).unwrap_or_else(|| panic!("open_group: invalid item_idx {i} in group {group_idx}"));
+        let item = group
+            .items
+            .row_data(i)
+            .unwrap_or_else(|| panic!("open_group: invalid item_idx {i} in group {group_idx}"));
 
         // Use the live checked state from the flat model (may have changed since
         // the gallery group was last built).
-        let live_checked = flat_model.row_data(item.flat_idx as usize).map_or(item.checked, |r| r.checked);
+        let live_checked = flat_model
+            .row_data(item.flat_idx as usize)
+            .map_or(item.checked, |r| r.checked);
 
         let get_str = |idx: usize| -> SharedString {
-            item.val_str
-                .row_data(idx)
-                .unwrap_or_else(|| panic!("open_group: val_str[{idx}] missing, full val_str={:?}", item.val_str.iter().collect::<Vec<_>>()))
+            item.val_str.row_data(idx).unwrap_or_else(|| {
+                panic!(
+                    "open_group: val_str[{idx}] missing, full val_str={:?}",
+                    item.val_str.iter().collect::<Vec<_>>()
+                )
+            })
         };
 
         compare_data.push(CompareImageData {
@@ -426,7 +457,9 @@ fn open_group(app: &MainWindow, group_idx: usize) {
     let left_idx = 0i32;
     let right_idx = (total - 1).min(1);
     let left_path = compare_data.first().map_or_default(|s| s.path.to_string());
-    let right_path = compare_data.get(right_idx as usize).map_or_default(|s| s.path.to_string());
+    let right_path = compare_data
+        .get(right_idx as usize)
+        .map_or_default(|s| s.path.to_string());
 
     state.set_compare_current_group_idx(group_idx as i32);
     state.set_compare_images(ModelRc::new(VecModel::from(compare_data)));
@@ -450,17 +483,23 @@ fn open_group(app: &MainWindow, group_idx: usize) {
         if cancel.load(Ordering::Relaxed) {
             // Explicit user cancel - still the current group, so close the overlay.
             if open_gen_counter.load(Ordering::Relaxed) == open_gen_val {
-                weak.upgrade_in_event_loop(|app| finish_cancel(&app)).expect("open_group cancel1: upgrade failed");
+                weak.upgrade_in_event_loop(|app| finish_cancel(&app))
+                    .expect("open_group cancel1: upgrade failed");
             }
             return;
         }
 
         let left_full = load_raw_image(&left_path, 1200, 900);
-        let right_full = if left_path != right_path { load_raw_image(&right_path, 1200, 900) } else { None };
+        let right_full = if left_path == right_path {
+            None
+        } else {
+            load_raw_image(&right_path, 1200, 900)
+        };
 
         if cancel.load(Ordering::Relaxed) {
             if open_gen_counter.load(Ordering::Relaxed) == open_gen_val {
-                weak.upgrade_in_event_loop(|app| finish_cancel(&app)).expect("open_group cancel2: upgrade failed");
+                weak.upgrade_in_event_loop(|app| finish_cancel(&app))
+                    .expect("open_group cancel2: upgrade failed");
             }
             return;
         }
@@ -492,9 +531,12 @@ fn finish_cancel(app: &MainWindow) {
 }
 
 fn update_compare_checked(images_model: &ModelRc<CompareImageData>, compare_idx: usize, new_checked: bool) {
-    let mut item = images_model
-        .row_data(compare_idx)
-        .unwrap_or_else(|| panic!("update_compare_checked: compare_idx={compare_idx} out of bounds (row_count={})", images_model.row_count()));
+    let mut item = images_model.row_data(compare_idx).unwrap_or_else(|| {
+        panic!(
+            "update_compare_checked: compare_idx={compare_idx} out of bounds (row_count={})",
+            images_model.row_count()
+        )
+    });
     item.checked = new_checked;
     images_model.set_row_data(compare_idx, item);
 }

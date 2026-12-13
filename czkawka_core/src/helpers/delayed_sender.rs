@@ -1,9 +1,10 @@
-//! DelayedSender: A utility for batching or throttling messages sent between threads.
+//! `DelayedSender`: A utility for batching or throttling messages sent between threads.
 
-use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::{
+    sync::{Arc, Mutex, atomic::AtomicBool},
+    thread,
+    time::{Duration, Instant},
+};
 
 /// A sender that delays sending values until a specified wait time has passed since the last sent value.
 ///
@@ -16,7 +17,7 @@ pub struct DelayedSender<T: Send + 'static> {
 }
 
 impl<T: Send + 'static> DelayedSender<T> {
-    /// Creates a new DelayedSender.
+    /// Creates a new `DelayedSender`.
     ///
     /// # Arguments
     /// * `sender` - The channel sender to forward values to.

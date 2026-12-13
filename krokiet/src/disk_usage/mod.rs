@@ -7,15 +7,20 @@ mod selection;
 mod tree_view;
 mod view;
 
-use std::sync::atomic::{AtomicBool, AtomicU64};
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, AtomicU64},
+};
 
 use slint::ComponentHandle;
 pub(crate) use view::{ensure_categories, refresh_category_names};
 
-use crate::disk_usage::view::{ChartContext, ViewState, spawn_render_worker};
-use crate::shared_models::SharedModels;
-use crate::{DiskUsageState, MainWindow, flk};
+use crate::{
+    DiskUsageState, MainWindow,
+    disk_usage::view::{ChartContext, ViewState, spawn_render_worker},
+    flk,
+    shared_models::SharedModels,
+};
 
 pub(crate) fn connect_disk_usage(app: &MainWindow, shared_models: Arc<Mutex<SharedModels>>) {
     let (requests, receiver) = std::sync::mpsc::channel();
@@ -32,7 +37,8 @@ pub(crate) fn connect_disk_usage(app: &MainWindow, shared_models: Arc<Mutex<Shar
     });
     spawn_render_worker(receiver, Arc::clone(&context), app.as_weak());
     refresh_category_names(app);
-    app.global::<DiskUsageState>().set_zoom_text(flk!("disk_usage_whole_scan").into());
+    app.global::<DiskUsageState>()
+        .set_zoom_text(flk!("disk_usage_whole_scan").into());
 
     connect_view_callbacks(app, &context);
     connect_item_actions(app, &context);

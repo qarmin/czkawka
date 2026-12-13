@@ -1,21 +1,33 @@
-use std::collections::HashSet;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{Receiver, Sender};
-use std::sync::{Arc, Mutex};
-use std::thread;
-use std::time::Duration;
+use std::{
+    collections::HashSet,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        mpsc::{Receiver, Sender},
+    },
+    thread,
+    time::Duration,
+};
 
-use czkawka_core::tools::disk_usage::category::{CATEGORY_COUNT, FileCategory};
-use czkawka_core::tools::disk_usage::extensions::items_with_extension;
-use czkawka_core::tools::disk_usage::layout::{Layout, LayoutKind, LayoutOptions};
+use czkawka_core::tools::disk_usage::{
+    category::{CATEGORY_COUNT, FileCategory},
+    extensions::items_with_extension,
+    layout::{Layout, LayoutKind, LayoutOptions},
+};
 use slint::{ComponentHandle, Image, Model, ModelRc, VecModel, Weak};
 
-use crate::disk_usage::describe::{self, ItemInfo};
-use crate::disk_usage::header_labels::{self, HeaderLabel};
-use crate::disk_usage::render::{ChartGeometry, RenderSettings, render_chart};
-use crate::disk_usage::{extensions, selection, tree_view};
-use crate::shared_models::SharedModels;
-use crate::{DiskUsageCategory, DiskUsageMode, DiskUsageState, MainWindow, Settings, flk};
+use crate::{
+    DiskUsageCategory, DiskUsageMode, DiskUsageState, MainWindow, Settings,
+    disk_usage::{
+        describe::{self, ItemInfo},
+        extensions,
+        header_labels::{self, HeaderLabel},
+        render::{ChartGeometry, RenderSettings, render_chart},
+        selection, tree_view,
+    },
+    flk,
+    shared_models::SharedModels,
+};
 
 const RESIZE_DEBOUNCE: Duration = Duration::from_millis(40);
 /// Wheel delta that has to pile up in one direction before the view moves by a level.
@@ -94,7 +106,11 @@ pub(super) struct HitItem {
     omitted_entries: Option<u32>,
 }
 
-pub(super) fn spawn_render_worker(receiver: Receiver<RenderRequest>, context: Arc<ChartContext>, weak: Weak<MainWindow>) {
+pub(super) fn spawn_render_worker(
+    receiver: Receiver<RenderRequest>,
+    context: Arc<ChartContext>,
+    weak: Weak<MainWindow>,
+) {
     thread::Builder::new()
         .name("disk_usage_render".into())
         .spawn(move || {
@@ -166,7 +182,12 @@ fn build_and_render(
             .and_then(|extension| highlight_mask(context, request, &layout, extension)),
     };
     let buffer = render_chart(&layout, &settings, &|| is_current(context, request.generation))?;
-    let total_size = layout.items.iter().filter(|item| item.parent.is_none()).map(|item| item.size).sum();
+    let total_size = layout
+        .items
+        .iter()
+        .filter(|item| item.parent.is_none())
+        .map(|item| item.size)
+        .sum();
     let header_labels = header_labels_for(context, &layout, request);
     let chart = RenderedChart {
         layout,
@@ -178,7 +199,12 @@ fn build_and_render(
     Some((chart, buffer))
 }
 
-fn highlight_mask(context: &ChartContext, request: &RenderRequest, layout: &Layout, extension: &str) -> Option<Vec<bool>> {
+fn highlight_mask(
+    context: &ChartContext,
+    request: &RenderRequest,
+    layout: &Layout,
+    extension: &str,
+) -> Option<Vec<bool>> {
     let models = context.shared_models.lock().expect("Mutex poisoned");
     let tree = models.shared_disk_usage_state.as_ref()?.get_tree();
     let roots = if request.zoom.is_empty() {
@@ -195,11 +221,22 @@ fn header_labels_for(context: &ChartContext, layout: &Layout, request: &RenderRe
     }
     let models = context.shared_models.lock().expect("Mutex poisoned");
     models.shared_disk_usage_state.as_ref().map_or_else(Vec::new, |tool| {
-        header_labels::collect(tool.get_tree(), layout, &request.zoom, (request.geometry.width, request.geometry.height))
+        header_labels::collect(
+            tool.get_tree(),
+            layout,
+            &request.zoom,
+            (request.geometry.width, request.geometry.height),
+        )
     })
 }
 
-fn publish(weak: &Weak<MainWindow>, context: &Arc<ChartContext>, generation: u64, chart: RenderedChart, buffer: slint::SharedPixelBuffer<slint::Rgba8Pixel>) {
+fn publish(
+    weak: &Weak<MainWindow>,
+    context: &Arc<ChartContext>,
+    generation: u64,
+    chart: RenderedChart,
+    buffer: slint::SharedPixelBuffer<slint::Rgba8Pixel>,
+) {
     let context = Arc::clone(context);
     let delivered = weak.upgrade_in_event_loop(move |app| {
         if !is_current(&context, generation) {
@@ -257,12 +294,21 @@ fn layout_options(app: &MainWindow, size_px: (u32, u32)) -> LayoutOptions {
             options.folder_header_px = (FOLDER_HEADER_LOGICAL_PX * scale).round();
             options.min_header_directory_px = (MIN_HEADER_FOLDER_LOGICAL_PX * scale).round();
         }
-        options.nested_padding = if state.get_nested_borders() { NESTED_PADDING_PX / size_px.1.max(1) as f64 } else { 0.0 };
+        options.nested_padding = if state.get_nested_borders() {
+            NESTED_PADDING_PX / size_px.1.max(1) as f64
+        } else {
+            0.0
+        };
     } else {
         // Level 0 is the centre, so the rings come on top of it
         options.max_depth = (state.get_depth().round() as usize).clamp(MIN_DEPTH, MAX_DEPTH) + 1;
     }
-    for (slot, category) in options.enabled_categories.iter_mut().skip(1).zip(state.get_categories().iter()) {
+    for (slot, category) in options
+        .enabled_categories
+        .iter_mut()
+        .skip(1)
+        .zip(state.get_categories().iter())
+    {
         *slot = category.enabled;
     }
     options.canvas_size_px = (size_px.0 as f32, size_px.1 as f32);
@@ -316,7 +362,10 @@ pub(super) fn reset_view(app: &MainWindow, context: &Arc<ChartContext>) {
 
 fn has_single_root(context: &ChartContext) -> bool {
     let models = context.shared_models.lock().expect("Mutex poisoned");
-    models.shared_disk_usage_state.as_ref().is_some_and(|tool| tool.get_tree().roots.len() == 1)
+    models
+        .shared_disk_usage_state
+        .as_ref()
+        .is_some_and(|tool| tool.get_tree().roots.len() == 1)
 }
 
 /// With one root, zooming into it shows the same as the whole scan, so that level is dropped.
@@ -354,7 +403,12 @@ fn hit_item(context: &ChartContext, x: f32, y: f32) -> Option<HitItem> {
 }
 
 fn hit_info(context: &ChartContext, hit: &HitItem) -> Option<ItemInfo> {
-    let total = context.chart.lock().expect("Chart mutex poisoned").as_ref().map_or(0, |chart| chart.total_size);
+    let total = context
+        .chart
+        .lock()
+        .expect("Chart mutex poisoned")
+        .as_ref()
+        .map_or(0, |chart| chart.total_size);
     let models = context.shared_models.lock().expect("Mutex poisoned");
     let tree = models.shared_disk_usage_state.as_ref()?.get_tree();
     match hit.omitted_entries {
@@ -441,15 +495,26 @@ fn zoom_towards_selection(app: &MainWindow, context: &Arc<ChartContext>) {
 }
 
 /// The zoom one level deeper than `zoom` on the way to `selected`; `None` when it is already as deep as it can be.
-fn next_zoom_towards(zoom: &[u32], selected: &[u32], selected_is_directory: bool, single_root: bool) -> Option<Vec<u32>> {
+fn next_zoom_towards(
+    zoom: &[u32],
+    selected: &[u32],
+    selected_is_directory: bool,
+    single_root: bool,
+) -> Option<Vec<u32>> {
     // With a single root, zooming into it changes nothing visible, so that level is skipped
     let current = if zoom.is_empty() && single_root { &[0][..] } else { zoom };
     if !selected.starts_with(current) {
         return None;
     }
-    let deepest_directory = if selected_is_directory { selected.len() } else { selected.len().checked_sub(1)? };
+    let deepest_directory = if selected_is_directory {
+        selected.len()
+    } else {
+        selected.len().checked_sub(1)?
+    };
     let target_length = (current.len() + 1).min(deepest_directory);
-    (target_length > current.len()).then(|| selected.get(..target_length).map(<[u32]>::to_vec)).flatten()
+    (target_length > current.len())
+        .then(|| selected.get(..target_length).map(<[u32]>::to_vec))
+        .flatten()
 }
 
 pub(super) fn zoom_out(app: &MainWindow, context: &Arc<ChartContext>) {
@@ -514,7 +579,9 @@ pub(super) fn after_category_change(app: &MainWindow, context: &Arc<ChartContext
             return;
         };
         let tree = tool.get_tree();
-        visible_zoom(&zoom, |prefix| tree.node(prefix).is_some_and(|node| options.measured_size(node) > 0))
+        visible_zoom(&zoom, |prefix| {
+            tree.node(prefix).is_some_and(|node| options.measured_size(node) > 0)
+        })
     };
     if new_zoom == zoom {
         request_render(app, context);
@@ -606,7 +673,10 @@ mod tests {
     #[test]
     fn stops_at_the_directory_that_holds_a_selected_file() {
         assert_eq!(next_zoom_towards(&[0, 4, 2], &[0, 4, 2, 7], false, false), None);
-        assert_eq!(next_zoom_towards(&[0, 4, 2], &[0, 4, 2, 7], true, false), Some(vec![0, 4, 2, 7]));
+        assert_eq!(
+            next_zoom_towards(&[0, 4, 2], &[0, 4, 2, 7], true, false),
+            Some(vec![0, 4, 2, 7])
+        );
     }
 
     #[test]

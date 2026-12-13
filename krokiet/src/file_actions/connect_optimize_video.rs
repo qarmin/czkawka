@@ -1,20 +1,35 @@
-use std::path::MAIN_SEPARATOR;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
+use std::{
+    path::MAIN_SEPARATOR,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+};
 
 use crossbeam_channel::Sender;
-use czkawka_core::common::progress_data::ProgressData;
-use czkawka_core::tools::video_optimizer::{HardwareEncoder, NoiseReductionMethod, VideoCodec, VideoCropSingleFixParams, VideoCroppingMechanism, VideoTranscodeFixParams};
+use czkawka_core::{
+    common::progress_data::ProgressData,
+    tools::video_optimizer::{
+        HardwareEncoder, NoiseReductionMethod, VideoCodec, VideoCropSingleFixParams, VideoCroppingMechanism,
+        VideoTranscodeFixParams,
+    },
+};
 use slint::{ComponentHandle, Weak};
 
-use crate::common::IntDataVideoOptimizer;
-use crate::model_operations::model_processor::{MessageType, ModelProcessor, ProcessFunction};
-use crate::settings::collect_combo_box_settings;
-use crate::simpler_model::{SimplerSingleMainListModel, ToSimplerVec};
-use crate::{Callabler, GuiState, MainWindow, Settings};
+use crate::{
+    Callabler, GuiState, MainWindow, Settings,
+    common::IntDataVideoOptimizer,
+    model_operations::model_processor::{MessageType, ModelProcessor, ProcessFunction},
+    settings::collect_combo_box_settings,
+    simpler_model::{SimplerSingleMainListModel, ToSimplerVec},
+};
 
-pub(crate) fn connect_optimize_video(app: &MainWindow, progress_sender: Sender<ProgressData>, stop_flag: Arc<AtomicBool>) {
+pub(crate) fn connect_optimize_video(
+    app: &MainWindow,
+    progress_sender: Sender<ProgressData>,
+    stop_flag: Arc<AtomicBool>,
+) {
     let a = app.as_weak();
 
     let progress_sender_crop = progress_sender.clone();
@@ -42,7 +57,15 @@ pub(crate) fn connect_optimize_video(app: &MainWindow, progress_sender: Sender<P
             None
         };
 
-        processor.crop_selected_videos(progress_sender, weak_app, stop_flag, requested_codec, overwrite_files, video_quality, crop_mechanism);
+        processor.crop_selected_videos(
+            progress_sender,
+            weak_app,
+            stop_flag,
+            requested_codec,
+            overwrite_files,
+            video_quality,
+            crop_mechanism,
+        );
     });
 
     let a2 = app.as_weak();
@@ -62,8 +85,14 @@ pub(crate) fn connect_optimize_video(app: &MainWindow, progress_sender: Sender<P
         let video_quality = settings.get_popup_reencode_video_quality();
 
         let max_dimensions = settings.get_popup_reencode_video_limit_video_size().then(|| {
-            let max_width = settings.get_popup_reencode_video_max_width().parse::<u32>().unwrap_or(1920);
-            let max_height = settings.get_popup_reencode_video_max_height().parse::<u32>().unwrap_or(1920);
+            let max_width = settings
+                .get_popup_reencode_video_max_width()
+                .parse::<u32>()
+                .unwrap_or(1920);
+            let max_height = settings
+                .get_popup_reencode_video_max_height()
+                .parse::<u32>()
+                .unwrap_or(1920);
             (max_width, max_height)
         });
 
@@ -74,7 +103,8 @@ pub(crate) fn connect_optimize_video(app: &MainWindow, progress_sender: Sender<P
         let noise_reduction = combo.video_optimizer_noise_reduction.value;
         let noise_reduction_strength = settings.get_video_optimizer_sub_noise_reduction_strength().round() as u32;
         let use_custom_command = settings.get_video_optimizer_sub_use_custom_command();
-        let custom_ffmpeg_command = use_custom_command.then(|| settings.get_video_optimizer_sub_custom_command().to_string());
+        let custom_ffmpeg_command =
+            use_custom_command.then(|| settings.get_video_optimizer_sub_custom_command().to_string());
         let hardware_encoder = settings
             .get_video_optimizer_sub_hardware_encoder_value()
             .to_lowercase()
@@ -110,8 +140,14 @@ pub(crate) fn connect_optimize_video(app: &MainWindow, progress_sender: Sender<P
         let nr = combo.video_optimizer_noise_reduction.value;
         let nr_strength = settings.get_video_optimizer_sub_noise_reduction_strength().round() as u32;
         let limit = settings.get_popup_reencode_video_limit_video_size();
-        let max_w = settings.get_popup_reencode_video_max_width().parse::<u32>().unwrap_or(1920);
-        let max_h = settings.get_popup_reencode_video_max_height().parse::<u32>().unwrap_or(1920);
+        let max_w = settings
+            .get_popup_reencode_video_max_width()
+            .parse::<u32>()
+            .unwrap_or(1920);
+        let max_h = settings
+            .get_popup_reencode_video_max_height()
+            .parse::<u32>()
+            .unwrap_or(1920);
         let limit_fps = settings.get_popup_reencode_video_limit_fps();
         let max_fps = settings.get_popup_reencode_video_max_fps().parse::<u32>().unwrap_or(60);
 
@@ -127,7 +163,9 @@ pub(crate) fn connect_optimize_video(app: &MainWindow, progress_sender: Sender<P
         ];
         let mut filters: Vec<String> = Vec::new();
         if limit {
-            filters.push(format!("scale='min({max_w},iw):min({max_h},ih):force_original_aspect_ratio=decrease'"));
+            filters.push(format!(
+                "scale='min({max_w},iw):min({max_h},ih):force_original_aspect_ratio=decrease'"
+            ));
         }
         if let Some(f) = nr.to_ffmpeg_filter(nr_strength) {
             filters.push(f);
@@ -164,7 +202,9 @@ impl ModelProcessor {
     ) {
         let codec_str = requested_video_codec.as_ffprobe_codec_name().to_string();
 
-        let model = self.active_tab.get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
+        let model = self
+            .active_tab
+            .get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
         let simpler_model = model.to_simpler_enumerated_vec();
         thread::spawn(move || {
             let path_idx = self.active_tab.get_str_path_idx();
@@ -224,7 +264,9 @@ impl ModelProcessor {
         video_quality: f32,
         video_crop_mechanism: VideoCroppingMechanism,
     ) {
-        let model = self.active_tab.get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
+        let model = self
+            .active_tab
+            .get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
         let simpler_model = model.to_simpler_enumerated_vec();
 
         thread::spawn(move || {
@@ -238,7 +280,11 @@ impl ModelProcessor {
             let rect_right_idx = IntDataVideoOptimizer::RectRight as usize;
             let rect_bottom_idx = IntDataVideoOptimizer::RectBottom as usize;
 
-            let quality = if requested_codec.is_some() { Some(video_quality as u32) } else { None };
+            let quality = if requested_codec.is_some() {
+                Some(video_quality as u32)
+            } else {
+                None
+            };
 
             let stop_flag_clone = stop_flag.clone();
             let crop_fnc = move |data: &SimplerSingleMainListModel| {
@@ -280,12 +326,22 @@ impl ModelProcessor {
 }
 
 #[cfg(not(test))]
-fn optimize_single_video(stop_flag: &Arc<AtomicBool>, video_path: &str, original_size: u64, transcode_params: &VideoTranscodeFixParams) -> Result<(), String> {
+fn optimize_single_video(
+    stop_flag: &Arc<AtomicBool>,
+    video_path: &str,
+    original_size: u64,
+    transcode_params: &VideoTranscodeFixParams,
+) -> Result<(), String> {
     czkawka_core::tools::video_optimizer::core::process_video(stop_flag, video_path, original_size, transcode_params)
 }
 
 #[cfg(test)]
-fn optimize_single_video(_stop_flag: &Arc<AtomicBool>, video_path: &str, _original_size: u64, _transcode_params: &VideoTranscodeFixParams) -> Result<(), String> {
+fn optimize_single_video(
+    _stop_flag: &Arc<AtomicBool>,
+    video_path: &str,
+    _original_size: u64,
+    _transcode_params: &VideoTranscodeFixParams,
+) -> Result<(), String> {
     if video_path.contains("test_error") {
         return Err(format!("Test error for item: {video_path}"));
     }
@@ -293,12 +349,29 @@ fn optimize_single_video(_stop_flag: &Arc<AtomicBool>, video_path: &str, _origin
 }
 
 #[cfg(not(test))]
-fn crop_single_video(stop_flag: &Arc<AtomicBool>, full_path: &str, _original_size: u64, params: VideoCropSingleFixParams, codec: &str) -> Result<(), String> {
-    czkawka_core::tools::video_optimizer::core::fix_video_crop(std::path::Path::new(full_path), &params, stop_flag, codec)
+fn crop_single_video(
+    stop_flag: &Arc<AtomicBool>,
+    full_path: &str,
+    _original_size: u64,
+    params: VideoCropSingleFixParams,
+    codec: &str,
+) -> Result<(), String> {
+    czkawka_core::tools::video_optimizer::core::fix_video_crop(
+        std::path::Path::new(full_path),
+        &params,
+        stop_flag,
+        codec,
+    )
 }
 
 #[cfg(test)]
-fn crop_single_video(_stop_flag: &Arc<AtomicBool>, video_path: &str, _original_size: u64, _params: VideoCropSingleFixParams, _codec: &str) -> Result<(), String> {
+fn crop_single_video(
+    _stop_flag: &Arc<AtomicBool>,
+    video_path: &str,
+    _original_size: u64,
+    _params: VideoCropSingleFixParams,
+    _codec: &str,
+) -> Result<(), String> {
     if video_path.contains("test_error") {
         return Err(format!("Test error for item: {video_path}"));
     }

@@ -1,15 +1,8 @@
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::env;
-use std::rc::Rc;
+use std::{cell::RefCell, collections::HashMap, env, rc::Rc};
 
-use gtk4::prelude::*;
-use gtk4::{Button, Entry};
+use gtk4::{Button, Entry, prelude::*};
 
-use crate::flg;
-use crate::gui_structs::gui_data::GuiData;
-use crate::helpers::enums::BottomButtonsEnum;
-use crate::notebook_enums::NotebookMainEnum;
+use crate::{flg, gui_structs::gui_data::GuiData, helpers::enums::BottomButtonsEnum, notebook_enums::NotebookMainEnum};
 
 pub(crate) fn connect_button_save(gui_data: &GuiData) {
     let buttons_save = gui_data.bottom_buttons.buttons_save.clone();
@@ -35,7 +28,13 @@ pub(crate) fn connect_button_save(gui_data: &GuiData) {
             return;
         }
 
-        post_save_things(subview.enum_value, &shared_buttons, &entry_info, buttons_save, current_path);
+        post_save_things(
+            subview.enum_value,
+            &shared_buttons,
+            &entry_info,
+            buttons_save,
+            current_path,
+        );
     });
 }
 

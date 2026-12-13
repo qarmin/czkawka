@@ -19,9 +19,9 @@
 //! }
 //! ```
 //!
-//! CODE IS COPIED FROM https://github.com/theduke/ffprobe-rs
+//! CODE IS COPIED FROM <https://github.com/theduke/ffprobe-rs>
 //! I WILL BE ABLE TO AGAIN USE IT AFTER A NEW VERSION IS RELEASED
-//! https://github.com/theduke/ffprobe-rs/issues/33
+//! <https://github.com/theduke/ffprobe-rs/issues/33>
 //! LICENSE: MIT
 
 #[cfg(target_os = "windows")]
@@ -79,7 +79,7 @@ pub struct Config {
 }
 
 impl Config {
-    /// Construct a new ConfigBuilder.
+    /// Construct a new `ConfigBuilder`.
     pub fn builder() -> ConfigBuilder {
         ConfigBuilder::new()
     }
@@ -100,7 +100,7 @@ impl ConfigBuilder {
         }
     }
 
-    /// Enable the -count_frames setting.
+    /// Enable the -`count_frames` setting.
     /// Will fully decode the file and count the frames.
     /// Frame count will be available in [`Stream::nb_read_frames`].
     pub fn count_frames(mut self, count_frames: bool) -> Self {
@@ -145,7 +145,12 @@ impl std::fmt::Display for FfProbeError {
         match self {
             Self::Io(e) => e.fmt(f),
             Self::Status(o) => {
-                write!(f, "ffprobe exited with status code {}: {}", o.status, String::from_utf8_lossy(&o.stderr))
+                write!(
+                    f,
+                    "ffprobe exited with status code {}: {}",
+                    o.status,
+                    String::from_utf8_lossy(&o.stderr)
+                )
             }
             Self::Deserialize(e) => e.fmt(f),
         }
@@ -175,7 +180,7 @@ pub struct Stream {
     pub max_bit_rate: Option<String>,
     pub nb_frames: Option<String>,
     /// Number of frames seen by the decoder.
-    /// Requires full decoding and is only available if the 'count_frames'
+    /// Requires full decoding and is only available if the '`count_frames`'
     /// setting was enabled.
     pub nb_read_frames: Option<String>,
     pub codec_long_name: Option<String>,
@@ -255,7 +260,7 @@ pub struct StreamTags {
     pub reel_name: Option<String>,
 }
 
-#[derive(Default, Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Default, Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 
 pub struct Format {
     pub filename: String,
@@ -289,7 +294,7 @@ impl Format {
     }
 }
 
-#[derive(Default, Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Default, Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FormatTags {
     #[serde(rename = "WMFSDKNeeded")]
     pub wmfsdkneeded: Option<String>,

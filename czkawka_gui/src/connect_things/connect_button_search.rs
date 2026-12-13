@@ -1,48 +1,64 @@
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+};
 
 use crossbeam_channel::Sender;
-use czkawka_core::common::consts::DEFAULT_THREAD_SIZE;
-use czkawka_core::common::model::CheckingMethod;
-use czkawka_core::common::progress_data::ProgressData;
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::common::traits::Search;
-use czkawka_core::tools::bad_extensions::{BadExtensions, BadExtensionsParameters};
-use czkawka_core::tools::big_file::{BigFile, BigFileParameters};
-use czkawka_core::tools::broken_files::{BrokenFiles, BrokenFilesParameters, CheckedTypes};
-use czkawka_core::tools::duplicate::{DuplicateFinder, DuplicateFinderParameters};
-use czkawka_core::tools::empty_files::EmptyFiles;
-use czkawka_core::tools::empty_folder::EmptyFolder;
-use czkawka_core::tools::invalid_symlinks::InvalidSymlinks;
-use czkawka_core::tools::same_music::{MusicSimilarity, SameMusic, SameMusicParameters};
-use czkawka_core::tools::similar_images::{SimilarImages, SimilarImagesParameters};
-use czkawka_core::tools::similar_videos::{
-    DEFAULT_CROP_DETECT, DEFAULT_DURATION_TOLERANCE_PCT, DEFAULT_MIN_MATCHING_WINDOWS, DEFAULT_SKIP_FORWARD_AMOUNT, DEFAULT_SUBCLIP_MIN_MATCH, DEFAULT_VID_HASH_DURATION,
-    DEFAULT_WINDOW_COUNT, SimilarVideos, SimilarVideosParameters,
+use czkawka_core::{
+    common::{
+        consts::DEFAULT_THREAD_SIZE, model::CheckingMethod, progress_data::ProgressData, tool_data::CommonData,
+        traits::Search,
+    },
+    tools::{
+        bad_extensions::{BadExtensions, BadExtensionsParameters},
+        big_file::{BigFile, BigFileParameters},
+        broken_files::{BrokenFiles, BrokenFilesParameters, CheckedTypes},
+        duplicate::{DuplicateFinder, DuplicateFinderParameters},
+        empty_files::EmptyFiles,
+        empty_folder::EmptyFolder,
+        invalid_symlinks::InvalidSymlinks,
+        same_music::{MusicSimilarity, SameMusic, SameMusicParameters},
+        similar_images::{SimilarImages, SimilarImagesParameters},
+        similar_videos::{
+            DEFAULT_CROP_DETECT, DEFAULT_DURATION_TOLERANCE_PCT, DEFAULT_MIN_MATCHING_WINDOWS,
+            DEFAULT_SKIP_FORWARD_AMOUNT, DEFAULT_SUBCLIP_MIN_MATCH, DEFAULT_VID_HASH_DURATION, DEFAULT_WINDOW_COUNT,
+            SimilarVideos, SimilarVideosParameters,
+        },
+        temporary::Temporary,
+    },
 };
-use czkawka_core::tools::temporary::Temporary;
 use fun_time::fun_time;
-use gtk4::Grid;
-use gtk4::prelude::*;
+use gtk4::{Grid, prelude::*};
 
-use crate::gui_structs::common_tree_view::TreeViewListStoreTrait;
-use crate::gui_structs::common_upper_tree_view::UpperTreeViewEnum;
-use crate::gui_structs::gui_data::GuiData;
-use crate::help_combo_box::{
-    AUDIO_TYPE_CHECK_METHOD_COMBO_BOX, BIG_FILES_CHECK_METHOD_COMBO_BOX, DUPLICATES_CHECK_METHOD_COMBO_BOX, DUPLICATES_HASH_TYPE_COMBO_BOX, IMAGES_GEOMETRIC_INVARIANCE_COMBO_BOX,
-    IMAGES_HASH_SIZE_COMBO_BOX, IMAGES_HASH_TYPE_COMBO_BOX, IMAGES_RESIZE_ALGORITHM_COMBO_BOX,
+use crate::{
+    DEFAULT_MAXIMAL_FILE_SIZE, DEFAULT_MINIMAL_CACHE_SIZE, DEFAULT_MINIMAL_FILE_SIZE, flg,
+    gui_structs::{
+        common_tree_view::TreeViewListStoreTrait, common_upper_tree_view::UpperTreeViewEnum, gui_data::GuiData,
+    },
+    help_combo_box::{
+        AUDIO_TYPE_CHECK_METHOD_COMBO_BOX, BIG_FILES_CHECK_METHOD_COMBO_BOX, DUPLICATES_CHECK_METHOD_COMBO_BOX,
+        DUPLICATES_HASH_TYPE_COMBO_BOX, IMAGES_GEOMETRIC_INVARIANCE_COMBO_BOX, IMAGES_HASH_SIZE_COMBO_BOX,
+        IMAGES_HASH_TYPE_COMBO_BOX, IMAGES_RESIZE_ALGORITHM_COMBO_BOX,
+    },
+    help_functions::{get_path_buf_from_vector_of_strings, hide_all_buttons, reset_text_view, set_buttons},
+    helpers::{
+        enums::{ColumnsExcludedDirectory, ColumnsIncludedDirectory, Message},
+        list_store_operations::{check_if_list_store_column_have_all_same_values, get_string_from_list_store},
+        model_iter::iter_list,
+    },
+    notebook_enums::NotebookMainEnum,
+    taskbar_progress::tbp_flags::TBPF_NOPROGRESS,
 };
-use crate::help_functions::{get_path_buf_from_vector_of_strings, hide_all_buttons, reset_text_view, set_buttons};
-use crate::helpers::enums::{ColumnsExcludedDirectory, ColumnsIncludedDirectory, Message};
-use crate::helpers::list_store_operations::{check_if_list_store_column_have_all_same_values, get_string_from_list_store};
-use crate::helpers::model_iter::iter_list;
-use crate::notebook_enums::NotebookMainEnum;
-use crate::taskbar_progress::tbp_flags::TBPF_NOPROGRESS;
-use crate::{DEFAULT_MAXIMAL_FILE_SIZE, DEFAULT_MINIMAL_CACHE_SIZE, DEFAULT_MINIMAL_FILE_SIZE, flg};
 
-pub(crate) fn connect_button_search(gui_data: &GuiData, result_sender: Sender<Message>, progress_sender: Sender<ProgressData>) {
+pub(crate) fn connect_button_search(
+    gui_data: &GuiData,
+    result_sender: Sender<Message>,
+    progress_sender: Sender<ProgressData>,
+) {
     let buttons_array = gui_data.bottom_buttons.buttons_array.clone();
     let buttons_search_clone = gui_data.bottom_buttons.buttons_search.clone();
     let grid_progress = gui_data.progress_window.grid_progress.clone();
@@ -70,7 +86,11 @@ pub(crate) fn connect_button_search(gui_data: &GuiData, result_sender: Sender<Me
 
         // Check if user selected all referenced folders
         let list_store_included_directories = tree_view_included_directories.get_model();
-        if check_if_list_store_column_have_all_same_values(&list_store_included_directories, ColumnsIncludedDirectory::ReferenceButton as i32, true) {
+        if check_if_list_store_column_have_all_same_values(
+            &list_store_included_directories,
+            ColumnsIncludedDirectory::ReferenceButton as i32,
+            true,
+        ) {
             entry_info.set_text(&flg!("selected_all_reference_folders"));
             return;
         }
@@ -105,17 +125,96 @@ pub(crate) fn connect_button_search(gui_data: &GuiData, result_sender: Sender<Me
 
         let current_data = gui_data.main_notebook.common_tree_views.clone();
         match current_data.get_current_page() {
-            NotebookMainEnum::Duplicate => duplicate_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender),
-            NotebookMainEnum::EmptyFiles => empty_files_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender),
-            NotebookMainEnum::EmptyDirectories => empty_dirs_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender),
-            NotebookMainEnum::BigFiles => big_files_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender),
-            NotebookMainEnum::Temporary => temporary_files_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender),
-            NotebookMainEnum::SimilarImages => similar_image_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender),
-            NotebookMainEnum::SimilarVideos => similar_video_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender),
-            NotebookMainEnum::SameMusic => same_music_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender, &show_dialog),
-            NotebookMainEnum::Symlinks => bad_symlinks_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender),
-            NotebookMainEnum::BrokenFiles => broken_files_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender, &show_dialog),
-            NotebookMainEnum::BadExtensions => bad_extensions_search(&gui_data, loaded_commons, stop_flag, result_sender, &grid_progress, progress_sender),
+            NotebookMainEnum::Duplicate => duplicate_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+            ),
+            NotebookMainEnum::EmptyFiles => empty_files_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+            ),
+            NotebookMainEnum::EmptyDirectories => empty_dirs_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+            ),
+            NotebookMainEnum::BigFiles => big_files_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+            ),
+            NotebookMainEnum::Temporary => temporary_files_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+            ),
+            NotebookMainEnum::SimilarImages => similar_image_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+            ),
+            NotebookMainEnum::SimilarVideos => similar_video_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+            ),
+            NotebookMainEnum::SameMusic => same_music_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+                &show_dialog,
+            ),
+            NotebookMainEnum::Symlinks => bad_symlinks_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+            ),
+            NotebookMainEnum::BrokenFiles => broken_files_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+                &show_dialog,
+            ),
+            NotebookMainEnum::BadExtensions => bad_extensions_search(
+                &gui_data,
+                loaded_commons,
+                stop_flag,
+                result_sender,
+                &grid_progress,
+                progress_sender,
+            ),
         }
 
         window_progress.set_default_size(1, 1);
@@ -170,15 +269,28 @@ impl LoadedCommonItems {
             .clone();
         let check_button_settings_save_also_json = gui_data.settings.check_button_settings_save_also_json.clone();
 
-        let included_directories = get_path_buf_from_vector_of_strings(&get_string_from_list_store(&tree_view_included_directories, ColumnsIncludedDirectory::Path as i32, None));
-        let excluded_directories = get_path_buf_from_vector_of_strings(&get_string_from_list_store(&tree_view_excluded_directories, ColumnsExcludedDirectory::Path as i32, None));
+        let included_directories = get_path_buf_from_vector_of_strings(&get_string_from_list_store(
+            &tree_view_included_directories,
+            ColumnsIncludedDirectory::Path as i32,
+            None,
+        ));
+        let excluded_directories = get_path_buf_from_vector_of_strings(&get_string_from_list_store(
+            &tree_view_excluded_directories,
+            ColumnsExcludedDirectory::Path as i32,
+            None,
+        ));
         let reference_directories = get_path_buf_from_vector_of_strings(&get_string_from_list_store(
             &tree_view_included_directories,
             ColumnsIncludedDirectory::Path as i32,
             Some(ColumnsIncludedDirectory::ReferenceButton as i32),
         ));
         let recursive_search = check_button_recursive.is_active();
-        let excluded_items = entry_excluded_items.text().as_str().split(',').map(ToString::to_string).collect::<Vec<String>>();
+        let excluded_items = entry_excluded_items
+            .text()
+            .as_str()
+            .split(',')
+            .map(ToString::to_string)
+            .collect::<Vec<String>>();
         let allowed_extensions = entry_allowed_extensions.text().as_str().to_string();
         let excluded_extensions = entry_excluded_extensions.text().as_str().to_string();
         let hide_hard_links = check_button_settings_hide_hard_links.is_active();
@@ -188,21 +300,31 @@ impl LoadedCommonItems {
             .text()
             .as_str()
             .parse::<u64>()
-            .unwrap_or_else(|_| DEFAULT_MINIMAL_CACHE_SIZE.parse::<u64>().expect("Failed to parse minimal_cache_file_size"));
+            .unwrap_or_else(|_| {
+                DEFAULT_MINIMAL_CACHE_SIZE
+                    .parse::<u64>()
+                    .expect("Failed to parse minimal_cache_file_size")
+            });
 
         let minimal_file_size_txt = entry_general_minimal_size.text().trim().to_string();
         let minimal_file_size = if minimal_file_size_txt.is_empty() {
             0u64
         } else {
-            minimal_file_size_txt
-                .parse::<u64>()
-                .unwrap_or_else(|_| DEFAULT_MINIMAL_FILE_SIZE.parse::<u64>().expect("Failed to parse minimal_file_size"))
+            minimal_file_size_txt.parse::<u64>().unwrap_or_else(|_| {
+                DEFAULT_MINIMAL_FILE_SIZE
+                    .parse::<u64>()
+                    .expect("Failed to parse minimal_file_size")
+            })
         };
         let maximal_file_size = entry_general_maximal_size
             .text()
             .as_str()
             .parse::<u64>()
-            .unwrap_or_else(|_| DEFAULT_MAXIMAL_FILE_SIZE.parse::<u64>().expect("Failed to parse maximal_file_size"));
+            .unwrap_or_else(|_| {
+                DEFAULT_MAXIMAL_FILE_SIZE
+                    .parse::<u64>()
+                    .expect("Failed to parse maximal_file_size")
+            });
         let ignore_other_filesystems = check_button_settings_one_filesystem.is_active();
 
         Self {
@@ -237,22 +359,37 @@ fn duplicate_search(
     let combo_box_duplicate_check_method = gui_data.main_notebook.combo_box_duplicate_check_method.clone();
     let combo_box_duplicate_hash_type = gui_data.main_notebook.combo_box_duplicate_hash_type.clone();
     let check_button_duplicates_use_prehash_cache = gui_data.settings.check_button_duplicates_use_prehash_cache.clone();
-    let check_button_duplicate_case_sensitive_name: gtk4::CheckButton = gui_data.main_notebook.check_button_duplicate_case_sensitive_name.clone();
-    let check_button_settings_duplicates_delete_outdated_cache = gui_data.settings.check_button_settings_duplicates_delete_outdated_cache.clone();
-    let entry_settings_prehash_cache_file_minimal_size = gui_data.settings.entry_settings_prehash_cache_file_minimal_size.clone();
+    let check_button_duplicate_case_sensitive_name: gtk4::CheckButton = gui_data
+        .main_notebook
+        .check_button_duplicate_case_sensitive_name
+        .clone();
+    let check_button_settings_duplicates_delete_outdated_cache = gui_data
+        .settings
+        .check_button_settings_duplicates_delete_outdated_cache
+        .clone();
+    let entry_settings_prehash_cache_file_minimal_size =
+        gui_data.settings.entry_settings_prehash_cache_file_minimal_size.clone();
     let image_preview_duplicates = gui_data.main_notebook.image_preview_duplicates.clone();
 
     image_preview_duplicates.set_visible(false);
     clean_tree_view(&gui_data.main_notebook.common_tree_views.get_current_subview().tree_view);
 
-    let check_method_index = combo_box_duplicate_check_method.active().expect("Failed to get active search") as usize;
+    let check_method_index = combo_box_duplicate_check_method
+        .active()
+        .expect("Failed to get active search") as usize;
     let check_method = DUPLICATES_CHECK_METHOD_COMBO_BOX[check_method_index].check_method;
 
-    let hash_type_index = combo_box_duplicate_hash_type.active().expect("Failed to get active search") as usize;
+    let hash_type_index = combo_box_duplicate_hash_type
+        .active()
+        .expect("Failed to get active search") as usize;
     let hash_type = DUPLICATES_HASH_TYPE_COMBO_BOX[hash_type_index].hash_type;
 
     let use_prehash_cache = check_button_duplicates_use_prehash_cache.is_active();
-    let minimal_prehash_cache_file_size = entry_settings_prehash_cache_file_minimal_size.text().as_str().parse::<u64>().unwrap_or(0);
+    let minimal_prehash_cache_file_size = entry_settings_prehash_cache_file_minimal_size
+        .text()
+        .as_str()
+        .parse::<u64>()
+        .unwrap_or(0);
 
     let case_sensitive_name_comparison = check_button_duplicate_case_sensitive_name.is_active();
 
@@ -275,7 +412,9 @@ fn duplicate_search(
             set_common_settings(&mut tool, &loaded_commons);
             tool.set_delete_outdated_cache(delete_outdated_cache);
             tool.search(&stop_flag, Some(&progress_data_sender));
-            result_sender.send(Message::Duplicates(tool)).expect("Failed to send Duplicates message");
+            result_sender
+                .send(Message::Duplicates(tool))
+                .expect("Failed to send Duplicates message");
         })
         .expect("Failed to spawn DuplicateFinder thread");
 }
@@ -299,7 +438,9 @@ fn empty_files_search(
 
             set_common_settings(&mut tool, &loaded_commons);
             tool.search(&stop_flag, Some(&progress_data_sender));
-            result_sender.send(Message::EmptyFiles(tool)).expect("Failed to send EmptyFiles message");
+            result_sender
+                .send(Message::EmptyFiles(tool))
+                .expect("Failed to send EmptyFiles message");
         })
         .expect("Failed to spawn EmptyFiles thread");
 }
@@ -323,7 +464,9 @@ fn empty_dirs_search(
 
             set_common_settings(&mut tool, &loaded_commons);
             tool.search(&stop_flag, Some(&progress_data_sender));
-            result_sender.send(Message::EmptyFolders(tool)).expect("Failed to send EmptyFolders message");
+            result_sender
+                .send(Message::EmptyFolders(tool))
+                .expect("Failed to send EmptyFolders message");
         })
         .expect("Failed to spawn EmptyFolders thread");
 }
@@ -355,7 +498,9 @@ fn big_files_search(
 
             set_common_settings(&mut tool, &loaded_commons);
             tool.search(&stop_flag, Some(&progress_data_sender));
-            result_sender.send(Message::BigFiles(tool)).expect("Failed to send BigFiles message");
+            result_sender
+                .send(Message::BigFiles(tool))
+                .expect("Failed to send BigFiles message");
         })
         .expect("Failed to spawn BigFiles thread");
 }
@@ -379,7 +524,9 @@ fn temporary_files_search(
 
             set_common_settings(&mut tool, &loaded_commons);
             tool.search(&stop_flag, Some(&progress_data_sender));
-            result_sender.send(Message::Temporary(tool)).expect("Failed to send Temporary message");
+            result_sender
+                .send(Message::Temporary(tool))
+                .expect("Failed to send Temporary message");
         })
         .expect("Failed to spawn Temporary thread");
 }
@@ -402,8 +549,12 @@ fn same_music_search(
     let check_button_music_length: gtk4::CheckButton = gui_data.main_notebook.check_button_music_length.clone();
     let check_button_music_bitrate: gtk4::CheckButton = gui_data.main_notebook.check_button_music_bitrate.clone();
     let combo_box_audio_check_type = gui_data.main_notebook.combo_box_audio_check_type.clone();
-    let check_button_music_approximate_comparison = gui_data.main_notebook.check_button_music_approximate_comparison.clone();
-    let check_button_music_compare_only_in_title_group = gui_data.main_notebook.check_button_music_compare_only_in_title_group.clone();
+    let check_button_music_approximate_comparison =
+        gui_data.main_notebook.check_button_music_approximate_comparison.clone();
+    let check_button_music_compare_only_in_title_group = gui_data
+        .main_notebook
+        .check_button_music_compare_only_in_title_group
+        .clone();
     let scale_seconds_same_music = gui_data.main_notebook.scale_seconds_same_music.clone();
     let scale_similarity_same_music = gui_data.main_notebook.scale_similarity_same_music.clone();
 
@@ -433,7 +584,9 @@ fn same_music_search(
         music_similarity |= MusicSimilarity::LENGTH;
     }
 
-    let check_method_index = combo_box_audio_check_type.active().expect("Failed to get active search") as usize;
+    let check_method_index = combo_box_audio_check_type
+        .active()
+        .expect("Failed to get active search") as usize;
     let check_method = AUDIO_TYPE_CHECK_METHOD_COMBO_BOX[check_method_index].check_method;
 
     let maximum_difference = scale_similarity_same_music.value();
@@ -455,7 +608,9 @@ fn same_music_search(
 
                 set_common_settings(&mut tool, &loaded_commons);
                 tool.search(&stop_flag, Some(&progress_data_sender));
-                result_sender.send(Message::SameMusic(tool)).expect("Failed to send SameMusic message");
+                result_sender
+                    .send(Message::SameMusic(tool))
+                    .expect("Failed to send SameMusic message");
             })
             .expect("Failed to spawn SameMusic thread");
     } else {
@@ -469,7 +624,10 @@ fn same_music_search(
         let button_app_info = gui_data.header.button_app_info.clone();
 
         set_buttons(
-            &mut *shared_buttons.borrow_mut().get_mut(&NotebookMainEnum::SameMusic).expect("Failed to get SameMusic button"),
+            &mut *shared_buttons
+                .borrow_mut()
+                .get_mut(&NotebookMainEnum::SameMusic)
+                .expect("Failed to get SameMusic button"),
             &buttons_array,
             &buttons_names,
         );
@@ -494,11 +652,15 @@ fn broken_files_search(
 ) {
     grid_progress.set_visible(true);
 
-    let check_button_broken_files_archive: gtk4::CheckButton = gui_data.main_notebook.check_button_broken_files_archive.clone();
+    let check_button_broken_files_archive: gtk4::CheckButton =
+        gui_data.main_notebook.check_button_broken_files_archive.clone();
     let check_button_broken_files_pdf: gtk4::CheckButton = gui_data.main_notebook.check_button_broken_files_pdf.clone();
-    let check_button_broken_files_audio: gtk4::CheckButton = gui_data.main_notebook.check_button_broken_files_audio.clone();
-    let check_button_broken_files_image: gtk4::CheckButton = gui_data.main_notebook.check_button_broken_files_image.clone();
-    let check_button_broken_files_video: gtk4::CheckButton = gui_data.main_notebook.check_button_broken_files_video.clone();
+    let check_button_broken_files_audio: gtk4::CheckButton =
+        gui_data.main_notebook.check_button_broken_files_audio.clone();
+    let check_button_broken_files_image: gtk4::CheckButton =
+        gui_data.main_notebook.check_button_broken_files_image.clone();
+    let check_button_broken_files_video: gtk4::CheckButton =
+        gui_data.main_notebook.check_button_broken_files_video.clone();
 
     clean_tree_view(&gui_data.main_notebook.common_tree_views.get_current_subview().tree_view);
 
@@ -520,19 +682,7 @@ fn broken_files_search(
         checked_types |= CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
     }
 
-    if checked_types != CheckedTypes::NONE {
-        thread::Builder::new()
-            .stack_size(DEFAULT_THREAD_SIZE)
-            .spawn(move || {
-                let params = BrokenFilesParameters::new(checked_types);
-                let mut tool = BrokenFiles::new(params);
-
-                set_common_settings(&mut tool, &loaded_commons);
-                tool.search(&stop_flag, Some(&progress_data_sender));
-                result_sender.send(Message::BrokenFiles(tool)).expect("Failed to send BrokenFiles message");
-            })
-            .expect("Failed to spawn BrokenFiles thread");
-    } else {
+    if checked_types == CheckedTypes::NONE {
         let shared_buttons = gui_data.shared_buttons.clone();
         let buttons_array = gui_data.bottom_buttons.buttons_array.clone();
         let buttons_names = gui_data.bottom_buttons.buttons_names;
@@ -557,6 +707,20 @@ fn broken_files_search(
         notebook_upper.set_sensitive(true);
         button_settings.set_sensitive(true);
         button_app_info.set_sensitive(true);
+    } else {
+        thread::Builder::new()
+            .stack_size(DEFAULT_THREAD_SIZE)
+            .spawn(move || {
+                let params = BrokenFilesParameters::new(checked_types);
+                let mut tool = BrokenFiles::new(params);
+
+                set_common_settings(&mut tool, &loaded_commons);
+                tool.search(&stop_flag, Some(&progress_data_sender));
+                result_sender
+                    .send(Message::BrokenFiles(tool))
+                    .expect("Failed to send BrokenFiles message");
+            })
+            .expect("Failed to spawn BrokenFiles thread");
     }
 }
 
@@ -575,7 +739,10 @@ fn similar_image_search(
     let combo_box_image_resize_algorithm = gui_data.main_notebook.combo_box_image_resize_algorithm.clone();
     let combo_box_image_geometric_invariance = gui_data.main_notebook.combo_box_image_geometric_invariance.clone();
     let check_button_image_ignore_same_size = gui_data.main_notebook.check_button_image_ignore_same_size.clone();
-    let check_button_settings_similar_images_delete_outdated_cache = gui_data.settings.check_button_settings_similar_images_delete_outdated_cache.clone();
+    let check_button_settings_similar_images_delete_outdated_cache = gui_data
+        .settings
+        .check_button_settings_similar_images_delete_outdated_cache
+        .clone();
     let image_preview_similar_images = gui_data.main_notebook.image_preview_similar_images.clone();
     let scale_similarity_similar_images = gui_data.main_notebook.scale_similarity_similar_images.clone();
 
@@ -585,13 +752,19 @@ fn similar_image_search(
     let hash_size_index = combo_box_image_hash_size.active().expect("Failed to get active search") as usize;
     let hash_size = IMAGES_HASH_SIZE_COMBO_BOX[hash_size_index] as u8;
 
-    let image_filter_index = combo_box_image_resize_algorithm.active().expect("Failed to get active search") as usize;
+    let image_filter_index = combo_box_image_resize_algorithm
+        .active()
+        .expect("Failed to get active search") as usize;
     let image_filter = IMAGES_RESIZE_ALGORITHM_COMBO_BOX[image_filter_index].filter;
 
-    let hash_alg_index = combo_box_image_hash_algorithm.active().expect("Failed to get active search") as usize;
+    let hash_alg_index = combo_box_image_hash_algorithm
+        .active()
+        .expect("Failed to get active search") as usize;
     let hash_alg = IMAGES_HASH_TYPE_COMBO_BOX[hash_alg_index].hash_alg;
 
-    let geometric_invariance_index = combo_box_image_geometric_invariance.active().expect("Failed to get active search") as usize;
+    let geometric_invariance_index = combo_box_image_geometric_invariance
+        .active()
+        .expect("Failed to get active search") as usize;
     let geometric_invariance = IMAGES_GEOMETRIC_INVARIANCE_COMBO_BOX[geometric_invariance_index].invariance;
 
     let ignore_same_size = check_button_image_ignore_same_size.is_active();
@@ -617,7 +790,9 @@ fn similar_image_search(
             set_common_settings(&mut tool, &loaded_commons);
             tool.set_delete_outdated_cache(delete_outdated_cache);
             tool.search(&stop_flag, Some(&progress_data_sender));
-            result_sender.send(Message::SimilarImages(tool)).expect("Failed to send SimilarImages message");
+            result_sender
+                .send(Message::SimilarImages(tool))
+                .expect("Failed to send SimilarImages message");
         })
         .expect("Failed to spawn SimilarImages thread");
 }
@@ -633,7 +808,10 @@ fn similar_video_search(
     grid_progress.set_visible(true);
 
     let check_button_video_ignore_same_size = gui_data.main_notebook.check_button_video_ignore_same_size.clone();
-    let check_button_settings_similar_videos_delete_outdated_cache = gui_data.settings.check_button_settings_similar_videos_delete_outdated_cache.clone();
+    let check_button_settings_similar_videos_delete_outdated_cache = gui_data
+        .settings
+        .check_button_settings_similar_videos_delete_outdated_cache
+        .clone();
     let scale_similarity_similar_videos = gui_data.main_notebook.scale_similarity_similar_videos.clone();
     clean_tree_view(&gui_data.main_notebook.common_tree_views.get_current_subview().tree_view);
 
@@ -672,7 +850,9 @@ fn similar_video_search(
             set_common_settings(&mut tool, &loaded_commons);
             tool.set_delete_outdated_cache(delete_outdated_cache);
             tool.search(&stop_flag, Some(&progress_data_sender));
-            result_sender.send(Message::SimilarVideos(tool)).expect("Failed to send SimilarVideos message");
+            result_sender
+                .send(Message::SimilarVideos(tool))
+                .expect("Failed to send SimilarVideos message");
         })
         .expect("Failed to spawn SimilarVideos thread");
 }
@@ -696,7 +876,9 @@ fn bad_symlinks_search(
 
             set_common_settings(&mut tool, &loaded_commons);
             tool.search(&stop_flag, Some(&progress_data_sender));
-            result_sender.send(Message::InvalidSymlinks(tool)).expect("Failed to send InvalidSymlinks message");
+            result_sender
+                .send(Message::InvalidSymlinks(tool))
+                .expect("Failed to send InvalidSymlinks message");
         })
         .expect("Failed to spawn InvalidSymlinks thread");
 }
@@ -721,7 +903,9 @@ fn bad_extensions_search(
 
             set_common_settings(&mut tool, &loaded_commons);
             tool.search(&stop_flag, Some(&progress_data_sender));
-            result_sender.send(Message::BadExtensions(tool)).expect("Failed to send BadExtensions message");
+            result_sender
+                .send(Message::BadExtensions(tool))
+                .expect("Failed to send BadExtensions message");
         })
         .expect("Failed to spawn BadExtensions thread");
 }
@@ -734,8 +918,20 @@ where
     component.set_excluded_paths(loaded_commons.excluded_directories.clone());
     component.set_reference_paths(loaded_commons.reference_directories.clone());
     component.set_recursive_search(loaded_commons.recursive_search);
-    component.set_allowed_extensions(loaded_commons.allowed_extensions.split(',').map(str::to_string).collect());
-    component.set_excluded_extensions(loaded_commons.excluded_extensions.split(',').map(str::to_string).collect());
+    component.set_allowed_extensions(
+        loaded_commons
+            .allowed_extensions
+            .split(',')
+            .map(str::to_string)
+            .collect(),
+    );
+    component.set_excluded_extensions(
+        loaded_commons
+            .excluded_extensions
+            .split(',')
+            .map(str::to_string)
+            .collect(),
+    );
     component.set_excluded_items(loaded_commons.excluded_items.clone());
     component.set_exclude_other_filesystems(loaded_commons.ignore_other_filesystems);
     component.set_use_cache(loaded_commons.use_cache);

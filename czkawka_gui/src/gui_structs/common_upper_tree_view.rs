@@ -1,12 +1,17 @@
 use glib::Type;
-use gtk4::prelude::*;
-use gtk4::{Builder, EventControllerKey, GestureClick, ScrolledWindow, SelectionMode, TreeView};
+use gtk4::{Builder, EventControllerKey, GestureClick, ScrolledWindow, SelectionMode, TreeView, prelude::*};
 
-use crate::gui_structs::common_tree_view::{ColumnSort, TreeViewListStoreTrait, create_default_columns, create_default_selection_button_column};
-use crate::help_functions::KEY_DELETE;
-use crate::helpers::enums::{ColumnsExcludedDirectory, ColumnsIncludedDirectory};
-use crate::notebook_enums::NotebookUpperEnum;
-use crate::opening_selecting_records::{opening_double_click_function_directories, opening_enter_function_ported_upper_directories};
+use crate::{
+    gui_structs::common_tree_view::{
+        ColumnSort, TreeViewListStoreTrait, create_default_columns, create_default_selection_button_column,
+    },
+    help_functions::KEY_DELETE,
+    helpers::enums::{ColumnsExcludedDirectory, ColumnsIncludedDirectory},
+    notebook_enums::NotebookUpperEnum,
+    opening_selecting_records::{
+        opening_double_click_function_directories, opening_enter_function_ported_upper_directories,
+    },
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum UpperTreeViewEnum {
@@ -33,7 +38,10 @@ pub struct UpperSubView {
 
 impl CommonUpperTreeViews {
     pub fn get_subview(&self, item: UpperTreeViewEnum) -> &UpperSubView {
-        self.subviews.iter().find(|s| s.upper_tree_view_enum == item).expect("Cannot find subview")
+        self.subviews
+            .iter()
+            .find(|s| s.upper_tree_view_enum == item)
+            .expect("Cannot find subview")
     }
     pub fn get_tree_view(&self, item: UpperTreeViewEnum) -> &TreeView {
         &self.get_subview(item).tree_view
@@ -59,7 +67,13 @@ impl UpperSubView {
     // pub fn get_tree_selection(&self) -> TreeSelection {
     //    self.tree_view.selection()
     // }
-    pub fn new(builder: &Builder, scrolled_name: &str, enum_value: NotebookUpperEnum, upper_tree_view_enum: UpperTreeViewEnum, tree_view_name: &'static str) -> Self {
+    pub fn new(
+        builder: &Builder,
+        scrolled_name: &str,
+        enum_value: NotebookUpperEnum,
+        upper_tree_view_enum: UpperTreeViewEnum,
+        tree_view_name: &'static str,
+    ) -> Self {
         let tree_view: TreeView = TreeView::new();
         let event_controller_key: EventControllerKey = EventControllerKey::new();
         tree_view.add_controller(event_controller_key.clone());
@@ -67,7 +81,9 @@ impl UpperSubView {
         tree_view.add_controller(gesture_click.clone());
 
         Self {
-            scrolled_window: builder.object(scrolled_name).unwrap_or_else(|| panic!("Cannot find scrolled window {scrolled_name}")),
+            scrolled_window: builder
+                .object(scrolled_name)
+                .unwrap_or_else(|| panic!("Cannot find scrolled window {scrolled_name}")),
             tree_view,
             gesture_click,
             event_controller_key,
@@ -88,14 +104,16 @@ impl UpperSubView {
         self.scrolled_window.set_visible(true);
     }
     fn _setup_gesture_click(&self) {
-        self.gesture_click.connect_pressed(opening_double_click_function_directories);
+        self.gesture_click
+            .connect_pressed(opening_double_click_function_directories);
     }
 
     fn _setup_evk(&self) {
         let tree_view = self.tree_view.clone();
-        self.event_controller_key.connect_key_pressed(opening_enter_function_ported_upper_directories);
         self.event_controller_key
-            .connect_key_released(move |_event_controller_key, _key_value, key_code, _modifier_type| {
+            .connect_key_pressed(opening_enter_function_ported_upper_directories);
+        self.event_controller_key.connect_key_released(
+            move |_event_controller_key, _key_value, key_code, _modifier_type| {
                 if key_code == KEY_DELETE {
                     let list_store = tree_view.get_model();
                     let selection = tree_view.selection();
@@ -106,7 +124,8 @@ impl UpperSubView {
                         list_store.remove(&list_store.iter(tree_path).expect("Using invalid tree_path"));
                     }
                 }
-            });
+            },
+        );
     }
 
     fn setup(&self) {
@@ -125,8 +144,17 @@ impl UpperSubView {
                 let model: gtk4::ListStore = gtk4::ListStore::new(&col_types);
                 tree_view.set_model(Some(&model));
 
-                create_default_columns(tree_view, &[(ColumnsIncludedDirectory::Path as i32, ColumnSort::Default)], None);
-                create_default_selection_button_column(tree_view, ColumnsIncludedDirectory::ReferenceButton as i32, model, None);
+                create_default_columns(
+                    tree_view,
+                    &[(ColumnsIncludedDirectory::Path as i32, ColumnSort::Default)],
+                    None,
+                );
+                create_default_selection_button_column(
+                    tree_view,
+                    ColumnsIncludedDirectory::ReferenceButton as i32,
+                    model,
+                    None,
+                );
             }
             UpperTreeViewEnum::ExcludedDirectories => {
                 let col_types: [Type; 1] = [Type::STRING];
@@ -134,7 +162,11 @@ impl UpperSubView {
                 tree_view.set_model(Some(&list_store));
 
                 tree_view.set_headers_visible(false);
-                create_default_columns(tree_view, &[(ColumnsExcludedDirectory::Path as i32, ColumnSort::Default)], None);
+                create_default_columns(
+                    tree_view,
+                    &[(ColumnsExcludedDirectory::Path as i32, ColumnSort::Default)],
+                    None,
+                );
             }
         }
     }

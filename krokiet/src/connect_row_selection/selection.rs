@@ -1,14 +1,18 @@
-use std::collections::HashMap;
-use std::hash::{Hash, Hasher};
-use std::mem;
-use std::sync::{LazyLock, RwLock, RwLockWriteGuard};
+use std::{
+    collections::HashMap,
+    hash::{Hash, Hasher},
+    mem,
+    sync::{LazyLock, RwLock, RwLockWriteGuard},
+};
 
 use czkawka_core::TOOLS_NUMBER;
 use log::trace;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
-use crate::connect_row_selection::checker::change_number_of_enabled_items;
-use crate::{ActiveTab, Callabler, GuiState, MainWindow, RowSelectItemsWithShiftRequest, SingleMainListModel};
+use crate::{
+    ActiveTab, Callabler, GuiState, MainWindow, RowSelectItemsWithShiftRequest, SingleMainListModel,
+    connect_row_selection::checker::change_number_of_enabled_items,
+};
 
 const SELECTED_ROWS_LIMIT: usize = 1000;
 
@@ -22,7 +26,8 @@ pub(crate) struct SelectionData {
     exceeded_limit: bool,
 }
 
-pub(crate) static TOOLS_SELECTION: LazyLock<RwLock<HashMap<ActiveTab, SelectionData>>> = LazyLock::new(|| RwLock::new(HashMap::new()));
+pub(crate) static TOOLS_SELECTION: LazyLock<RwLock<HashMap<ActiveTab, SelectionData>>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
 
 // pub(crate) fn get_selection_data(active_tab: ActiveTab) -> SelectionData {
 //     let lock = TOOLS_SELECTION.read().expect("Selection data is not initialized or is poisoned");
@@ -35,7 +40,7 @@ pub(crate) static TOOLS_SELECTION: LazyLock<RwLock<HashMap<ActiveTab, SelectionD
 pub(crate) fn reset_selection(app: &MainWindow, active_tab: ActiveTab, reset_all_selection: bool) {
     if reset_all_selection {
         let mut lock = get_write_selection_lock();
-        let keys = lock.keys().cloned().collect::<Vec<_>>();
+        let keys = lock.keys().copied().collect::<Vec<_>>();
         let selection = lock
             .get_mut(&active_tab)
             .unwrap_or_else(|| panic!("Failed to get selection data for tab {active_tab:?} - {keys:?}"));
@@ -51,7 +56,7 @@ pub(crate) fn reset_selection(app: &MainWindow, active_tab: ActiveTab, reset_all
 // So we need to recalculate them
 pub(crate) fn recalculate_small_selection_if_needed(model: &ModelRc<SingleMainListModel>, active_tab: ActiveTab) {
     let mut lock = get_write_selection_lock();
-    let keys = lock.keys().cloned().collect::<Vec<_>>();
+    let keys = lock.keys().copied().collect::<Vec<_>>();
     let selection = lock
         .get_mut(&active_tab)
         .unwrap_or_else(|| panic!("Failed to get selection data for tab {active_tab:?} - {keys:?}"));
@@ -61,9 +66,13 @@ pub(crate) fn recalculate_small_selection_if_needed(model: &ModelRc<SingleMainLi
     }
 
     let selection_not_changed = selection.selected_rows.iter().all(|e| {
-        let model_data = model
-            .row_data(*e)
-            .unwrap_or_else(|| panic!("Failed to get row data with id {}, with model {} items", e, model.row_count()));
+        let model_data = model.row_data(*e).unwrap_or_else(|| {
+            panic!(
+                "Failed to get row data with id {}, with model {} items",
+                e,
+                model.row_count()
+            )
+        });
         model_data.focused_row
     });
 
@@ -71,7 +80,11 @@ pub(crate) fn recalculate_small_selection_if_needed(model: &ModelRc<SingleMainLi
         return;
     }
 
-    selection.selected_rows = model.iter().enumerate().filter_map(|(idx, e)| if e.focused_row { Some(idx) } else { None }).collect();
+    selection.selected_rows = model
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, e)| if e.focused_row { Some(idx) } else { None })
+        .collect();
 }
 
 pub(crate) fn initialize_selection_struct() {
@@ -94,11 +107,14 @@ pub(crate) fn initialize_selection_struct() {
 
     let map: HashMap<_, _> = tools.into_iter().map(|tool| (tool, SelectionData::default())).collect();
     let mut tool = TOOLS_SELECTION.write().expect("Failed to get write selection lock");
-    if !cfg!(test) {
-        let data = mem::replace(&mut *tool, map);
-        assert!(data.is_empty(), "Selection data is already initialized, but it should be empty");
-    } else {
+    if cfg!(test) {
         let _ = mem::replace(&mut *tool, map);
+    } else {
+        let data = mem::replace(&mut *tool, map);
+        assert!(
+            data.is_empty(),
+            "Selection data is already initialized, but it should be empty"
+        );
     }
 }
 
@@ -107,7 +123,9 @@ pub(crate) fn initialize_selection_struct() {
 //     selection.read().expect("Failed to lock selection data")
 // }
 fn get_write_selection_lock() -> RwLockWriteGuard<'static, HashMap<ActiveTab, SelectionData>> {
-    TOOLS_SELECTION.write().expect("Selection data is not initialized or is poisoned")
+    TOOLS_SELECTION
+        .write()
+        .expect("Selection data is not initialized or is poisoned")
 }
 
 impl Hash for ActiveTab {
@@ -214,33 +232,39 @@ pub(crate) fn reverse_selection_on_specific_item(app: &MainWindow) {
 
 pub(crate) fn select_items_with_shift(app: &MainWindow) {
     let a = app.as_weak();
-    app.global::<Callabler>().on_row_select_items_with_shift(move |request| {
-        let RowSelectItemsWithShiftRequest { start_idx, end_idx } = request;
-        trace!("Clicked select items with shift");
-        let app = a.upgrade().expect("Failed to upgrade app :(");
-        let active_tab = app.global::<GuiState>().get_active_tab();
-        let mut lock = get_write_selection_lock();
-        let selection = lock.get_mut(&active_tab).expect("Failed to get selection data");
-        let model = active_tab.get_tool_model(&app);
+    app.global::<Callabler>()
+        .on_row_select_items_with_shift(move |request| {
+            let RowSelectItemsWithShiftRequest { start_idx, end_idx } = request;
+            trace!("Clicked select items with shift");
+            let app = a.upgrade().expect("Failed to upgrade app :(");
+            let active_tab = app.global::<GuiState>().get_active_tab();
+            let mut lock = get_write_selection_lock();
+            let selection = lock.get_mut(&active_tab).expect("Failed to get selection data");
+            let model = active_tab.get_tool_model(&app);
 
-        assert!(start_idx >= 0);
-        assert!(end_idx >= 0);
-        assert!((start_idx as usize) < model.row_count());
-        assert!((end_idx as usize) < model.row_count());
+            assert!(start_idx >= 0);
+            assert!(end_idx >= 0);
+            assert!((start_idx as usize) < model.row_count());
+            assert!((end_idx as usize) < model.row_count());
 
-        validate_selection_and_model(selection, &model);
-        if let Some(new_model) = row_select_items_with_shift(selection, &model, (start_idx as usize, end_idx as usize)) {
-            validate_selection_and_model(selection, &new_model);
-            active_tab.set_tool_model(&app, new_model);
-        }
-    });
+            validate_selection_and_model(selection, &model);
+            if let Some(new_model) =
+                row_select_items_with_shift(selection, &model, (start_idx as usize, end_idx as usize))
+            {
+                validate_selection_and_model(selection, &new_model);
+                active_tab.set_tool_model(&app, new_model);
+            }
+        });
 }
 
 //
 // Deselect
 //
 
-fn rows_deselect_all_by_mode(selection: &mut SelectionData, model: &ModelRc<SingleMainListModel>) -> Option<ModelRc<SingleMainListModel>> {
+fn rows_deselect_all_by_mode(
+    selection: &mut SelectionData,
+    model: &ModelRc<SingleMainListModel>,
+) -> Option<ModelRc<SingleMainListModel>> {
     let new_model = if selection.exceeded_limit {
         Some(rows_deselect_all_selected_by_replacing_models(model))
     } else if !selection.selected_rows.is_empty() {
@@ -260,16 +284,21 @@ fn rows_deselect_all_by_mode(selection: &mut SelectionData, model: &ModelRc<Sing
 
 fn rows_deselect_all_selected_one_by_one(model: &ModelRc<SingleMainListModel>, selection: &SelectionData) {
     for id in &selection.selected_rows {
-        let mut model_data = model
-            .row_data(*id)
-            .unwrap_or_else(|| panic!("Failed to get row data with id {id}, with model {} items", model.row_count()));
+        let mut model_data = model.row_data(*id).unwrap_or_else(|| {
+            panic!(
+                "Failed to get row data with id {id}, with model {} items",
+                model.row_count()
+            )
+        });
         assert!(model_data.focused_row);
         model_data.focused_row = false;
         model.set_row_data(*id, model_data);
     }
 }
 
-fn rows_deselect_all_selected_by_replacing_models(model: &ModelRc<SingleMainListModel>) -> ModelRc<SingleMainListModel> {
+fn rows_deselect_all_selected_by_replacing_models(
+    model: &ModelRc<SingleMainListModel>,
+) -> ModelRc<SingleMainListModel> {
     let new_model = model
         .iter()
         .map(|mut row| {
@@ -283,7 +312,10 @@ fn rows_deselect_all_selected_by_replacing_models(model: &ModelRc<SingleMainList
 //
 // Select All
 //
-fn rows_select_all_by_mode(selection: &mut SelectionData, model: &ModelRc<SingleMainListModel>) -> Option<ModelRc<SingleMainListModel>> {
+fn rows_select_all_by_mode(
+    selection: &mut SelectionData,
+    model: &ModelRc<SingleMainListModel>,
+) -> Option<ModelRc<SingleMainListModel>> {
     assert!(
         model.row_count() >= selection.number_of_selected_rows,
         "Number of model items {} should be bigger than number of selected items {}",
@@ -300,7 +332,12 @@ fn rows_select_all_by_mode(selection: &mut SelectionData, model: &ModelRc<Single
     if model.row_count() > SELECTED_ROWS_LIMIT || selection.exceeded_limit {
         selection.exceeded_limit = true;
         selection.selected_rows.clear();
-        selection.number_of_selected_rows = new_model.as_ref().unwrap_or(model).iter().filter(|e| e.focused_row).count();
+        selection.number_of_selected_rows = new_model
+            .as_ref()
+            .unwrap_or(model)
+            .iter()
+            .filter(|e| e.focused_row)
+            .count();
     } else {
         selection.selected_rows = new_model
             .as_ref()
@@ -317,11 +354,18 @@ fn rows_select_all_by_mode(selection: &mut SelectionData, model: &ModelRc<Single
 
 fn rows_select_all_one_by_one(model: &ModelRc<SingleMainListModel>) {
     let items_to_update = model.iter().filter(|e| !e.focused_row && !e.header_row).count();
-    trace!("[FAST][ONE_BY_ONE] select all {}/{} items", items_to_update, model.row_count());
+    trace!(
+        "[FAST][ONE_BY_ONE] select all {}/{} items",
+        items_to_update,
+        model.row_count()
+    );
     for id in 0..model.row_count() {
-        let mut model_data = model
-            .row_data(id)
-            .unwrap_or_else(|| panic!("Failed to get row data with id {id}, with model {} items", model.row_count()));
+        let mut model_data = model.row_data(id).unwrap_or_else(|| {
+            panic!(
+                "Failed to get row data with id {id}, with model {} items",
+                model.row_count()
+            )
+        });
 
         if model_data.header_row {
             continue;
@@ -336,7 +380,10 @@ fn rows_select_all_one_by_one(model: &ModelRc<SingleMainListModel>) {
     }
 }
 
-fn rows_select_all_by_replacing_models(selection: &SelectionData, model: &ModelRc<SingleMainListModel>) -> Option<ModelRc<SingleMainListModel>> {
+fn rows_select_all_by_replacing_models(
+    selection: &SelectionData,
+    model: &ModelRc<SingleMainListModel>,
+) -> Option<ModelRc<SingleMainListModel>> {
     // May happen with simple models, but for more advanced with header rows, we need something like "selection.all_items_selected"
     if selection.number_of_selected_rows == model.row_count() {
         trace!(
@@ -361,9 +408,12 @@ fn rows_select_all_by_replacing_models(selection: &SelectionData, model: &ModelR
 // Reverse selection and selecting
 //
 fn reverse_selection_of_item_with_id(selection: &mut SelectionData, model: &ModelRc<SingleMainListModel>, id: usize) {
-    let mut model_data = model
-        .row_data(id)
-        .unwrap_or_else(|| panic!("Failed to get row data with id {id}, with model {} items", model.row_count()));
+    let mut model_data = model.row_data(id).unwrap_or_else(|| {
+        panic!(
+            "Failed to get row data with id {id}, with model {} items",
+            model.row_count()
+        )
+    });
 
     if model_data.header_row {
         assert!(!model_data.focused_row);
@@ -389,8 +439,16 @@ fn reverse_selection_of_item_with_id(selection: &mut SelectionData, model: &Mode
     }
 }
 
-fn row_select_items_with_shift(selection: &mut SelectionData, model: &ModelRc<SingleMainListModel>, indexes: (usize, usize)) -> Option<ModelRc<SingleMainListModel>> {
-    let (smaller_idx, bigger_idx) = if indexes.0 < indexes.1 { (indexes.0, indexes.1) } else { (indexes.1, indexes.0) };
+fn row_select_items_with_shift(
+    selection: &mut SelectionData,
+    model: &ModelRc<SingleMainListModel>,
+    indexes: (usize, usize),
+) -> Option<ModelRc<SingleMainListModel>> {
+    let (smaller_idx, bigger_idx) = if indexes.0 < indexes.1 {
+        (indexes.0, indexes.1)
+    } else {
+        (indexes.1, indexes.0)
+    };
 
     if bigger_idx - smaller_idx > SELECTED_ROWS_LIMIT || selection.exceeded_limit {
         trace!("[SLOW][REPLACE_MODEL] selecting from {} items", model.row_count());
@@ -427,9 +485,12 @@ fn row_select_items_with_shift(selection: &mut SelectionData, model: &ModelRc<Si
         // Deselect all previously selected rows, that are not in the range
         for idx in &selection.selected_rows {
             if !(smaller_idx..=bigger_idx).contains(idx) {
-                let mut model_data = model
-                    .row_data(*idx)
-                    .unwrap_or_else(|| panic!("Failed to get row data with id {idx}, with model {} items", model.row_count()));
+                let mut model_data = model.row_data(*idx).unwrap_or_else(|| {
+                    panic!(
+                        "Failed to get row data with id {idx}, with model {} items",
+                        model.row_count()
+                    )
+                });
                 assert!(model_data.focused_row); // Probably can be removed in future
                 model_data.focused_row = false;
                 model.set_row_data(*idx, model_data);
@@ -442,9 +503,12 @@ fn row_select_items_with_shift(selection: &mut SelectionData, model: &ModelRc<Si
         selection.exceeded_limit = false;
 
         for idx in smaller_idx..=bigger_idx {
-            let mut model_data = model
-                .row_data(idx)
-                .unwrap_or_else(|| panic!("Failed to get row data with id {idx}, with model {} items", model.row_count()));
+            let mut model_data = model.row_data(idx).unwrap_or_else(|| {
+                panic!(
+                    "Failed to get row data with id {idx}, with model {} items",
+                    model.row_count()
+                )
+            });
 
             // Every item in range is selected
             // We don't set this in if below, because this doesn't take in to account,
@@ -464,7 +528,10 @@ fn row_select_items_with_shift(selection: &mut SelectionData, model: &ModelRc<Si
     }
 }
 
-fn rows_reverse_checked_selection(selection: &SelectionData, model: &ModelRc<SingleMainListModel>) -> (u64, u64, Option<ModelRc<SingleMainListModel>>) {
+fn rows_reverse_checked_selection(
+    selection: &SelectionData,
+    model: &ModelRc<SingleMainListModel>,
+) -> (u64, u64, Option<ModelRc<SingleMainListModel>>) {
     let (mut checked_items, mut unchecked_items) = (0, 0);
 
     if selection.exceeded_limit {
@@ -484,13 +551,20 @@ fn rows_reverse_checked_selection(selection: &SelectionData, model: &ModelRc<Sin
                 row
             })
             .collect::<Vec<_>>();
-        return (checked_items, unchecked_items, Some(ModelRc::new(VecModel::from(new_model))));
+        return (
+            checked_items,
+            unchecked_items,
+            Some(ModelRc::new(VecModel::from(new_model))),
+        );
     } else if !selection.selected_rows.is_empty() {
         trace!("[FAST][ONE_BY_ONE] reverse selection(SPACE)");
         for id in &selection.selected_rows {
-            let mut model_data = model
-                .row_data(*id)
-                .unwrap_or_else(|| panic!("Failed to get row data with id {id}, with model {} items", model.row_count()));
+            let mut model_data = model.row_data(*id).unwrap_or_else(|| {
+                panic!(
+                    "Failed to get row data with id {id}, with model {} items",
+                    model.row_count()
+                )
+            });
             assert!(model_data.focused_row);
             assert!(!model_data.header_row);
             model_data.checked = !model_data.checked;
@@ -508,8 +582,7 @@ fn rows_reverse_checked_selection(selection: &SelectionData, model: &ModelRc<Sin
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::common::create_model_from_model_vec;
-    use crate::test_common::get_model_vec;
+    use crate::{common::create_model_from_model_vec, test_common::get_model_vec};
 
     #[test]
     fn rows_deselect_all_by_mode_with_exceeded_limit() {

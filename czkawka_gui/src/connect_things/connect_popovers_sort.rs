@@ -1,10 +1,11 @@
 use std::fmt::Debug;
 
-use gtk4::prelude::*;
-use gtk4::{ListStore, TreeIter};
+use gtk4::{ListStore, TreeIter, prelude::*};
 
-use crate::gui_structs::common_tree_view::{SubView, TreeViewListStoreTrait};
-use crate::gui_structs::gui_data::GuiData;
+use crate::gui_structs::{
+    common_tree_view::{SubView, TreeViewListStoreTrait},
+    gui_data::GuiData,
+};
 
 fn popover_sort_general_abs<T>(popover: &gtk4::Popover, sv: &SubView, column_sort: i32)
 where
@@ -157,7 +158,11 @@ mod test {
         let columns_types: &[Type] = &[Type::U32, Type::STRING];
         let list_store = gtk4::ListStore::new(columns_types);
 
-        let values_to_add: &[&[(u32, &dyn ToValue)]] = &[&[(0, &2), (1, &"AAA")], &[(0, &3), (1, &"CCC")], &[(0, &1), (1, &"BBB")]];
+        let values_to_add: &[&[(u32, &dyn ToValue)]] = &[
+            &[(0, &2), (1, &"AAA")],
+            &[(0, &3), (1, &"CCC")],
+            &[(0, &1), (1, &"BBB")],
+        ];
         for i in values_to_add {
             append_row_to_list_store(&list_store, i);
         }
@@ -189,7 +194,11 @@ mod test {
         let tree_view = TreeView::builder().model(&list_store).build();
         let popover = Popover::new();
 
-        let values_to_add: &[&[(u32, &dyn ToValue)]] = &[&[(0, &true), (1, &"DDD")], &[(0, &false), (1, &"CCC")], &[(0, &false), (1, &"BBB")]];
+        let values_to_add: &[&[(u32, &dyn ToValue)]] = &[
+            &[(0, &true), (1, &"DDD")],
+            &[(0, &false), (1, &"CCC")],
+            &[(0, &false), (1, &"BBB")],
+        ];
         for i in values_to_add {
             append_row_to_list_store(&list_store, i);
         }

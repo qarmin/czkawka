@@ -1,19 +1,25 @@
-use std::io::prelude::*;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::prelude::*,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 
-use crate::common::consts::{AUDIO_FILES_CONTENT_EXTENSIONS, AUDIO_FILES_TAGS_EXTENSIONS};
-use crate::common::model::{CheckingMethod, WorkContinueStatus};
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search};
-use crate::flc;
-use crate::tools::same_music::core::format_audio_duration;
-use crate::tools::same_music::{Info, MusicEntry, MusicSimilarity, SameMusic, SameMusicParameters};
+use crate::{
+    common::{
+        consts::{AUDIO_FILES_CONTENT_EXTENSIONS, AUDIO_FILES_TAGS_EXTENSIONS},
+        model::{CheckingMethod, WorkContinueStatus},
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
+        traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
+    },
+    flc,
+    tools::same_music::{
+        Info, MusicEntry, MusicSimilarity, SameMusic, SameMusicParameters, core::format_audio_duration,
+    },
+};
 
 impl AllTraits for SameMusic {}
 
@@ -31,7 +37,8 @@ impl Search for SameMusic {
             if self.prepare_items(Some(audio_extensions)).is_err() {
                 return;
             }
-            self.common_data.use_reference_folders = !self.common_data.directories.reference_directories.is_empty() || !self.common_data.directories.reference_files.is_empty();
+            self.common_data.use_reference_folders = !self.common_data.directories.reference_directories.is_empty()
+                || !self.common_data.directories.reference_files.is_empty();
             if self.check_files(stop_flag, progress_sender) == WorkContinueStatus::Stop {
                 self.common_data.stopped_search = true;
                 return;
@@ -98,19 +105,35 @@ impl PrintResults for SameMusic {
     fn write_results<T: Write>(&self, writer: &mut T) -> std::io::Result<()> {
         self.write_base_search_paths(writer)?;
         if !self.duplicated_music_entries.is_empty() {
-            writeln!(writer, "{} music files which have similar friends\n\n.", self.duplicated_music_entries.len())?;
+            writeln!(
+                writer,
+                "{} music files which have similar friends\n\n.",
+                self.duplicated_music_entries.len()
+            )?;
 
             for vec_file_entry in &self.duplicated_music_entries {
-                writeln!(writer, "Found {} music files which have similar friends", vec_file_entry.len())?;
+                writeln!(
+                    writer,
+                    "Found {} music files which have similar friends",
+                    vec_file_entry.len()
+                )?;
                 for file_entry in vec_file_entry {
                     write_music_entry(writer, file_entry)?;
                 }
                 writeln!(writer)?;
             }
         } else if !self.duplicated_music_entries_referenced.is_empty() {
-            writeln!(writer, "{} music files which have similar friends\n\n.", self.duplicated_music_entries_referenced.len())?;
+            writeln!(
+                writer,
+                "{} music files which have similar friends\n\n.",
+                self.duplicated_music_entries_referenced.len()
+            )?;
             for (file_entry, vec_file_entry) in &self.duplicated_music_entries_referenced {
-                writeln!(writer, "Found {} music files which have similar friends", vec_file_entry.len())?;
+                writeln!(
+                    writer,
+                    "Found {} music files which have similar friends",
+                    vec_file_entry.len()
+                )?;
                 writeln!(writer)?;
                 write_music_entry(writer, file_entry)?;
                 for file_entry in vec_file_entry {
@@ -127,7 +150,11 @@ impl PrintResults for SameMusic {
 
     fn save_results_to_file_as_json(&self, file_name: &str, pretty_print: bool) -> std::io::Result<()> {
         if self.get_use_reference() {
-            self.save_results_to_file_as_json_internal(file_name, &self.duplicated_music_entries_referenced, pretty_print)
+            self.save_results_to_file_as_json_internal(
+                file_name,
+                &self.duplicated_music_entries_referenced,
+                pretty_print,
+            )
         } else {
             self.save_results_to_file_as_json_internal(file_name, &self.duplicated_music_entries, pretty_print)
         }
@@ -174,13 +201,25 @@ impl CommonData for SameMusic {
 
 impl DeletingItems for SameMusic {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         if self.get_cd().delete_method == DeleteMethod::None {
             return WorkContinueStatus::Continue;
         }
         if self.get_use_reference_folders() {
-            let files_to_delete: Vec<_> = self.duplicated_music_entries_referenced.iter().flat_map(|(_, files)| files.iter().cloned()).collect();
-            return self.delete_simple_elements_and_add_to_messages(stop_flag, progress_sender, DeleteItemType::DeletingFiles(files_to_delete));
+            let files_to_delete: Vec<_> = self
+                .duplicated_music_entries_referenced
+                .iter()
+                .flat_map(|(_, files)| files.iter().cloned())
+                .collect();
+            return self.delete_simple_elements_and_add_to_messages(
+                stop_flag,
+                progress_sender,
+                DeleteItemType::DeletingFiles(files_to_delete),
+            );
         }
         let files_to_delete = self.duplicated_music_entries.clone();
         self.delete_advanced_elements_and_add_to_messages(stop_flag, progress_sender, files_to_delete)

@@ -1,16 +1,21 @@
-use std::io::prelude::*;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::prelude::*,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search};
-use crate::tools::invalid_symlinks::{ErrorType, Info, InvalidSymlinks};
+use crate::{
+    common::{
+        model::WorkContinueStatus,
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
+        traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
+    },
+    tools::invalid_symlinks::{ErrorType, Info, InvalidSymlinks},
+};
 
 impl AllTraits for InvalidSymlinks {}
 
@@ -56,8 +61,14 @@ impl DebugPrint for InvalidSymlinks {
 impl PrintResults for InvalidSymlinks {
     fn write_results<T: Write>(&self, writer: &mut T) -> std::io::Result<()> {
         self.write_base_search_paths(writer)?;
-        if !self.invalid_symlinks.is_empty() {
-            writeln!(writer, "Found {} invalid symlinks.", self.information.number_of_invalid_symlinks)?;
+        if self.invalid_symlinks.is_empty() {
+            write!(writer, "Not found any invalid symlinks.")?;
+        } else {
+            writeln!(
+                writer,
+                "Found {} invalid symlinks.",
+                self.information.number_of_invalid_symlinks
+            )?;
             for file_entry in &self.invalid_symlinks {
                 writeln!(
                     writer,
@@ -70,8 +81,6 @@ impl PrintResults for InvalidSymlinks {
                     }
                 )?;
             }
-        } else {
-            write!(writer, "Not found any invalid symlinks.")?;
         }
 
         Ok(())
@@ -102,9 +111,17 @@ impl CommonData for InvalidSymlinks {
 }
 impl DeletingItems for InvalidSymlinks {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         match self.common_data.delete_method {
-            DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(stop_flag, progress_sender, DeleteItemType::DeletingFiles(self.invalid_symlinks.clone())),
+            DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(
+                stop_flag,
+                progress_sender,
+                DeleteItemType::DeletingFiles(self.invalid_symlinks.clone()),
+            ),
             DeleteMethod::None => WorkContinueStatus::Continue,
             _ => unreachable!(),
         }

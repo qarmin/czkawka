@@ -1,8 +1,10 @@
-use std::sync::mpsc::{Receiver, Sender};
-use std::{fs, thread};
+use std::{
+    fs,
+    sync::mpsc::{Receiver, Sender},
+    thread,
+};
 
-use czkawka_core::common::config_cache_path::get_config_cache_path;
-use czkawka_core::common::video_utils::VIDEO_THUMBNAILS_SUBFOLDER;
+use czkawka_core::common::{config_cache_path::get_config_cache_path, video_utils::VIDEO_THUMBNAILS_SUBFOLDER};
 use humansize::{BINARY, format_size};
 use log::{error, info};
 use slint::ComponentHandle;
@@ -60,8 +62,10 @@ pub fn cache_size_count_task(task_receiver: &std::sync::mpsc::Receiver<std::sync
     };
     let thumbnails_dir = cache_dir.join(VIDEO_THUMBNAILS_SUBFOLDER);
     while let Ok(sender) = task_receiver.recv() {
-        let (video_thumbnails_size_bytes, video_thumbnails_count) = collect_file_size_and_count(&thumbnails_dir, Some(&["jpg"]));
-        let (cache_files_size_bytes, cache_files_count) = collect_file_size_and_count(&cache_dir, Some(&["bin", "json"]));
+        let (video_thumbnails_size_bytes, video_thumbnails_count) =
+            collect_file_size_and_count(&thumbnails_dir, Some(&["jpg"]));
+        let (cache_files_size_bytes, cache_files_count) =
+            collect_file_size_and_count(&cache_dir, Some(&["bin", "json"]));
         let (log_file_size_bytes, log_file_count) = collect_file_size_and_count(&cache_dir, Some(&["log"]));
 
         let result = SizeCountResult {
@@ -107,7 +111,10 @@ fn update_translations_with_sizes(app: &MainWindow, res: SizeCountResult) {
     );
 }
 
-pub(crate) fn request_and_update_cache_sizes(app_weak: slint::Weak<MainWindow>, task_sender: std::sync::mpsc::Sender<std::sync::mpsc::Sender<SizeCountResult>>) {
+pub(crate) fn request_and_update_cache_sizes(
+    app_weak: slint::Weak<MainWindow>,
+    task_sender: std::sync::mpsc::Sender<std::sync::mpsc::Sender<SizeCountResult>>,
+) {
     thread::spawn(move || {
         let (result_sender, result_receiver) = std::sync::mpsc::channel();
 
@@ -129,7 +136,10 @@ pub(crate) fn request_and_update_cache_sizes(app_weak: slint::Weak<MainWindow>, 
     });
 }
 
-pub fn update_cache_sizes(app: &MainWindow, task_sender: &std::sync::mpsc::Sender<std::sync::mpsc::Sender<SizeCountResult>>) {
+pub fn update_cache_sizes(
+    app: &MainWindow,
+    task_sender: &std::sync::mpsc::Sender<std::sync::mpsc::Sender<SizeCountResult>>,
+) {
     request_and_update_cache_sizes(app.as_weak(), task_sender.clone());
 }
 

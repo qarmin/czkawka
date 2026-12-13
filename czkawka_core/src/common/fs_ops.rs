@@ -1,6 +1,4 @@
-use std::io::Error;
-use std::path::Path;
-use std::{fs, io};
+use std::{fs, io, io::Error, path::Path};
 
 use crate::flc;
 
@@ -20,7 +18,10 @@ pub fn check_if_folder_contains_only_empty_folders<P: AsRef<Path>>(path: P) -> R
         if let Ok(entry) = entry {
             entries_to_check.push(entry);
         } else {
-            return Err(flc!("core_cannot_read_entry_from_directory", path = path.to_string_lossy()));
+            return Err(flc!(
+                "core_cannot_read_entry_from_directory",
+                path = path.to_string_lossy()
+            ));
         }
     }
     loop {
@@ -43,13 +44,19 @@ pub fn check_if_folder_contains_only_empty_folders<P: AsRef<Path>>(path: P) -> R
             ));
         }
         let Ok(internal_read_dir) = entry.path().read_dir() else {
-            return Err(flc!("core_cannot_read_directory", path = path.to_string_lossy().to_string()));
+            return Err(flc!(
+                "core_cannot_read_directory",
+                path = path.to_string_lossy().to_string()
+            ));
         };
         for internal_elements in internal_read_dir {
             if let Ok(internal_element) = internal_elements {
                 entries_to_check.push(internal_element);
             } else {
-                return Err(flc!("core_cannot_read_entry_from_directory", path = path.to_string_lossy().to_string()));
+                return Err(flc!(
+                    "core_cannot_read_entry_from_directory",
+                    path = path.to_string_lossy().to_string()
+                ));
             }
         }
     }
@@ -64,7 +71,11 @@ pub fn check_if_folder_contains_only_empty_folders<P: AsRef<Path>>(path: P) -> R
 pub fn trash_delete<P: AsRef<Path>>(path: P) -> Result<(), String> {
     let path = path.as_ref();
 
-    #[cfg(not(any(target_os = "android", target_os = "ios", all(feature = "xdg_portal_trash", target_os = "linux"))))]
+    #[cfg(not(any(
+        target_os = "android",
+        target_os = "ios",
+        all(feature = "xdg_portal_trash", target_os = "linux")
+    )))]
     {
         trash::delete(path).map_err(|err| err.to_string())
     }
@@ -72,9 +83,17 @@ pub fn trash_delete<P: AsRef<Path>>(path: P) -> Result<(), String> {
     #[cfg(all(feature = "xdg_portal_trash", target_os = "linux"))]
     {
         use std::os::fd::AsFd;
-        let file = std::fs::OpenOptions::new().write(true).read(true).open(path).map_err(|err| err.to_string())?;
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .read(true)
+            .open(path)
+            .map_err(|err| err.to_string())?;
 
-        async_io::block_on(async move { ashpd::desktop::trash::trash_file(&file.as_fd()).await.map_err(|e| e.to_string()) })?;
+        async_io::block_on(async move {
+            ashpd::desktop::trash::trash_file(&file.as_fd())
+                .await
+                .map_err(|e| e.to_string())
+        })?;
 
         Ok(())
     }
@@ -91,15 +110,20 @@ pub fn trash_delete<P: AsRef<Path>>(path: P) -> Result<(), String> {
 ///
 /// Note: if used on Android or iOS platforms, ensure `remove_to_trash` is false, as trash is not supported
 /// and will always return an [`Error`].
-pub fn remove_folder_if_contains_only_empty_folders<P: AsRef<Path>>(path: P, remove_to_trash: bool) -> Result<(), String> {
+pub fn remove_folder_if_contains_only_empty_folders<P: AsRef<Path>>(
+    path: P,
+    remove_to_trash: bool,
+) -> Result<(), String> {
     check_if_folder_contains_only_empty_folders(&path)?;
 
     let path = path.as_ref();
 
     if remove_to_trash {
-        trash_delete(path).map_err(|e| format!("Cannot move folder \"{}\" to trash, reason {e}", path.to_string_lossy()))
+        trash_delete(path)
+            .map_err(|e| format!("Cannot move folder \"{}\" to trash, reason {e}", path.to_string_lossy()))
     } else {
-        fs::remove_dir_all(path).map_err(|e| format!("Cannot remove directory \"{}\", reason {e}", path.to_string_lossy()))
+        fs::remove_dir_all(path)
+            .map_err(|e| format!("Cannot remove directory \"{}\", reason {e}", path.to_string_lossy()))
     }
 }
 
@@ -111,11 +135,19 @@ pub fn remove_folder_if_contains_only_empty_folders<P: AsRef<Path>>(path: P, rem
 pub fn remove_single_file<P: AsRef<Path>>(full_path: P, remove_to_trash: bool) -> Result<(), String> {
     if remove_to_trash {
         if let Err(e) = trash_delete(&full_path) {
-            return Err(flc!("core_error_moving_to_trash", file = full_path.as_ref().to_string_lossy().to_string(), error = e));
+            return Err(flc!(
+                "core_error_moving_to_trash",
+                file = full_path.as_ref().to_string_lossy().to_string(),
+                error = e
+            ));
         }
     } else {
         if let Err(e) = fs::remove_file(&full_path) {
-            return Err(flc!("core_error_removing", file = full_path.as_ref().to_string_lossy().to_string(), error = e.to_string()));
+            return Err(flc!(
+                "core_error_removing",
+                file = full_path.as_ref().to_string_lossy().to_string(),
+                error = e.to_string()
+            ));
         }
     }
     Ok(())
@@ -190,7 +222,11 @@ fn recover_from_failed_link(temp: &Path, dst: &Path, primary_error: io::Error) -
 fn describe_hardlink_error(e: io::Error, dst: &Path) -> io::Error {
     if matches!(e.kind(), io::ErrorKind::Unsupported | io::ErrorKind::CrossesDevices) {
         let kind = e.kind();
-        let message = flc!("core_hardlink_unsupported_filesystem", path = dst.to_string_lossy().to_string(), reason = e.to_string());
+        let message = flc!(
+            "core_hardlink_unsupported_filesystem",
+            path = dst.to_string_lossy().to_string(),
+            reason = e.to_string()
+        );
         Error::new(kind, message)
     } else {
         e
@@ -235,7 +271,10 @@ pub fn make_file_symlink<P: AsRef<Path>, Q: AsRef<Path>>(src: P, dst: Q) -> io::
 
 #[cfg(not(any(target_family = "unix", target_family = "windows")))]
 pub fn make_file_symlink<P: AsRef<Path>, Q: AsRef<Path>>(src: P, dst: Q) -> io::Result<()> {
-    Err(Error::new(io::ErrorKind::Other, "Soft links are not supported on this platform"))
+    Err(Error::new(
+        io::ErrorKind::Other,
+        "Soft links are not supported on this platform",
+    ))
 }
 
 pub fn debug_save_file(path: &str, data: &str) {
@@ -259,7 +298,10 @@ mod tests {
         assert_eq!(described.kind(), ErrorKind::Unsupported);
         let message = described.to_string();
         assert!(message.contains("/mnt/rclone/b"), "missing path in: {message}");
-        assert!(message.contains("Function not implemented"), "missing original reason in: {message}");
+        assert!(
+            message.contains("Function not implemented"),
+            "missing original reason in: {message}"
+        );
     }
 
     #[test]
@@ -299,9 +341,18 @@ mod tests {
 
         assert_eq!(returned.kind(), ErrorKind::Unsupported);
         let message = returned.to_string();
-        assert!(message.contains("hard_link failed"), "missing primary error in: {message}");
-        assert!(message.contains("orig.czkawka_tmp"), "missing orphaned temp path in: {message}");
-        assert!(message.contains("could not be restored"), "missing recovery note in: {message}");
+        assert!(
+            message.contains("hard_link failed"),
+            "missing primary error in: {message}"
+        );
+        assert!(
+            message.contains("orig.czkawka_tmp"),
+            "missing orphaned temp path in: {message}"
+        );
+        assert!(
+            message.contains("could not be restored"),
+            "missing recovery note in: {message}"
+        );
         assert!(!dst.exists(), "dst must not be created when rollback fails");
     }
 }

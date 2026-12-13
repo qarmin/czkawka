@@ -1,13 +1,11 @@
-use gtk4::prelude::*;
-use gtk4::{GestureClick, Label, Widget};
+use gtk4::{GestureClick, Label, Widget, prelude::*};
 
-use crate::gtk_traits::WidgetTraits;
-use crate::gui_structs::gui_data::CZK_ICON_SORT;
-use crate::helpers::enums::BottomButtonsEnum;
-use crate::helpers::image_operations::set_icon_of_button;
 use crate::{
-    CZK_ICON_COMPARE, CZK_ICON_HARDLINK, CZK_ICON_HIDE_DOWN, CZK_ICON_HIDE_UP, CZK_ICON_MOVE, CZK_ICON_SAVE, CZK_ICON_SEARCH, CZK_ICON_SELECT, CZK_ICON_SYMLINK, CZK_ICON_TRASH,
-    flg,
+    CZK_ICON_COMPARE, CZK_ICON_HARDLINK, CZK_ICON_HIDE_DOWN, CZK_ICON_HIDE_UP, CZK_ICON_MOVE, CZK_ICON_SAVE,
+    CZK_ICON_SEARCH, CZK_ICON_SELECT, CZK_ICON_SYMLINK, CZK_ICON_TRASH, flg,
+    gtk_traits::WidgetTraits,
+    gui_structs::gui_data::CZK_ICON_SORT,
+    helpers::{enums::BottomButtonsEnum, image_operations::set_icon_of_button},
 };
 
 #[derive(Clone)]
@@ -35,7 +33,11 @@ pub struct GuiBottomButtons {
 }
 
 impl GuiBottomButtons {
-    pub(crate) fn create_from_builder(builder: &gtk4::Builder, popover_select: &gtk4::Popover, popover_sort: &gtk4::Popover) -> Self {
+    pub(crate) fn create_from_builder(
+        builder: &gtk4::Builder,
+        popover_select: &gtk4::Popover,
+        popover_sort: &gtk4::Popover,
+    ) -> Self {
         let buttons_search: gtk4::Button = builder.object("buttons_search").expect("Cambalache");
         let buttons_select: gtk4::MenuButton = builder.object("buttons_select").expect("Cambalache");
         let buttons_delete: gtk4::Button = builder.object("buttons_delete").expect("Cambalache");
@@ -47,7 +49,8 @@ impl GuiBottomButtons {
         let buttons_sort: gtk4::MenuButton = builder.object("buttons_sort").expect("Cambalache");
 
         let buttons_show_errors: gtk4::Button = builder.object("buttons_show_errors").expect("Cambalache");
-        let buttons_show_upper_notebook: gtk4::Button = builder.object("buttons_show_upper_notebook").expect("Cambalache");
+        let buttons_show_upper_notebook: gtk4::Button =
+            builder.object("buttons_show_upper_notebook").expect("Cambalache");
 
         let label_buttons_select: gtk4::Label = builder.object("label_buttons_select").expect("Cambalache");
         let label_buttons_sort: gtk4::Label = builder.object("label_buttons_sort").expect("Cambalache");
@@ -120,39 +123,64 @@ impl GuiBottomButtons {
         }
     }
     pub(crate) fn update_language(&self) {
-        self.buttons_search.get_widget_of_type::<Label>(true).set_text(&flg!("bottom_search_button"));
+        self.buttons_search
+            .get_widget_of_type::<Label>(true)
+            .set_text(&flg!("bottom_search_button"));
         self.label_buttons_select.set_text(&flg!("bottom_select_button"));
-        self.buttons_delete.get_widget_of_type::<Label>(true).set_text(&flg!("bottom_delete_button"));
-        self.buttons_save.get_widget_of_type::<Label>(true).set_text(&flg!("bottom_save_button"));
-        self.buttons_symlink.get_widget_of_type::<Label>(true).set_text(&flg!("bottom_symlink_button"));
-        self.buttons_move.get_widget_of_type::<Label>(true).set_text(&flg!("bottom_move_button"));
-        self.buttons_hardlink.get_widget_of_type::<Label>(true).set_text(&flg!("bottom_hardlink_button"));
-        self.buttons_compare.get_widget_of_type::<Label>(true).set_text(&flg!("bottom_compare_button"));
+        self.buttons_delete
+            .get_widget_of_type::<Label>(true)
+            .set_text(&flg!("bottom_delete_button"));
+        self.buttons_save
+            .get_widget_of_type::<Label>(true)
+            .set_text(&flg!("bottom_save_button"));
+        self.buttons_symlink
+            .get_widget_of_type::<Label>(true)
+            .set_text(&flg!("bottom_symlink_button"));
+        self.buttons_move
+            .get_widget_of_type::<Label>(true)
+            .set_text(&flg!("bottom_move_button"));
+        self.buttons_hardlink
+            .get_widget_of_type::<Label>(true)
+            .set_text(&flg!("bottom_hardlink_button"));
+        self.buttons_compare
+            .get_widget_of_type::<Label>(true)
+            .set_text(&flg!("bottom_compare_button"));
         self.label_buttons_sort.set_text(&flg!("bottom_sort_button"));
 
-        self.buttons_search.set_tooltip_text(Some(&flg!("bottom_search_button_tooltip")));
-        self.buttons_select.set_tooltip_text(Some(&flg!("bottom_select_button_tooltip")));
-        self.buttons_delete.set_tooltip_text(Some(&flg!("bottom_delete_button_tooltip")));
-        self.buttons_save.set_tooltip_text(Some(&flg!("bottom_save_button_tooltip")));
-        self.buttons_symlink.set_tooltip_text(Some(&flg!("bottom_symlink_button_tooltip")));
-        self.buttons_move.set_tooltip_text(Some(&flg!("bottom_move_button_tooltip")));
-        self.buttons_sort.set_tooltip_text(Some(&flg!("bottom_sort_button_tooltip")));
-        self.buttons_compare.set_tooltip_text(Some(&flg!("bottom_compare_button_tooltip")));
+        self.buttons_search
+            .set_tooltip_text(Some(&flg!("bottom_search_button_tooltip")));
+        self.buttons_select
+            .set_tooltip_text(Some(&flg!("bottom_select_button_tooltip")));
+        self.buttons_delete
+            .set_tooltip_text(Some(&flg!("bottom_delete_button_tooltip")));
+        self.buttons_save
+            .set_tooltip_text(Some(&flg!("bottom_save_button_tooltip")));
+        self.buttons_symlink
+            .set_tooltip_text(Some(&flg!("bottom_symlink_button_tooltip")));
+        self.buttons_move
+            .set_tooltip_text(Some(&flg!("bottom_move_button_tooltip")));
+        self.buttons_sort
+            .set_tooltip_text(Some(&flg!("bottom_sort_button_tooltip")));
+        self.buttons_compare
+            .set_tooltip_text(Some(&flg!("bottom_compare_button_tooltip")));
         if self.buttons_hardlink.is_sensitive() {
-            self.buttons_hardlink.set_tooltip_text(Some(&flg!("bottom_hardlink_button_tooltip")));
+            self.buttons_hardlink
+                .set_tooltip_text(Some(&flg!("bottom_hardlink_button_tooltip")));
         } else {
-            self.buttons_hardlink.set_tooltip_text(Some(&flg!("bottom_hardlink_button_not_available_tooltip")));
+            self.buttons_hardlink
+                .set_tooltip_text(Some(&flg!("bottom_hardlink_button_not_available_tooltip")));
         }
 
-        self.buttons_show_errors.set_tooltip_text(Some(&flg!("bottom_show_errors_tooltip")));
-        self.buttons_show_upper_notebook.set_tooltip_text(Some(&flg!("bottom_show_upper_notebook_tooltip")));
+        self.buttons_show_errors
+            .set_tooltip_text(Some(&flg!("bottom_show_errors_tooltip")));
+        self.buttons_show_upper_notebook
+            .set_tooltip_text(Some(&flg!("bottom_show_upper_notebook_tooltip")));
     }
 }
 
 #[cfg(target_family = "windows")]
 fn test_hardlinks() -> bool {
-    use std::io::Write;
-    use std::{env, fs};
+    use std::{env, fs, io::Write};
 
     use rand::Rng;
 

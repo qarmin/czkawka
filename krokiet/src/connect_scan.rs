@@ -17,41 +17,41 @@ mod similar_videos;
 mod temporary_files;
 mod video_optimizer;
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
+};
 
 use chrono::{Local, TimeZone, Utc};
 use crossbeam_channel::Sender;
-use czkawka_core::common::progress_data::ProgressData;
-use czkawka_core::common::tool_data::CommonData;
-use czkawka_core::helpers::messages::MessageLimit;
-use czkawka_core::tools::disk_usage::ContentDetection;
+use czkawka_core::{
+    common::{progress_data::ProgressData, tool_data::CommonData},
+    helpers::messages::MessageLimit,
+    tools::disk_usage::ContentDetection,
+};
 use slint::ComponentHandle;
 
-use crate::audio_player::AudioPlayer;
-use crate::common::{check_if_all_included_dirs_are_referenced, check_if_there_are_any_included_folders};
-use crate::connect_row_selection::checker::set_number_of_enabled_items;
-use crate::connect_row_selection::reset_selection;
-use crate::connect_scan::bad_extensions::scan_bad_extensions;
-use crate::connect_scan::bad_names::scan_bad_names;
-use crate::connect_scan::big_files::scan_big_files;
-use crate::connect_scan::broken_files::scan_broken_files;
-use crate::connect_scan::disk_usage::scan_disk_usage;
-use crate::connect_scan::duplicate::scan_duplicates;
-use crate::connect_scan::empty_files::scan_empty_files;
-use crate::connect_scan::empty_folders::scan_empty_folders;
-use crate::connect_scan::exif_remover::scan_exif_remover;
-use crate::connect_scan::invalid_symlinks::scan_invalid_symlinks;
 pub(crate) use crate::connect_scan::rows::{PlainRow, RowContent, flat_rows, grouped_rows, rows_into_model};
-use crate::connect_scan::same_music::scan_similar_music;
-use crate::connect_scan::similar_images::scan_similar_images;
-use crate::connect_scan::similar_videos::scan_similar_videos;
-use crate::connect_scan::temporary_files::scan_temporary_files;
-use crate::connect_scan::video_optimizer::scan_video_optimizer;
-use crate::settings::model::{BasicSettings, ComboBoxItems, SettingsCustom};
-use crate::settings::{collect_base_settings, collect_combo_box_settings, collect_settings};
-use crate::shared_models::SharedModels;
-use crate::{ActiveTab, DiskUsageState, GuiState, MainWindow, ProgressToSend, flk};
+use crate::{
+    ActiveTab, DiskUsageState, GuiState, MainWindow, ProgressToSend,
+    audio_player::AudioPlayer,
+    common::{check_if_all_included_dirs_are_referenced, check_if_there_are_any_included_folders},
+    connect_row_selection::{checker::set_number_of_enabled_items, reset_selection},
+    connect_scan::{
+        bad_extensions::scan_bad_extensions, bad_names::scan_bad_names, big_files::scan_big_files,
+        broken_files::scan_broken_files, disk_usage::scan_disk_usage, duplicate::scan_duplicates,
+        empty_files::scan_empty_files, empty_folders::scan_empty_folders, exif_remover::scan_exif_remover,
+        invalid_symlinks::scan_invalid_symlinks, same_music::scan_similar_music, similar_images::scan_similar_images,
+        similar_videos::scan_similar_videos, temporary_files::scan_temporary_files,
+        video_optimizer::scan_video_optimizer,
+    },
+    flk,
+    settings::{
+        collect_base_settings, collect_combo_box_settings, collect_settings,
+        model::{BasicSettings, ComboBoxItems, SettingsCustom},
+    },
+    shared_models::SharedModels,
+};
 
 pub struct ScanData {
     pub progress_sender: Sender<ProgressData>,
@@ -121,7 +121,9 @@ pub(crate) fn connect_scan_button(
             combo_box_items,
             shared_models: cloned_model,
             audio_player: audio_player_clone,
-            disk_usage_content_detection: content_detection_from_index(app.global::<DiskUsageState>().get_content_detection_index()),
+            disk_usage_content_detection: content_detection_from_index(
+                app.global::<DiskUsageState>().get_content_detection_index(),
+            ),
             disk_usage_ignore_excluded_items: app.global::<DiskUsageState>().get_ignore_excluded_items(),
             disk_usage_ignore_excluded_directories: app.global::<DiskUsageState>().get_ignore_excluded_directories(),
         };
@@ -148,7 +150,11 @@ pub(crate) fn connect_scan_button(
 }
 
 fn get_dt_timestamp_string(timestamp: u64) -> String {
-    let dt_local = Utc.timestamp_opt(timestamp as i64, 0).single().unwrap_or_default().with_timezone(&Local);
+    let dt_local = Utc
+        .timestamp_opt(timestamp as i64, 0)
+        .single()
+        .unwrap_or_default()
+        .with_timezone(&Local);
     dt_local.format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
@@ -164,7 +170,10 @@ where
     T: CommonData,
 {
     let text_messages = component.get_text_messages();
-    (text_messages.critical.clone(), text_messages.create_messages_text(MessageLimit::NoLimit))
+    (
+        text_messages.critical.clone(),
+        text_messages.create_messages_text(MessageLimit::NoLimit),
+    )
 }
 
 fn set_common_settings<T>(component: &mut T, custom_settings: &SettingsCustom, stop_flag: &Arc<AtomicBool>)
@@ -179,8 +188,20 @@ where
     component.set_recursive_search(custom_settings.recursive_search);
     component.set_minimal_file_size(custom_settings.minimum_file_size as u64 * 1024);
     component.set_maximal_file_size(custom_settings.maximum_file_size as u64 * 1024);
-    component.set_allowed_extensions(custom_settings.allowed_extensions.split(',').map(str::to_string).collect());
-    component.set_excluded_extensions(custom_settings.excluded_extensions.split(',').map(str::to_string).collect());
+    component.set_allowed_extensions(
+        custom_settings
+            .allowed_extensions
+            .split(',')
+            .map(str::to_string)
+            .collect(),
+    );
+    component.set_excluded_extensions(
+        custom_settings
+            .excluded_extensions
+            .split(',')
+            .map(str::to_string)
+            .collect(),
+    );
     component.set_excluded_items(custom_settings.excluded_items.split(',').map(str::to_string).collect());
     component.set_exclude_other_filesystems(custom_settings.ignore_other_file_systems);
     component.set_use_cache(custom_settings.use_cache);

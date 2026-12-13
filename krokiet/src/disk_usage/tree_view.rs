@@ -1,13 +1,16 @@
-use std::collections::HashSet;
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use czkawka_core::tools::disk_usage::tree::DiskNode;
 use humansize::{BINARY, format_size};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
-use crate::disk_usage::view::{ChartContext, describe_address};
-use crate::disk_usage::{actions, describe, selection};
-use crate::{DiskUsageState, DiskUsageTreeRow, MainWindow};
+use crate::{
+    DiskUsageState, DiskUsageTreeRow, MainWindow,
+    disk_usage::{
+        actions, describe, selection,
+        view::{ChartContext, describe_address},
+    },
+};
 
 const MAX_ROWS_PER_DIRECTORY: usize = 300;
 const DIRECTORY_BRIGHTNESS: f32 = 0.62;
@@ -113,7 +116,9 @@ pub(super) fn rebuild(app: &MainWindow, context: &ChartContext) {
         }
     }
 
-    let selected_row = selected.as_ref().and_then(|selected| builder.addresses.iter().position(|address| address == selected));
+    let selected_row = selected
+        .as_ref()
+        .and_then(|selected| builder.addresses.iter().position(|address| address == selected));
     let RowBuilder { rows, addresses, .. } = builder;
     context.view.lock().expect("View mutex poisoned").tree_addresses = addresses;
     let state = app.global::<DiskUsageState>();
@@ -123,7 +128,13 @@ pub(super) fn rebuild(app: &MainWindow, context: &ChartContext) {
 
 fn address_of_row(context: &ChartContext, row: i32) -> Option<Vec<u32>> {
     let row = usize::try_from(row).ok()?;
-    context.view.lock().expect("View mutex poisoned").tree_addresses.get(row).cloned()
+    context
+        .view
+        .lock()
+        .expect("View mutex poisoned")
+        .tree_addresses
+        .get(row)
+        .cloned()
 }
 
 pub(super) fn toggle_row(app: &MainWindow, context: &ChartContext, row: i32) {
@@ -164,7 +175,10 @@ fn mark_selected_rows(app: &MainWindow, context: &ChartContext) {
             rows.set_row_data(index, row);
         }
     }
-    let selected_row = view.tree_addresses.iter().position(|address| view.selected.as_ref() == Some(address));
+    let selected_row = view
+        .tree_addresses
+        .iter()
+        .position(|address| view.selected.as_ref() == Some(address));
     state.set_tree_selected_row(selected_row.map_or(-1, |row| row as i32));
 }
 
@@ -179,21 +193,25 @@ pub(super) fn activate_row(context: &ChartContext, row: i32) {
 mod tests {
     use std::collections::HashSet;
 
-    use czkawka_core::tools::disk_usage::category::FileCategory;
-    use czkawka_core::tools::disk_usage::tree::DiskNode;
+    use czkawka_core::tools::disk_usage::{category::FileCategory, tree::DiskNode};
 
     use super::RowBuilder;
 
     fn sample_root() -> DiskNode {
         let music = DiskNode::directory(
             "music",
-            vec![DiskNode::file("a.mp3", 300, FileCategory::Audio), DiskNode::file("b.mp3", 100, FileCategory::Audio)],
+            vec![
+                DiskNode::file("a.mp3", 300, FileCategory::Audio),
+                DiskNode::file("b.mp3", 100, FileCategory::Audio),
+            ],
         );
         DiskNode::directory("/root", vec![music, DiskNode::file("c.bin", 100, FileCategory::Binary)])
     }
 
     fn build(expanded: &[&[u32]], selected: Option<&[u32]>) -> RowBuilder<'static> {
-        let expanded = Box::leak(Box::new(expanded.iter().map(|address| address.to_vec()).collect::<HashSet<_>>()));
+        let expanded = Box::leak(Box::new(
+            expanded.iter().map(|address| address.to_vec()).collect::<HashSet<_>>(),
+        ));
         let mut builder = RowBuilder {
             expanded,
             selected: selected.map(|address| &*Box::leak(address.to_vec().into_boxed_slice())),
@@ -220,9 +238,18 @@ mod tests {
 
         let names = builder.rows.iter().map(|row| row.name.to_string()).collect::<Vec<_>>();
         assert_eq!(names, ["/root", "music", "a.mp3", "b.mp3", "c.bin"]);
-        assert_eq!(builder.rows.iter().map(|row| row.depth).collect::<Vec<_>>(), [0, 1, 2, 2, 1]);
-        assert!((builder.rows[2].percent - 75.0).abs() < 1e-4, "300 of 400 bytes in music");
-        assert!((builder.rows[1].percent - 80.0).abs() < 1e-4, "400 of 500 bytes in root");
+        assert_eq!(
+            builder.rows.iter().map(|row| row.depth).collect::<Vec<_>>(),
+            [0, 1, 2, 2, 1]
+        );
+        assert!(
+            (builder.rows[2].percent - 75.0).abs() < 1e-4,
+            "300 of 400 bytes in music"
+        );
+        assert!(
+            (builder.rows[1].percent - 80.0).abs() < 1e-4,
+            "400 of 500 bytes in root"
+        );
         assert!(!builder.rows[4].expandable, "files cannot be expanded");
     }
 

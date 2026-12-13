@@ -1,11 +1,14 @@
 use glib::types::Type;
 
-use crate::CZKAWKA_GTK_TOOL_NUMBER;
-use crate::helpers::enums::{
-    BottomButtonsEnum, ColumnsBadExtensions, ColumnsBigFiles, ColumnsBrokenFiles, ColumnsDuplicates, ColumnsEmptyFiles, ColumnsEmptyFolders, ColumnsInvalidSymlinks,
-    ColumnsSameMusic, ColumnsSimilarImages, ColumnsSimilarVideos, ColumnsTemporaryFiles, PopoverTypes,
+use crate::{
+    CZKAWKA_GTK_TOOL_NUMBER,
+    helpers::enums::{
+        BottomButtonsEnum, ColumnsBadExtensions, ColumnsBigFiles, ColumnsBrokenFiles, ColumnsDuplicates,
+        ColumnsEmptyFiles, ColumnsEmptyFolders, ColumnsInvalidSymlinks, ColumnsSameMusic, ColumnsSimilarImages,
+        ColumnsSimilarVideos, ColumnsTemporaryFiles, PopoverTypes,
+    },
+    notebook_enums::NotebookMainEnum,
 };
-use crate::notebook_enums::NotebookMainEnum;
 
 #[derive(Debug, Clone)]
 pub struct NotebookObject {
@@ -76,7 +79,12 @@ pub static NOTEBOOKS_INFO: [NotebookObject; CZKAWKA_GTK_TOOL_NUMBER] = [
     NotebookObject {
         name: "Empty Folders",
         notebook_type: NotebookMainEnum::EmptyDirectories,
-        available_modes: &[PopoverTypes::All, PopoverTypes::Reverse, PopoverTypes::Custom, PopoverTypes::PathLength],
+        available_modes: &[
+            PopoverTypes::All,
+            PopoverTypes::Reverse,
+            PopoverTypes::Custom,
+            PopoverTypes::PathLength,
+        ],
         column_activatable_button: None,
         column_path: ColumnsEmptyFolders::Path as i32,
         column_name: ColumnsEmptyFolders::Name as i32,
@@ -93,13 +101,23 @@ pub static NOTEBOOKS_INFO: [NotebookObject; CZKAWKA_GTK_TOOL_NUMBER] = [
             Type::STRING, // Modification
             Type::U64,    // ModificationAsSecs
         ],
-        bottom_buttons: &[BottomButtonsEnum::Save, BottomButtonsEnum::Delete, BottomButtonsEnum::Select, BottomButtonsEnum::Move],
+        bottom_buttons: &[
+            BottomButtonsEnum::Save,
+            BottomButtonsEnum::Delete,
+            BottomButtonsEnum::Select,
+            BottomButtonsEnum::Move,
+        ],
         tree_view_name: "tree_view_empty_folder_finder",
     },
     NotebookObject {
         name: "Big Files",
         notebook_type: NotebookMainEnum::BigFiles,
-        available_modes: &[PopoverTypes::All, PopoverTypes::Reverse, PopoverTypes::Custom, PopoverTypes::PathLength],
+        available_modes: &[
+            PopoverTypes::All,
+            PopoverTypes::Reverse,
+            PopoverTypes::Custom,
+            PopoverTypes::PathLength,
+        ],
         column_activatable_button: None,
         column_path: ColumnsBigFiles::Path as i32,
         column_name: ColumnsBigFiles::Name as i32,
@@ -118,13 +136,23 @@ pub static NOTEBOOKS_INFO: [NotebookObject; CZKAWKA_GTK_TOOL_NUMBER] = [
             Type::U64,    // SizeAsBytes
             Type::U64,    // ModificationAsSecs
         ],
-        bottom_buttons: &[BottomButtonsEnum::Save, BottomButtonsEnum::Delete, BottomButtonsEnum::Select, BottomButtonsEnum::Move],
+        bottom_buttons: &[
+            BottomButtonsEnum::Save,
+            BottomButtonsEnum::Delete,
+            BottomButtonsEnum::Select,
+            BottomButtonsEnum::Move,
+        ],
         tree_view_name: "tree_view_big_files_finder",
     },
     NotebookObject {
         name: "Empty Files",
         notebook_type: NotebookMainEnum::EmptyFiles,
-        available_modes: &[PopoverTypes::All, PopoverTypes::Reverse, PopoverTypes::Custom, PopoverTypes::PathLength],
+        available_modes: &[
+            PopoverTypes::All,
+            PopoverTypes::Reverse,
+            PopoverTypes::Custom,
+            PopoverTypes::PathLength,
+        ],
         column_activatable_button: None,
         column_path: ColumnsEmptyFiles::Path as i32,
         column_name: ColumnsEmptyFiles::Name as i32,
@@ -141,13 +169,23 @@ pub static NOTEBOOKS_INFO: [NotebookObject; CZKAWKA_GTK_TOOL_NUMBER] = [
             Type::STRING, // Modification
             Type::U64,    // ModificationAsSecs
         ],
-        bottom_buttons: &[BottomButtonsEnum::Save, BottomButtonsEnum::Delete, BottomButtonsEnum::Select, BottomButtonsEnum::Move],
+        bottom_buttons: &[
+            BottomButtonsEnum::Save,
+            BottomButtonsEnum::Delete,
+            BottomButtonsEnum::Select,
+            BottomButtonsEnum::Move,
+        ],
         tree_view_name: "tree_view_empty_files_finder",
     },
     NotebookObject {
         name: "Temporary Files",
         notebook_type: NotebookMainEnum::Temporary,
-        available_modes: &[PopoverTypes::All, PopoverTypes::Reverse, PopoverTypes::Custom, PopoverTypes::PathLength],
+        available_modes: &[
+            PopoverTypes::All,
+            PopoverTypes::Reverse,
+            PopoverTypes::Custom,
+            PopoverTypes::PathLength,
+        ],
         column_activatable_button: None,
         column_path: ColumnsTemporaryFiles::Path as i32,
         column_name: ColumnsTemporaryFiles::Name as i32,
@@ -164,7 +202,12 @@ pub static NOTEBOOKS_INFO: [NotebookObject; CZKAWKA_GTK_TOOL_NUMBER] = [
             Type::STRING, // Modification
             Type::U64,    // ModificationAsSecs
         ],
-        bottom_buttons: &[BottomButtonsEnum::Save, BottomButtonsEnum::Delete, BottomButtonsEnum::Select, BottomButtonsEnum::Move],
+        bottom_buttons: &[
+            BottomButtonsEnum::Save,
+            BottomButtonsEnum::Delete,
+            BottomButtonsEnum::Select,
+            BottomButtonsEnum::Move,
+        ],
         tree_view_name: "tree_view_temporary_files_finder",
     },
     NotebookObject {
@@ -317,7 +360,12 @@ pub static NOTEBOOKS_INFO: [NotebookObject; CZKAWKA_GTK_TOOL_NUMBER] = [
     NotebookObject {
         name: "Invalid Symlinks",
         notebook_type: NotebookMainEnum::Symlinks,
-        available_modes: &[PopoverTypes::All, PopoverTypes::Reverse, PopoverTypes::Custom, PopoverTypes::PathLength],
+        available_modes: &[
+            PopoverTypes::All,
+            PopoverTypes::Reverse,
+            PopoverTypes::Custom,
+            PopoverTypes::PathLength,
+        ],
         column_activatable_button: None,
         column_path: ColumnsInvalidSymlinks::Path as i32,
         column_name: ColumnsInvalidSymlinks::Name as i32,
@@ -336,13 +384,23 @@ pub static NOTEBOOKS_INFO: [NotebookObject; CZKAWKA_GTK_TOOL_NUMBER] = [
             Type::STRING, // Modification
             Type::U64,    // ModificationAsSecs
         ],
-        bottom_buttons: &[BottomButtonsEnum::Save, BottomButtonsEnum::Delete, BottomButtonsEnum::Select, BottomButtonsEnum::Move],
+        bottom_buttons: &[
+            BottomButtonsEnum::Save,
+            BottomButtonsEnum::Delete,
+            BottomButtonsEnum::Select,
+            BottomButtonsEnum::Move,
+        ],
         tree_view_name: "tree_view_invalid_symlinks",
     },
     NotebookObject {
         name: "Broken Files",
         notebook_type: NotebookMainEnum::BrokenFiles,
-        available_modes: &[PopoverTypes::All, PopoverTypes::Reverse, PopoverTypes::Custom, PopoverTypes::PathLength],
+        available_modes: &[
+            PopoverTypes::All,
+            PopoverTypes::Reverse,
+            PopoverTypes::Custom,
+            PopoverTypes::PathLength,
+        ],
         column_activatable_button: None,
         column_path: ColumnsBrokenFiles::Path as i32,
         column_name: ColumnsBrokenFiles::Name as i32,
@@ -360,13 +418,23 @@ pub static NOTEBOOKS_INFO: [NotebookObject; CZKAWKA_GTK_TOOL_NUMBER] = [
             Type::STRING, // Modification
             Type::U64,    // ModificationAsSecs
         ],
-        bottom_buttons: &[BottomButtonsEnum::Save, BottomButtonsEnum::Delete, BottomButtonsEnum::Select, BottomButtonsEnum::Move],
+        bottom_buttons: &[
+            BottomButtonsEnum::Save,
+            BottomButtonsEnum::Delete,
+            BottomButtonsEnum::Select,
+            BottomButtonsEnum::Move,
+        ],
         tree_view_name: "tree_view_broken_files",
     },
     NotebookObject {
         name: "Bad Extensions",
         notebook_type: NotebookMainEnum::BadExtensions,
-        available_modes: &[PopoverTypes::All, PopoverTypes::Reverse, PopoverTypes::Custom, PopoverTypes::PathLength],
+        available_modes: &[
+            PopoverTypes::All,
+            PopoverTypes::Reverse,
+            PopoverTypes::Custom,
+            PopoverTypes::PathLength,
+        ],
         column_activatable_button: None,
         column_path: ColumnsBadExtensions::Path as i32,
         column_name: ColumnsBadExtensions::Name as i32,
@@ -385,7 +453,12 @@ pub static NOTEBOOKS_INFO: [NotebookObject; CZKAWKA_GTK_TOOL_NUMBER] = [
             Type::STRING, // Modification
             Type::U64,    // ModificationAsSecs
         ],
-        bottom_buttons: &[BottomButtonsEnum::Save, BottomButtonsEnum::Delete, BottomButtonsEnum::Select, BottomButtonsEnum::Move],
+        bottom_buttons: &[
+            BottomButtonsEnum::Save,
+            BottomButtonsEnum::Delete,
+            BottomButtonsEnum::Select,
+            BottomButtonsEnum::Move,
+        ],
         tree_view_name: "tree_view_bad_extensions",
     },
 ];

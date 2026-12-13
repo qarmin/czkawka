@@ -1,28 +1,41 @@
-use std::io::Write;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use std::{
+    io::Write,
+    sync::{Arc, atomic::AtomicBool},
+    time::Instant,
+};
 
 use crossbeam_channel::Sender;
 use fun_time::fun_time;
 use humansize::BINARY;
 
-use crate::common::consts::EXIF_FILES_EXTENSIONS;
-use crate::common::model::WorkContinueStatus;
-use crate::common::progress_data::ProgressData;
-use crate::common::tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod};
-use crate::common::traits::{AllTraits, DebugPrint, DeletingItems, FixingItems, PrintResults, Search};
-use crate::tools::exif_remover::{ExifEntry, ExifRemover, ExifRemoverParameters, ExifTagsFixerParams, Info};
+use crate::{
+    common::{
+        consts::EXIF_FILES_EXTENSIONS,
+        model::WorkContinueStatus,
+        progress_data::ProgressData,
+        tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
+        traits::{AllTraits, DebugPrint, DeletingItems, FixingItems, PrintResults, Search},
+    },
+    tools::exif_remover::{ExifEntry, ExifRemover, ExifRemoverParameters, ExifTagsFixerParams, Info},
+};
 
 impl AllTraits for ExifRemover {}
 
 impl DeletingItems for ExifRemover {
     #[fun_time(message = "delete_files", level = "debug")]
-    fn delete_files(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) -> WorkContinueStatus {
+    fn delete_files(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+    ) -> WorkContinueStatus {
         match self.common_data.delete_method {
             DeleteMethod::Delete => {
                 let files_to_delete: Vec<ExifEntry> = self.exif_files.clone();
-                self.delete_simple_elements_and_add_to_messages(stop_flag, progress_sender, DeleteItemType::DeletingFiles(files_to_delete))
+                self.delete_simple_elements_and_add_to_messages(
+                    stop_flag,
+                    progress_sender,
+                    DeleteItemType::DeletingFiles(files_to_delete),
+                )
             }
             DeleteMethod::None => WorkContinueStatus::Continue,
             _ => unreachable!(),
@@ -33,7 +46,12 @@ impl DeletingItems for ExifRemover {
 impl FixingItems for ExifRemover {
     type FixParams = ExifTagsFixerParams;
     #[fun_time(message = "fix_items", level = "debug")]
-    fn fix_items(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>, fix_params: Self::FixParams) {
+    fn fix_items(
+        &mut self,
+        stop_flag: &Arc<AtomicBool>,
+        progress_sender: Option<&Sender<ProgressData>>,
+        fix_params: Self::FixParams,
+    ) {
         self.fix_files(stop_flag, progress_sender, fix_params);
     }
 }
@@ -47,7 +65,10 @@ impl DebugPrint for ExifRemover {
 
         println!("### INDIVIDUAL DEBUG PRINT ###");
         println!("Info: {:?}", self.information);
-        println!("Number of files with EXIF: {}", self.information.number_of_files_with_exif);
+        println!(
+            "Number of files with EXIF: {}",
+            self.information.number_of_files_with_exif
+        );
         self.debug_print_common();
         println!("-----------------------------------------");
     }
@@ -58,7 +79,11 @@ impl PrintResults for ExifRemover {
         self.write_base_search_paths(writer)?;
 
         if self.information.number_of_files_with_exif != 0 {
-            writeln!(writer, "Found {} files with EXIF data.\n", self.information.number_of_files_with_exif)?;
+            writeln!(
+                writer,
+                "Found {} files with EXIF data.\n",
+                self.information.number_of_files_with_exif
+            )?;
 
             for exif_entry in &self.exif_files {
                 writeln!(
@@ -67,7 +92,11 @@ impl PrintResults for ExifRemover {
                     exif_entry.path.to_string_lossy(),
                     humansize::format_size(exif_entry.size, BINARY),
                     exif_entry.modified_date,
-                    exif_entry.exif_tags.iter().map(|item_tag| item_tag.name.clone()).collect::<Vec<_>>()
+                    exif_entry
+                        .exif_tags
+                        .iter()
+                        .map(|item_tag| item_tag.name.clone())
+                        .collect::<Vec<_>>()
                 )?;
             }
         } else {

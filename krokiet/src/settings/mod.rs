@@ -2,34 +2,49 @@ pub(crate) mod combo_box;
 pub(crate) mod disk_usage;
 pub(crate) mod model;
 
-use std::cmp::{max, min};
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::{
+    cmp::{max, min},
+    collections::BTreeMap,
+    path::PathBuf,
+};
 
-use czkawka_core::TOOLS_NUMBER;
-use czkawka_core::common::basic_gui_cli::CliResult;
-use czkawka_core::common::config_cache_path::get_config_cache_path;
-use czkawka_core::common::{get_all_available_threads, set_number_of_threads};
-use czkawka_core::tools::similar_videos::{
-    ALLOWED_AUDIO_LENGTH_RATIO, ALLOWED_AUDIO_SIMILARITY_PERCENT, ALLOWED_DURATION_TOLERANCE_PCT, ALLOWED_MATCH_FRACTION, ALLOWED_SKIP_FORWARD_AMOUNT, ALLOWED_VID_HASH_DURATION,
-    ALLOWED_WINDOW_COUNT,
+use czkawka_core::{
+    TOOLS_NUMBER,
+    common::{
+        basic_gui_cli::CliResult, config_cache_path::get_config_cache_path, get_all_available_threads,
+        set_number_of_threads,
+    },
+    tools::similar_videos::{
+        ALLOWED_AUDIO_LENGTH_RATIO, ALLOWED_AUDIO_SIMILARITY_PERCENT, ALLOWED_DURATION_TOLERANCE_PCT,
+        ALLOWED_MATCH_FRACTION, ALLOWED_SKIP_FORWARD_AMOUNT, ALLOWED_VID_HASH_DURATION, ALLOWED_WINDOW_COUNT,
+    },
 };
 use log::{debug, error, info};
 use serde::{Deserialize, Serialize};
 use slint::{ComponentHandle, LogicalSize, Model, ModelRc, VecModel, WindowSize};
 
-use crate::common::{create_excluded_paths_model_from_pathbuf, create_included_paths_model_from_pathbuf, create_vec_model_from_vec_string};
-use crate::connect_translation::change_language;
-use crate::settings::combo_box::StringComboBoxItems;
-use crate::settings::disk_usage::{collect_disk_usage_settings, set_disk_usage_settings_to_gui};
-use crate::settings::model::{
-    BasicSettings, ComboBoxItems, DEFAULT_BIGGEST_FILES, DEFAULT_MAX_VIDEO_THUMBNAIL_POSITION_PERCENT, DEFAULT_MAXIMUM_SIZE_KB, DEFAULT_MIN_VIDEO_THUMBNAIL_POSITION_PERCENT,
-    DEFAULT_MINIMUM_CACHE_SIZE, DEFAULT_MINIMUM_PREHASH_CACHE_SIZE, DEFAULT_MINIMUM_SIZE_KB, MAX_HASH_SIZE, PRESET_NAME_RESERVED, PRESET_NUMBER, RESERVER_PRESET_IDX,
-    SettingsCustom, default_video_optimizer_black_bar_min_percentage, default_video_optimizer_black_pixel_threshold, default_video_optimizer_max_samples,
-    default_video_optimizer_min_crop_size,
+use crate::{
+    Callabler, GuiState, MainWindow, Settings,
+    common::{
+        create_excluded_paths_model_from_pathbuf, create_included_paths_model_from_pathbuf,
+        create_vec_model_from_vec_string,
+    },
+    connect_translation::change_language,
+    flk,
+    settings::{
+        combo_box::StringComboBoxItems,
+        disk_usage::{collect_disk_usage_settings, set_disk_usage_settings_to_gui},
+        model::{
+            BasicSettings, ComboBoxItems, DEFAULT_BIGGEST_FILES, DEFAULT_MAX_VIDEO_THUMBNAIL_POSITION_PERCENT,
+            DEFAULT_MAXIMUM_SIZE_KB, DEFAULT_MIN_VIDEO_THUMBNAIL_POSITION_PERCENT, DEFAULT_MINIMUM_CACHE_SIZE,
+            DEFAULT_MINIMUM_PREHASH_CACHE_SIZE, DEFAULT_MINIMUM_SIZE_KB, MAX_HASH_SIZE, PRESET_NAME_RESERVED,
+            PRESET_NUMBER, RESERVER_PRESET_IDX, SettingsCustom, default_video_optimizer_black_bar_min_percentage,
+            default_video_optimizer_black_pixel_threshold, default_video_optimizer_max_samples,
+            default_video_optimizer_min_crop_size,
+        },
+    },
+    tools_visibility::{apply_hidden_tools, collect_hidden_tools},
 };
-use crate::tools_visibility::{apply_hidden_tools, collect_hidden_tools};
-use crate::{Callabler, GuiState, MainWindow, Settings, flk};
 
 pub(crate) fn connect_changing_settings_preset(app: &MainWindow) {
     let a = app.as_weak();
@@ -45,7 +60,14 @@ pub(crate) fn connect_changing_settings_preset(app: &MainWindow) {
             }
             Err(e) => {
                 set_settings_to_gui(&app, &SettingsCustom::default(), &base_settings, None);
-                app.set_text_summary_text(flk!("rust_cannot_load_preset", preset_idx = (current_item + 1), reason = (&e)).into());
+                app.set_text_summary_text(
+                    flk!(
+                        "rust_cannot_load_preset",
+                        preset_idx = (current_item + 1),
+                        reason = (&e)
+                    )
+                    .into(),
+                );
                 error!("Failed to change preset - {e}, using default instead");
             }
         }
@@ -61,7 +83,14 @@ pub(crate) fn connect_changing_settings_preset(app: &MainWindow) {
                 app.set_text_summary_text(flk!("rust_saved_preset", preset_idx = (current_item + 1)).into());
             }
             Err(e) => {
-                app.set_text_summary_text(flk!("rust_cannot_save_preset", preset_idx = (current_item + 1), reason = (&e)).into());
+                app.set_text_summary_text(
+                    flk!(
+                        "rust_cannot_save_preset",
+                        preset_idx = (current_item + 1),
+                        reason = (&e)
+                    )
+                    .into(),
+                );
                 error!("Failed to save preset - {e}");
             }
         }
@@ -89,7 +118,11 @@ pub(crate) fn connect_changing_settings_preset(app: &MainWindow) {
             }
             Err(e) => {
                 set_settings_to_gui(&app, &SettingsCustom::default(), &base_settings, None);
-                let err_message = flk!("rust_cannot_load_preset", preset_idx = (current_item + 1), reason = (&e));
+                let err_message = flk!(
+                    "rust_cannot_load_preset",
+                    preset_idx = (current_item + 1),
+                    reason = (&e)
+                );
                 app.set_text_summary_text(err_message.into());
                 error!("Failed to load preset - {e}, using default instead");
             }
@@ -138,26 +171,38 @@ pub(crate) fn load_initial_settings_from_file(cli_result: Option<&CliResult>) ->
         None => base_settings.default_preset,
     };
 
-    let mut custom_settings = load_data_from_file::<SettingsCustom>(get_config_file(preset_to_load)).unwrap_or_else(|e| {
-        error!("Cannot load custom settings for preset {preset_to_load} - {e}, using default instead");
-        SettingsCustom::default()
-    });
+    let mut custom_settings =
+        load_data_from_file::<SettingsCustom>(get_config_file(preset_to_load)).unwrap_or_else(|e| {
+            error!("Cannot load custom settings for preset {preset_to_load} - {e}, using default instead");
+            SettingsCustom::default()
+        });
 
     base_settings.preset_names.truncate(PRESET_NUMBER);
 
     if base_settings.preset_names.len() < PRESET_NUMBER {
         while base_settings.preset_names.len() < PRESET_NUMBER - 1 {
-            base_settings.preset_names.push(format!("Preset {}", base_settings.preset_names.len() + 1));
+            base_settings
+                .preset_names
+                .push(format!("Preset {}", base_settings.preset_names.len() + 1));
         }
         base_settings.preset_names.push(PRESET_NAME_RESERVED.to_string());
     }
     base_settings.default_preset = base_settings.default_preset.clamp(0, PRESET_NUMBER as i32 - 2);
-    custom_settings.thread_number = max(min(custom_settings.thread_number, get_all_available_threads() as i32), 0);
+    custom_settings.thread_number = max(
+        min(custom_settings.thread_number, get_all_available_threads() as i32),
+        0,
+    );
 
     (base_settings, custom_settings, preset_to_load)
 }
 
-pub(crate) fn set_initial_settings_to_gui(app: &MainWindow, base_settings: &BasicSettings, custom_settings: &SettingsCustom, cli_result: Option<CliResult>, preset_to_load: i32) {
+pub(crate) fn set_initial_settings_to_gui(
+    app: &MainWindow,
+    base_settings: &BasicSettings,
+    custom_settings: &SettingsCustom,
+    cli_result: Option<CliResult>,
+    preset_to_load: i32,
+) {
     set_settings_to_gui(app, custom_settings, base_settings, cli_result);
     set_base_settings_to_gui(app, base_settings, preset_to_load);
     set_number_of_threads(custom_settings.thread_number as usize);
@@ -203,12 +248,19 @@ where
         return Err("Cannot get config file".into());
     };
     if !config_file.is_file() {
-        return Err(format!("Config file \"{}\" doesn't exist", config_file.to_string_lossy()));
+        return Err(format!(
+            "Config file \"{}\" doesn't exist",
+            config_file.to_string_lossy()
+        ));
     }
 
     let result = match std::fs::read_to_string(&config_file) {
         Ok(serialized) => {
-            debug!("Loading data from file \"{}\" took {:?}", config_file.to_string_lossy(), current_time.elapsed());
+            debug!(
+                "Loading data from file \"{}\" took {:?}",
+                config_file.to_string_lossy(),
+                current_time.elapsed()
+            );
 
             match serde_json::from_str(&serialized) {
                 Ok(custom_settings) => Ok(custom_settings),
@@ -239,7 +291,10 @@ where
     if let Some(parent) = config_file.parent()
         && let Err(e) = std::fs::create_dir_all(parent)
     {
-        return Err(format!("Cannot create config folder \"{}\": {e}", parent.to_string_lossy()));
+        return Err(format!(
+            "Cannot create config folder \"{}\": {e}",
+            parent.to_string_lossy()
+        ));
     }
 
     match serde_json::to_string_pretty(&serializable_data) {
@@ -253,7 +308,11 @@ where
         }
     }
 
-    debug!("Saving data to file {:?} took {:?}", config_file, current_time.elapsed());
+    debug!(
+        "Saving data to file {:?} took {:?}",
+        config_file,
+        current_time.elapsed()
+    );
     Ok(())
 }
 
@@ -277,13 +336,16 @@ pub(crate) fn set_base_settings_to_gui(app: &MainWindow, basic_settings: &BasicS
     change_language(app);
 
     settings.set_settings_preset_idx(preset_idx);
-    settings.set_settings_presets(ModelRc::new(create_vec_model_from_vec_string(basic_settings.preset_names.clone())));
+    settings.set_settings_presets(ModelRc::new(create_vec_model_from_vec_string(
+        basic_settings.preset_names.clone(),
+    )));
 
     let width = basic_settings.window_width.clamp(100, 1920 * 4) as f32;
     let height = basic_settings.window_height.clamp(100, 1080 * 4) as f32;
 
     if basic_settings.settings_load_windows_size_at_startup {
-        app.window().set_size(WindowSize::Logical(LogicalSize { width, height }));
+        app.window()
+            .set_size(WindowSize::Logical(LogicalSize { width, height }));
     }
     settings.set_dark_theme(basic_settings.dark_theme);
     settings.set_show_only_icons(basic_settings.show_only_icons);
@@ -320,7 +382,8 @@ pub(crate) fn set_combobox_basic_settings_items(settings: &Settings, basic_setti
     let collected_items = StringComboBoxItems::get_items();
 
     // Language
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&basic_settings.language, &collected_items.languages);
+    let (idx, display_names) =
+        StringComboBoxItems::get_item_and_idx_from_config_name(&basic_settings.language, &collected_items.languages);
     // settings.set_language_model(display_names); // TODO - replace with
     settings.set_language_index(idx as i32);
     settings.set_language_value(display_names[idx].clone());
@@ -330,70 +393,104 @@ pub(crate) fn set_combobox_custom_settings_items(settings: &Settings, custom_set
     let collected_items = StringComboBoxItems::get_items();
 
     // Hash size
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.similar_images_sub_hash_size, &collected_items.hash_size);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.similar_images_sub_hash_size,
+        &collected_items.hash_size,
+    );
     // settings.set_similar_images_sub_hash_size_model(display_names); // TODO - replace with
     settings.set_similar_images_sub_hash_size_index(idx as i32);
     settings.set_similar_images_sub_hash_size_value(display_names[idx].clone());
 
     // Hash type
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.similar_images_sub_hash_alg, &collected_items.image_hash_alg);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.similar_images_sub_hash_alg,
+        &collected_items.image_hash_alg,
+    );
     // settings.set_similar_images_sub_hash_alg_model(display_names);
     settings.set_similar_images_sub_hash_alg_index(idx as i32);
     settings.set_similar_images_sub_hash_alg_value(display_names[idx].clone());
 
     // Resize algorithm
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.similar_images_sub_resize_algorithm, &collected_items.resize_algorithm);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.similar_images_sub_resize_algorithm,
+        &collected_items.resize_algorithm,
+    );
     // settings.set_similar_images_sub_resize_algorithm_model(display_names);
     settings.set_similar_images_sub_resize_algorithm_index(idx as i32);
     settings.set_similar_images_sub_resize_algorithm_value(display_names[idx].clone());
 
-    let (idx, display_names) =
-        StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.similar_images_sub_geometric_invariance, &collected_items.image_geometric_invariance);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.similar_images_sub_geometric_invariance,
+        &collected_items.image_geometric_invariance,
+    );
     settings.set_similar_images_sub_geometric_invariance_index(idx as i32);
     settings.set_similar_images_sub_geometric_invariance_value(display_names[idx].clone());
 
     // Duplicates check method
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.duplicates_sub_check_method, &collected_items.duplicates_check_method);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.duplicates_sub_check_method,
+        &collected_items.duplicates_check_method,
+    );
     // settings.set_duplicates_sub_check_method_model(display_names);
     settings.set_duplicates_sub_check_method_index(idx as i32);
     settings.set_duplicates_sub_check_method_value(display_names[idx].clone());
 
     // Duplicates hash type
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.duplicates_sub_available_hash_type, &collected_items.duplicates_hash_type);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.duplicates_sub_available_hash_type,
+        &collected_items.duplicates_hash_type,
+    );
     // settings.set_duplicates_sub_available_hash_type_model(display_names);
     settings.set_duplicates_sub_available_hash_type_index(idx as i32);
     settings.set_duplicates_sub_available_hash_type_value(display_names[idx].clone());
 
     // Biggest files method
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.biggest_files_sub_method, &collected_items.biggest_files_method);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.biggest_files_sub_method,
+        &collected_items.biggest_files_method,
+    );
     // settings.set_biggest_files_sub_method_model(display_names);
     settings.set_biggest_files_sub_method_index(idx as i32);
     settings.set_biggest_files_sub_method_value(display_names[idx].clone());
 
     // Audio check type
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.similar_music_sub_audio_check_type, &collected_items.audio_check_type);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.similar_music_sub_audio_check_type,
+        &collected_items.audio_check_type,
+    );
     // settings.set_duplicates_sub_available_hash_type_model(display_names);
     settings.set_similar_music_sub_audio_check_type_index(idx as i32);
     settings.set_similar_music_sub_audio_check_type_value(display_names[idx].clone());
 
     // Video Optimizer mode
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.video_optimizer_mode, &collected_items.video_optimizer_mode);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.video_optimizer_mode,
+        &collected_items.video_optimizer_mode,
+    );
     settings.set_video_optimizer_sub_mode_index(idx as i32);
     settings.set_video_optimizer_sub_mode_value(display_names[idx].clone());
 
     // Video Optimizer crop type
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.video_optimizer_crop_type, &collected_items.video_optimizer_crop_type);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.video_optimizer_crop_type,
+        &collected_items.video_optimizer_crop_type,
+    );
     settings.set_video_optimizer_sub_crop_type_index(idx as i32);
     settings.set_video_optimizer_sub_crop_type_value(display_names[idx].clone());
 
     // Video Optimizer video codec
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.video_optimizer_video_codec, &collected_items.video_optimizer_video_codec);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.video_optimizer_video_codec,
+        &collected_items.video_optimizer_video_codec,
+    );
     settings.set_video_optimizer_sub_video_codec_index(idx as i32);
     settings.set_video_optimizer_sub_video_codec_value(display_names[idx].clone());
 
     // Video Optimizer noise reduction
-    let (idx, display_names) =
-        StringComboBoxItems::get_item_and_idx_from_config_name(&custom_settings.video_optimizer_noise_reduction, &collected_items.video_optimizer_noise_reduction);
+    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+        &custom_settings.video_optimizer_noise_reduction,
+        &collected_items.video_optimizer_noise_reduction,
+    );
     settings.set_video_optimizer_sub_noise_reduction_index(idx as i32);
     settings.set_video_optimizer_sub_noise_reduction_value(display_names[idx].clone());
 
@@ -409,16 +506,25 @@ pub(crate) fn set_combobox_custom_settings_items(settings: &Settings, custom_set
     settings.set_video_optimizer_sub_hardware_encoder_value(hw_encoder_display_names[hw_idx].into());
 }
 
-pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCustom, base_settings: &BasicSettings, cli_args: Option<CliResult>) {
+pub(crate) fn set_settings_to_gui(
+    app: &MainWindow,
+    custom_settings: &SettingsCustom,
+    base_settings: &BasicSettings,
+    cli_args: Option<CliResult>,
+) {
     let settings = app.global::<Settings>();
 
-    let cli_args_has_paths = cli_args
-        .as_ref()
-        .is_some_and(|c| !c.included_items.is_empty() || !c.excluded_items.is_empty() || !c.referenced_items.is_empty());
+    let cli_args_has_paths = cli_args.as_ref().is_some_and(|c| {
+        !c.included_items.is_empty() || !c.excluded_items.is_empty() || !c.referenced_items.is_empty()
+    });
     let (included, referenced, excluded) = if cli_args_has_paths {
         let cli_args = cli_args.expect("checked above via cli_args_has_paths");
         let vs_to_vp = |vec: Vec<String>| vec.into_iter().map(PathBuf::from).collect::<Vec<_>>();
-        (vs_to_vp(cli_args.included_items), vs_to_vp(cli_args.referenced_items), vs_to_vp(cli_args.excluded_items))
+        (
+            vs_to_vp(cli_args.included_items),
+            vs_to_vp(cli_args.referenced_items),
+            vs_to_vp(cli_args.excluded_items),
+        )
     } else {
         (
             custom_settings.included_paths.clone(),
@@ -447,15 +553,20 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
     settings.set_recursive_search(custom_settings.recursive_search);
     settings.set_duplicate_image_preview(custom_settings.duplicate_image_preview);
     settings.set_duplicate_use_prehash(custom_settings.duplicate_use_prehash);
-    settings.set_duplicate_minimal_hash_cache_size(custom_settings.duplicate_minimal_hash_cache_size.to_string().into());
-    settings.set_duplicate_minimal_prehash_cache_size(custom_settings.duplicate_minimal_prehash_cache_size.to_string().into());
+    settings
+        .set_duplicate_minimal_hash_cache_size(custom_settings.duplicate_minimal_hash_cache_size.to_string().into());
+    settings.set_duplicate_minimal_prehash_cache_size(
+        custom_settings.duplicate_minimal_prehash_cache_size.to_string().into(),
+    );
     settings.set_delete_outdated_cache_entries(custom_settings.delete_outdated_cache_entries);
     settings.set_hide_hard_links(custom_settings.hide_hard_links);
     settings.set_duplicates_sub_name_case_sensitive(custom_settings.duplicates_sub_name_case_sensitive);
     settings.set_similar_images_show_image_preview(custom_settings.similar_images_show_image_preview);
     settings.set_video_thumbnails_preview(custom_settings.video_thumbnails_preview);
     settings.set_clear_unused_video_thumbnails(custom_settings.clear_unused_video_thumbnails);
-    settings.set_similar_music_compare_fingerprints_only_with_similar_titles(custom_settings.similar_music_compare_fingerprints_only_with_similar_titles);
+    settings.set_similar_music_compare_fingerprints_only_with_similar_titles(
+        custom_settings.similar_music_compare_fingerprints_only_with_similar_titles,
+    );
 
     set_combobox_custom_settings_items(&settings, custom_settings);
 
@@ -464,7 +575,8 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
     settings.set_similar_images_sub_max_similarity(MAX_HASH_SIZE);
     settings.set_similar_images_sub_current_similarity(custom_settings.similar_images_sub_similarity as f32);
 
-    settings.set_biggest_files_sub_number_of_files(custom_settings.biggest_files_sub_number_of_files.to_string().into());
+    settings
+        .set_biggest_files_sub_number_of_files(custom_settings.biggest_files_sub_number_of_files.to_string().into());
 
     settings.set_similar_videos_sub_ignore_same_size(custom_settings.similar_videos_sub_ignore_same_size);
     settings.set_similar_videos_sub_ignore_same_resolution(custom_settings.similar_videos_sub_ignore_same_resolution);
@@ -494,11 +606,10 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
     settings.set_similar_videos_window_count_min(*ALLOWED_WINDOW_COUNT.start() as f32);
     settings.set_similar_videos_window_count_max(*ALLOWED_WINDOW_COUNT.end() as f32);
     settings.set_similar_videos_visual_preset_index(custom_settings.similar_videos_visual_preset_index);
-    settings.set_similar_videos_duration_tolerance_pct(
-        custom_settings
-            .similar_videos_duration_tolerance_pct
-            .clamp(*ALLOWED_DURATION_TOLERANCE_PCT.start() as f32, *ALLOWED_DURATION_TOLERANCE_PCT.end() as f32),
-    );
+    settings.set_similar_videos_duration_tolerance_pct(custom_settings.similar_videos_duration_tolerance_pct.clamp(
+        *ALLOWED_DURATION_TOLERANCE_PCT.start() as f32,
+        *ALLOWED_DURATION_TOLERANCE_PCT.end() as f32,
+    ));
     let match_fraction_slider_min = settings.get_similar_videos_min_matching_windows_min();
     settings.set_similar_videos_min_matching_windows(
         custom_settings
@@ -515,30 +626,32 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
     settings.set_similar_videos_audio_check_content(custom_settings.similar_videos_audio_check_content);
     settings.set_similar_videos_audio_preset_index(custom_settings.similar_videos_audio_preset_index);
     settings.set_similar_videos_audio_similarity_percent(
-        custom_settings
-            .similar_videos_audio_similarity_percent
-            .clamp(*ALLOWED_AUDIO_SIMILARITY_PERCENT.start() as f32, *ALLOWED_AUDIO_SIMILARITY_PERCENT.end() as f32),
+        custom_settings.similar_videos_audio_similarity_percent.clamp(
+            *ALLOWED_AUDIO_SIMILARITY_PERCENT.start() as f32,
+            *ALLOWED_AUDIO_SIMILARITY_PERCENT.end() as f32,
+        ),
     );
     settings.set_similar_videos_audio_similarity_percent_min(*ALLOWED_AUDIO_SIMILARITY_PERCENT.start() as f32);
     settings.set_similar_videos_audio_similarity_percent_max(*ALLOWED_AUDIO_SIMILARITY_PERCENT.end() as f32);
-    settings.set_similar_videos_audio_length_ratio(
-        custom_settings
-            .similar_videos_audio_length_ratio
-            .clamp(*ALLOWED_AUDIO_LENGTH_RATIO.start() as f32, *ALLOWED_AUDIO_LENGTH_RATIO.end() as f32),
-    );
+    settings.set_similar_videos_audio_length_ratio(custom_settings.similar_videos_audio_length_ratio.clamp(
+        *ALLOWED_AUDIO_LENGTH_RATIO.start() as f32,
+        *ALLOWED_AUDIO_LENGTH_RATIO.end() as f32,
+    ));
     settings.set_similar_videos_audio_length_ratio_min(*ALLOWED_AUDIO_LENGTH_RATIO.start() as f32);
     settings.set_similar_videos_audio_length_ratio_max(*ALLOWED_AUDIO_LENGTH_RATIO.end() as f32);
-    settings.set_similar_videos_audio_min_duration_seconds(custom_settings.similar_videos_audio_min_duration_seconds as f32);
+    settings.set_similar_videos_audio_min_duration_seconds(
+        custom_settings.similar_videos_audio_min_duration_seconds as f32,
+    );
     settings.set_similar_videos_audio_min_duration_seconds_max(600.0);
-    settings.set_similar_videos_audio_maximum_difference(custom_settings.similar_videos_audio_maximum_difference.max(0.0));
+    settings
+        .set_similar_videos_audio_maximum_difference(custom_settings.similar_videos_audio_maximum_difference.max(0.0));
     settings.set_similar_videos_audio_maximum_difference_max(10.0);
 
     settings.set_video_thumbnails_generate(custom_settings.video_thumbnails_generate);
-    settings.set_video_thumbnails_percentage(
-        custom_settings
-            .video_thumbnails_percentage
-            .clamp(DEFAULT_MIN_VIDEO_THUMBNAIL_POSITION_PERCENT, DEFAULT_MAX_VIDEO_THUMBNAIL_POSITION_PERCENT) as f32,
-    );
+    settings.set_video_thumbnails_percentage(custom_settings.video_thumbnails_percentage.clamp(
+        DEFAULT_MIN_VIDEO_THUMBNAIL_POSITION_PERCENT,
+        DEFAULT_MAX_VIDEO_THUMBNAIL_POSITION_PERCENT,
+    ) as f32);
     settings.set_video_thumbnails_percentage_min(DEFAULT_MIN_VIDEO_THUMBNAIL_POSITION_PERCENT as f32);
     settings.set_video_thumbnails_percentage_max(DEFAULT_MAX_VIDEO_THUMBNAIL_POSITION_PERCENT as f32);
     settings.set_video_thumbnails_generate_grid(custom_settings.video_thumbnails_generate_grid);
@@ -554,7 +667,9 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
     settings.set_similar_music_sub_genre(custom_settings.similar_music_sub_genre);
     settings.set_similar_music_sub_length(custom_settings.similar_music_sub_length);
     settings.set_similar_music_sub_maximum_difference_value(custom_settings.similar_music_sub_maximum_difference_value);
-    settings.set_similar_music_sub_minimal_fragment_duration_value(custom_settings.similar_music_sub_minimal_fragment_duration_value);
+    settings.set_similar_music_sub_minimal_fragment_duration_value(
+        custom_settings.similar_music_sub_minimal_fragment_duration_value,
+    );
 
     settings.set_empty_files_sub_zero_byte_content(custom_settings.empty_files_sub_zero_byte_content);
     settings.set_empty_files_sub_non_printable_content(custom_settings.empty_files_sub_non_printable_content);
@@ -572,12 +687,25 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
     settings.set_bad_names_sub_space_at_start_end(custom_settings.bad_names_sub_space_at_start_end);
     settings.set_bad_names_sub_non_ascii(custom_settings.bad_names_sub_non_ascii);
     settings.set_bad_names_sub_restricted_charset_enabled(custom_settings.bad_names_sub_restricted_charset_enabled);
-    settings.set_bad_names_sub_restricted_charset(custom_settings.bad_names_sub_restricted_charset.iter().collect::<String>().into());
+    settings.set_bad_names_sub_restricted_charset(
+        custom_settings
+            .bad_names_sub_restricted_charset
+            .iter()
+            .collect::<String>()
+            .into(),
+    );
     settings.set_bad_names_sub_remove_duplicated(custom_settings.bad_names_sub_remove_duplicated);
 
     settings.set_video_optimizer_sub_excluded_codecs(custom_settings.video_optimizer_excluded_codecs.clone().into());
-    settings.set_video_optimizer_sub_black_pixel_threshold(custom_settings.video_optimizer_black_pixel_threshold.to_string().into());
-    settings.set_video_optimizer_sub_black_bar_min_percentage(custom_settings.video_optimizer_black_bar_min_percentage.to_string().into());
+    settings.set_video_optimizer_sub_black_pixel_threshold(
+        custom_settings.video_optimizer_black_pixel_threshold.to_string().into(),
+    );
+    settings.set_video_optimizer_sub_black_bar_min_percentage(
+        custom_settings
+            .video_optimizer_black_bar_min_percentage
+            .to_string()
+            .into(),
+    );
     settings.set_video_optimizer_sub_max_samples(custom_settings.video_optimizer_max_samples.to_string().into());
     settings.set_video_optimizer_sub_min_crop_size(custom_settings.video_optimizer_min_crop_size.to_string().into());
     settings.set_video_optimizer_sub_video_quality(custom_settings.video_optimizer_video_quality as f32);
@@ -587,7 +715,9 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
     settings.set_video_optimizer_sub_max_width(custom_settings.video_optimizer_max_width.to_string().into());
     settings.set_video_optimizer_sub_max_height(custom_settings.video_optimizer_max_height.to_string().into());
     settings.set_video_optimizer_sub_image_threshold(custom_settings.video_optimizer_image_threshold as f32);
-    settings.set_video_optimizer_sub_noise_reduction_strength(custom_settings.video_optimizer_noise_reduction_strength.clamp(1, 10) as f32);
+    settings.set_video_optimizer_sub_noise_reduction_strength(
+        custom_settings.video_optimizer_noise_reduction_strength.clamp(1, 10) as f32,
+    );
     settings.set_video_optimizer_sub_use_custom_command(custom_settings.video_optimizer_use_custom_command);
     settings.set_video_optimizer_sub_custom_command(custom_settings.video_optimizer_custom_command.clone().into());
 
@@ -624,7 +754,15 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
         let model = model
             .into_iter()
             .enumerate()
-            .map(|(idx, data)| *custom_settings.column_sizes.get(name).cloned().unwrap_or_default().get(idx).unwrap_or(&data))
+            .map(|(idx, data)| {
+                *custom_settings
+                    .column_sizes
+                    .get(name)
+                    .cloned()
+                    .unwrap_or_default()
+                    .get(idx)
+                    .unwrap_or(&data)
+            })
             .collect::<Vec<_>>();
 
         ModelRc::new(VecModel::from(model))
@@ -636,14 +774,30 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
         settings.set_empty_files_column_size(fnm(&[sel_px, size_px, name_px, path_px, mod_px], "empty_files"));
         settings.set_temporary_files_column_size(fnm(&[sel_px, size_px, name_px, path_px, mod_px], "temporary_files"));
         settings.set_big_files_column_size(fnm(&[sel_px, size_px, name_px, path_px, mod_px], "big_files"));
-        settings.set_similar_images_column_size(fnm(&[sel_px, 80.0, 80.0, 80.0, name_px, path_px, mod_px], "similar_images"));
-        settings.set_similar_videos_column_size(fnm(&[sel_px, size_px, name_px, path_px, 80.0, 80.0, 80.0, 80.0, 80.0, mod_px], "similar_videos"));
-        settings.set_similar_music_column_size(fnm(&[sel_px, size_px, name_px, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, path_px, mod_px], "similar_music"));
+        settings.set_similar_images_column_size(fnm(
+            &[sel_px, 80.0, 80.0, 80.0, name_px, path_px, mod_px],
+            "similar_images",
+        ));
+        settings.set_similar_videos_column_size(fnm(
+            &[sel_px, size_px, name_px, path_px, 80.0, 80.0, 80.0, 80.0, 80.0, mod_px],
+            "similar_videos",
+        ));
+        settings.set_similar_music_column_size(fnm(
+            &[
+                sel_px, size_px, name_px, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, path_px, mod_px,
+            ],
+            "similar_music",
+        ));
         settings.set_invalid_symlink_column_size(fnm(&[sel_px, name_px, path_px, path_px, mod_px], "invalid_symlink"));
         settings.set_broken_files_column_size(fnm(&[sel_px, name_px, path_px, 200.0, size_px, mod_px], "broken_files"));
         settings.set_bad_extensions_column_size(fnm(&[sel_px, name_px, path_px, 40.0, 200.0], "bad_extensions"));
         settings.set_exif_remover_column_size(fnm(&[sel_px, size_px, name_px, path_px, 300.0, mod_px], "exif_remover"));
-        settings.set_video_optimizer_column_size(fnm(&[sel_px, size_px, name_px, path_px, 100.0, 120.0, 160.0, 90.0, 100.0, mod_px], "video_optimizer"));
+        settings.set_video_optimizer_column_size(fnm(
+            &[
+                sel_px, size_px, name_px, path_px, 100.0, 120.0, 160.0, 90.0, 100.0, mod_px,
+            ],
+            "video_optimizer",
+        ));
         settings.set_bad_names_column_size(fnm(&[sel_px, name_px, 250.0, path_px], "bad_names"));
     }
 
@@ -657,7 +811,10 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
     let combo_box_items = collect_combo_box_settings(app);
 
     let included_paths_model = settings.get_included_paths_model();
-    let included_paths = included_paths_model.iter().map(|model| PathBuf::from(model.path.as_str())).collect::<Vec<_>>();
+    let included_paths = included_paths_model
+        .iter()
+        .map(|model| PathBuf::from(model.path.as_str()))
+        .collect::<Vec<_>>();
     let included_paths_referenced = included_paths_model
         .iter()
         .filter(|model| model.referenced_path)
@@ -665,13 +822,22 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
         .collect::<Vec<_>>();
 
     let excluded_paths_model = settings.get_excluded_paths_model();
-    let excluded_paths = excluded_paths_model.iter().map(|model| PathBuf::from(model.path.as_str())).collect::<Vec<_>>();
+    let excluded_paths = excluded_paths_model
+        .iter()
+        .map(|model| PathBuf::from(model.path.as_str()))
+        .collect::<Vec<_>>();
 
     let excluded_items = settings.get_excluded_items().to_string();
     let allowed_extensions = settings.get_allowed_extensions().to_string();
     let excluded_extensions = settings.get_excluded_extensions().to_string();
-    let minimum_file_size = settings.get_minimum_file_size().parse::<i32>().unwrap_or(DEFAULT_MINIMUM_SIZE_KB);
-    let maximum_file_size = settings.get_maximum_file_size().parse::<i32>().unwrap_or(DEFAULT_MAXIMUM_SIZE_KB);
+    let minimum_file_size = settings
+        .get_minimum_file_size()
+        .parse::<i32>()
+        .unwrap_or(DEFAULT_MINIMUM_SIZE_KB);
+    let maximum_file_size = settings
+        .get_maximum_file_size()
+        .parse::<i32>()
+        .unwrap_or(DEFAULT_MAXIMUM_SIZE_KB);
 
     let recursive_search = settings.get_recursive_search();
     let use_cache = settings.get_use_cache();
@@ -681,7 +847,10 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
 
     let duplicate_image_preview = settings.get_duplicate_image_preview();
     let duplicate_use_prehash = settings.get_duplicate_use_prehash();
-    let duplicate_minimal_hash_cache_size = settings.get_duplicate_minimal_hash_cache_size().parse::<i32>().unwrap_or(DEFAULT_MINIMUM_CACHE_SIZE);
+    let duplicate_minimal_hash_cache_size = settings
+        .get_duplicate_minimal_hash_cache_size()
+        .parse::<i32>()
+        .unwrap_or(DEFAULT_MINIMUM_CACHE_SIZE);
     let duplicate_minimal_prehash_cache_size = settings
         .get_duplicate_minimal_prehash_cache_size()
         .parse::<i32>()
@@ -695,7 +864,8 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
     let video_thumbnails_preview = settings.get_video_thumbnails_preview();
     let clear_unused_video_thumbnails = settings.get_clear_unused_video_thumbnails();
 
-    let similar_music_compare_fingerprints_only_with_similar_titles = settings.get_similar_music_compare_fingerprints_only_with_similar_titles();
+    let similar_music_compare_fingerprints_only_with_similar_titles =
+        settings.get_similar_music_compare_fingerprints_only_with_similar_titles();
 
     let similar_images_sub_hash_size = combo_box_items.hash_size.config_name.clone();
     let similar_images_sub_hash_alg = combo_box_items.image_hash_alg.config_name.clone();
@@ -708,7 +878,10 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
     let duplicates_sub_check_method = combo_box_items.duplicates_check_method.config_name.clone();
     let duplicates_sub_available_hash_type = combo_box_items.duplicates_hash_type.config_name.clone();
     let biggest_files_sub_method = combo_box_items.biggest_files_method.config_name.clone();
-    let biggest_files_sub_number_of_files = settings.get_biggest_files_sub_number_of_files().parse().unwrap_or(DEFAULT_BIGGEST_FILES);
+    let biggest_files_sub_number_of_files = settings
+        .get_biggest_files_sub_number_of_files()
+        .parse()
+        .unwrap_or(DEFAULT_BIGGEST_FILES);
 
     let similar_videos_sub_ignore_same_size = settings.get_similar_videos_sub_ignore_same_size();
     let similar_videos_sub_ignore_same_resolution = settings.get_similar_videos_sub_ignore_same_resolution();
@@ -725,7 +898,8 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
     let similar_videos_audio_preset_index = settings.get_similar_videos_audio_preset_index();
     let similar_videos_audio_similarity_percent = settings.get_similar_videos_audio_similarity_percent();
     let similar_videos_audio_length_ratio = settings.get_similar_videos_audio_length_ratio();
-    let similar_videos_audio_min_duration_seconds = settings.get_similar_videos_audio_min_duration_seconds().round() as u32;
+    let similar_videos_audio_min_duration_seconds =
+        settings.get_similar_videos_audio_min_duration_seconds().round() as u32;
     let similar_videos_audio_maximum_difference = settings.get_similar_videos_audio_maximum_difference();
 
     let video_thumbnails_generate = settings.get_video_thumbnails_generate();
@@ -742,7 +916,8 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
     let similar_music_sub_genre = settings.get_similar_music_sub_genre();
     let similar_music_sub_length = settings.get_similar_music_sub_length();
     let similar_music_sub_maximum_difference_value = settings.get_similar_music_sub_maximum_difference_value();
-    let similar_music_sub_minimal_fragment_duration_value = settings.get_similar_music_sub_minimal_fragment_duration_value();
+    let similar_music_sub_minimal_fragment_duration_value =
+        settings.get_similar_music_sub_minimal_fragment_duration_value();
 
     let empty_files_sub_zero_byte_content = settings.get_empty_files_sub_zero_byte_content();
     let empty_files_sub_non_printable_content = settings.get_empty_files_sub_non_printable_content();
@@ -792,10 +967,17 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
     let video_optimizer_fail_if_bigger = settings.get_video_optimizer_sub_fail_if_bigger();
     let video_optimizer_overwrite_files = settings.get_video_optimizer_sub_overwrite_files();
     let video_optimizer_limit_video_size = settings.get_video_optimizer_sub_limit_video_size();
-    let video_optimizer_max_width = settings.get_video_optimizer_sub_max_width().parse::<u32>().unwrap_or(1920);
-    let video_optimizer_max_height = settings.get_video_optimizer_sub_max_height().parse::<u32>().unwrap_or(1920);
+    let video_optimizer_max_width = settings
+        .get_video_optimizer_sub_max_width()
+        .parse::<u32>()
+        .unwrap_or(1920);
+    let video_optimizer_max_height = settings
+        .get_video_optimizer_sub_max_height()
+        .parse::<u32>()
+        .unwrap_or(1920);
     let video_optimizer_image_threshold = settings.get_video_optimizer_sub_image_threshold().round() as u8;
-    let video_optimizer_noise_reduction_strength = settings.get_video_optimizer_sub_noise_reduction_strength().round() as u32;
+    let video_optimizer_noise_reduction_strength =
+        settings.get_video_optimizer_sub_noise_reduction_strength().round() as u32;
     let video_optimizer_use_custom_command = settings.get_video_optimizer_sub_use_custom_command();
     let video_optimizer_custom_command = settings.get_video_optimizer_sub_custom_command().to_string();
     let hw_encoder_config_names = ["none", "nvenc", "vaapi", "qsv", "videotoolbox", "amf"];
@@ -808,20 +990,62 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
     let temporary_files_extensions = settings.get_temporary_files_sub_extensions().to_string();
 
     let column_sizes = BTreeMap::from([
-        ("duplicates".to_string(), settings.get_duplicates_column_size().iter().collect::<Vec<_>>()),
-        ("empty_folders".to_string(), settings.get_empty_folders_column_size().iter().collect::<Vec<_>>()),
-        ("empty_files".to_string(), settings.get_empty_files_column_size().iter().collect::<Vec<_>>()),
-        ("temporary_files".to_string(), settings.get_temporary_files_column_size().iter().collect::<Vec<_>>()),
-        ("big_files".to_string(), settings.get_big_files_column_size().iter().collect::<Vec<_>>()),
-        ("similar_images".to_string(), settings.get_similar_images_column_size().iter().collect::<Vec<_>>()),
-        ("similar_videos".to_string(), settings.get_similar_videos_column_size().iter().collect::<Vec<_>>()),
-        ("similar_music".to_string(), settings.get_similar_music_column_size().iter().collect::<Vec<_>>()),
-        ("invalid_symlink".to_string(), settings.get_invalid_symlink_column_size().iter().collect::<Vec<_>>()),
-        ("broken_files".to_string(), settings.get_broken_files_column_size().iter().collect::<Vec<_>>()),
-        ("bad_extensions".to_string(), settings.get_bad_extensions_column_size().iter().collect::<Vec<_>>()),
-        ("exif_remover".to_string(), settings.get_exif_remover_column_size().iter().collect::<Vec<_>>()),
-        ("video_optimizer".to_string(), settings.get_video_optimizer_column_size().iter().collect::<Vec<_>>()),
-        ("bad_names".to_string(), settings.get_bad_names_column_size().iter().collect::<Vec<_>>()),
+        (
+            "duplicates".to_string(),
+            settings.get_duplicates_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "empty_folders".to_string(),
+            settings.get_empty_folders_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "empty_files".to_string(),
+            settings.get_empty_files_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "temporary_files".to_string(),
+            settings.get_temporary_files_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "big_files".to_string(),
+            settings.get_big_files_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "similar_images".to_string(),
+            settings.get_similar_images_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "similar_videos".to_string(),
+            settings.get_similar_videos_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "similar_music".to_string(),
+            settings.get_similar_music_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "invalid_symlink".to_string(),
+            settings.get_invalid_symlink_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "broken_files".to_string(),
+            settings.get_broken_files_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "bad_extensions".to_string(),
+            settings.get_bad_extensions_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "exif_remover".to_string(),
+            settings.get_exif_remover_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "video_optimizer".to_string(),
+            settings.get_video_optimizer_column_size().iter().collect::<Vec<_>>(),
+        ),
+        (
+            "bad_names".to_string(),
+            settings.get_bad_names_column_size().iter().collect::<Vec<_>>(),
+        ),
     ]);
     assert_eq!(column_sizes.len(), TOOLS_NUMBER);
 
@@ -940,8 +1164,14 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
         popup_reencode_video_quality: settings.get_popup_reencode_video_quality().round() as u32,
         popup_reencode_video_fail_if_bigger: settings.get_popup_reencode_video_fail_if_bigger(),
         popup_reencode_video_limit_video_size: settings.get_popup_reencode_video_limit_video_size(),
-        popup_reencode_video_max_width: settings.get_popup_reencode_video_max_width().parse::<u32>().unwrap_or(1920),
-        popup_reencode_video_max_height: settings.get_popup_reencode_video_max_height().parse::<u32>().unwrap_or(1920),
+        popup_reencode_video_max_width: settings
+            .get_popup_reencode_video_max_width()
+            .parse::<u32>()
+            .unwrap_or(1920),
+        popup_reencode_video_max_height: settings
+            .get_popup_reencode_video_max_height()
+            .parse::<u32>()
+            .unwrap_or(1920),
         popup_reencode_video_limit_fps: settings.get_popup_reencode_video_limit_fps(),
         popup_reencode_video_max_fps: settings.get_popup_reencode_video_max_fps().parse::<u32>().unwrap_or(60),
         popup_crop_video_overwrite_files: settings.get_popup_crop_video_overwrite_files(),
@@ -975,15 +1205,20 @@ pub(crate) fn collect_combo_box_settings(app: &MainWindow) -> ComboBoxItems {
         hash_size: collected_combo_boxes.hash_size[hash_size_idx].clone(),
         resize_algorithm: collected_combo_boxes.resize_algorithm[resize_algorithm_idx].clone(),
         image_hash_alg: collected_combo_boxes.image_hash_alg[image_hash_alg_idx].clone(),
-        image_geometric_invariance: collected_combo_boxes.image_geometric_invariance[image_geometric_invariance_idx].clone(),
+        image_geometric_invariance: collected_combo_boxes.image_geometric_invariance[image_geometric_invariance_idx]
+            .clone(),
         duplicates_hash_type: collected_combo_boxes.duplicates_hash_type[duplicates_hash_type_idx].clone(),
         biggest_files_method: collected_combo_boxes.biggest_files_method[biggest_files_method_idx].clone(),
         audio_check_type: collected_combo_boxes.audio_check_type[audio_check_type_idx].clone(),
         duplicates_check_method: collected_combo_boxes.duplicates_check_method[duplicates_check_method_idx].clone(),
-        video_optimizer_crop_type: collected_combo_boxes.video_optimizer_crop_type[video_optimizer_crop_type_idx].clone(),
+        video_optimizer_crop_type: collected_combo_boxes.video_optimizer_crop_type[video_optimizer_crop_type_idx]
+            .clone(),
         video_optimizer_mode: collected_combo_boxes.video_optimizer_mode[video_optimizer_mode_idx].clone(),
-        video_optimizer_video_codec: collected_combo_boxes.video_optimizer_video_codec[video_optimizer_video_codec_idx].clone(),
-        video_optimizer_noise_reduction: collected_combo_boxes.video_optimizer_noise_reduction[video_optimizer_noise_reduction_idx].clone(),
+        video_optimizer_video_codec: collected_combo_boxes.video_optimizer_video_codec[video_optimizer_video_codec_idx]
+            .clone(),
+        video_optimizer_noise_reduction: collected_combo_boxes.video_optimizer_noise_reduction
+            [video_optimizer_noise_reduction_idx]
+            .clone(),
     }
 }
 
@@ -992,7 +1227,11 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
     let combo_box_items = collect_combo_box_settings(app);
 
     let default_preset = settings.get_settings_preset_idx();
-    let preset_names = settings.get_settings_presets().iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let preset_names = settings
+        .get_settings_presets()
+        .iter()
+        .map(|x| x.to_string())
+        .collect::<Vec<_>>();
     let window_width = (app.window().size().width as f32 / app.window().scale_factor()) as u32;
     let window_height = (app.window().size().height as f32 / app.window().scale_factor()) as u32;
 

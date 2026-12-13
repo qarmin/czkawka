@@ -2,7 +2,11 @@ use super::{bullet, heading, paragraph, tab, tool_section};
 use crate::{ActiveTab, HelpSection, flk};
 
 pub(super) fn section() -> HelpSection {
-    tool_section(flk!("tool_disk_usage"), ActiveTab::DiskUsage, vec![overview(), usage(), settings(), limitations()])
+    tool_section(
+        flk!("tool_disk_usage"),
+        ActiveTab::DiskUsage,
+        vec![overview(), usage(), settings(), limitations()],
+    )
 }
 
 fn overview() -> crate::HelpTab {

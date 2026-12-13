@@ -29,17 +29,26 @@ impl Messages {
 
     /// Creates a new `Messages` struct with errors.
     pub fn new_from_errors(errors: Vec<String>) -> Self {
-        Self { errors, ..Default::default() }
+        Self {
+            errors,
+            ..Default::default()
+        }
     }
 
     /// Creates a new `Messages` struct with warnings.
     pub fn new_from_warnings(warnings: Vec<String>) -> Self {
-        Self { warnings, ..Default::default() }
+        Self {
+            warnings,
+            ..Default::default()
+        }
     }
 
     /// Creates a new `Messages` struct with messages.
     pub fn new_from_messages(messages: Vec<String>) -> Self {
-        Self { messages, ..Default::default() }
+        Self {
+            messages,
+            ..Default::default()
+        }
     }
 
     /// Prints all messages, warnings, and errors to the provided writer.
@@ -95,7 +104,11 @@ impl Messages {
                     let truncated: String = text_to_return.chars().take(max_chars).collect();
                     text_to_return = truncated;
                     text_to_return += "\n\n";
-                    text_to_return += &flc!("core_messages_limit_reached_characters", current = char_count, limit = max_chars);
+                    text_to_return += &flc!(
+                        "core_messages_limit_reached_characters",
+                        current = char_count,
+                        limit = max_chars
+                    );
                     text_to_return += "\n";
                 }
             }
@@ -105,7 +118,11 @@ impl Messages {
                     let lines: Vec<&str> = text_to_return.lines().take(max_lines).collect();
                     text_to_return = lines.join("\n");
                     text_to_return += "\n\n";
-                    text_to_return += &flc!("core_messages_limit_reached_lines", current = line_count, limit = max_lines);
+                    text_to_return += &flc!(
+                        "core_messages_limit_reached_lines",
+                        current = line_count,
+                        limit = max_lines
+                    );
                     text_to_return += "\n";
                 }
             }
@@ -116,7 +133,8 @@ impl Messages {
 
     /// Extends this `Messages` struct with another, appending all messages, warnings, and errors.
     pub fn extend_with_another_messages(&mut self, messages: Self) {
-        let (messages, warnings, errors, critical) = (messages.messages, messages.warnings, messages.errors, messages.critical);
+        let (messages, warnings, errors, critical) =
+            (messages.messages, messages.warnings, messages.errors, messages.critical);
         self.messages.extend(messages);
         self.warnings.extend(warnings);
         self.errors.extend(errors);

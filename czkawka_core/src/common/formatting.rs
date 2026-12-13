@@ -8,9 +8,17 @@ pub fn format_time(duration: Duration) -> String {
     if hours == 0 && minutes == 0 && secs == 0 {
         format!("{millis}ms")
     } else if hours == 0 && minutes == 0 {
-        if millis / 10 == 0 { format!("{secs}s") } else { format!("{secs}.{:02}s", millis / 10) }
+        if millis / 10 == 0 {
+            format!("{secs}s")
+        } else {
+            format!("{secs}.{:02}s", millis / 10)
+        }
     } else if hours == 0 {
-        if secs == 0 { format!("{minutes}m") } else { format!("{minutes}m {secs}s") }
+        if secs == 0 {
+            format!("{minutes}m")
+        } else {
+            format!("{minutes}m {secs}s")
+        }
     } else {
         if secs == 0 && minutes == 0 {
             format!("{hours}h")

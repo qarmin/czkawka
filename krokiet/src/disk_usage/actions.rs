@@ -1,16 +1,23 @@
-use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
-use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, OnceLock};
-use std::thread;
+use std::{
+    path::{Path, PathBuf},
+    sync::{
+        Arc, OnceLock,
+        atomic::Ordering,
+        mpsc::{Sender, channel},
+    },
+    thread,
+};
 
 use czkawka_core::common::fs_ops::trash_delete;
 use log::error;
 use slint::ComponentHandle;
 
-use crate::connect_row_selection::clipboard::set_clipboard;
-use crate::disk_usage::view::{ChartContext, refresh_after_zoom, selected_address};
-use crate::{GuiState, MainWindow, flk};
+use crate::{
+    GuiState, MainWindow,
+    connect_row_selection::clipboard::set_clipboard,
+    disk_usage::view::{ChartContext, refresh_after_zoom, selected_address},
+    flk,
+};
 
 fn path_of(context: &ChartContext, address: &[u32]) -> Option<PathBuf> {
     let models = context.shared_models.lock().expect("Mutex poisoned");
@@ -31,7 +38,11 @@ pub(super) fn open_address(context: &ChartContext, address: &[u32], parent: bool
     let Some(path) = path_of(context, address) else {
         return;
     };
-    let target = if parent { path.parent().map_or(path.clone(), Path::to_path_buf) } else { path };
+    let target = if parent {
+        path.parent().map_or(path.clone(), Path::to_path_buf)
+    } else {
+        path
+    };
     if let Some(queue) = open_queue()
         && let Err(e) = queue.send(target)
     {

@@ -1,6 +1,4 @@
-use rand::rngs::StdRng;
-use rand::seq::SliceRandom;
-use rand::{RngExt, SeedableRng};
+use rand::{RngExt, SeedableRng, rngs::StdRng, seq::SliceRandom};
 
 use super::*;
 
@@ -23,7 +21,10 @@ fn tree_with(keys: &[[u8; 2]]) -> BKTree<Vec<u8>, ByteHamming> {
 }
 
 fn sorted_find(tree: &BKTree<Vec<u8>, ByteHamming>, key: [u8; 2], tolerance: u32) -> Vec<(u32, Vec<u8>)> {
-    let mut found: Vec<_> = tree.find(&key.to_vec(), tolerance).map(|(distance, key)| (distance, key.clone())).collect();
+    let mut found: Vec<_> = tree
+        .find(&key.to_vec(), tolerance)
+        .map(|(distance, key)| (distance, key.clone()))
+        .collect();
     found.sort();
     found
 }
@@ -54,7 +55,10 @@ fn find_respects_tolerance() {
     let tree = tree_with(&[[0, 0], [1, 0], [3, 0], [255, 255], [0, 7]]);
     assert_eq!(sorted_find(&tree, [0, 0], 0), vec![(0, vec![0, 0])]);
     assert_eq!(sorted_find(&tree, [0, 0], 1), vec![(0, vec![0, 0]), (1, vec![1, 0])]);
-    assert_eq!(sorted_find(&tree, [0, 0], 3), vec![(0, vec![0, 0]), (1, vec![1, 0]), (2, vec![3, 0]), (3, vec![0, 7])]);
+    assert_eq!(
+        sorted_find(&tree, [0, 0], 3),
+        vec![(0, vec![0, 0]), (1, vec![1, 0]), (2, vec![3, 0]), (3, vec![0, 7])]
+    );
     assert_eq!(sorted_find(&tree, [255, 0], 0), vec![]);
 }
 
@@ -101,7 +105,10 @@ fn brute_force<K: Clone + Ord, M: Metric<K>>(metric: &M, keys: &[K], query: &K, 
 }
 
 fn tree_find<K: Clone + Ord, M: Metric<K>>(tree: &BKTree<K, M>, query: &K, tolerance: u32) -> Vec<(u32, K)> {
-    let mut found: Vec<_> = tree.find(query, tolerance).map(|(distance, key)| (distance, key.clone())).collect();
+    let mut found: Vec<_> = tree
+        .find(query, tolerance)
+        .map(|(distance, key)| (distance, key.clone()))
+        .collect();
     found.sort();
     found
 }
@@ -129,7 +136,9 @@ fn integer_metric_matches_linear_scan() {
 fn hamming_metric_matches_linear_scan() {
     for byte_size in [1, 8, 32, 128] {
         let mut rng = StdRng::seed_from_u64(byte_size as u64);
-        let keys: Vec<Vec<u8>> = (0..400).map(|_| (0..byte_size).map(|_| rng.random_range(0..8u8) << 3).collect()).collect();
+        let keys: Vec<Vec<u8>> = (0..400)
+            .map(|_| (0..byte_size).map(|_| rng.random_range(0..8u8) << 3).collect())
+            .collect();
         let mut tree = BKTree::new(Hamming);
         tree.extend(keys.iter().cloned());
         for query in keys.iter().take(100) {
@@ -157,7 +166,11 @@ fn insertion_order_does_not_change_the_set_of_results() {
     shuffled_tree.extend(shuffled);
 
     for query in (0..1000).step_by(13) {
-        assert_eq!(tree_find(&tree, &query, 25), tree_find(&shuffled_tree, &query, 25), "query={query}");
+        assert_eq!(
+            tree_find(&tree, &query, 25),
+            tree_find(&shuffled_tree, &query, 25),
+            "query={query}"
+        );
     }
 }
 

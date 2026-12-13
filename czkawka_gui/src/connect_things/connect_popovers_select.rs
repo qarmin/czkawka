@@ -1,21 +1,28 @@
-use czkawka_core::common::items::new_excluded_item;
-use czkawka_core::common::regex_check;
-use gtk4::prelude::*;
-use gtk4::{ResponseType, TreeIter, Window};
+use czkawka_core::common::{items::new_excluded_item, regex_check};
+use gtk4::{ResponseType, TreeIter, Window, prelude::*};
 use log::error;
 use regex::Regex;
 
-use crate::flg;
-use crate::gtk_traits::DialogTraits;
-use crate::gui_structs::common_tree_view::{SubView, TreeViewListStoreTrait};
-use crate::gui_structs::gui_data::GuiData;
-use crate::help_functions::{change_dimension_to_krotka, get_full_name_from_path_name};
-use crate::helpers::model_iter::iter_list;
+use crate::{
+    flg,
+    gtk_traits::DialogTraits,
+    gui_structs::{
+        common_tree_view::{SubView, TreeViewListStoreTrait},
+        gui_data::GuiData,
+    },
+    help_functions::{change_dimension_to_krotka, get_full_name_from_path_name},
+    helpers::model_iter::iter_list,
+};
 
 // File length variable allows users to choose duplicates which have shorter file name
 // e.g. 'tar.gz' will be selected instead 'tar.gz (copy)' etc.
 
-fn popover_select_all(popover: &gtk4::Popover, tree_view: &gtk4::TreeView, column_button_selection: u32, column_header: Option<i32>) {
+fn popover_select_all(
+    popover: &gtk4::Popover,
+    tree_view: &gtk4::TreeView,
+    column_button_selection: u32,
+    column_header: Option<i32>,
+) {
     let model = tree_view.get_model();
 
     if let Some(mut iter) = model.iter_first() {
@@ -50,7 +57,12 @@ fn popover_unselect_all(popover: &gtk4::Popover, tree_view: &gtk4::TreeView, col
     popover.popdown();
 }
 
-fn popover_reverse(popover: &gtk4::Popover, tree_view: &gtk4::TreeView, column_button_selection: u32, column_header: Option<i32>) {
+fn popover_reverse(
+    popover: &gtk4::Popover,
+    tree_view: &gtk4::TreeView,
+    column_button_selection: u32,
+    column_header: Option<i32>,
+) {
     let model = tree_view.get_model();
 
     if let Some(mut iter) = model.iter_first() {
@@ -126,10 +138,10 @@ fn popover_all_except_longest_shortest_path(
                 continue;
             };
             for (index, tree_iter) in tree_iter_array.iter().enumerate() {
-                if index != used_index {
-                    model.set_value(tree_iter, column_button_selection, &true.to_value());
-                } else {
+                if index == used_index {
                     model.set_value(tree_iter, column_button_selection, &false.to_value());
+                } else {
+                    model.set_value(tree_iter, column_button_selection, &true.to_value());
                 }
             }
 
@@ -175,12 +187,16 @@ fn popover_all_except_oldest_newest(
                 let modification = model.get::<u64>(&iter, column_modification_as_secs);
                 let current_file_length = model.get::<String>(&iter, column_file_name).len();
                 if except_oldest {
-                    if modification < modification_time_min_max || (modification == modification_time_min_max && current_file_length > file_length) {
+                    if modification < modification_time_min_max
+                        || (modification == modification_time_min_max && current_file_length > file_length)
+                    {
                         file_length = current_file_length;
                         modification_time_min_max = modification;
                         used_index = Some(current_index);
                     }
-                } else if modification > modification_time_min_max || (modification == modification_time_min_max && current_file_length > file_length) {
+                } else if modification > modification_time_min_max
+                    || (modification == modification_time_min_max && current_file_length > file_length)
+                {
                     file_length = current_file_length;
                     modification_time_min_max = modification;
                     used_index = Some(current_index);
@@ -196,10 +212,10 @@ fn popover_all_except_oldest_newest(
                 continue;
             };
             for (index, tree_iter) in tree_iter_array.iter().enumerate() {
-                if index != used_index {
-                    model.set_value(tree_iter, column_button_selection, &true.to_value());
-                } else {
+                if index == used_index {
                     model.set_value(tree_iter, column_button_selection, &false.to_value());
+                } else {
+                    model.set_value(tree_iter, column_button_selection, &true.to_value());
                 }
             }
 
@@ -224,7 +240,10 @@ fn popover_one_oldest_newest(
 ) {
     let model = sv.get_model();
     let column_header = sv.nb_object.column_header.expect("OO/ON can't be used without headers");
-    let column_modification_as_secs = sv.nb_object.column_modification_as_secs.expect("OO/ON needs modification as secs column");
+    let column_modification_as_secs = sv
+        .nb_object
+        .column_modification_as_secs
+        .expect("OO/ON needs modification as secs column");
 
     if let Some(mut iter) = model.iter_first() {
         let mut end: bool = false;
@@ -247,12 +266,16 @@ fn popover_one_oldest_newest(
                 let modification = model.get::<u64>(&iter, column_modification_as_secs);
                 let current_file_length = model.get::<String>(&iter, sv.nb_object.column_name).len();
                 if check_oldest {
-                    if modification < modification_time_min_max || (modification == modification_time_min_max && current_file_length > file_length) {
+                    if modification < modification_time_min_max
+                        || (modification == modification_time_min_max && current_file_length > file_length)
+                    {
                         file_length = current_file_length;
                         modification_time_min_max = modification;
                         used_index = Some(current_index);
                     }
-                } else if modification > modification_time_min_max || (modification == modification_time_min_max && current_file_length > file_length) {
+                } else if modification > modification_time_min_max
+                    || (modification == modification_time_min_max && current_file_length > file_length)
+                {
                     file_length = current_file_length;
                     modification_time_min_max = modification;
                     used_index = Some(current_index);
@@ -307,7 +330,11 @@ fn popover_custom_select_unselect(
 
     // Dialog for select/unselect items
     {
-        let dialog = gtk4::Dialog::builder().title(window_title).transient_for(window_main).modal(true).build();
+        let dialog = gtk4::Dialog::builder()
+            .title(window_title)
+            .transient_for(window_main)
+            .modal(true)
+            .build();
         dialog.add_button(&flg!("general_ok_button"), ResponseType::Ok);
         dialog.add_button(&flg!("general_close_button"), ResponseType::Cancel);
 
@@ -336,8 +363,12 @@ fn popover_custom_select_unselect(
             .active(true)
             .build();
 
-        let entry_path = gtk4::Entry::builder().tooltip_text(flg!("popover_custom_path_check_button_entry_tooltip")).build();
-        let entry_name = gtk4::Entry::builder().tooltip_text(flg!("popover_custom_name_check_button_entry_tooltip")).build();
+        let entry_path = gtk4::Entry::builder()
+            .tooltip_text(flg!("popover_custom_path_check_button_entry_tooltip"))
+            .build();
+        let entry_name = gtk4::Entry::builder()
+            .tooltip_text(flg!("popover_custom_name_check_button_entry_tooltip"))
+            .build();
         let entry_rust_regex = gtk4::Entry::builder()
             .tooltip_text(flg!("popover_custom_regex_check_button_entry_tooltip"))
             .sensitive(false)
@@ -396,7 +427,10 @@ fn popover_custom_select_unselect(
         // Configure look of things
         {
             // TODO Label should have const width, and rest should fill entry, but for now is 50%-50%
-            let grid = gtk4::Grid::builder().row_homogeneous(true).column_homogeneous(true).build();
+            let grid = gtk4::Grid::builder()
+                .row_homogeneous(true)
+                .column_homogeneous(true)
+                .build();
 
             grid.attach(&check_button_name, 0, 1, 1, 1);
             grid.attach(&check_button_path, 0, 2, 1, 1);
@@ -444,7 +478,8 @@ fn popover_custom_select_unselect(
 
                 let check_all_selected = check_button_select_not_all_results.is_active();
 
-                if check_button_path.is_active() || check_button_name.is_active() || check_button_rust_regex.is_active() {
+                if check_button_path.is_active() || check_button_name.is_active() || check_button_rust_regex.is_active()
+                {
                     let compiled_regex = if check_regex {
                         if let Ok(t) = Regex::new(&regex_wildcard) {
                             t
@@ -466,7 +501,8 @@ fn popover_custom_select_unselect(
                         return;
                     };
                     let using_reference_folders =
-                        sv.nb_object.column_header.is_some_and(|e| model.get::<bool>(&iter, e)) && !model.get::<String>(&iter, sv.nb_object.column_name).is_empty();
+                        sv.nb_object.column_header.is_some_and(|e| model.get::<bool>(&iter, e))
+                            && !model.get::<String>(&iter, sv.nb_object.column_name).is_empty();
 
                     let mut number_of_all_things = 0;
                     let mut number_of_already_selected_things = 0;
@@ -477,7 +513,10 @@ fn popover_custom_select_unselect(
                             && model.get::<bool>(&iter, column_header)
                         {
                             if select_things {
-                                if !using_reference_folders && check_all_selected && (number_of_all_things - number_of_already_selected_things == vec_of_iters.len()) {
+                                if !using_reference_folders
+                                    && check_all_selected
+                                    && (number_of_all_things - number_of_already_selected_things == vec_of_iters.len())
+                                {
                                     vec_of_iters.pop();
                                 }
                                 for iter in vec_of_iters {
@@ -544,7 +583,10 @@ fn popover_custom_select_unselect(
                         // If went to last item and all previous items were selected, then deselect last item
                         if !model.iter_next(&mut iter) {
                             if select_things {
-                                if !using_reference_folders && check_all_selected && (number_of_all_things - number_of_already_selected_things == vec_of_iters.len()) {
+                                if !using_reference_folders
+                                    && check_all_selected
+                                    && (number_of_all_things - number_of_already_selected_things == vec_of_iters.len())
+                                {
                                     vec_of_iters.pop();
                                 }
                                 for iter in vec_of_iters {
@@ -576,8 +618,14 @@ fn popover_all_except_biggest_smallest(
     except_biggest: bool,
 ) {
     let model = sv.get_model();
-    let column_header = sv.nb_object.column_header.expect("AEB/AES can't be used without headers");
-    let column_size_as_bytes = sv.nb_object.column_size_as_bytes.expect("AEB/AES needs size as bytes column");
+    let column_header = sv
+        .nb_object
+        .column_header
+        .expect("AEB/AES can't be used without headers");
+    let column_size_as_bytes = sv
+        .nb_object
+        .column_size_as_bytes
+        .expect("AEB/AES needs size as bytes column");
 
     if let Some(mut iter) = model.iter_first() {
         let mut end: bool = false;
@@ -606,12 +654,16 @@ fn popover_all_except_biggest_smallest(
                     let number_of_pixels = dimensions.0 * dimensions.1;
 
                     if except_biggest {
-                        if number_of_pixels > number_of_pixels_min_max || (number_of_pixels == number_of_pixels_min_max && size_as_bytes > size_as_bytes_min_max) {
+                        if number_of_pixels > number_of_pixels_min_max
+                            || (number_of_pixels == number_of_pixels_min_max && size_as_bytes > size_as_bytes_min_max)
+                        {
                             number_of_pixels_min_max = number_of_pixels;
                             size_as_bytes_min_max = size_as_bytes;
                             used_index = Some(current_index);
                         }
-                    } else if number_of_pixels < number_of_pixels_min_max || (number_of_pixels == number_of_pixels_min_max && size_as_bytes < size_as_bytes_min_max) {
+                    } else if number_of_pixels < number_of_pixels_min_max
+                        || (number_of_pixels == number_of_pixels_min_max && size_as_bytes < size_as_bytes_min_max)
+                    {
                         number_of_pixels_min_max = number_of_pixels;
                         size_as_bytes_min_max = size_as_bytes;
                         used_index = Some(current_index);
@@ -637,10 +689,10 @@ fn popover_all_except_biggest_smallest(
                 continue;
             };
             for (index, tree_iter) in tree_iter_array.iter().enumerate() {
-                if index != used_index {
-                    model.set_value(tree_iter, sv.nb_object.column_selection as u32, &true.to_value());
-                } else {
+                if index == used_index {
                     model.set_value(tree_iter, sv.nb_object.column_selection as u32, &false.to_value());
+                } else {
+                    model.set_value(tree_iter, sv.nb_object.column_selection as u32, &true.to_value());
                 }
             }
 
@@ -661,7 +713,12 @@ pub(crate) fn connect_popover_select(gui_data: &GuiData) {
     buttons_popover_select_all.connect_clicked(move |_| {
         let sv = common_tree_views.get_current_subview();
 
-        popover_select_all(&popover_select, &sv.tree_view, sv.nb_object.column_selection as u32, sv.nb_object.column_header);
+        popover_select_all(
+            &popover_select,
+            &sv.tree_view,
+            sv.nb_object.column_selection as u32,
+            sv.nb_object.column_header,
+        );
     });
 
     let popover_select = gui_data.popovers_select.popover_select.clone();
@@ -681,11 +738,19 @@ pub(crate) fn connect_popover_select(gui_data: &GuiData) {
     buttons_popover_reverse.connect_clicked(move |_| {
         let sv = common_tree_views.get_current_subview();
 
-        popover_reverse(&popover_select, &sv.tree_view, sv.nb_object.column_selection as u32, sv.nb_object.column_header);
+        popover_reverse(
+            &popover_select,
+            &sv.tree_view,
+            sv.nb_object.column_selection as u32,
+            sv.nb_object.column_header,
+        );
     });
 
     let popover_select = gui_data.popovers_select.popover_select.clone();
-    let buttons_popover_select_all_except_oldest = gui_data.popovers_select.buttons_popover_select_all_except_oldest.clone();
+    let buttons_popover_select_all_except_oldest = gui_data
+        .popovers_select
+        .buttons_popover_select_all_except_oldest
+        .clone();
 
     let common_tree_views = gui_data.main_notebook.common_tree_views.clone();
     buttons_popover_select_all_except_oldest.connect_clicked(move |_| {
@@ -695,7 +760,9 @@ pub(crate) fn connect_popover_select(gui_data: &GuiData) {
             &popover_select,
             &sv.tree_view,
             sv.nb_object.column_header.expect("AEO can't be used without headers"),
-            sv.nb_object.column_modification_as_secs.expect("AEO needs modification as secs column"),
+            sv.nb_object
+                .column_modification_as_secs
+                .expect("AEO needs modification as secs column"),
             sv.nb_object.column_name,
             sv.nb_object.column_selection as u32,
             true,
@@ -703,7 +770,10 @@ pub(crate) fn connect_popover_select(gui_data: &GuiData) {
     });
 
     let popover_select = gui_data.popovers_select.popover_select.clone();
-    let buttons_popover_select_all_except_newest = gui_data.popovers_select.buttons_popover_select_all_except_newest.clone();
+    let buttons_popover_select_all_except_newest = gui_data
+        .popovers_select
+        .buttons_popover_select_all_except_newest
+        .clone();
 
     let common_tree_views = gui_data.main_notebook.common_tree_views.clone();
     buttons_popover_select_all_except_newest.connect_clicked(move |_| {
@@ -713,7 +783,9 @@ pub(crate) fn connect_popover_select(gui_data: &GuiData) {
             &popover_select,
             &sv.tree_view,
             sv.nb_object.column_header.expect("AEN can't be used without headers"),
-            sv.nb_object.column_modification_as_secs.expect("AEN needs modification as secs column"),
+            sv.nb_object
+                .column_modification_as_secs
+                .expect("AEN needs modification as secs column"),
             sv.nb_object.column_name,
             sv.nb_object.column_selection as u32,
             false,
@@ -721,7 +793,10 @@ pub(crate) fn connect_popover_select(gui_data: &GuiData) {
     });
 
     let popover_select = gui_data.popovers_select.popover_select.clone();
-    let buttons_popover_select_all_except_shortest = gui_data.popovers_select.buttons_popover_select_all_except_shortest_path.clone();
+    let buttons_popover_select_all_except_shortest = gui_data
+        .popovers_select
+        .buttons_popover_select_all_except_shortest_path
+        .clone();
 
     let common_tree_views = gui_data.main_notebook.common_tree_views.clone();
     buttons_popover_select_all_except_shortest.connect_clicked(move |_| {
@@ -738,7 +813,10 @@ pub(crate) fn connect_popover_select(gui_data: &GuiData) {
     });
 
     let popover_select = gui_data.popovers_select.popover_select.clone();
-    let buttons_popover_select_all_except_longest = gui_data.popovers_select.buttons_popover_select_all_except_longest_path.clone();
+    let buttons_popover_select_all_except_longest = gui_data
+        .popovers_select
+        .buttons_popover_select_all_except_longest_path
+        .clone();
 
     let common_tree_views = gui_data.main_notebook.common_tree_views.clone();
     buttons_popover_select_all_except_longest.connect_clicked(move |_| {
@@ -797,7 +875,10 @@ pub(crate) fn connect_popover_select(gui_data: &GuiData) {
     });
 
     let popover_select = gui_data.popovers_select.popover_select.clone();
-    let buttons_popover_select_all_images_except_biggest = gui_data.popovers_select.buttons_popover_select_all_images_except_biggest.clone();
+    let buttons_popover_select_all_images_except_biggest = gui_data
+        .popovers_select
+        .buttons_popover_select_all_images_except_biggest
+        .clone();
 
     let common_tree_views = gui_data.main_notebook.common_tree_views.clone();
     buttons_popover_select_all_images_except_biggest.connect_clicked(move |_| {
@@ -807,7 +888,10 @@ pub(crate) fn connect_popover_select(gui_data: &GuiData) {
     });
 
     let popover_select = gui_data.popovers_select.popover_select.clone();
-    let buttons_popover_select_all_images_except_smallest = gui_data.popovers_select.buttons_popover_select_all_images_except_smallest.clone();
+    let buttons_popover_select_all_images_except_smallest = gui_data
+        .popovers_select
+        .buttons_popover_select_all_images_except_smallest
+        .clone();
 
     let common_tree_views = gui_data.main_notebook.common_tree_views.clone();
     buttons_popover_select_all_images_except_smallest.connect_clicked(move |_| {

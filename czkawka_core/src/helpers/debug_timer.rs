@@ -83,7 +83,12 @@ impl Timer {
         self.times.push((all_steps_name.to_string(), all_elapsed));
 
         if in_one_line {
-            let times = self.times.iter().map(|(name, time)| format!("{name}: {time:?}")).collect::<Vec<_>>().join(", ");
+            let times = self
+                .times
+                .iter()
+                .map(|(name, time)| format!("{name}: {time:?}"))
+                .collect::<Vec<_>>()
+                .join(", ");
             format!("{} - {}", self.base, times)
         } else {
             self.times
@@ -147,7 +152,7 @@ mod tests {
         assert!(report.contains("b:"));
         assert!(report.contains("final:"));
         assert!(report.contains(", "));
-        assert!(!report.contains("\n"));
+        assert!(!report.contains('\n'));
     }
 
     #[test]
