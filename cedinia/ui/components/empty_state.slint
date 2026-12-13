@@ -11,12 +11,14 @@ export component EmptyState {
         alignment: LayoutAlignment.center;
         spacing: 4px;
 
-        if root.icon.width > 0 : Image {
-            source: root.icon;
-            colorize: root.color;
-            width: root.icon_size;
-            height: root.icon_size;
-            horizontal-stretch: 0.0;
+        if root.icon.width > 0 : HorizontalLayout {
+            alignment: LayoutAlignment.center;
+            Image {
+                source: root.icon;
+                colorize: root.color;
+                width: root.icon_size;
+                height: root.icon_size;
+            }
         }
         Text {
             text: root.message;

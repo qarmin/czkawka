@@ -324,9 +324,13 @@ export component SimilarImagesGallery {
             background: CediniaColors.bg_primary;
 
             EmptyState {
+                icon: Icons.picture;
+                icon_size: 56px;
                 message: AppState.scan_state == ScanState.Scanning
                     ? Translations.scanning_fallback_text
-                    : Translations.no_results_text;
+                    : AppState.scan_state == ScanState.Done
+                        ? Translations.no_results_text
+                        : Translations.press_start_text;
                 message_font_size: 15px;
             }
         }
