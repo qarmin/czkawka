@@ -786,7 +786,7 @@ fix-noformat:
 # checks only: formatting and clippy as errors
 [group('fix')]
 lint:
-    cargo +nightly fmt --all --check
+    cargo fmt --all --check
     cargo clippy --workspace --all-features --all-targets -- -D warnings
 
 # non-Rust dependency sync (npm/python/...), mostly empty for a pure-Rust project
