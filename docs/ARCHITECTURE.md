@@ -93,7 +93,7 @@ constraints. Compiled as `cdylib` for Android (loaded via `android-activity`).
   `VideoOptimizer` - ffmpeg-based transcoding/crop-detection is not available on Android.
 - Touch-optimised UI (`cedinia/ui/`); momentum-scroll views, bottom sheets, FAB.
 - `flc!` macro (cedinia-specific) in `src/localizer_cedinia.rs`.
-- See `cedinia/AGENTS.md` ("Differences from krokiet") for the full comparison table.
+- See `cedinia/docs/ARCHITECTURE.md` ("Differences from krokiet") for the full comparison table.
 
 **Translation:** `flc!("key")` macro; language files in `cedinia/i18n/<lang-code>/cedinia.ftl`.
 
