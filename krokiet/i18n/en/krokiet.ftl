@@ -373,6 +373,7 @@ settings_select_label_longest_text = Longest
 settings_select_label_except_shortest_text = Except shortest
 settings_select_label_except_longest_text = Except longest
 settings_cache_header_text = Cache Settings
+settings_file_search_header_text = File Search Settings
 settings_clean_cache_button_text = Clean outdated cache
 settings_settings = Settings
 settings_load_tabs_sizes_at_startup = Load tabs sizes at startup
