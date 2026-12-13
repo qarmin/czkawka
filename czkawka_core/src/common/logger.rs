@@ -59,7 +59,7 @@ pub fn setup_logger(disabled_terminal_printing: bool, app_name: &str, filtering_
 
     match (builder.init(), log_path) {
         (Ok(ActiveOutputs::TerminalAndFile), Some(path)) => {
-            info!("Logging to file \"{}\" and terminal", path.to_string_lossy())
+            info!("Logging to file \"{}\" and terminal", path.to_string_lossy());
         }
         (Ok(_), _) => info!("Logging to terminal only, file logging is disabled"),
         (Err(e), _) => warn!("Failed to initialize logger: {e}"),

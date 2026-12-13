@@ -175,7 +175,7 @@ pub fn process_cli_args(app_display: &str, app_exec: &str, args: Vec<String>) ->
                 },
                 ExpectedArgs::Tool => {
                     if let Some(tool) = tool_type_from_cli_name(&arg) {
-                        cli_result.tool = Some(tool)
+                        cli_result.tool = Some(tool);
                     } else {
                         let valid_names = TOOL_NAME_MAPPING
                             .iter()

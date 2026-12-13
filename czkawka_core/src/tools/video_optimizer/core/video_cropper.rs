@@ -260,7 +260,7 @@ fn diff_between_dynamic_images(img_original: &Image, mut consumed_temp_img: Imag
         .iter_mut()
         .zip(rgb_samples(img_original))
         .for_each(|(consumed_channel, &original_channel)| {
-            *consumed_channel = original_channel.abs_diff(*consumed_channel)
+            *consumed_channel = original_channel.abs_diff(*consumed_channel);
         });
     consumed_temp_img
 }

@@ -96,7 +96,7 @@ fn clean_exif_single_file(
             (
                 code.parse::<u16>()
                     .inspect_err(|e| {
-                        log::error!("Failed to parse EXIF tag code {code} for file {file_path:?}, reason: {e}")
+                        log::error!("Failed to parse EXIF tag code {code} for file {file_path:?}, reason: {e}");
                     })
                     .unwrap_or_default(),
                 group.clone(),

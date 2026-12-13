@@ -389,8 +389,7 @@ fn update_available_hardware_encoders(app: &MainWindow) {
     });
 }
 
-#[allow(clippy::allow_attributes)]
-#[allow(clippy::vec_init_then_push)]
+#[allow(clippy::allow_attributes, clippy::vec_init_then_push, unused_mut)]
 pub(crate) fn print_krokiet_features() {
     let mut features: Vec<&str> = Vec::new();
 

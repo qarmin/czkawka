@@ -85,10 +85,10 @@ pub(crate) fn wire_selection(
         m, false
     ));
     wire_select!(window, on_select_all_except_one, |m: &ModelRc<FileEntry>| {
-        select_except_one_per_group(m, true)
+        select_except_one_per_group(m, true);
     });
     wire_select!(window, on_deselect_all_except_one, |m: &ModelRc<FileEntry>| {
-        select_except_one_per_group(m, false)
+        select_except_one_per_group(m, false);
     });
     wire_select!(window, on_invert_selection, |m: &ModelRc<FileEntry>| {
         let vm = vm_of(m);
