@@ -1,3 +1,4 @@
+import { Icons } from "../globals/icons.slint";
 import { Fonts } from "../globals/fonts.slint";
 import { CediniaColors } from "../globals/colors.slint";
 import { ConfirmPopupAction, FileEntry, FileEntryIdx, ScanState, SelectionSheet } from "../globals/common.slint";
@@ -17,7 +18,7 @@ import { ListView } from "std-widgets.slint";
 export component ResultsList {
     in property <[FileEntry]> entries: [];
     in property <string>      tool_title: "Wyniki";
-    in property <string>      tool_emoji: "?";
+    in property <image>       tool_icon;
     in property <bool>        can_delete: true;
     in property <bool>        can_rename: false;
     in property <bool>        can_clean_exif: false;
@@ -64,7 +65,7 @@ export component ResultsList {
                 }
 
                 if root.can_clean_exif && AppState.selected_count > 0 : TouchButton {
-                    label: "🏷";
+                    icon: Icons.tag;
                     min_h: 36px;
                     bg: CediniaColors.accent_muted;
                     fg: CediniaColors.accent_light;
@@ -72,7 +73,7 @@ export component ResultsList {
                 }
 
                 if root.can_rename && AppState.selected_count > 0 : TouchButton {
-                    label: "🏷";
+                    icon: Icons.tag;
                     min_h: 36px;
                     bg: CediniaColors.accent_muted;
                     fg: CediniaColors.accent_light;
@@ -152,8 +153,8 @@ export component ResultsList {
                 spacing: 12px;
 
                 EmptyState {
-                    emoji: root.tool_emoji;
-                    emoji_size: 56px;
+                    icon: root.tool_icon;
+                    icon_size: 56px;
                     message: AppState.scan_state == ScanState.Scanning
                         ? Translations.scanning_text
                         : AppState.scan_state == ScanState.Stopping

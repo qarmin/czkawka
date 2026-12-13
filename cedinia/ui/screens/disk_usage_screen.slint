@@ -1,3 +1,4 @@
+import { Icons } from "../globals/icons.slint";
 import { Fonts } from "../globals/fonts.slint";
 import { CediniaColors } from "../globals/colors.slint";
 import { ScanState } from "../globals/common.slint";
@@ -124,11 +125,19 @@ component Breadcrumb {
 
                 for segment[level] in DiskUsageState.breadcrumb : TouchArea {
                     clicked => { DiskUsageState.breadcrumb_tapped(level); }
-                    min-width: label.preferred-width + 16px;
+                    min-width: label.preferred-width + (level == 0 ? 16px : 32px);
 
+                    if level != 0 : Image {
+                        source: Icons.chevron_right;
+                        colorize: CediniaColors.text_secondary;
+                        x: 4px;
+                        y: (parent.height - self.height) / 2;
+                        width: 14px;
+                        height: 14px;
+                    }
                     label := Text {
-                        x: 8px;
-                        text: (level == 0 ? "" : "› ") + segment;
+                        x: level == 0 ? 8px : 20px;
+                        text: segment;
                         color: level == DiskUsageState.breadcrumb.length - 1 ? CediniaColors.accent_light : CediniaColors.text_secondary;
                         font-size: Fonts.body_lg;
                         font-weight: level == DiskUsageState.breadcrumb.length - 1 ? Fonts.bold : Fonts.regular;
@@ -186,8 +195,8 @@ export component DiskUsageScreen {
             background: CediniaColors.bg_primary;
 
             EmptyState {
-                emoji: "📊";
-                emoji_size: 56px;
+                icon: Icons.chart;
+                icon_size: 56px;
                 message: AppState.scan_state == ScanState.Scanning
                     ? Translations.scanning_text
                     : AppState.scan_state == ScanState.Stopping

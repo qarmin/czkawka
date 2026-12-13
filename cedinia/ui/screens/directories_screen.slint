@@ -1,3 +1,5 @@
+import { IconLabel } from "../components/icon_label.slint";
+import { Icons } from "../globals/icons.slint";
 import { Fonts } from "../globals/fonts.slint";
 import { CediniaColors } from "../globals/colors.slint";
 import { DirectoryEntry } from "../globals/common.slint";
@@ -113,11 +115,12 @@ component DirRow {
                     wrap: word-wrap;
                     min-width: 0;
                 }
-                if !root.exists : Text {
-                    text: "⚠ " + Translations.path_edit_not_exists_text;
+                if !root.exists : IconLabel {
+                    icon: Icons.warning;
+                    icon_size: 12px;
+                    text: Translations.path_edit_not_exists_text;
                     color: CediniaColors.warning;
-                    font-size: Fonts.micro;
-                    min-width: 0;
+                    font_size: Fonts.micro;
                 }
                 if root.is_referenced : Text {
                     text: Translations.directories_referenced_tooltip_text;
@@ -128,12 +131,12 @@ component DirRow {
             }
 
             CircleIconButton {
-                emoji: "↗";
+                icon: Icons.external_link;
                 clicked => { root.open_folder(); }
             }
 
             CircleIconButton {
-                emoji: "X";
+                icon: Icons.close;
                 tint: CediniaColors.danger;
                 hover_bg: CediniaColors.danger.with-alpha(0.2);
                 clicked => { root.remove(); }
@@ -196,7 +199,7 @@ export component DirectoriesScreen {
                 if included_directories.length == 0 : Rectangle {
                     height: 80px;
                     EmptyState {
-                        emoji: "📂";
+                        icon: Icons.folder_open;
                         message: Translations.no_paths_text;
                     }
                 }
@@ -322,7 +325,8 @@ export component DirectoriesScreen {
             spacing: 0px;
 
             PopupTitleBar {
-                title: "💾 " + Translations.directories_volume_header_text;
+                icon: Icons.save;
+                title: Translations.directories_volume_header_text;
                 close => { AppState.storage_volumes = []; }
             }
 
@@ -439,7 +443,8 @@ export component DirectoriesScreen {
             spacing: 0px;
 
             PopupTitleBar {
-                title: "📁 " + Translations.directories_custom_paths_text;
+                icon: Icons.folder;
+                title: Translations.directories_custom_paths_text;
                 close => {
                     AppState.custom_paths_popup_visible = false;
                     AppState.storage_volumes = [];
@@ -492,7 +497,7 @@ export component DirectoriesScreen {
                                     }
                                 }
 
-                                // Green: 📁 include via folder picker
+                                // Green: folder icon, include via folder picker
                                 Rectangle {
                                     width: 42px;
                                     height: parent.height - 16px;
@@ -504,16 +509,17 @@ export component DirectoriesScreen {
                                     cp_inc_folder_ta := TouchArea {
                                         clicked => { AppState.pick_include_from(vol.path); }
                                     }
-                                    Text {
-                                        text: "📁";
-                                        font-size: Fonts.title_lg;
-                                        color: CediniaColors.success;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
+                                    Image {
+                                        source: Icons.folder;
+                                        colorize: CediniaColors.success;
+                                        width: 22px;
+                                        height: 22px;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
                                     }
                                 }
 
-                                // Green: ✏ include via text edit
+                                // Green: pencil icon, include via text edit
                                 Rectangle {
                                     width: 42px;
                                     height: parent.height - 16px;
@@ -531,16 +537,17 @@ export component DirectoriesScreen {
                                             AppState.path_edit_popup_visible = true;
                                         }
                                     }
-                                    Text {
-                                        text: "📝";
-                                        font-size: Fonts.title_lg;
-                                        color: CediniaColors.success;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
+                                    Image {
+                                        source: Icons.edit;
+                                        colorize: CediniaColors.success;
+                                        width: 22px;
+                                        height: 22px;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
                                     }
                                 }
 
-                                // Red: 📁 exclude via folder picker
+                                // Red: folder icon, exclude via folder picker
                                 Rectangle {
                                     width: 42px;
                                     height: parent.height - 16px;
@@ -552,16 +559,17 @@ export component DirectoriesScreen {
                                     cp_exc_folder_ta := TouchArea {
                                         clicked => { AppState.pick_exclude_from(vol.path); }
                                     }
-                                    Text {
-                                        text: "📁";
-                                        font-size: Fonts.title_lg;
-                                        color: CediniaColors.danger;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
+                                    Image {
+                                        source: Icons.folder;
+                                        colorize: CediniaColors.danger;
+                                        width: 22px;
+                                        height: 22px;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
                                     }
                                 }
 
-                                // Red: ✏ exclude via text edit
+                                // Red: pencil icon, exclude via text edit
                                 Rectangle {
                                     width: 42px;
                                     height: parent.height - 16px;
@@ -579,12 +587,13 @@ export component DirectoriesScreen {
                                             AppState.path_edit_popup_visible = true;
                                         }
                                     }
-                                    Text {
-                                        text: "📝";
-                                        font-size: Fonts.title_lg;
-                                        color: CediniaColors.danger;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
+                                    Image {
+                                        source: Icons.edit;
+                                        colorize: CediniaColors.danger;
+                                        width: 22px;
+                                        height: 22px;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
                                     }
                                 }
                             }
@@ -664,14 +673,17 @@ export component DirectoriesScreen {
                 }
 
                 // Path existence status
-                if AppState.path_edit_value != "" : Text {
+                if AppState.path_edit_value != "" : IconLabel {
+                    icon: AppState.path_edit_path_exists
+                        ? (AppState.path_edit_path_is_dir ? Icons.folder : Icons.file)
+                        : Icons.close;
                     text: AppState.path_edit_path_exists
                         ? (AppState.path_edit_path_is_dir
-                            ? "📁 " + Translations.path_edit_is_dir_text
-                            : "📄 " + Translations.path_edit_is_file_text)
-                        : "X " + Translations.path_edit_not_exists_text;
+                            ? Translations.path_edit_is_dir_text
+                            : Translations.path_edit_is_file_text)
+                        : Translations.path_edit_not_exists_text;
                     color: AppState.path_edit_path_exists ? CediniaColors.success : CediniaColors.danger;
-                    font-size: Fonts.body;
+                    font_size: Fonts.body;
                 }
 
                 HorizontalLayout {
@@ -789,12 +801,13 @@ export component DirectoriesScreen {
                     warn_layout := HorizontalLayout {
                         padding: 8px;
                         spacing: 6px;
-                        Text {
-                            text: "⚠";
-                            font-size: Fonts.subtitle;
-                            color: CediniaColors.danger;
+                        Image {
+                            source: Icons.warning;
+                            colorize: CediniaColors.danger;
+                            width: 20px;
+                            height: 20px;
                             horizontal-stretch: 0.0;
-                            vertical-alignment: center;
+                            vertical-stretch: 0.0;
                         }
                         Text {
                             text: Translations.directories_check_warning_no_processable_text;

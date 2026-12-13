@@ -3,6 +3,7 @@ import { CediniaColors } from "../../globals/colors.slint";
 
 export component TouchButton {
     in property <string>  label;
+    in property <image>   icon;
     in property <color>   bg:       CediniaColors.accent;
     in property <color>   fg:       CediniaColors.fg_on_accent;
     in property <bool>    enabled:  true;
@@ -22,7 +23,16 @@ export component TouchButton {
             clicked => { root.clicked(); }
         }
 
+        if root.icon.width > 0 : Image {
+            source: root.icon;
+            colorize: root.enabled ? root.fg : CediniaColors.text_disabled;
+            width: 22px;
+            height: 22px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+        }
         txt := Text {
+            visible: root.icon.width == 0;
             text: root.label;
             color: root.enabled ? root.fg : CediniaColors.text_disabled;
             font-size: Fonts.title;

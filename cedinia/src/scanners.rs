@@ -305,7 +305,7 @@ pub(crate) fn scan_similar_images<H: ScanResultHandler>(
         )));
 
         let make_img_item = |img: &ImagesEntry, is_reference: bool| {
-            let dims = format!("{}×{}  Δ{}", img.width, img.height, img.difference);
+            let dims = format!("{}x{}  Δ{}", img.width, img.height, img.difference);
             let (mod_hi, mod_lo) = size_to_hi_lo(img.modified_date);
             let (size_hi, size_lo) = size_to_hi_lo(img.size);
             let val_str: [String; MAX_STR_DATA_SIMILAR_IMAGES] = [
