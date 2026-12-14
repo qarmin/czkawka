@@ -5,6 +5,7 @@ import { GuiState } from "../globals/gui_state.slint";
 import { Translations } from "../globals/translations.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { FontSizes } from "../globals/fonts.slint";
+import { SettingsSection } from "../globals/common.slint";
 import { MaxTextMeasure } from "../globals/text_size.slint";
 import { HintText } from "../components/hint_text.slint";
 
@@ -395,407 +396,474 @@ component Languages inherits HorizontalLayout {
     }
 }
 
+component SettingsCategoryItem inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked();
+
+    height: 30px;
+    border-radius: 4px;
+    background: root.selected ? ColorPalette.tab_selected_color : (touch_area.has-hover ? ColorPalette.tab_hovered_color : transparent);
+
+    Text {
+        x: 10px;
+        width: parent.width - 20px;
+        text: root.text;
+        font-size: FontSizes.normal;
+        font-weight: root.selected ? FontSizes.bold_weight : FontSizes.normal_weight;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    touch_area := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
 export component SettingsList inherits VerticalLayout {
     callback show_clean_cache_popup();
 
-    preferred-height: 300px;
-    preferred-width: 400px;
-
     in-out property <bool> restart_required_global;
     in-out property <bool> restart_required;
-    in-out property <int> section: 0;
+    in-out property <SettingsSection> section: SettingsSection.General;
 
-    Text {
-        text <=> Translations.settings_settings_text;
-        width: parent.width - SettingsSize.scrollbar_gap;
-        height: SettingsSize.item_height;
-        horizontal-alignment: TextHorizontalAlignment.center;
-        font-size: FontSizes.title;
-    }
+    spacing: 8px;
 
     HorizontalLayout {
-        padding-right: SettingsSize.scrollbar_gap;
-        spacing: 5px;
-        for name[i] in [Translations.settings_section_general_text, Translations.settings_section_search_text, Translations.settings_section_tools_text, Translations.settings_section_cache_text]: Button {
-            text: name;
-            primary: root.section == i;
-            clicked => {
-                root.section = i;
-            }
-        }
-    }
-
-    ScrollView {
+        spacing: 12px;
         VerticalLayout {
+            width: 150px;
+            spacing: 2px;
             alignment: start;
-            padding-right: SettingsSize.scrollbar_gap;
-            padding-bottom: 10px;
-            spacing: 5px;
-
-            if root.section == 0: VerticalLayout {
-                alignment: start;
-                spacing: 5px;
-            HeaderText {
-                text <=> Translations.settings_global_settings_text;
-            }
-
-            Presets {
-                height: SettingsSize.item_height;
-            }
-            Languages {
-                height: SettingsSize.item_height;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_dark_theme_text;
-                model <=> Settings.dark_theme;
-                toggled => {
-                    Callabler.theme_changed();
-                }   
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_show_only_icons_text;
-                model <=> Settings.show_only_icons;
-            }
-    
-            CheckBoxComponent {
-                name <=> Translations.settings_load_windows_size_at_startup_text;
-                model <=> Settings.load_windows_size_at_startup;
-            }
-            
-            CheckBoxComponent {
-                name <=> Translations.settings_load_tabs_sizes_at_startup_text;
-                model <=> Settings.load_tabs_sizes_at_startup;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_use_manual_application_scale_text;
-                model <=> Settings.use_manual_application_scale;
-                toggled => { restart_required_global = true; }
-            }
-
-            HintText {
-                hint_text <=> Translations.settings_application_scale_hint_text;
-            }
-
-            ApplicationScaleComponent {
-                name <=> Translations.settings_application_scale_text;
-                changed => { restart_required_global = true; }
-            }
-
-            if restart_required_global: Text {
-                text <=> Translations.settings_restart_required_scale_text;
-                horizontal-alignment: TextHorizontalAlignment.center;
-                font-size: FontSizes.normal;
-            }
-
-            CheckBoxComponent {
-                enabled <=> GuiState.audio_feature_enabled;
-                name <=> Translations.settings_play_audio_on_scan_completion_text;
-                model <=> Settings.play_audio_on_scan_completion;
-            }
-
-            if !GuiState.audio_feature_enabled: HintText {
-                hint_text: Translations.settings_audio_feature_hint_text;
-            }
-
-            if GuiState.audio_feature_enabled: HintText {
-                hint_text: Translations.settings_audio_env_variable_hint_text;
-            }
-
-            CheckBoxComponent {
-                enabled <=> GuiState.notifications_feature_enabled;
-                name <=> Translations.settings_show_notification_on_scan_completion_text;
-                model <=> Settings.show_notification_on_scan_completion;
-            }
-
-            if !GuiState.notifications_feature_enabled: HintText {
-                hint_text: Translations.settings_notification_feature_hint_text;
-            }
-
-            if GuiState.notifications_feature_enabled: HintText {
-                hint_text: Translations.settings_notification_focused_hint_text;
-            }
-
-            }
-
-            if root.section == 1: VerticalLayout {
-                alignment: start;
-                spacing: 5px;
-            HeaderText {
-                text <=> Translations.settings_select_header_text;
-            }
-
-            SelectGridSection { }
-
-            HeaderText {
-                text <=> Translations.settings_cache_header_text;
-            }
-
-            TextComponent {
-                name <=> Translations.settings_excluded_items_text;
-                model <=> Settings.excluded_items;
-            }
-
-            TextComponent {
-                name <=> Translations.settings_allowed_extensions_text;
-                model <=> Settings.allowed_extensions;
-            }
-
-            TextComponent {
-                name <=> Translations.settings_excluded_extensions_text;
-                model <=> Settings.excluded_extensions;
-            }
-
-            MinMaxSizeComponent { }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_recursive_search_text;
-                model <=> Settings.recursive_search;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_use_cache_text;
-                model <=> Settings.use_cache;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_save_as_json_text;
-                model <=> Settings.save_as_json;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_ignore_other_filesystems_text;
-                model <=> Settings.ignore_other_filesystems;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_delete_outdated_cache_entries_text;
-                model <=> Settings.delete_outdated_cache_entries;
-            }
-
-            HintText {
-                hint_text <=> Translations.settings_delete_outdated_cache_entries_hint_text;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_hide_hard_links_text;
-                model <=> Settings.hide_hard_links;
-            }
-
-            HintText {
-                hint_text <=> Translations.settings_hide_hard_links_hint_text;
-            }
-
-            ThreadSliderComponent {
-                name <=> Translations.settings_thread_number_text;
-                maximum_number <=> GuiState.maximum_threads;
-                changed => {
-                    restart_required = true;
+            for category in [
+                { name: Translations.settings_section_general_text, section: SettingsSection.General },
+                { name: Translations.settings_section_layout_text, section: SettingsSection.WindowLayout },
+                { name: Translations.settings_section_notifications_text, section: SettingsSection.Notifications },
+                { name: Translations.settings_section_search_text, section: SettingsSection.Search },
+                { name: Translations.settings_section_selection_text, section: SettingsSection.Selection },
+                { name: Translations.settings_section_tools_text, section: SettingsSection.Tools },
+                { name: Translations.settings_section_thumbnails_text, section: SettingsSection.Thumbnails },
+                { name: Translations.settings_section_cache_text, section: SettingsSection.Cache }
+            ]: SettingsCategoryItem {
+                text: category.name;
+                selected: root.section == category.section;
+                clicked => {
+                    root.section = category.section;
                 }
             }
+        }
 
-            if restart_required: Text {
-                text <=> Translations.settings_restart_required_text;
-                horizontal-alignment: TextHorizontalAlignment.center;
-                font-size: FontSizes.normal;
-            }
-            }
+        Rectangle {
+            width: 1px;
+            background: ColorPalette.table_divider_color;
+        }
 
-            if root.section == 2: VerticalLayout {
+        ScrollView {
+            VerticalLayout {
                 alignment: start;
+                padding-right: SettingsSize.scrollbar_gap;
+                padding-bottom: 10px;
                 spacing: 5px;
-            HeaderText {
-                text <=> Translations.settings_visible_tools_text;
-            }
 
-            GridLayout {
-                spacing: 2px;
-                for tool[idx] in Settings.tools_visibility: CheckBox {
-                    row: floor(idx / 4);
-                    col: mod(idx, 4);
+                if root.section == SettingsSection.General: VerticalLayout {
+                    alignment: start;
+                    spacing: 5px;
+                HeaderText {
+                    text <=> Translations.settings_global_settings_text;
+                }
+
+                Presets {
                     height: SettingsSize.item_height;
-                    text: tool.name;
-                    checked: tool.visible;
-                    enabled: !tool.visible || Settings.visible_tools_count > 1;
+                }
+                Languages {
+                    height: SettingsSize.item_height;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_dark_theme_text;
+                    model <=> Settings.dark_theme;
                     toggled => {
-                        Callabler.tool_visibility_toggled(idx, self.checked);
+                        Callabler.theme_changed();
+                    }   
+                }
+
+    
+                }
+
+                if root.section == SettingsSection.WindowLayout: VerticalLayout {
+                    alignment: start;
+                    spacing: 5px;
+                HeaderText {
+                    text <=> Translations.settings_section_layout_text;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_show_only_icons_text;
+                    model <=> Settings.show_only_icons;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_load_windows_size_at_startup_text;
+                    model <=> Settings.load_windows_size_at_startup;
+                }
+            
+                CheckBoxComponent {
+                    name <=> Translations.settings_load_tabs_sizes_at_startup_text;
+                    model <=> Settings.load_tabs_sizes_at_startup;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_fill_column_widths_text;
+                    model <=> Settings.fill_column_widths;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_use_manual_application_scale_text;
+                    model <=> Settings.use_manual_application_scale;
+                    toggled => { restart_required_global = true; }
+                }
+
+                HintText {
+                    hint_text <=> Translations.settings_application_scale_hint_text;
+                }
+
+                ApplicationScaleComponent {
+                    name <=> Translations.settings_application_scale_text;
+                    changed => { restart_required_global = true; }
+                }
+
+                if restart_required_global: Text {
+                    text <=> Translations.settings_restart_required_scale_text;
+                    horizontal-alignment: TextHorizontalAlignment.center;
+                    font-size: FontSizes.normal;
+                }
+
+                }
+
+                if root.section == SettingsSection.Notifications: VerticalLayout {
+                    alignment: start;
+                    spacing: 5px;
+                HeaderText {
+                    text <=> Translations.settings_section_notifications_text;
+                }
+
+                CheckBoxComponent {
+                    enabled <=> GuiState.audio_feature_enabled;
+                    name <=> Translations.settings_play_audio_on_scan_completion_text;
+                    model <=> Settings.play_audio_on_scan_completion;
+                }
+
+                if !GuiState.audio_feature_enabled: HintText {
+                    hint_text: Translations.settings_audio_feature_hint_text;
+                }
+
+                if GuiState.audio_feature_enabled: HintText {
+                    hint_text: Translations.settings_audio_env_variable_hint_text;
+                }
+
+                CheckBoxComponent {
+                    enabled <=> GuiState.notifications_feature_enabled;
+                    name <=> Translations.settings_show_notification_on_scan_completion_text;
+                    model <=> Settings.show_notification_on_scan_completion;
+                }
+
+                if !GuiState.notifications_feature_enabled: HintText {
+                    hint_text: Translations.settings_notification_feature_hint_text;
+                }
+
+                if GuiState.notifications_feature_enabled: HintText {
+                    hint_text: Translations.settings_notification_focused_hint_text;
+                }
+
+                }
+
+                if root.section == SettingsSection.Search: VerticalLayout {
+                    alignment: start;
+                    spacing: 5px;
+                HeaderText {
+                    text <=> Translations.settings_search_header_text;
+                }
+
+                TextComponent {
+                    name <=> Translations.settings_excluded_items_text;
+                    model <=> Settings.excluded_items;
+                }
+
+                TextComponent {
+                    name <=> Translations.settings_allowed_extensions_text;
+                    model <=> Settings.allowed_extensions;
+                }
+
+                TextComponent {
+                    name <=> Translations.settings_excluded_extensions_text;
+                    model <=> Settings.excluded_extensions;
+                }
+
+                MinMaxSizeComponent { }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_recursive_search_text;
+                    model <=> Settings.recursive_search;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_ignore_other_filesystems_text;
+                    model <=> Settings.ignore_other_filesystems;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_hide_hard_links_text;
+                    model <=> Settings.hide_hard_links;
+                }
+
+                HintText {
+                    hint_text <=> Translations.settings_hide_hard_links_hint_text;
+                }
+
+                ThreadSliderComponent {
+                    name <=> Translations.settings_thread_number_text;
+                    maximum_number <=> GuiState.maximum_threads;
+                    changed => {
+                        restart_required = true;
                     }
                 }
-            }
 
-            HeaderText {
-                text <=> Translations.tool_duplicate_files_text;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_duplicate_image_preview_text;
-                model <=> Settings.duplicate_image_preview;
-            }
-
-
-            TextComponent {
-                name <=> Translations.settings_duplicate_minimal_hash_cache_size_text;
-                model <=> Settings.duplicate_minimal_hash_cache_size;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_duplicate_use_prehash_text;
-                model <=> Settings.duplicate_use_prehash;
-            }
-
-            TextComponent {
-                name <=> Translations.settings_duplicate_minimal_prehash_cache_size_text;
-                model <=> Settings.duplicate_minimal_prehash_cache_size;
-            }
-
-
-            HeaderText {
-                text <=> Translations.settings_similar_images_tool_text;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_similar_images_show_image_preview_text;
-                model <=> Settings.similar_images_show_image_preview;
-            }
-
-
-
-            HeaderText {
-                text <=> Translations.settings_similar_videos_tool_text;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_similar_videos_preview_text;
-                model <=> Settings.video_thumbnails_preview;
-            }
-
-            HintText {
-                hint_text <=> Translations.settings_similar_videos_preview_hint_text;
-            }
-
-
-            HeaderText {
-                text <=> Translations.settings_video_thumbnails_header_text;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_video_thumbnails_generate_text;
-                model <=> Settings.video_thumbnails_generate;
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_video_thumbnails_clear_unused_thumbnails_text;
-                model <=> Settings.clear_unused_video_thumbnails;
-            }
-
-            HorizontalLayout {
-                spacing: 5px;
-                Text {
-                    text <=> Translations.settings_video_thumbnails_position_text;
-                    vertical-alignment: TextVerticalAlignment.center;
-                    height: SettingsSize.item_height;
+                if restart_required: Text {
+                    text <=> Translations.settings_restart_required_text;
+                    horizontal-alignment: TextHorizontalAlignment.center;
                     font-size: FontSizes.normal;
                 }
-                Slider {
-                    height: SettingsSize.item_height;
-                    minimum <=> Settings.video_thumbnails_percentage_min;
-                    maximum <=> Settings.video_thumbnails_percentage_max;
-                    value <=> Settings.video_thumbnails_percentage;
-                }
-                Text {
-                    text: "(" + round(Settings.video_thumbnails_percentage) + "%)";
-                    vertical-alignment: TextVerticalAlignment.center;
-                    height: SettingsSize.item_height;
-                    font-size: FontSizes.normal;
-                    min-width: 60px;
-                }
-            }
-
-            CheckBoxComponent {
-                name <=> Translations.settings_video_thumbnails_generate_grid_text;
-                model <=> Settings.video_thumbnails_generate_grid;
-            }
-
-            HorizontalLayout {
-                spacing: 5px;
-                Text {
-                    text <=> Translations.settings_video_thumbnails_generate_grid_hint_text;
-                    vertical-alignment: TextVerticalAlignment.center;
-                    font-size: FontSizes.small;
-                    color: ColorPalette.hint_color;
-                    wrap: TextWrap.word-wrap;
-                }
-            }
-
-            HorizontalLayout {
-                spacing: 5px;
-                Text {
-                    text <=> Translations.settings_video_thumbnails_grid_tiles_per_side_text;
-                    vertical-alignment: TextVerticalAlignment.center;
-                    font-size: FontSizes.normal;
                 }
 
-                Slider {
-                    minimum <=> Settings.video_thumbnails_grid_tiles_per_side_min;
-                    maximum <=> Settings.video_thumbnails_grid_tiles_per_side_max;
-                    value <=> Settings.video_thumbnails_grid_tiles_per_side;
+                if root.section == SettingsSection.Selection: VerticalLayout {
+                    alignment: start;
+                    spacing: 5px;
+                HeaderText {
+                    text <=> Translations.settings_select_header_text;
                 }
 
-                Text {
-                    text: round(Settings.video_thumbnails_grid_tiles_per_side);
-                    vertical-alignment: TextVerticalAlignment.center;
-                    font-size: FontSizes.normal;
-                    min-width: 60px;
+                SelectGridSection { }
                 }
-            }
 
-            HorizontalLayout {
-                spacing: 5px;
-                Text {
-                    text <=> Translations.settings_video_thumbnails_grid_tiles_per_side_hint_text;
-                    vertical-alignment: TextVerticalAlignment.center;
-                    font-size: FontSizes.small;
-                    color: ColorPalette.hint_color;
-                    wrap: TextWrap.word-wrap;
+                if root.section == SettingsSection.Tools: VerticalLayout {
+                    alignment: start;
+                    spacing: 5px;
+                HeaderText {
+                    text <=> Translations.settings_visible_tools_text;
                 }
-            }
 
-            }
-
-            if root.section == 3: VerticalLayout {
-                alignment: start;
-                spacing: 5px;
-            HeaderText {
-                text <=> Translations.settings_cache_header_text;
-            }
-
-            Button {
-                text <=> Translations.settings_clean_cache_button_text;
-                clicked => {
-                    root.show_clean_cache_popup();
+                GridLayout {
+                    spacing: 2px;
+                    for tool[idx] in Settings.tools_visibility: CheckBox {
+                        row: floor(idx / 4);
+                        col: mod(idx, 4);
+                        height: SettingsSize.item_height;
+                        text: tool.name;
+                        checked: tool.visible;
+                        enabled: !tool.visible || Settings.visible_tools_count > 1;
+                        toggled => {
+                            Callabler.tool_visibility_toggled(idx, self.checked);
+                        }
+                    }
                 }
-            }
 
-            if Translations.settings_cache_number_size_text != "": HeaderText {
-                text <=> Translations.settings_cache_number_size_text;
-            }
-            if Translations.settings_video_thumbnails_number_size_text != "": HeaderText {
-                text <=> Translations.settings_video_thumbnails_number_size_text;
-            }
-            if Translations.settings_log_number_size_text != "": HeaderText {
-                text <=> Translations.settings_log_number_size_text;
-            }
+                HeaderText {
+                    text <=> Translations.tool_duplicate_files_text;
+                }
 
-            ConfigCacheButtons { }
-            }
+                CheckBoxComponent {
+                    name <=> Translations.settings_duplicate_image_preview_text;
+                    model <=> Settings.duplicate_image_preview;
+                }
 
+
+                TextComponent {
+                    name <=> Translations.settings_duplicate_minimal_hash_cache_size_text;
+                    model <=> Settings.duplicate_minimal_hash_cache_size;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_duplicate_use_prehash_text;
+                    model <=> Settings.duplicate_use_prehash;
+                }
+
+                TextComponent {
+                    name <=> Translations.settings_duplicate_minimal_prehash_cache_size_text;
+                    model <=> Settings.duplicate_minimal_prehash_cache_size;
+                }
+
+
+                HeaderText {
+                    text <=> Translations.settings_similar_images_tool_text;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_similar_images_show_image_preview_text;
+                    model <=> Settings.similar_images_show_image_preview;
+                }
+
+
+
+                HeaderText {
+                    text <=> Translations.settings_similar_videos_tool_text;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_similar_videos_preview_text;
+                    model <=> Settings.video_thumbnails_preview;
+                }
+
+                HintText {
+                    hint_text <=> Translations.settings_similar_videos_preview_hint_text;
+                }
+
+
+                }
+
+                if root.section == SettingsSection.Thumbnails: VerticalLayout {
+                    alignment: start;
+                    spacing: 5px;
+                HeaderText {
+                    text <=> Translations.settings_video_thumbnails_header_text;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_video_thumbnails_generate_text;
+                    model <=> Settings.video_thumbnails_generate;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_video_thumbnails_clear_unused_thumbnails_text;
+                    model <=> Settings.clear_unused_video_thumbnails;
+                }
+
+                HorizontalLayout {
+                    spacing: 5px;
+                    Text {
+                        text <=> Translations.settings_video_thumbnails_position_text;
+                        vertical-alignment: TextVerticalAlignment.center;
+                        height: SettingsSize.item_height;
+                        font-size: FontSizes.normal;
+                    }
+                    Slider {
+                        height: SettingsSize.item_height;
+                        minimum <=> Settings.video_thumbnails_percentage_min;
+                        maximum <=> Settings.video_thumbnails_percentage_max;
+                        value <=> Settings.video_thumbnails_percentage;
+                    }
+                    Text {
+                        text: "(" + round(Settings.video_thumbnails_percentage) + "%)";
+                        vertical-alignment: TextVerticalAlignment.center;
+                        height: SettingsSize.item_height;
+                        font-size: FontSizes.normal;
+                        min-width: 60px;
+                    }
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_video_thumbnails_generate_grid_text;
+                    model <=> Settings.video_thumbnails_generate_grid;
+                }
+
+                HorizontalLayout {
+                    spacing: 5px;
+                    Text {
+                        text <=> Translations.settings_video_thumbnails_generate_grid_hint_text;
+                        vertical-alignment: TextVerticalAlignment.center;
+                        font-size: FontSizes.small;
+                        color: ColorPalette.hint_color;
+                        wrap: TextWrap.word-wrap;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 5px;
+                    Text {
+                        text <=> Translations.settings_video_thumbnails_grid_tiles_per_side_text;
+                        vertical-alignment: TextVerticalAlignment.center;
+                        font-size: FontSizes.normal;
+                    }
+
+                    Slider {
+                        minimum <=> Settings.video_thumbnails_grid_tiles_per_side_min;
+                        maximum <=> Settings.video_thumbnails_grid_tiles_per_side_max;
+                        value <=> Settings.video_thumbnails_grid_tiles_per_side;
+                    }
+
+                    Text {
+                        text: round(Settings.video_thumbnails_grid_tiles_per_side);
+                        vertical-alignment: TextVerticalAlignment.center;
+                        font-size: FontSizes.normal;
+                        min-width: 60px;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 5px;
+                    Text {
+                        text <=> Translations.settings_video_thumbnails_grid_tiles_per_side_hint_text;
+                        vertical-alignment: TextVerticalAlignment.center;
+                        font-size: FontSizes.small;
+                        color: ColorPalette.hint_color;
+                        wrap: TextWrap.word-wrap;
+                    }
+                }
+
+                }
+
+                if root.section == SettingsSection.Cache: VerticalLayout {
+                    alignment: start;
+                    spacing: 5px;
+                HeaderText {
+                    text <=> Translations.settings_cache_header_text;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_use_cache_text;
+                    model <=> Settings.use_cache;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_save_as_json_text;
+                    model <=> Settings.save_as_json;
+                }
+
+                CheckBoxComponent {
+                    name <=> Translations.settings_delete_outdated_cache_entries_text;
+                    model <=> Settings.delete_outdated_cache_entries;
+                }
+
+                HintText {
+                    hint_text <=> Translations.settings_delete_outdated_cache_entries_hint_text;
+                }
+
+                Button {
+                    text <=> Translations.settings_clean_cache_button_text;
+                    clicked => {
+                        root.show_clean_cache_popup();
+                    }
+                }
+
+                if Translations.settings_cache_number_size_text != "": HeaderText {
+                    text <=> Translations.settings_cache_number_size_text;
+                }
+                if Translations.settings_video_thumbnails_number_size_text != "": HeaderText {
+                    text <=> Translations.settings_video_thumbnails_number_size_text;
+                }
+                if Translations.settings_log_number_size_text != "": HeaderText {
+                    text <=> Translations.settings_log_number_size_text;
+                }
+
+                ConfigCacheButtons { }
+                }
+
+            }
         }
     }
 
     HorizontalLayout {
-        padding-right: SettingsSize.scrollbar_gap;
         spacing: 5px;
         Button {
             text <=> Translations.settings_save_text;

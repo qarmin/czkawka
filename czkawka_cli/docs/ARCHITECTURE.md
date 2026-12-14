@@ -13,10 +13,10 @@ terminal.
 
 ```
 czkawka_cli/src/
-├── main.rs       # Entry point, thread spawning, tool dispatchers
-├── commands.rs   # All clap CLI argument definitions
-├── parsers.rs    # parse_* clap value-parser functions used by commands.rs
-└── progress.rs   # indicatif progress bar rendering
+├-- main.rs       # Entry point, thread spawning, tool dispatchers
+├-- commands.rs   # All clap CLI argument definitions
+├-- parsers.rs    # parse_* clap value-parser functions used by commands.rs
+└-- progress.rs   # indicatif progress bar rendering
 ```
 
 ---
@@ -25,13 +25,13 @@ czkawka_cli/src/
 
 ```
 main()
- ├─ Parse args (clap)
- ├─ Create crossbeam channel  (Sender<ProgressData>, Receiver<ProgressData>)
- ├─ Create Arc<AtomicBool> stop_flag
- ├─ spawn calculation_thread → dispatches to one of 14 tool functions
- ├─ Register Ctrl+C handler → sets stop_flag = true
- ├─ connect_progress(&progress_receiver)   [blocks, renders progress bar]
- └─ join calculation_thread → print output → exit(11) if items found
+ ├- Parse args (clap)
+ ├- Create crossbeam channel  (Sender<ProgressData>, Receiver<ProgressData>)
+ ├- Create Arc<AtomicBool> stop_flag
+ ├- spawn calculation_thread → dispatches to one of 14 tool functions
+ ├- Register Ctrl+C handler → sets stop_flag = true
+ ├- connect_progress(&progress_receiver)   [blocks, renders progress bar]
+ └- join calculation_thread → print output → exit(11) if items found
 ```
 
 The **main thread** renders progress. The **calculation thread** runs the scan.

@@ -47,6 +47,11 @@ export enum TypeOfOpenedItem {
     ParentItem
 }
 
+export struct ColumnLayout {
+    sizes: [length],
+    weights: [length],
+}
+
 export struct ProgressToSend {
     current_progress: int,
     current_progress_size: int,
@@ -205,4 +210,15 @@ export struct CompareImageData {
     checked: bool,
     thumbnail: image,
     flat_idx: int,
+}
+
+export enum SettingsSection {
+    General,
+    WindowLayout,
+    Notifications,
+    Search,
+    Selection,
+    Tools,
+    Thumbnails,
+    Cache,
 }

@@ -4152,6 +4152,7 @@ dependencies = [
  "fs_extra",
  "home",
  "humansize",
+ "i-slint-backend-testing",
  "i18n-embed",
  "i18n-embed-fl",
  "log",

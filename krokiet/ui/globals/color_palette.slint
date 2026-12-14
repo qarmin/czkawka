@@ -1,20 +1,24 @@
 import { Settings } from "settings.slint";
 
 export global ColorPalette {
+    in-out property <color> accent_color: Settings.dark_theme ? #4c9aff : #6b6b6b;
     // Tabs at left side
-    in-out property <color> tab_selected_color: Settings.dark_theme ? #353535 : #5e5e5e;
+    in-out property <color> tab_selected_color: Settings.dark_theme ? #353535 : #d2d2d2;
     // Draggable divider between panels
     in-out property <color> splitter_color: Settings.dark_theme ? #ffffff0d : #00000010;
     in-out property <color> splitter_line_color: Settings.dark_theme ? #ffffff40 : #00000050;
     in-out property <color> tab_hovered_color: Settings.dark_theme ? #49494926 : #80808014;
     // ListView
-    in-out property <color> list_view_item_color: Settings.dark_theme ? #222222 : #f8fafc;
-    in-out property <color> list_view_item_hovered_color: Settings.dark_theme ? #333333 : #dce5ef;
-    in-out property <color> list_view_item_selected_color: Settings.dark_theme ? #444444 : #c5d5e6;
-    in-out property <color> list_view_item_selected_hovered_color: Settings.dark_theme ? #555555 : #b5c8dc;
+    in-out property <color> list_view_item_color: Settings.dark_theme ? #222222 : #fafafa;
+    in-out property <color> list_view_item_hovered_color: Settings.dark_theme ? #333333 : #e6e6e6;
+    in-out property <color> list_view_item_selected_color: Settings.dark_theme ? #444444 : #d4d4d4;
+    in-out property <color> list_view_item_selected_hovered_color: Settings.dark_theme ? #555555 : #c6c6c6;
 
-    in-out property <color> list_view_header_color: Settings.dark_theme ? #111111 : #d5dfe9;
-    in-out property <color> list_view_clicked_header_color: Settings.dark_theme ? #1a1a1a : #c8d4e0;
+    in-out property <color> list_view_item_zebra_color: Settings.dark_theme ? #282828 : #f1f1f1;
+    in-out property <color> table_header_color: Settings.dark_theme ? #171717 : #dedede;
+    in-out property <color> table_divider_color: Settings.dark_theme ? #ffffff1a : #00000022;
+    in-out property <color> list_view_header_color: Settings.dark_theme ? #111111 : #e2e2e2;
+    in-out property <color> list_view_clicked_header_color: Settings.dark_theme ? #1a1a1a : #d2d2d2;
     
     // Popup
     in-out property <color> popup_background: Settings.dark_theme ? #2b2b2b : #d6d6d6;
@@ -52,18 +56,18 @@ export global ColorPalette {
     in-out property <color> feature_ok_color: #22aa22;
     in-out property <color> feature_fail_color: #cc2222;
 
-    public pure function get_listview_color(selected: bool, hovered: bool) -> color {
+    public pure function get_listview_color(selected: bool, hovered: bool, odd: bool) -> color {
         if (selected) {
             return hovered ? self.list_view_item_selected_hovered_color : self.list_view_item_selected_color;
         } else {
-            return hovered ? self.list_view_item_hovered_color : self.list_view_item_color;
+            return hovered ? self.list_view_item_hovered_color : (odd ? self.list_view_item_zebra_color : self.list_view_item_color);
         }
     }
-    public pure function get_listview_color_with_header(selected: bool, hovered: bool, header: bool) -> color {
+    public pure function get_listview_color_with_header(selected: bool, hovered: bool, header: bool, odd: bool) -> color {
         if (header) {
             return selected ? self.list_view_clicked_header_color : self.list_view_header_color;
         } else {
-            return self.get_listview_color(selected, hovered);
+            return self.get_listview_color(selected, hovered, odd);
         }
     }
 }

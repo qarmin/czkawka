@@ -80,7 +80,7 @@ The main window has six areas:
 
 | # | Area | Purpose |
 |---|------|---------|
-| 1 | **Left panel** | Tool selector - logo at top (opens About; the `?` icon next to it opens the built-in Help), 15 tools listed vertically, Settings gear and the tool options button at the bottom. The arrow in the top left corner collapses the panel |
+| 1 | **Left panel** | Tool selector - logo at top (opens About; the `?` icon next to it opens the built-in Help), 15 tools listed vertically, the Settings gear and the tool options button at its top right. The arrow in the top left corner collapses the panel |
 | 2 | **Results area** | Scan results displayed as grouped rows; occupies the bulk of window height |
 | 3 | **Action bar** | Below the results area - Scan/Stop buttons plus selection helpers and action buttons (delete, move, rename, hardlink, ...). Right side has two toggle buttons: folder icon (show/hide directory panel) and info icon (show/hide error log). |
 | 4 | **Status bar** | Immediately below the action bar - read-only text line showing current scan state or result summary ("Found N items in Xms"). |
@@ -91,7 +91,9 @@ The main window has six areas:
 
 Available tools: Duplicate Files, Empty Folders, Big Files, Empty Files, Temporary Files, Similar Images, Similar Videos, Music Duplicates, Invalid Symlinks, Broken Files, Bad Extensions, Bad Names, Exif Remover, Video Optimizer, Disk Usage.
 
-The gear opens Settings (hidden while Settings is open). The button with cogs next to it opens the options of the selected tool in a popup and is shown only for tools that have options. Clicking the logo opens About.
+Three separate markers show the state of a tool in the left panel: the selected tool has a highlighted background, a tool that is scanning shows a progress line (one segment per scan stage), and a tool whose scan finished while another tool was open gets a tinted background until you open it. Independently of these, the icon of every tool that currently has at least one result is colored, and it turns back to normal when the results are removed or cleared.
+
+The gear (top right of the left panel, below the logo area; the collapse arrow and the `?` Help button are at the top left) opens Settings in a large popup with a category list on the left (General, Window and layout, Notifications, Search, Selection, Tools, Thumbnails, Cache). The button with cogs next to it opens the options of the selected tool in a popup and is shown only for tools that have options. Clicking the logo opens About.
 
 ### Directory panel
 
@@ -112,7 +114,7 @@ Extensions, size filters, excluded items, and recursive search are configured in
 - Right-click highlights the row and opens a context menu (not on group headers): Open Item, Open Parent Folder, Remove from Results, Remove All from Folder, Remove All from Folder (recursive), Select All from Folder, Select All from Folder (recursive), Exclude Parent Folder, Exclude Item, Rename, Copy File Name, Copy Parent Folder, Copy Full Path. The remove entries only hide rows; files stay on the disk. Select All from Folder checks rows and, in group tools, leaves one item of each group unchecked. The Exclude entries add the path to Excluded Paths and remove matching rows. Rows from reference folders are protected from remove, exclude and select entries.
 - Click a column header to sort by it (first click descending, then the direction toggles); the header of the checkbox column sorts by checked state. The Sort button offers Sort by full name, Sort by focus (highlighted rows go to the top) and Reverse order.
 - Keyboard (after clicking a row): Up/Down, PageUp/PageDown, Home/End move the highlight (Shift extends the range, headers are skipped), Space checks or unchecks all highlighted rows, Enter opens the current item, Ctrl+A highlights all rows (it does not check them).
-- Drag the dividers of the column headers to resize columns.
+- Drag the dividers of the column headers to resize columns. By default columns fill the window and a drag changes only the two columns next to the divider (hold Ctrl to squeeze whole sides instead: dragging right grows the left column and shrinks all columns to its right proportionally, dragging left shrinks all columns to the left proportionally; widths are always computed from the start of the drag, so pressing or releasing Ctrl at any moment, or returning to the start point, gives the same result as if it had been so from the beginning). With "Columns fill the window" turned off in Settings, columns keep fixed widths and the list scrolls horizontally. Both sets of widths are remembered separately. A middle click on a column header locks that column: in fill mode a locked column keeps its pixel width whatever the window size and only the unlocked columns share the rest (a small lock appears in the header when there is room for it; click again to unlock). Size and Modification Date are locked by default. Locked columns are not squeezed by Ctrl dragging, but you can still resize them by dragging their own divider. When a title does not fit it is simply cut off.
 
 ### Action bar
 

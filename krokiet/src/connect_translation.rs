@@ -143,6 +143,11 @@ fn translate_items(app: &MainWindow) {
     translation.set_settings_section_search_text(flk!("settings_section_search").into());
     translation.set_settings_section_tools_text(flk!("settings_section_tools").into());
     translation.set_settings_section_cache_text(flk!("settings_section_cache").into());
+    translation.set_settings_section_layout_text(flk!("settings_section_layout").into());
+    translation.set_settings_section_notifications_text(flk!("settings_section_notifications").into());
+    translation.set_settings_section_thumbnails_text(flk!("settings_section_thumbnails").into());
+    translation.set_settings_section_selection_text(flk!("settings_section_selection").into());
+    translation.set_settings_search_header_text(flk!("settings_search_header_text").into());
     translation.set_settings_visible_tools_text(flk!("settings_visible_tools").into());
     translation.set_settings_global_settings_text(flk!("settings_global_settings").into());
     translation.set_selection_all_text(flk!("selection_all").into());
@@ -493,6 +498,7 @@ fn translate_items(app: &MainWindow) {
     translation.set_subsettings_videos_vid_hash_duration_text(flk!("subsettings_videos_vid_hash_duration").into());
     translation.set_subsettings_videos_window_count_text(flk!("subsettings_videos_window_count").into());
     translation.set_settings_load_tabs_sizes_at_startup_text(flk!("settings_load_tabs_sizes_at_startup").into());
+    translation.set_settings_fill_column_widths_text(flk!("settings_fill_column_widths").into());
     translation.set_settings_load_windows_size_at_startup_text(flk!("settings_load_windows_size_at_startup").into());
     translation
         .set_settings_play_audio_on_scan_completion_text(flk!("settings_play_audio_on_scan_completion_text").into());

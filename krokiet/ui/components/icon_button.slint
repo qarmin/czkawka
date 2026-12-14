@@ -1,0 +1,30 @@
+import { Palette } from "std-widgets.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    callback clicked();
+
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Palette.foreground.with-alpha(touch_area.has-hover ? 0.55 : 0.2);
+    background: touch_area.pressed ? ColorPalette.tab_selected_color : (touch_area.has-hover ? ColorPalette.tab_hovered_color : transparent);
+
+    Image {
+        x: round((parent.width - self.width) / 2 / 1px) * 1px;
+        y: round((parent.height - self.height) / 2 / 1px) * 1px;
+        width: 16px;
+        height: 16px;
+        source: root.icon;
+        colorize: Palette.foreground.with-alpha(touch_area.has-hover ? 1.0 : 0.7);
+    }
+
+    touch_area := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}

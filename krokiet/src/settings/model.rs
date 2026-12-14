@@ -263,7 +263,8 @@ pub struct SettingsCustom {
     pub ignored_exif_tags: String,
     #[serde(default = "default_temporary_files_extensions")]
     pub temporary_files_extensions: String,
-    #[serde(default)]
+    /// Legacy per-preset column widths, only read to migrate them into `BasicSettings::column_sizes_fixed`.
+    #[serde(default, skip_serializing)]
     pub column_sizes: BTreeMap<String, Vec<f32>>,
 
     #[serde(default)]
@@ -348,6 +349,15 @@ pub struct BasicSettings {
     pub settings_load_windows_size_at_startup: bool,
     #[serde(default = "ttrue")]
     pub settings_load_tabs_sizes_at_startup: bool,
+    #[serde(default = "ttrue")]
+    pub fill_column_widths: bool,
+    #[serde(default)]
+    pub column_sizes_fixed: BTreeMap<String, Vec<f32>>,
+    #[serde(default)]
+    pub column_sizes_fill: BTreeMap<String, Vec<f32>>,
+    /// Columns that keep their pixel width in fill mode (middle click on the header toggles it)
+    #[serde(default)]
+    pub column_locked: BTreeMap<String, Vec<bool>>,
     #[serde(default = "default_manual_application_scale")]
     pub manual_application_scale: f32,
     #[serde(default = "default_use_manual_application_scale")]

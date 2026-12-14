@@ -12,101 +12,102 @@ models. All scanning logic lives in `czkawka_core`.
 
 ```
 krokiet/
-├── build.rs                          # slint_build::compile("ui/main_window.slint")
-├── src/
-│   ├── main.rs                       # Entry point: load settings, create MainWindow,
+├-- build.rs                          # slint_build::compile("ui/main_window.slint")
+├-- src/
+│   ├-- main.rs                       # Entry point: load settings, create MainWindow,
 │   │                                  #   wire all callbacks, run event loop
-│   ├── shared_models.rs              # SharedModels - Arc<Mutex<…>> of all tool results
-│   ├── common.rs                     # Column index enums (IntDataDuplicateFiles, …)
+│   ├-- shared_models.rs              # SharedModels - Arc<Mutex<...>> of all tool results
+│   ├-- common.rs                     # Column index enums (IntDataDuplicateFiles, ...)
 │   │                                  #   and sort index helpers
-│   ├── localizer_krokiet.rs          # flk! macro, LANGUAGE_LOADER_KROKIET
-│   ├── set_initial_gui_info.rs       # Asserts Slint combo lists == Rust enums
-│   ├── set_initial_scroll_list_data_indexes.rs
-│   ├── simpler_model.rs              # Minimal serializable row struct for threading
-│   ├── audio_player.rs               # Play sound on scan completion
-│   ├── notification_manager.rs       # Desktop notifications
-│   ├── create_calculate_task_size.rs # Background total-size calculator
-│   ├── clear_outdated_video_thumbnails.rs
-│   ├── connect_scan.rs               # Routes scan to per-tool functions
-│   ├── connect_scan/                 # One file per tool (duplicate.rs, …)
-│   ├── disk_usage/                   # Disk usage chart: view.rs (state, render worker, callbacks),
+│   ├-- localizer_krokiet.rs          # flk! macro, LANGUAGE_LOADER_KROKIET
+│   ├-- set_initial_gui_info.rs       # Asserts Slint combo lists == Rust enums
+│   ├-- set_initial_scroll_list_data_indexes.rs
+│   ├-- simpler_model.rs              # Minimal serializable row struct for threading
+│   ├-- audio_player.rs               # Play sound on scan completion
+│   ├-- notification_manager.rs       # Desktop notifications
+│   ├-- create_calculate_task_size.rs # Background total-size calculator
+│   ├-- clear_outdated_video_thumbnails.rs
+│   ├-- connect_scan.rs               # Routes scan to per-tool functions
+│   ├-- connect_scan/                 # One file per tool (duplicate.rs, ...)
+│   ├-- disk_usage/                   # Disk usage chart: view.rs (state, render worker, callbacks),
 │   │                                  #   render.rs (CPU rasterizer), describe.rs (tooltip/selection text),
 │   │                                  #   tree_view.rs (expandable list next to the rings),
 │   │                                  #   actions.rs (open/copy/trash stub)
-│   ├── connect_progress_receiver.rs  # Receives ProgressData → updates UI bar
-│   ├── connect_row_selection/        # Row checkbox logic, group handling
-│   │   ├── mod.rs
-│   │   ├── checker.rs
-│   │   ├── clipboard.rs
-│   │   ├── context_menu.rs
-│   │   ├── opener.rs
-│   │   └── selection.rs
-│   ├── connect_sort.rs               # Column-header sort (string + int indices)
-│   ├── connect_translation.rs        # LANGUAGE_LIST, change_language(), translate_items()
-│   ├── connect_compare.rs            # Image comparison overlay
-│   ├── connect_show_preview.rs       # File preview / thumbnail
-│   ├── connect_open.rs               # Open file/folder in system app
-│   ├── connect_save.rs               # Export results via PrintResults
-│   ├── connect_show_confirmation.rs  # Confirmation popup before destructive action
-│   ├── connect_directories_changes.rs
-│   ├── connect_clean_cache.rs
-│   ├── connect_tab_changed.rs
-│   ├── connect_stop.rs               # Sets stop_flag = true
-│   ├── connect_rfd.rs                # File picker (rfd)
-│   ├── connect_select/
-│   │   ├── mod.rs
-│   │   └── custom_select.rs          # Advanced filter popup
-│   ├── file_actions/
-│   │   ├── connect_delete.rs
-│   │   ├── connect_move.rs
-│   │   ├── connect_rename.rs
-│   │   ├── connect_hardlink.rs
-│   │   ├── connect_symlink.rs
-│   │   ├── connect_optimize_video.rs
-│   │   └── connect_clean_exif.rs
-│   ├── model_operations/
-│   │   ├── mod.rs                    # Slint model ↔ thread-safe model conversion
-│   │   └── model_processor.rs        # Parallel item processing framework
-│   └── settings/
-│       ├── mod.rs                    # Load/save JSON settings (11 presets)
-│       ├── model.rs                  # BasicSettings, SettingsCustom structs
-│       └── combo_box.rs              # StringComboBoxItems + regenerate_items()
-└── ui/
-    ├── main_window.slint             # Root component; imports everything; exports globals
-    ├── globals/
-    │   ├── common.slint              # Enums + structs: ActiveTab, SingleMainListModel, …
-    │   ├── gui_state.slint           # Global GuiState (transient runtime state)
-    │   ├── settings.slint            # Global Settings (persisted)
-    │   ├── translations.slint        # Global Translations (all UI strings)
-    │   ├── callabler.slint           # Global Callabler (all Rust to UI callbacks)
-    │   ├── disk_usage_state.slint    # Global DiskUsageState (its options are saved per preset)
-    │   ├── fonts.slint               # FontSizes global
-    │   ├── color_palette.slint       # Dark-theme color definitions
-    │   └── text_size.slint
-    ├── screens/
-    │   ├── left_side_panel.slint     # Tool selector + tool settings sub-panel
-    │   ├── main_lists.slint          # Results table (bound to model)
-    │   ├── action_buttons.slint      # Scan / Stop / Select / Delete / … buttons
-    │   ├── bottom_panel.slint        # Progress bar + error text + status
-    │   ├── progress.slint            # Real-time scan progress widget
-    │   ├── image_compare.slint       # Side-by-side image diff overlay
-    │   ├── settings_list.slint       # Settings tab form
-    │   ├── tool_settings.slint       # Per-tool options (hash alg, threshold, …)
-    │   ├── disk_usage.slint          # Disk usage screen: mode buttons, chart image, context menu
-    │   ├── about.slint                # About tab
-    │   └── included_paths.slint
-    ├── components/
-    │   ├── preview.slint             # File preview / thumbnail side panel
-    │   ├── selectable_tree_view.slint # Custom tree widget for path lists
-    │   ├── disk_usage_tree.slint     # Expandable directory list shown next to the disk usage rings
-    │   ├── context_menu_parts.slint  # Frame, divider and metrics shared by the right-click menus
-    │   ├── hint_text.slint
-    │   ├── popup_base.slint
-    │   ├── popup_centered_text.slint
-    │   └── popup_context_menu.slint
-    └── popups/                       # 18 modal dialogs: popup_delete, popup_save,
+│   ├-- connect_progress_receiver.rs  # Receives ProgressData → updates UI bar
+│   ├-- connect_row_selection/        # Row checkbox logic, group handling
+│   │   ├-- mod.rs
+│   │   ├-- checker.rs
+│   │   ├-- clipboard.rs
+│   │   ├-- context_menu.rs
+│   │   ├-- opener.rs
+│   │   └-- selection.rs
+│   ├-- connect_column_drag.rs        # Column divider drag math (base widths + total delta + Ctrl + locked columns)
+│   ├-- connect_sort.rs               # Column-header sort (string + int indices)
+│   ├-- connect_translation.rs        # LANGUAGE_LIST, change_language(), translate_items()
+│   ├-- connect_compare.rs            # Image comparison overlay
+│   ├-- connect_show_preview.rs       # File preview / thumbnail
+│   ├-- connect_open.rs               # Open file/folder in system app
+│   ├-- connect_save.rs               # Export results via PrintResults
+│   ├-- connect_show_confirmation.rs  # Confirmation popup before destructive action
+│   ├-- connect_directories_changes.rs
+│   ├-- connect_clean_cache.rs
+│   ├-- connect_tab_changed.rs
+│   ├-- connect_stop.rs               # Sets stop_flag = true
+│   ├-- connect_rfd.rs                # File picker (rfd)
+│   ├-- connect_select/
+│   │   ├-- mod.rs
+│   │   └-- custom_select.rs          # Advanced filter popup
+│   ├-- file_actions/
+│   │   ├-- connect_delete.rs
+│   │   ├-- connect_move.rs
+│   │   ├-- connect_rename.rs
+│   │   ├-- connect_hardlink.rs
+│   │   ├-- connect_symlink.rs
+│   │   ├-- connect_optimize_video.rs
+│   │   └-- connect_clean_exif.rs
+│   ├-- model_operations/
+│   │   ├-- mod.rs                    # Slint model ↔ thread-safe model conversion
+│   │   └-- model_processor.rs        # Parallel item processing framework
+│   └-- settings/
+│       ├-- mod.rs                    # Load/save JSON settings (11 presets)
+│       ├-- model.rs                  # BasicSettings, SettingsCustom structs
+│       └-- combo_box.rs              # StringComboBoxItems + regenerate_items()
+└-- ui/
+    ├-- main_window.slint             # Root component; imports everything; exports globals
+    ├-- globals/
+    │   ├-- common.slint              # Enums + structs: ActiveTab, SingleMainListModel, ...
+    │   ├-- gui_state.slint           # Global GuiState (transient runtime state)
+    │   ├-- settings.slint            # Global Settings (persisted)
+    │   ├-- translations.slint        # Global Translations (all UI strings)
+    │   ├-- callabler.slint           # Global Callabler (all Rust to UI callbacks)
+    │   ├-- disk_usage_state.slint    # Global DiskUsageState (its options are saved per preset)
+    │   ├-- fonts.slint               # FontSizes global
+    │   ├-- color_palette.slint       # Dark-theme color definitions
+    │   └-- text_size.slint
+    ├-- screens/
+    │   ├-- left_side_panel.slint     # Tool selector + tool settings sub-panel
+    │   ├-- main_lists.slint          # Results table (bound to model)
+    │   ├-- action_buttons.slint      # Scan / Stop / Select / Delete / ... buttons
+    │   ├-- bottom_panel.slint        # Progress bar + error text + status
+    │   ├-- progress.slint            # Real-time scan progress widget
+    │   ├-- image_compare.slint       # Side-by-side image diff overlay
+    │   ├-- settings_list.slint       # Settings form (category list + content), shown in popups/popup_settings.slint
+    │   ├-- tool_settings.slint       # Per-tool options (hash alg, threshold, ...)
+    │   ├-- disk_usage.slint          # Disk usage screen: mode buttons, chart image, context menu
+    │   ├-- about.slint                # About tab
+    │   └-- included_paths.slint
+    ├-- components/
+    │   ├-- preview.slint             # File preview / thumbnail side panel
+    │   ├-- selectable_tree_view.slint # Custom tree widget for path lists
+    │   ├-- disk_usage_tree.slint     # Expandable directory list shown next to the disk usage rings
+    │   ├-- context_menu_parts.slint  # Frame, divider and metrics shared by the right-click menus
+    │   ├-- hint_text.slint
+    │   ├-- popup_base.slint
+    │   ├-- popup_centered_text.slint
+    │   └-- popup_context_menu.slint
+    └-- popups/                       # 18 modal dialogs: popup_delete, popup_save,
                                        #   popup_optimize, popup_crop_video,
-                                       #   popup_custom_select, popup_rename_*, …
+                                       #   popup_custom_select, popup_rename_*, ...
 ```
 
 ---
@@ -151,12 +152,12 @@ Reference: Slint issue [#11021](https://github.com/slint-ui/slint/issues/11021).
 pub struct SharedModels {
     pub shared_duplication_state:       Option<DuplicateFinder>,
     pub shared_empty_folders_state:     Option<EmptyFolder>,
-    // … one field per tool (14 total)
+    // ... one field per tool (14 total)
 }
 ```
 
 Created once in `main.rs` as `Arc<Mutex<SharedModels>>`, cloned and passed to
-every callback that needs scan results (preview, compare, save, delete, …).
+every callback that needs scan results (preview, compare, save, delete, ...).
 
 Worker threads lock exclusively to **write** results after a scan finishes.
 UI callbacks lock briefly to **read** results for previews / exports.
@@ -239,9 +240,17 @@ Two-tier JSON system:
 (`directories-next` resolves the config dir from the lowercased app name only - the
 qualifier/organization passed to `set_config_cache_path` are ignored on Linux.)
 
+Column widths are global (`BasicSettings`), not per preset (`column_locked` also keeps which columns are locked to their pixel width in fill mode): `column_sizes_fixed` (px, used when `fill_column_widths` is off) and `column_sizes_fill` (weights, used when it is on) are both always saved, so switching the mode loses nothing. Tables and defaults live in `src/settings/column_sizes.rs`. Old per-preset `column_sizes` are read once as the fixed set and never written again.
+
 11 preset slots (indices 0-10). Slot 10 is reserved for CLI-mode overrides.
 `StringComboBoxItems::regenerate_items()` builds all combo box option arrays
 from Rust enums; used both for settings serialization and UI initialization.
+
+---
+
+## UI tests (`src/ui_tests.rs`)
+
+Headless tests on the Slint testing backend (`just test-ui`, needs `SLINT_EMIT_DEBUG_INFO=1`, the recipe sets it). Elements are found by Slint id (`ElementHandle::find_by_element_id(app, "SelectableTableView::resize-handle")`, ids use hyphens), pointer input is simulated with `click` / `drag`, assertions read the `Settings` global. No display or screenshots needed. Give elements an id when a new test needs to reach them.
 
 ---
 
@@ -251,12 +260,12 @@ from Rust enums; used both for settings serialization and UI initialization.
 let weak = app.as_weak();
 app.global::<Callabler>().on_some_action(move || {
     let app = weak.upgrade().expect("MainWindow dropped while callback is still live");
-    // use app …
+    // use app ...
 });
 ```
 
 `expect()` is correct here: if the window is gone, no callback should fire.
-Cross-thread updates use `weak.upgrade_in_event_loop(|app| { … })`.
+Cross-thread updates use `weak.upgrade_in_event_loop(|app| { ... })`.
 
 ---
 

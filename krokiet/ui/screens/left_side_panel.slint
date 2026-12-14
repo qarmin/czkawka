@@ -1,81 +1,95 @@
-import { Button, ListView, Palette } from "std-widgets.slint";
-import { ActiveTab, BottomPanelVisibility } from "../globals/common.slint";
+import { ListView, Palette } from "std-widgets.slint";
+import { ActiveTab, BottomPanelVisibility, SingleMainListModel } from "../globals/common.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { Callabler } from "../globals/callabler.slint";
 import { FontSizes } from "../globals/fonts.slint";
 import { Translations } from "../globals/translations.slint";
 import { MaxTextMeasure } from "../globals/text_size.slint";
+import { IconButton } from "../components/icon_button.slint";
 import { HelpIcon } from "../components/help_icon.slint";
+import { ScanProgressLine } from "../components/scan_progress_line.slint";
 
 component TabItem {
     in property <string> text;
     in property <ActiveTab> curr_tab;
+    in property <image> icon;
+    in property <bool> has_results;
     callback changed_active_tab();
 
-    Rectangle {
-        width: parent.width;
-        horizontal-stretch: 1.0;
-        background: touch-area.has-hover ? ColorPalette.tab_hovered_color : transparent;
-        touch_area := TouchArea {
-            clicked => {
-                if (GuiState.active_tab == root.curr_tab) {
-                    return;
-                }
-                GuiState.active_tab = root.curr_tab;
-                Callabler.tab_changed();
-                changed_active_tab();
-            }
+    property <bool> selected: GuiState.active_tab == root.curr_tab;
+    property <bool> running: GuiState.scan_running && GuiState.scan_tab == root.curr_tab;
+    property <bool> finished_unseen;
+    property <bool> done: root.finished_unseen && !root.selected;
+    property <int> finished_serial: GuiState.scan_finished_serial;
+    property <color> icon_color: root.done || root.has_results ? ColorPalette.accent_color : (root.selected ? Palette.foreground : Palette.foreground.with-alpha(0.65));
+
+    changed finished_serial => {
+        if (GuiState.scan_finished_tab == root.curr_tab) {
+            root.finished_unseen = true;
         }
+    }
+
+    changed running => {
+        if (root.running) {
+            root.finished_unseen = false;
+        }
+    }
+
+    Rectangle {
+        border-radius: 6px;
+        background: root.selected ? ColorPalette.tab_selected_color : (touch_area.has-hover ? ColorPalette.tab_hovered_color : (root.done ? ColorPalette.accent_color.with-alpha(0.1) : transparent));
     }
 
     HorizontalLayout {
-        width: parent.width;
-        alignment: LayoutAlignment.start;
-        layout_rectangle := VerticalLayout {
-            empty_rectangle := Rectangle { }
+        padding-left: 10px;
+        padding-right: 8px;
+        spacing: 6px;
+        Image {
+            source: root.icon;
+            width: 14px;
+            colorize: root.icon_color;
+        }
+        Text {
+            text: root.text;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            overflow: elide;
+            font-size: FontSizes.normal;
+            font-weight: root.selected ? FontSizes.bold_weight : FontSizes.normal_weight;
+        }
+    }
 
-            current_rectangle := Rectangle {
-                visible: (GuiState.active_tab == root.curr_tab);
-                border-radius: 2px;
-                width: 5px;
-                height: 0px;
-                background: ColorPalette.tab_selected_color;
-                animate height {
-                    duration: 150ms;
-                    easing: ease;
-                }
+    if root.running: ScanProgressLine {
+        x: 8px;
+        y: parent.height - 4px;
+        width: parent.width - 16px;
+        stage_idx: GuiState.scan_stage_idx;
+        stage_count: GuiState.scan_stage_count;
+        indeterminate: GuiState.scan_stage_indeterminate;
+        fraction: GuiState.scan_stage_fraction;
+    }
+
+    touch_area := TouchArea {
+        clicked => {
+            root.finished_unseen = false;
+            if (GuiState.active_tab == root.curr_tab) {
+                return;
             }
-
-            empty_rectangle2 := Rectangle { }
+            GuiState.active_tab = root.curr_tab;
+            Callabler.tab_changed();
+            changed_active_tab();
         }
     }
-
-    Text {
-        text: root.text;
-        width: parent.width;
-        horizontal-alignment: center;
-        font-size: FontSizes.normal;
-        font-weight: FontSizes.bold_light;
-    }
-
-    states [
-        is-selected when GuiState.active_tab == root.curr_tab: {
-            current_rectangle.height: layout_rectangle.height;
-        }
-        is-not-selected when GuiState.active_tab != root.curr_tab: {
-            current_rectangle.height: 0px;
-        }
-    ]
 }
 
 component PanelToggle inherits Rectangle {
     in property <bool> collapsed;
     callback clicked();
 
-    width: 18px;
-    height: 18px;
-    border-radius: 3px;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
     background: touch_area.has-hover ? ColorPalette.tab_hovered_color : transparent;
 
     Path {
@@ -104,7 +118,7 @@ export component LeftSidePanel {
     // to the widest translated name without any hard-coded per-language constant.
     t_tools := MaxTextMeasure {
         font-size: FontSizes.normal;
-        font-weight: FontSizes.bold_light;
+        font-weight: FontSizes.bold_weight;
         texts: [
             Translations.tool_duplicate_files_text,
             Translations.tool_empty_folders_text,
@@ -124,23 +138,84 @@ export component LeftSidePanel {
         ];
     }
 
+    in property <[SingleMainListModel]> duplicate_files_model;
+    in property <[SingleMainListModel]> empty_folder_model;
+    in property <[SingleMainListModel]> big_files_model;
+    in property <[SingleMainListModel]> empty_files_model;
+    in property <[SingleMainListModel]> temporary_files_model;
+    in property <[SingleMainListModel]> similar_images_model;
+    in property <[SingleMainListModel]> similar_videos_model;
+    in property <[SingleMainListModel]> similar_music_model;
+    in property <[SingleMainListModel]> invalid_symlinks_model;
+    in property <[SingleMainListModel]> broken_files_model;
+    in property <[SingleMainListModel]> bad_extensions_model;
+    in property <[SingleMainListModel]> bad_names_model;
+    in property <[SingleMainListModel]> exif_remover_model;
+    in property <[SingleMainListModel]> video_optimizer_model;
+
+    callback show_settings();
     callback show_tool_settings();
     callback show_help();
 
-    preferred-width: GuiState.left_panel_collapsed ? 18px : t_tools.measure_width + 20px;
+    property <length> panel_padding: 0px;
+    property <length> icon_gap: 20px;
+    property <length> toggle_size: 26px;
+
+    pure function has_results(tab: ActiveTab) -> bool {
+        if (tab == ActiveTab.DuplicateFiles) { return root.duplicate_files_model.length > 0; }
+        if (tab == ActiveTab.EmptyFolders) { return root.empty_folder_model.length > 0; }
+        if (tab == ActiveTab.BigFiles) { return root.big_files_model.length > 0; }
+        if (tab == ActiveTab.EmptyFiles) { return root.empty_files_model.length > 0; }
+        if (tab == ActiveTab.TemporaryFiles) { return root.temporary_files_model.length > 0; }
+        if (tab == ActiveTab.SimilarImages) { return root.similar_images_model.length > 0; }
+        if (tab == ActiveTab.SimilarVideos) { return root.similar_videos_model.length > 0; }
+        if (tab == ActiveTab.SimilarMusic) { return root.similar_music_model.length > 0; }
+        if (tab == ActiveTab.InvalidSymlinks) { return root.invalid_symlinks_model.length > 0; }
+        if (tab == ActiveTab.BrokenFiles) { return root.broken_files_model.length > 0; }
+        if (tab == ActiveTab.BadExtensions) { return root.bad_extensions_model.length > 0; }
+        if (tab == ActiveTab.BadNames) { return root.bad_names_model.length > 0; }
+        if (tab == ActiveTab.ExifRemover) { return root.exif_remover_model.length > 0; }
+        if (tab == ActiveTab.VideoOptimizer) { return root.video_optimizer_model.length > 0; }
+        return false;
+    }
+
+    pure function tool_icon(tab: ActiveTab) -> image {
+        if (tab == ActiveTab.DuplicateFiles) { return @image-url("../../icons/krokiet_tool_duplicates.svg"); }
+        if (tab == ActiveTab.EmptyFolders) { return @image-url("../../icons/krokiet_tool_empty_folders.svg"); }
+        if (tab == ActiveTab.BigFiles) { return @image-url("../../icons/krokiet_tool_big_files.svg"); }
+        if (tab == ActiveTab.EmptyFiles) { return @image-url("../../icons/krokiet_tool_empty_files.svg"); }
+        if (tab == ActiveTab.TemporaryFiles) { return @image-url("../../icons/krokiet_tool_temporary_files.svg"); }
+        if (tab == ActiveTab.SimilarImages) { return @image-url("../../icons/krokiet_type_image.svg"); }
+        if (tab == ActiveTab.SimilarVideos) { return @image-url("../../icons/krokiet_type_video.svg"); }
+        if (tab == ActiveTab.SimilarMusic) { return @image-url("../../icons/krokiet_type_audio.svg"); }
+        if (tab == ActiveTab.InvalidSymlinks) { return @image-url("../../icons/krokiet_tool_invalid_symlinks.svg"); }
+        if (tab == ActiveTab.BrokenFiles) { return @image-url("../../icons/krokiet_tool_broken_files.svg"); }
+        if (tab == ActiveTab.BadExtensions) { return @image-url("../../icons/krokiet_extensions.svg"); }
+        if (tab == ActiveTab.ExifRemover) { return @image-url("../../icons/krokiet_tool_exif_remover.svg"); }
+        if (tab == ActiveTab.VideoOptimizer) { return @image-url("../../icons/krokiet_tool_video_optimizer.svg"); }
+        if (tab == ActiveTab.DiskUsage) { return @image-url("../../icons/krokiet_tool_disk_usage.svg"); }
+        return @image-url("../../icons/krokiet_tool_bad_names.svg");
+    }
+
+    preferred-width: GuiState.left_panel_collapsed ? root.toggle_size : t_tools.measure_width + 20px + root.icon_gap + 2 * root.panel_padding;
 
     if !GuiState.left_panel_collapsed: VerticalLayout {
-        spacing: 2px;
+        padding: root.panel_padding;
+        spacing: 4px;
+
         Rectangle {
             visible: GuiState.active_tab != ActiveTab.About;
-            height: 80px;
+            height: 60px;
             Image {
-                width: parent.height;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 50px;
+                height: 50px;
                 source: @image-url("../../icons/krokiet_logo_flag.svg");
                 image-fit: ImageFit.contain;
             }
 
-            touch_area := TouchArea {
+            TouchArea {
                 clicked => {
                     GuiState.active_tab = ActiveTab.About;
                     Callabler.tab_changed();
@@ -150,63 +225,51 @@ export component LeftSidePanel {
             }
 
             HelpIcon {
-                x: parent.width - self.width;
-                y: 0px;
-                width: 22px;
-                height: 22px;
+                x: 0px;
+                y: root.toggle_size + 4px;
+                width: root.toggle_size;
+                height: root.toggle_size;
                 clicked => {
                     root.show_help();
                 }
             }
+
+            IconButton {
+                x: parent.width - self.width;
+                y: 0px;
+                icon: @image-url("../../icons/krokiet_settings.svg");
+                clicked => {
+                    root.show_settings();
+                }
+            }
+
+            if GuiState.available_subsettings: IconButton {
+                x: parent.width - self.width;
+                y: self.height + 4px;
+                icon: @image-url("../../icons/krokiet_subsettings.svg");
+                clicked => {
+                    root.show_tool_settings();
+                }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: ColorPalette.table_divider_color;
         }
 
         ListView {
-            out property <length> element_size: 25px;
+            out property <length> element_size: 26px;
             out property <[{name: string, tab: ActiveTab}]> tools_model <=> GuiState.tools_model;
 
             for r[idx] in tools_model: TabItem {
                 height: parent.element_size;
                 text: r.name;
                 curr_tab: r.tab;
+                icon: root.tool_icon(r.tab);
+                has_results: root.has_results(r.tab);
                 changed_active_tab() => {
                     root.changed_active_tab();
-                }
-            }
-        }
-
-        Rectangle {
-            min-width: 90px;
-            HorizontalLayout {
-                alignment: start;
-                Button {
-                    visible: GuiState.active_tab != ActiveTab.Settings;
-                    min-width: 20px;
-                    min-height: 20px;
-                    max-height: self.width;
-                    preferred-height: self.width;
-                    icon: @image-url("../../icons/krokiet_settings.svg");
-                    colorize-icon: true;
-                    clicked => {
-                        GuiState.active_tab = ActiveTab.Settings;
-                        Callabler.tab_changed();
-                        root.changed_active_tab();
-                    }
-                }
-            }
-
-            HorizontalLayout {
-                alignment: end;
-                Button {
-                    visible: GuiState.available_subsettings;
-                    min-width: 20px;
-                    min-height: 20px;
-                    max-height: self.width;
-                    preferred-height: self.width;
-                    icon: @image-url("../../icons/krokiet_subsettings.svg");
-                    colorize-icon: true;
-                    clicked => {
-                        root.show_tool_settings();
-                    }
                 }
             }
         }

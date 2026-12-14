@@ -46,6 +46,11 @@ Open `TODO` / `FIXME` comments in the sources (resolve them, then remove the com
 - `krokiet/src/settings/mod.rs:400` - replace with
 - ... and 8 more, find them with `grep -rn 'TODO\|FIXME'`
 
+## Verify
+
+- Krokiet table: the first press on a column resize handle is ignored until another press hit the table (sort area or row); reproduced in `src/ui_tests.rs` (`warm_up_table`) and with xdotool, cause unknown
+- Krokiet table: light theme, narrow columns (header shows "."), saving and restoring both width sets, migration of old per-preset sizes were not checked
+
 ## Python lints to fix gradually
 
 These ruff rules are in the `ignore` list of `pyproject.toml` because they fire in code that predates the rule set. Fix the sites, then delete the line from the list (counts are from the time of adoption).
