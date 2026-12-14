@@ -16,6 +16,7 @@ pub enum ToolType {
     BadNames,
     BigFile,
     DiskUsage,
+    FileSearch,
     SameMusic,
     SimilarImages,
     SimilarVideos,

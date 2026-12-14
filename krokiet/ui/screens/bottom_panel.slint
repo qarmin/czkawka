@@ -20,6 +20,9 @@ component DirectoriesPanel inherits HorizontalLayout {
             Button {
                 icon: @image-url("../../icons/krokiet_folder_add.svg");
                 colorize-icon: true;
+                Tooltip {
+                    text: @markdown("\{Translations.tooltip_add_folder_text}");
+                }
                 clicked => {
                     folder_choose_requested(true);
                 }
@@ -27,6 +30,9 @@ component DirectoriesPanel inherits HorizontalLayout {
             Button {
                 icon: @image-url("../../icons/krokiet_file_add.svg");
                 colorize-icon: true;
+                Tooltip {
+                    text: @markdown("\{Translations.tooltip_add_file_text}");
+                }
                 clicked => {
                     file_choose_requested(true);
                 }
@@ -52,6 +58,9 @@ component DirectoriesPanel inherits HorizontalLayout {
             Button {
                 icon: @image-url("../../icons/krokiet_manual_add.svg");
                 colorize-icon: true;
+                Tooltip {
+                    text: @markdown("\{Translations.tooltip_add_manually_text}");
+                }
                 clicked => {
                     show_manual_add_dialog(true);
                 }
@@ -79,6 +88,9 @@ component DirectoriesPanel inherits HorizontalLayout {
             Button {
                 icon: @image-url("../../icons/krokiet_folder_add.svg");
                 colorize-icon: true;
+                Tooltip {
+                    text: @markdown("\{Translations.tooltip_add_folder_text}");
+                }
                 clicked => {
                     folder_choose_requested(false);
                 }
@@ -86,6 +98,9 @@ component DirectoriesPanel inherits HorizontalLayout {
             Button {
                 icon: @image-url("../../icons/krokiet_file_add.svg");
                 colorize-icon: true;
+                Tooltip {
+                    text: @markdown("\{Translations.tooltip_add_file_text}");
+                }
                 clicked => {
                     file_choose_requested(false);
                 }
@@ -111,6 +126,9 @@ component DirectoriesPanel inherits HorizontalLayout {
             Button {
                 icon: @image-url("../../icons/krokiet_manual_add.svg");
                 colorize-icon: true;
+                Tooltip {
+                    text: @markdown("\{Translations.tooltip_add_manually_text}");
+                }
                 clicked => {
                     show_manual_add_dialog(false);
                 }

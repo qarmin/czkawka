@@ -317,7 +317,7 @@ clip:
 
 [group('fix')]
 fix:
-    grep -rl --null -F --include='*.rs' --include='*.slint' --include='*.md' --include='*.ftl' --exclude='AGENTS.md' --exclude='justfile' --exclude-dir='.git' --exclude-dir='target' -e '─' -e '-' -e '-' -e '…' . | xargs -0 -r perl -CSD -i -pe 's/[\x{2500}\x{2013}\x{2014}]/-/g; s/\x{2026}\.?/.../g' || true
+    grep -rl --null -F --include='*.rs' --include='*.slint' --include='*.md' --include='*.ftl' --exclude='AGENTS.md' --exclude='justfile' --exclude='ARCHITECTURE.md' --exclude-dir='.git' --exclude-dir='target' -e '-' -e '-' -e '…' . | xargs -0 -r perl -CSD -i -pe 's/[\x{2013}\x{2014}]/-/g; s/\x{2026}\.?/.../g' || true
     cp misc/pyproject.toml .
     uv sync
 

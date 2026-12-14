@@ -33,6 +33,8 @@ krokiet/
 │   │                                  #   render.rs (CPU rasterizer), describe.rs (tooltip/selection text),
 │   │                                  #   tree_view.rs (expandable list next to the rings),
 │   │                                  #   actions.rs (open/copy/trash stub)
+│   ├-- file_search/                  # File Search: mod.rs (view, callbacks), model.rs (lazy slint::Model + selection),
+│   │                                  #   worker.rs (debounced filter/sort thread), actions.rs (open, copy path, delete)
 │   ├-- connect_progress_receiver.rs  # Receives ProgressData of delete/move/... actions → updates UI bar
 │   ├-- connect_row_selection/        # Row checkbox logic, group handling
 │   │   ├-- mod.rs
@@ -81,6 +83,7 @@ krokiet/
     │   ├-- translations.slint        # Global Translations (all UI strings)
     │   ├-- callabler.slint           # Global Callabler (all Rust to UI callbacks)
     │   ├-- disk_usage_state.slint    # Global DiskUsageState (its options are saved per preset)
+    │   ├-- file_search_state.slint   # Global FileSearchState (rows, category toggles, filter options)
     │   ├-- fonts.slint               # FontSizes global
     │   ├-- color_palette.slint       # Dark-theme color definitions
     │   └-- text_size.slint
@@ -94,11 +97,14 @@ krokiet/
     │   ├-- settings_list.slint       # Settings form (category list + content), shown in popups/popup_settings.slint
     │   ├-- tool_settings.slint       # Per-tool options (hash alg, threshold, ...)
     │   ├-- disk_usage.slint          # Disk usage screen: mode buttons, chart image, context menu
+    │   ├-- file_search.slint         # File Search screen: filter field, category toggles, sortable list
     │   ├-- about.slint                # About tab
     │   └-- included_paths.slint
     ├-- components/
     │   ├-- preview.slint             # File preview / thumbnail side panel
     │   ├-- selectable_tree_view.slint # Custom tree widget for path lists
+    │   ├-- table_header.slint        # Header row of the result tables: column widths, resize, lock, sort requests (shared)
+    │   ├-- file_search_table.slint   # File Search list on the lazy FileSearchState rows, same behaviour as the tree widget
     │   ├-- disk_usage_tree.slint     # Expandable directory list shown next to the disk usage rings
     │   ├-- context_menu_parts.slint  # Frame, divider and metrics shared by the right-click menus
     │   ├-- hint_text.slint
@@ -143,6 +149,21 @@ given time.  With a plain `ScrollView` + `VerticalLayout`, all N items are
 created and visited on every frame.
 
 Reference: Slint issue [#11021](https://github.com/slint-ui/slint/issues/11021).
+
+---
+
+## Selection and large lists: how not to make a click expensive
+
+A click on a row must cost time proportional to the rows that change, never to the size of the list. Everything below is how the existing tools do it and what File Search (`src/file_search/`) copies.
+
+- **Two separate states per row.** `focused` (the highlight made by click, Shift+click, Ctrl+click, Ctrl+A and arrows) and `checked` (the checkbox; Space flips it for every highlighted row, the Select popup and all actions work on it). They are never the same flag. Clicking a row must not change a checkbox and ticking a checkbox must not move the highlight.
+- **Highlight bookkeeping (`connect_row_selection/selection.rs`, `file_search/focus.rs`).** The positions of highlighted rows are kept in a list while there are at most `SELECTED_ROWS_LIMIT` (1000) of them, so a plain click clears exactly those rows with `set_row_data` one by one. Above the limit the list is dropped (`exceeded_limit`) and the whole model is replaced once, which is faster than touching thousands of rows. A counter of highlighted rows is always exact.
+- **Counters are incremental.** The number of checked rows (`change_number_of_enabled_items`, `FileSearchModel::summary`) changes by the delta of the action. Never count by scanning the list or summing sizes in a click handler. A full recount is allowed only when the whole list changes (new filter, sort, Select popup).
+- **Big lazy models (`FileSearchModel`).** A `slint::Model` that builds rows in `row_data` keeps its per-entry state (`checked`) in one `Vec<bool>` and never clones it. After a change notify only the rows that changed with `ModelNotify::row_changed`; use `ModelNotify::reset` once for a whole-list change (Ctrl+A, invert, more than the limit). Notifying re-reads rows, so release every `RefCell` borrow first.
+- **Do not diff before and after.** Cloning a per-entry vector and comparing it with the new one to find the changed rows is O(table) per click (it cost several percent of CPU on an idle click with a few million entries). Collect the changed rows while making the change.
+- **Heavy work stays off the click path.** Filtering and sorting run on the worker thread (`worker.rs`) with a generation counter, the UI thread only swaps the index list (`set_indices`) and recounts once.
+- **ListView only.** Rows of a long list are created for the visible part only (see the section above); every cell of a row reads shared geometry (`TableHeader.cw`, `xs`) instead of computing it.
+- **Shared table header.** `TableHeader` (resize, Ctrl-resize, lock with the middle button, sort request, fill mode) is used by `SelectableTableView` and `FileSearchTable`; new tables use it too instead of copying the column math.
 
 ---
 
@@ -252,7 +273,7 @@ from Rust enums; used both for settings serialization and UI initialization.
 
 ## UI tests (`src/ui_tests.rs`)
 
-Headless tests on the Slint testing backend (`just test-ui`, needs `SLINT_EMIT_DEBUG_INFO=1`, the recipe sets it). Elements are found by Slint id (`ElementHandle::find_by_element_id(app, "SelectableTableView::resize-handle")`, ids use hyphens), pointer input is simulated with `click` / `drag`, assertions read the `Settings` global. No display or screenshots needed. Give elements an id when a new test needs to reach them.
+Headless tests on the Slint testing backend (`just test-ui`, needs `SLINT_EMIT_DEBUG_INFO=1`, the recipe sets it). Elements are found by Slint id (`ElementHandle::find_by_element_id(app, "TableHeader::resize-handle")`, ids use hyphens), pointer input is simulated with `click` / `drag`, assertions read the `Settings` global. No display or screenshots needed. Give elements an id when a new test needs to reach them.
 
 ---
 

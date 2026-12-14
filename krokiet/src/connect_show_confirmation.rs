@@ -5,7 +5,7 @@ use rfd::FileDialog;
 use slint::ComponentHandle;
 
 use crate::{
-    MainWindow, PopupRequest, Translations,
+    ActiveTab, GuiState, MainWindow, PopupRequest, Translations,
     connect_rfd::{hide_file_dialog_overlay, show_file_dialog_overlay},
     flk,
     model_operations::get_checked_info_from_app,
@@ -16,6 +16,11 @@ pub(crate) fn connect_show_confirmation(app: &MainWindow, shared_models: Arc<Mut
     let a = app.as_weak();
     app.on_request_setup_action_popup(move |popup_request: PopupRequest| {
         let app = a.upgrade().expect("Failed to upgrade app :(");
+        if app.global::<GuiState>().get_active_tab() == ActiveTab::FileSearch {
+            crate::file_search::prepare_confirmation(&app, popup_request);
+            app.invoke_show_action_popup(popup_request, String::new().into());
+            return;
+        }
         let translation = app.global::<Translations>();
         let res = get_checked_info_from_app(&app);
         let mut data = String::new();

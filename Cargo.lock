@@ -1585,6 +1585,7 @@ dependencies = [
  "quick-xml 0.42.0",
  "rand",
  "rayon",
+ "regex",
  "rust-embed",
  "rustc_version",
  "rusty-chromaprint",

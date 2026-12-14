@@ -22,6 +22,18 @@ pub(crate) fn translate_items(app: &MainWindow) {
     t.set_tool_similar_videos_text(flc!("tool_similar_videos").into());
     t.set_tool_disk_usage_text(flc!("tool_disk_usage").into());
     t.set_home_disk_usage_description_text(flc!("home_disk_usage_description").into());
+    t.set_tool_file_search_text(flc!("tool_file_search").into());
+    t.set_home_file_search_description_text(flc!("home_file_search_description").into());
+    t.set_file_search_filter_placeholder_text(flc!("file_search_filter_placeholder").into());
+    t.set_file_search_options_text(flc!("file_search_options").into());
+    t.set_file_search_regex_text(flc!("file_search_regex").into());
+    t.set_file_search_case_sensitive_text(flc!("file_search_case_sensitive").into());
+    t.set_file_search_full_path_text(flc!("file_search_full_path").into());
+    t.set_file_search_regex_invalid_text(flc!("file_search_regex_invalid").into());
+    t.set_file_search_sort_name_text(flc!("file_search_sort_name").into());
+    t.set_file_search_sort_size_text(flc!("file_search_sort_size").into());
+    t.set_file_search_sort_modified_text(flc!("file_search_sort_modified").into());
+    t.set_file_search_sort_path_text(flc!("file_search_sort_path").into());
     t.set_settings_disk_usage_header_text(flc!("settings_disk_usage_header").into());
     t.set_settings_disk_usage_accurate_categories_text(flc!("settings_disk_usage_accurate_categories").into());
     t.set_tool_directories_text(flc!("tool_directories").into());

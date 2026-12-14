@@ -77,7 +77,7 @@ fn scan_directory(path: &Path, name: &str, context: &ScanContext) -> DiskNode {
     DiskNode::directory(name, children)
 }
 
-fn is_excluded(path: &Path, is_directory: bool, context: &ScanContext) -> bool {
+pub(crate) fn is_excluded(path: &Path, is_directory: bool, context: &ScanContext) -> bool {
     if !context.ignore_excluded_items && context.excluded_items.is_excluded(path) {
         return true;
     }
@@ -100,7 +100,7 @@ fn is_on_other_filesystem(_path: &Path, _context: &ScanContext) -> bool {
     false
 }
 
-fn file_category(path: &Path, size: u64, context: &ScanContext) -> FileCategory {
+pub(crate) fn file_category(path: &Path, size: u64, context: &ScanContext) -> FileCategory {
     let by_extension = FileCategory::from_path(path);
     if by_extension == FileCategory::Other && context.content_detection.should_read_header(size) {
         FileCategory::from_content(path).unwrap_or(FileCategory::Other)

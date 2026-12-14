@@ -6,7 +6,7 @@
 dependency. Every scanning tool is implemented here; frontends only configure the
 tool structs and drive them via the `Search` trait.
 
-`TOOLS_NUMBER = 14` (defined in `src/lib.rs`) counts the tools that produce a list of results; `disk_usage` is not included because its result is a size tree.
+`TOOLS_NUMBER = 14` (defined in `src/lib.rs`) counts the tools that produce a list of results; `disk_usage` and `file_search` are not included because their results are a size tree and a flat entry table.
 
 ---
 
@@ -51,6 +51,7 @@ czkawka_core/src/
 │   ├-- empty_folder/
 │   ├-- big_file/
 │   ├-- disk_usage/                # Size tree + treemap/sunburst layouts (no pixels)
+│   ├-- file_search/               # Flat entry table of every file and folder + filter, sort, removal plan
 │   ├-- similar_images/            # Perceptual hashing (image_hasher)
 │   ├-- similar_videos/            # Frame-based video similarity
 │   ├-- same_music/                # Audio tag + chromaprint fingerprint
@@ -89,6 +90,25 @@ disk_usage/
 The core has no pixels and no image dependency; frontends rasterize a [`Layout`] themselves
 (see `krokiet/src/disk_usage/`). Layout coordinates are on a unit square, so only the aspect ratio of
 the target area matters.
+
+---
+
+## FileSearch (`src/tools/file_search/`)
+
+Not a list-of-results tool either: it keeps every file and folder below the included paths as one flat table that frontends filter, sort and browse without scanning again.
+
+```
+file_search/
+├── mod.rs, core.rs, traits.rs   # FileSearch: Search, CommonData, PrintResults (biggest entries); Info, FileSearchParameters
+├── entry.rs                     # Entry, EntryTable: parent always precedes its children, paths rebuilt lazily from parent indices
+├── scan.rs                      # Level by level, every level read in parallel; directory sizes summed in one reverse pass;
+│                                #   a hard-linked file keeps its size only on its first path
+├── filter.rs                    # Filter: plain text or regex, case, name or full path, CategorySet; returns indices + per-category counts
+├── sort.rs                      # sort_indices on the filtered index list (name, path, size, modified, category)
+└── removal.rs                   # removal_plan (drops selected descendants of selected folders) and remove (tombstones + ancestor sizes)
+```
+
+It reuses `FileCategory`, the extension tables and the portable scan helpers (`is_excluded`, `file_category`) of `disk_usage`. Removed entries stay in the table with `removed = true`, so indices held by a frontend never shift. There is no Slint or GUI dependency; krokiet and cedinia each wrap the table in their own lazy `slint::Model`.
 
 ---
 

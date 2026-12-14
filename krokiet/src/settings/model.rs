@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     connect_translation::find_the_closest_language_idx_to_system,
-    settings::{combo_box::StringComboBoxItem, disk_usage::DiskUsageSettings},
+    settings::{combo_box::StringComboBoxItem, disk_usage::DiskUsageSettings, file_search::FileSearchSettings},
 };
 
 pub const DEFAULT_MINIMUM_SIZE_KB: i32 = 16;
@@ -303,6 +303,8 @@ pub struct SettingsCustom {
 
     #[serde(default)]
     pub disk_usage: DiskUsageSettings,
+    #[serde(default)]
+    pub file_search: FileSearchSettings,
 }
 
 impl Default for SettingsCustom {

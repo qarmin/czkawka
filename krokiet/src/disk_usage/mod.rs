@@ -12,6 +12,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU64},
 };
 
+pub(crate) use describe::{category_color, category_name};
 use slint::ComponentHandle;
 pub(crate) use view::{ensure_categories, refresh_category_names};
 

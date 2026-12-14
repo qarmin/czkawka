@@ -302,9 +302,11 @@ pub(crate) fn get_model_for_tool(win: &MainWindow, tool: ActiveTool) -> ModelRc<
         ActiveTool::BadNames => win.get_bad_names_model(),
         ActiveTool::ExifRemover => win.get_exif_remover_model(),
         ActiveTool::SimilarVideos => win.get_similar_videos_model(),
-        ActiveTool::Home | ActiveTool::DiskUsage | ActiveTool::Directories | ActiveTool::Settings => {
-            ModelRc::new(VecModel::from(Vec::new()))
-        }
+        ActiveTool::Home
+        | ActiveTool::DiskUsage
+        | ActiveTool::FileSearch
+        | ActiveTool::Directories
+        | ActiveTool::Settings => ModelRc::new(VecModel::from(Vec::new())),
     }
 }
 
