@@ -1,7 +1,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     mem, panic,
-    path::{Path, PathBuf},
     sync::{Arc, atomic::AtomicBool},
 };
 
@@ -306,7 +305,11 @@ impl SimilarImages {
 
             all_hashed_images.iter().for_each(|(hash, vec_file_entry)| {
                 for file_entry in vec_file_entry {
-                    if is_in_reference_folder(&self.common_data.directories.reference_directories, &file_entry.path) {
+                    if self
+                        .common_data
+                        .directories
+                        .is_in_referenced_directory(&file_entry.path)
+                    {
                         files_from_referenced_folders.entry(hash.clone()).or_default();
                     } else {
                         normal_files.entry(hash.clone()).or_default();
@@ -831,10 +834,6 @@ impl DisjointSet {
     }
 }
 
-fn is_in_reference_folder(reference_directories: &[PathBuf], path: &Path) -> bool {
-    reference_directories.iter().any(|e| path.starts_with(e))
-}
-
 #[expect(clippy::indexing_slicing)] // Because hash size is validated before
 pub fn get_string_from_similarity(similarity: u32, hash_size: u8) -> String {
     let index_preset = match hash_size {
@@ -995,7 +994,10 @@ pub fn get_similar_images_cache_file(
 
 #[cfg(test)]
 mod tests {
-    use std::{path::PathBuf, sync::Arc};
+    use std::{
+        path::{Path, PathBuf},
+        sync::Arc,
+    };
 
     use image_hasher::{FilterType, HashAlg};
     use indexmap::IndexMap;
