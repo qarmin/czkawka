@@ -44,11 +44,11 @@ export {Settings, Callabler, GuiState, Translations, Palette, DiskUsageState, He
 export component MainWindow inherits Window {
     default-font-size: FontSizes.normal;
 
-    callback scan_stopping;
+    callback scan_stopping(ActiveTab);
+    callback processing_stopping;
     callback scan_starting(ActiveTab);
     callback folder_choose_requested(bool);
     callback file_choose_requested(bool);
-    callback scan_ended(string);
     callback reset_selection(ActiveTab);
     callback initialize_popup_sizes();
     callback processing_ended(string);
@@ -68,8 +68,11 @@ export component MainWindow inherits Window {
     preferred-height: 600px;
     in-out property <string> text_summary_text: "";
     in-out property <bool> stop_requested: false;
-    in-out property <bool> scanning: false;
+    out property <bool> scanning: GuiState.active_scan.running;
     in-out property <bool> processing: false;
+    changed processing => {
+        GuiState.processing_running = root.processing;
+    }
     in-out property <ProgressToSend> progress_datas: {
         current_progress: 15,
         all_progress: 20,
@@ -192,7 +195,7 @@ export component MainWindow inherits Window {
 
                 if root.scanning || root.processing: Progress {
                     horizontal-stretch: 0.0;
-                    progress_datas <=> root.progress_datas;
+                    progress_datas: root.scanning ? GuiState.active_scan.progress : root.progress_datas;
                 }
             }
         }
@@ -214,19 +217,18 @@ export component MainWindow inherits Window {
             video_optimizer_model <=> root.video_optimizer_model;
 
             vertical-stretch: 0.0;
-            scanning <=> root.scanning;
+            scanning: root.scanning;
             processing <=> root.processing;
             stop_requested <=> root.stop_requested;
-            scan_stopping => {
+            scan_stopping(tab) => {
                 text_summary_text = Translations.stopping_scan_text;
-                root.scan_stopping();
+                root.scan_stopping(tab);
+            }
+            processing_stopping => {
+                text_summary_text = Translations.stopping_scan_text;
+                root.processing_stopping();
             }
             scan_starting(item) => {
-                GuiState.scan_running = true;
-                GuiState.scan_tab = item;
-                GuiState.scan_stage_count = 0;
-                GuiState.scan_stage_idx = 0;
-                GuiState.scan_stage_indeterminate = true;
                 text_summary_text = Translations.searching_text;
                 root.scan_starting(item);
                 main_list.scan_started(); // Need to clear sorting state
@@ -503,18 +505,6 @@ export component MainWindow inherits Window {
         }
 
         init => { fs.focus(); }
-    }
-
-    scan_ended(scan_text) => {
-        // Stage count stays 0 when the scan was rejected before it started, and nothing is finished after a stop
-        if (GuiState.scan_running && GuiState.scan_stage_count > 0 && !root.stop_requested && GuiState.active_tab != GuiState.scan_tab) {
-            GuiState.scan_finished_tab = GuiState.scan_tab;
-            GuiState.scan_finished_serial += 1;
-        }
-        GuiState.scan_running = false;
-        text_summary_text = scan_text;
-        root.scanning = false;
-        root.stop_requested = false;
     }
 
     processing_ended(process_text) => {

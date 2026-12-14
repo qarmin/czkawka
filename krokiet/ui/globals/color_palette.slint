@@ -1,7 +1,12 @@
+import { Palette } from "std-widgets.slint";
 import { Settings } from "settings.slint";
 
 export global ColorPalette {
-    in-out property <color> accent_color: Settings.dark_theme ? #4c9aff : #6b6b6b;
+    in-out property <color> accent_color: Palette.accent-background;
+    // Finished-scan highlight of a tab: accent tuned for contrast on each theme
+    in-out property <color> tab_done_icon_color: Settings.dark_theme ? Palette.accent-background.brighter(0.4) : Palette.accent-background.darker(0.25);
+    in-out property <color> tab_done_background: Palette.accent-background.with-alpha(Settings.dark_theme ? 0.22 : 0.16);
+    in-out property <color> tab_done_border_color: Palette.accent-background.with-alpha(Settings.dark_theme ? 0.6 : 0.55);
     // Tabs at left side
     in-out property <color> tab_selected_color: Settings.dark_theme ? #353535 : #d2d2d2;
     // Draggable divider between panels

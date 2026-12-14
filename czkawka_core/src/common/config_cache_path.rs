@@ -1,7 +1,7 @@
 use std::{
     env, fs,
     fs::{File, OpenOptions},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 use directories_next::ProjectDirs;
@@ -193,6 +193,13 @@ pub fn set_config_cache_path(cache_name: &'static str, config_name: &'static str
     }
 }
 
+/// Saving writes to this path first and renames it over the real cache file, so readers never see a half written file
+pub(crate) fn temporary_cache_path(cache_file: &Path) -> PathBuf {
+    let mut name = cache_file.as_os_str().to_os_string();
+    name.push(".tmp");
+    PathBuf::from(name)
+}
+
 pub(crate) fn open_cache_folder(
     cache_file_name: &str,
     save_to_cache: bool,
@@ -216,7 +223,7 @@ pub(crate) fn open_cache_folder(
                 .truncate(true)
                 .write(true)
                 .create(true)
-                .open(&cache_file)
+                .open(temporary_cache_path(&cache_file))
             {
                 Ok(t) => t,
                 Err(e) => {
@@ -235,7 +242,7 @@ pub(crate) fn open_cache_folder(
                     .truncate(true)
                     .write(true)
                     .create(true)
-                    .open(&cache_file_json)
+                    .open(temporary_cache_path(&cache_file_json))
                 {
                     Ok(t) => t,
                     Err(e) => {

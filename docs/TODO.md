@@ -50,6 +50,7 @@ Open `TODO` / `FIXME` comments in the sources (resolve them, then remove the com
 
 - Krokiet table: the first press on a column resize handle is ignored until another press hit the table (sort area or row); reproduced in `src/ui_tests.rs` (`warm_up_table`) and with xdotool, cause unknown
 - Krokiet table: light theme, narrow columns (header shows "."), saving and restoring both width sets, migration of old per-preset sizes were not checked
+- Krokiet parallel scans: code compiles and is only unit-tested by `cargo test`; run several tools at once in the GUI and check progress per tab, stopping one tab, the finished-tab highlight, summary and info text restored on tab switch, CPU and disk contention with big scans, settings changes during a scan, the Clean button of the cache popup disabled while a scan or action runs, cache saved through a `.tmp` file and rename
 
 ## Python lints to fix gradually
 

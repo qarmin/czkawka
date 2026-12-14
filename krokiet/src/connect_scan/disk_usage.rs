@@ -8,8 +8,8 @@ use humansize::{BINARY, format_size};
 use slint::{ComponentHandle, Weak};
 
 use crate::{
-    DiskUsageState, GuiState, MainWindow,
-    connect_scan::{MessagesData, ScanData, get_text_messages, set_common_settings},
+    ActiveTab, DiskUsageState, MainWindow,
+    connect_scan::{MessagesData, ScanData, finish_scan, get_text_messages, set_common_settings, set_tab_info_text},
     flk,
 };
 
@@ -24,7 +24,7 @@ pub(crate) fn scan_disk_usage(a: Weak<MainWindow>, sd: ScanData) {
             };
             let mut tool = DiskUsage::new(params);
 
-            set_common_settings(&mut tool, &sd.custom_settings, &sd.stop_flag);
+            set_common_settings(&mut tool, &sd.custom_settings);
             tool.search(&sd.stop_flag, Some(&sd.progress_sender));
 
             let (critical, messages) = get_text_messages(&tool);
@@ -53,7 +53,7 @@ fn write_disk_usage_results(
     state.invoke_results_changed();
 
     if let Some(critical) = messages_data.critical {
-        app.invoke_scan_ended(critical.into());
+        finish_scan(app, ActiveTab::DiskUsage, critical.into());
     } else {
         if !stopped_search && sd.basic_settings.play_audio_on_scan_completion {
             sd.audio_player.play_scan_completed();
@@ -67,7 +67,7 @@ fn write_disk_usage_results(
         if !stopped_search && sd.basic_settings.show_notification_on_scan_completion {
             crate::notification_manager::send_scan_completed_notification("Disk usage", &result_message);
         }
-        app.invoke_scan_ended(result_message.into());
+        finish_scan(app, ActiveTab::DiskUsage, result_message.into());
     }
-    app.global::<GuiState>().set_info_text(messages_data.messages.into());
+    set_tab_info_text(app, ActiveTab::DiskUsage, messages_data.messages);
 }

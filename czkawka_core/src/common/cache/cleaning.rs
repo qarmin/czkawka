@@ -121,7 +121,13 @@ pub(crate) fn should_clean_cache(cache_file_name: &str) -> bool {
     true
 }
 
+// Scans of different tools run in parallel and each one updates the same timestamps file
+static TIMESTAMPS_FILE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub(crate) fn update_cleaning_timestamp(cache_file_name: &str) {
+    let _guard = TIMESTAMPS_FILE_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(timestamps_file) = get_timestamps_file_path() else {
         return;
     };
@@ -157,7 +163,11 @@ pub(crate) fn update_cleaning_timestamp(cache_file_name: &str) {
     }
 
     if let Ok(serialized) = serde_json::to_string_pretty(&cleaning_timestamps) {
-        if let Err(e) = fs::write(&timestamps_file, serialized) {
+        let temporary_file = timestamps_file.with_extension("json.tmp");
+        // Rename keeps concurrent readers from seeing a half written file
+        if let Err(e) =
+            fs::write(&temporary_file, serialized).and_then(|()| fs::rename(&temporary_file, &timestamps_file))
+        {
             error!(
                 "Failed to write cleaning timestamps to file {}: {e}",
                 timestamps_file.to_string_lossy()

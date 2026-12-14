@@ -59,6 +59,24 @@ export struct ProgressToSend {
     step_name: string,
 }
 
+// Per-tool scan state, owned by Rust (one row per entry of GuiState.tools_model, same order)
+export struct TabScan {
+    running: bool,
+    stop_requested: bool,
+    // Finished while another tab was open and not looked at yet
+    finished_unseen: bool,
+    // Identifies the scan, so late progress messages of a previous scan are ignored
+    scan_id: int,
+    stage_idx: int,
+    // 0 until the first progress message of a scan arrives
+    stage_count: int,
+    stage_indeterminate: bool,
+    stage_fraction: float,
+    progress: ProgressToSend,
+    summary: string,
+    info_text: string,
+}
+
 export struct SingleMainListModel {
     checked: bool,
     header_row: bool,

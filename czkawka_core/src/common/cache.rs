@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     common::{
         cache::cleaning::{should_clean_cache, update_cleaning_timestamp},
-        config_cache_path::open_cache_folder,
+        config_cache_path::{open_cache_folder, temporary_cache_path},
         tool_data::CommonData,
         traits::ResultEntry,
     },
@@ -56,6 +56,14 @@ fn get_cache_size(file_name: &Path) -> String {
     )
 }
 
+fn publish_cache_file(cache_file: &Path) -> Result<(), String> {
+    let temporary_file = temporary_cache_path(cache_file);
+    fs::rename(&temporary_file, cache_file).map_err(|e| {
+        let _ = fs::remove_file(&temporary_file);
+        e.to_string()
+    })
+}
+
 #[fun_time(message = "save_cache_to_file_generalized", level = "debug")]
 pub fn save_cache_to_file_generalized<T>(
     cache_file_name: &str,
@@ -78,11 +86,15 @@ where
         {
             let writer = BufWriter::new(file_handler.expect("Cannot fail, because for saving, this always exists"));
             let options = bincode::DefaultOptions::new().with_limit(MEMORY_LIMIT);
-            if let Err(e) = options.serialize_into(writer, &hashmap_to_save) {
+            let result = options
+                .serialize_into(writer, &hashmap_to_save)
+                .map_err(|e| e.to_string())
+                .and_then(|()| publish_cache_file(&cache_file));
+            if let Err(e) = result {
                 text_messages.warnings.push(flc!(
                     "core_failed_to_write_data_to_cache",
                     file = cache_file.to_string_lossy(),
-                    reason = e.to_string()
+                    reason = e.clone()
                 ));
                 debug!(
                     "Failed to save cache to file \"{}\" - {e}",
@@ -98,11 +110,14 @@ where
         }
         if save_also_as_json && let Some(file_handler_json) = file_handler_json {
             let writer = BufWriter::new(file_handler_json);
-            if let Err(e) = serde_json::to_writer(writer, &hashmap_to_save) {
+            let result = serde_json::to_writer(writer, &hashmap_to_save)
+                .map_err(|e| e.to_string())
+                .and_then(|()| publish_cache_file(&cache_file_json));
+            if let Err(e) = result {
                 text_messages.warnings.push(flc!(
                     "core_failed_to_write_data_to_cache",
                     file = cache_file_json.to_string_lossy(),
-                    reason = e.to_string()
+                    reason = e.clone()
                 ));
                 debug!(
                     "Failed to save cache to file \"{}\" - {e}",
