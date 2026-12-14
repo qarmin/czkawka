@@ -14,16 +14,14 @@ mod rows;
 mod same_music;
 mod similar_images;
 mod similar_videos;
+mod tab_state;
 mod temporary_files;
 mod video_optimizer;
 
-use std::sync::{
-    Arc, Mutex,
-    atomic::{AtomicBool, Ordering},
-};
+use std::sync::{Arc, Mutex, atomic::AtomicBool};
 
 use chrono::{Local, TimeZone, Utc};
-use crossbeam_channel::Sender;
+use crossbeam_channel::{Sender, unbounded};
 use czkawka_core::{
     common::{progress_data::ProgressData, tool_data::CommonData},
     helpers::messages::MessageLimit,
@@ -31,18 +29,34 @@ use czkawka_core::{
 };
 use slint::ComponentHandle;
 
-pub(crate) use crate::connect_scan::rows::{PlainRow, RowContent, flat_rows, grouped_rows, rows_into_model};
+pub(crate) use crate::connect_scan::{
+    rows::{PlainRow, RowContent, flat_rows, grouped_rows, rows_into_model},
+    tab_state::{
+        ScanSessions, any_scan_running, finish_scan, init_tab_scans, mark_stop_requested, refresh_active_scan,
+        set_tab_info_text,
+    },
+};
 use crate::{
-    ActiveTab, DiskUsageState, GuiState, MainWindow, ProgressToSend,
+    ActiveTab, DiskUsageState, MainWindow,
     audio_player::AudioPlayer,
     common::{check_if_all_included_dirs_are_referenced, check_if_there_are_any_included_folders},
     connect_row_selection::{checker::set_number_of_enabled_items, reset_selection},
     connect_scan::{
-        bad_extensions::scan_bad_extensions, bad_names::scan_bad_names, big_files::scan_big_files,
-        broken_files::scan_broken_files, disk_usage::scan_disk_usage, duplicate::scan_duplicates,
-        empty_files::scan_empty_files, empty_folders::scan_empty_folders, exif_remover::scan_exif_remover,
-        invalid_symlinks::scan_invalid_symlinks, same_music::scan_similar_music, similar_images::scan_similar_images,
-        similar_videos::scan_similar_videos, temporary_files::scan_temporary_files,
+        bad_extensions::scan_bad_extensions,
+        bad_names::scan_bad_names,
+        big_files::scan_big_files,
+        broken_files::scan_broken_files,
+        disk_usage::scan_disk_usage,
+        duplicate::scan_duplicates,
+        empty_files::scan_empty_files,
+        empty_folders::scan_empty_folders,
+        exif_remover::scan_exif_remover,
+        invalid_symlinks::scan_invalid_symlinks,
+        same_music::scan_similar_music,
+        similar_images::scan_similar_images,
+        similar_videos::scan_similar_videos,
+        tab_state::{spawn_progress_forwarder, start_scan},
+        temporary_files::scan_temporary_files,
         video_optimizer::scan_video_optimizer,
     },
     flk,
@@ -73,8 +87,7 @@ pub struct MessagesData {
 
 pub(crate) fn connect_scan_button(
     app: &MainWindow,
-    progress_sender: Sender<ProgressData>,
-    stop_flag: Arc<AtomicBool>,
+    sessions: ScanSessions,
     shared_models: Arc<Mutex<SharedModels>>,
     audio_player: Arc<AudioPlayer>,
 ) {
@@ -83,32 +96,25 @@ pub(crate) fn connect_scan_button(
         let app = a.upgrade().expect("Failed to upgrade app :(");
 
         if !check_if_there_are_any_included_folders(&app) {
-            app.invoke_scan_ended(flk!("rust_no_included_paths").into());
+            finish_scan(&app, active_tab, flk!("rust_no_included_paths").into());
             return;
         }
 
         if check_if_all_included_dirs_are_referenced(&app) {
-            app.invoke_scan_ended(flk!("rust_all_paths_referenced").into());
+            finish_scan(&app, active_tab, flk!("rust_all_paths_referenced").into());
             return;
         }
 
-        let progress_sender = progress_sender.clone();
-        let stop_flag = stop_flag.clone();
-
-        app.set_progress_datas(ProgressToSend {
-            all_progress: 0,
-            current_progress: -1,
-            current_progress_size: -1,
-            step_name: "".into(),
-        });
+        let (progress_sender, progress_receiver) = unbounded();
+        let (stop_flag, scan_id) = sessions.register(active_tab);
+        start_scan(&app, active_tab, scan_id);
+        spawn_progress_forwarder(app.as_weak(), active_tab, scan_id, progress_receiver);
 
         let custom_settings = collect_settings(&app);
         let basic_settings = collect_base_settings(&app);
         let combo_box_items = collect_combo_box_settings(&app);
 
         let cloned_model = Arc::clone(&shared_models);
-
-        app.global::<GuiState>().set_info_text("".into());
 
         let a = app.as_weak();
         let audio_player_clone = Arc::clone(&audio_player);
@@ -176,12 +182,10 @@ where
     )
 }
 
-fn set_common_settings<T>(component: &mut T, custom_settings: &SettingsCustom, stop_flag: &Arc<AtomicBool>)
+fn set_common_settings<T>(component: &mut T, custom_settings: &SettingsCustom)
 where
     T: CommonData,
 {
-    stop_flag.store(false, Ordering::Relaxed);
-
     component.set_included_paths(custom_settings.included_paths.clone());
     component.set_reference_paths(custom_settings.included_paths_referenced.clone());
     component.set_excluded_paths(custom_settings.excluded_paths.clone());

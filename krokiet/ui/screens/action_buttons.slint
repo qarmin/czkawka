@@ -21,7 +21,8 @@ export component VisibilityButton inherits Button {
 }
 
 export component ActionButtons inherits HorizontalLayout {
-    callback scan_stopping;
+    callback scan_stopping(ActiveTab);
+    callback processing_stopping;
     callback scan_starting(ActiveTab);
     callback show_select_popup(length, length);
     callback show_sort_popup(length, length);
@@ -46,7 +47,7 @@ export component ActionButtons inherits HorizontalLayout {
 
     in-out property <BottomPanelVisibility> bottom_panel_visibility <=> GuiState.bottom_panel_visibility;
     in-out property <bool> stop_requested: false;
-    in-out property <bool> scanning;
+    in property <bool> scanning;
     in-out property <bool> processing;
     in-out property <bool> base_buttons_may_be_available: !scanning && !processing && results_available;
     in-out property <bool> lists_enabled: GuiState.is_tool_tab_active;
@@ -94,20 +95,23 @@ export component ActionButtons inherits HorizontalLayout {
         icon: @image-url("../../icons/krokiet_search.svg");
         colorize-icon: true;
         clicked => {
-            root.scanning = true;
             root.scan_starting(GuiState.active_tab);
         }
     }
 
     if (scanning || processing): stop_button := Button {
         height: parent.height;
-        enabled: (scanning || processing) && !stop_requested && root.lists_enabled;
+        enabled: (scanning || processing) && !(scanning ? GuiState.active_scan.stop_requested : stop_requested) && root.lists_enabled;
         text: self.visible && Settings.show_only_icons ? "" : Translations.stop_button_text;
         icon: @image-url("../../icons/krokiet_stop.svg");
         colorize-icon: true;
         clicked => {
-            root.scan_stopping();
-            root.stop_requested = true;
+            if (scanning) {
+                root.scan_stopping(GuiState.active_tab);
+            } else {
+                root.processing_stopping();
+                root.stop_requested = true;
+            }
         }
     }
 

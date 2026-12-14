@@ -14,14 +14,14 @@ use czkawka_core::{
 use humansize::{BINARY, format_size};
 use log::error;
 use rayon::prelude::*;
-use slint::{ComponentHandle, SharedString, Weak};
+use slint::{SharedString, Weak};
 
 use crate::{
-    ActiveTab, GuiState, MainWindow,
+    ActiveTab, MainWindow,
     common::{MAX_INT_DATA_VIDEO_OPTIMIZER, MAX_STR_DATA_VIDEO_OPTIMIZER, split_u64_into_i32s},
     connect_scan::{
-        MessagesData, PlainRow, RowContent, ScanData, flat_rows, get_dt_timestamp_string, get_text_messages,
-        reset_selection_at_end, rows_into_model, set_common_settings,
+        MessagesData, PlainRow, RowContent, ScanData, finish_scan, flat_rows, get_dt_timestamp_string,
+        get_text_messages, reset_selection_at_end, rows_into_model, set_common_settings, set_tab_info_text,
     },
     flk,
 };
@@ -66,7 +66,7 @@ pub(crate) fn scan_video_optimizer(a: Weak<MainWindow>, sd: ScanData) {
             let is_crop_mode = matches!(params, VideoOptimizerParameters::VideoCrop(_));
 
             let mut tool = VideoOptimizer::new(params);
-            set_common_settings(&mut tool, &sd.custom_settings, &sd.stop_flag);
+            set_common_settings(&mut tool, &sd.custom_settings);
 
             tool.search(&sd.stop_flag, Some(&sd.progress_sender));
 
@@ -119,7 +119,7 @@ fn write_video_optimizer_transcode_results(
 
     app.set_video_optimizer_model(rows_into_model(rows));
     if let Some(critical) = messages_data.critical {
-        app.invoke_scan_ended(critical.into());
+        finish_scan(app, ActiveTab::VideoOptimizer, critical.into());
     } else {
         if !stopped_search && sd.basic_settings.play_audio_on_scan_completion {
             sd.audio_player.play_scan_completed();
@@ -132,9 +132,9 @@ fn write_video_optimizer_transcode_results(
         if !stopped_search && sd.basic_settings.show_notification_on_scan_completion {
             crate::notification_manager::send_scan_completed_notification("Video Optimizer", &result_message);
         }
-        app.invoke_scan_ended(result_message.into());
+        finish_scan(app, ActiveTab::VideoOptimizer, result_message.into());
     }
-    app.global::<GuiState>().set_info_text(messages_data.messages.into());
+    set_tab_info_text(app, ActiveTab::VideoOptimizer, messages_data.messages);
     reset_selection_at_end(app, ActiveTab::VideoOptimizer);
 }
 
@@ -151,7 +151,7 @@ fn write_video_optimizer_crop_results(
 
     app.set_video_optimizer_model(rows_into_model(rows));
     if let Some(critical) = messages_data.critical {
-        app.invoke_scan_ended(critical.into());
+        finish_scan(app, ActiveTab::VideoOptimizer, critical.into());
     } else {
         if !stopped_search && sd.basic_settings.play_audio_on_scan_completion {
             sd.audio_player.play_scan_completed();
@@ -164,9 +164,9 @@ fn write_video_optimizer_crop_results(
         if !stopped_search && sd.basic_settings.show_notification_on_scan_completion {
             crate::notification_manager::send_scan_completed_notification("Video Optimizer", &result_message);
         }
-        app.invoke_scan_ended(result_message.into());
+        finish_scan(app, ActiveTab::VideoOptimizer, result_message.into());
     }
-    app.global::<GuiState>().set_info_text(messages_data.messages.into());
+    set_tab_info_text(app, ActiveTab::VideoOptimizer, messages_data.messages);
     reset_selection_at_end(app, ActiveTab::VideoOptimizer);
 }
 

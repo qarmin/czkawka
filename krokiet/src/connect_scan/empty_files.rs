@@ -16,14 +16,14 @@ use czkawka_core::{
 };
 use humansize::{BINARY, format_size};
 use rayon::prelude::*;
-use slint::{ComponentHandle, SharedString, Weak};
+use slint::{SharedString, Weak};
 
 use crate::{
-    ActiveTab, GuiState, MainWindow,
+    ActiveTab, MainWindow,
     common::{MAX_INT_DATA_EMPTY_FILES, MAX_STR_DATA_EMPTY_FILES, split_u64_into_i32s},
     connect_scan::{
-        MessagesData, PlainRow, RowContent, ScanData, flat_rows, get_dt_timestamp_string, get_text_messages,
-        reset_selection_at_end, rows_into_model, set_common_settings,
+        MessagesData, PlainRow, RowContent, ScanData, finish_scan, flat_rows, get_dt_timestamp_string,
+        get_text_messages, reset_selection_at_end, rows_into_model, set_common_settings, set_tab_info_text,
     },
     flk,
 };
@@ -38,7 +38,7 @@ pub(crate) fn scan_empty_files(a: Weak<MainWindow>, sd: ScanData) {
                 search_non_printable_content_files: sd.custom_settings.empty_files_sub_non_printable_content,
             };
             let mut tool = EmptyFiles::new(params);
-            set_common_settings(&mut tool, &sd.custom_settings, &sd.stop_flag);
+            set_common_settings(&mut tool, &sd.custom_settings);
             tool.search(&sd.stop_flag, Some(&sd.progress_sender));
 
             let mut vector = tool.get_empty_files().clone();
@@ -75,7 +75,7 @@ fn write_empty_files_results(
 
     app.set_empty_files_model(rows_into_model(rows));
     if let Some(critical) = messages_data.critical {
-        app.invoke_scan_ended(critical.into());
+        finish_scan(app, ActiveTab::EmptyFiles, critical.into());
     } else {
         if !stopped_search && sd.basic_settings.play_audio_on_scan_completion {
             sd.audio_player.play_scan_completed();
@@ -88,9 +88,9 @@ fn write_empty_files_results(
         if !stopped_search && sd.basic_settings.show_notification_on_scan_completion {
             crate::notification_manager::send_scan_completed_notification("Empty Files", &result_message);
         }
-        app.invoke_scan_ended(result_message.into());
+        finish_scan(app, ActiveTab::EmptyFiles, result_message.into());
     }
-    app.global::<GuiState>().set_info_text(messages_data.messages.into());
+    set_tab_info_text(app, ActiveTab::EmptyFiles, messages_data.messages);
     reset_selection_at_end(app, ActiveTab::EmptyFiles);
 }
 

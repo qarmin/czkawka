@@ -33,7 +33,7 @@ krokiet/
 │   │                                  #   render.rs (CPU rasterizer), describe.rs (tooltip/selection text),
 │   │                                  #   tree_view.rs (expandable list next to the rings),
 │   │                                  #   actions.rs (open/copy/trash stub)
-│   ├-- connect_progress_receiver.rs  # Receives ProgressData → updates UI bar
+│   ├-- connect_progress_receiver.rs  # Receives ProgressData of delete/move/... actions → updates UI bar
 │   ├-- connect_row_selection/        # Row checkbox logic, group handling
 │   │   ├-- mod.rs
 │   │   ├-- checker.rs
@@ -52,7 +52,7 @@ krokiet/
 │   ├-- connect_directories_changes.rs
 │   ├-- connect_clean_cache.rs
 │   ├-- connect_tab_changed.rs
-│   ├-- connect_stop.rs               # Sets stop_flag = true
+│   ├-- connect_stop.rs               # Stops the scan of one tab (per-scan stop flag) or the running delete/move/... action
 │   ├-- connect_rfd.rs                # File picker (rfd)
 │   ├-- connect_select/
 │   │   ├-- mod.rs
@@ -184,6 +184,8 @@ generic delete/save popups.
        → app.upgrade_in_event_loop(|app| app.set_<tool>_model(model))
 4. UI re-renders with new model
 ```
+
+Scans of different tools run in parallel, one per tab. Every scan gets its own progress channel, stop flag (`ScanSessions`) and scan id. `connect_scan/tab_state.rs` keeps a `TabScan` row per tool in `GuiState.tab_scans` (same order as `tools_model`), mirrors the open tab into `GuiState.active_scan` and stores the summary and info text of each tab, which are restored on tab switch. Progress messages of an older scan of the same tab are dropped by the scan id. The Scan and Stop buttons, the progress bar and `scanning` follow the open tab only. Each tool writes its own cache files (saved through a `.tmp` file and rename), the shared cleaning timestamps file is guarded by a lock in core, and cleaning the cache is disabled while any scan or action runs. Delete/move/... actions still use the single shared progress channel and stop flag and block the Scan button while they run.
 
 ---
 

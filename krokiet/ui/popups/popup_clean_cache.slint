@@ -170,6 +170,7 @@ export component PopupCleanCache inherits Rectangle {
                     spacing: 10px;
 
                     if !GuiState.cache_cleaning_is_cleaning && !GuiState.cache_cleaning_finished: Button {
+                        enabled: !GuiState.any_scan_running && !GuiState.processing_running;
                         text <=> Translations.clean_button_text;
                         clicked => {
                             GuiState.cache_cleaning_is_cleaning = true;

@@ -1,7 +1,8 @@
 import { ListView, Palette } from "std-widgets.slint";
-import { ActiveTab, BottomPanelVisibility, SingleMainListModel } from "../globals/common.slint";
+import { ActiveTab, BottomPanelVisibility, SingleMainListModel, TabScan } from "../globals/common.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { GuiState } from "../globals/gui_state.slint";
+import { DiskUsageState } from "../globals/disk_usage_state.slint";
 import { Callabler } from "../globals/callabler.slint";
 import { FontSizes } from "../globals/fonts.slint";
 import { Translations } from "../globals/translations.slint";
@@ -17,28 +18,18 @@ component TabItem {
     in property <bool> has_results;
     callback changed_active_tab();
 
+    in property <TabScan> scan;
+
     property <bool> selected: GuiState.active_tab == root.curr_tab;
-    property <bool> running: GuiState.scan_running && GuiState.scan_tab == root.curr_tab;
-    property <bool> finished_unseen;
-    property <bool> done: root.finished_unseen && !root.selected;
-    property <int> finished_serial: GuiState.scan_finished_serial;
-    property <color> icon_color: root.done || root.has_results ? ColorPalette.accent_color : (root.selected ? Palette.foreground : Palette.foreground.with-alpha(0.65));
-
-    changed finished_serial => {
-        if (GuiState.scan_finished_tab == root.curr_tab) {
-            root.finished_unseen = true;
-        }
-    }
-
-    changed running => {
-        if (root.running) {
-            root.finished_unseen = false;
-        }
-    }
+    property <bool> running: root.scan.running;
+    property <bool> done: root.scan.finished_unseen && !root.selected;
+    property <color> icon_color: root.done || root.has_results ? ColorPalette.tab_done_icon_color : (root.selected ? Palette.foreground : Palette.foreground.with-alpha(0.65));
 
     Rectangle {
         border-radius: 6px;
-        background: root.selected ? ColorPalette.tab_selected_color : (touch_area.has-hover ? ColorPalette.tab_hovered_color : (root.done ? ColorPalette.accent_color.with-alpha(0.1) : transparent));
+        border-width: root.done && !touch_area.has-hover ? 1px : 0px;
+        border-color: ColorPalette.tab_done_border_color;
+        background: root.selected ? ColorPalette.tab_selected_color : (touch_area.has-hover ? ColorPalette.tab_hovered_color : (root.done ? ColorPalette.tab_done_background : transparent));
     }
 
     HorizontalLayout {
@@ -64,15 +55,14 @@ component TabItem {
         x: 8px;
         y: parent.height - 4px;
         width: parent.width - 16px;
-        stage_idx: GuiState.scan_stage_idx;
-        stage_count: GuiState.scan_stage_count;
-        indeterminate: GuiState.scan_stage_indeterminate;
-        fraction: GuiState.scan_stage_fraction;
+        stage_idx: root.scan.stage_idx;
+        stage_count: root.scan.stage_count;
+        indeterminate: root.scan.stage_indeterminate;
+        fraction: root.scan.stage_fraction;
     }
 
     touch_area := TouchArea {
         clicked => {
-            root.finished_unseen = false;
             if (GuiState.active_tab == root.curr_tab) {
                 return;
             }
@@ -176,6 +166,7 @@ export component LeftSidePanel {
         if (tab == ActiveTab.BadNames) { return root.bad_names_model.length > 0; }
         if (tab == ActiveTab.ExifRemover) { return root.exif_remover_model.length > 0; }
         if (tab == ActiveTab.VideoOptimizer) { return root.video_optimizer_model.length > 0; }
+        if (tab == ActiveTab.DiskUsage) { return DiskUsageState.has_results; }
         return false;
     }
 
@@ -266,6 +257,7 @@ export component LeftSidePanel {
                 height: parent.element_size;
                 text: r.name;
                 curr_tab: r.tab;
+                scan: GuiState.tab_scans[idx];
                 icon: root.tool_icon(r.tab);
                 has_results: root.has_results(r.tab);
                 changed_active_tab() => {

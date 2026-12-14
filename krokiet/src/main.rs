@@ -52,7 +52,7 @@ use crate::{
     connect_progress_receiver::connect_progress_gathering,
     connect_row_selection::connect_row_selections,
     connect_save::connect_save,
-    connect_scan::connect_scan_button,
+    connect_scan::{ScanSessions, any_scan_running, connect_scan_button, init_tab_scans},
     connect_select::connect_select,
     connect_show_confirmation::connect_show_confirmation,
     connect_show_preview::connect_show_preview,
@@ -195,6 +195,7 @@ fn main() {
     let stop_flag: Arc<AtomicBool> = Arc::default();
 
     zeroing_all_models(&app);
+    init_tab_scans(&app);
 
     let shared_models = SharedModels::new_shared();
 
@@ -233,15 +234,15 @@ fn main() {
 
     connect_delete_button(&app, progress_sender.clone(), stop_flag.clone());
     connect_trash_button(&app, progress_sender.clone(), stop_flag.clone());
+    let scan_sessions = ScanSessions::default();
     connect_scan_button(
         &app,
-        progress_sender.clone(),
-        stop_flag.clone(),
+        scan_sessions.clone(),
         Arc::clone(&shared_models),
         Arc::clone(&audio_player),
     );
     connect_disk_usage(&app, Arc::clone(&shared_models));
-    connect_stop_button(&app, stop_flag.clone());
+    connect_stop_button(&app, scan_sessions, stop_flag.clone());
     connect_open_items(&app);
     connect_progress_gathering(&app, progress_receiver);
     connect_add_remove_directories(&app);
@@ -280,7 +281,7 @@ fn main() {
         let timer = Timer::default();
         timer.start(TimerMode::Repeated, Duration::from_millis(200), move || {
             let Some(app) = weak.upgrade() else { return };
-            if !app.get_scanning() {
+            if !any_scan_running(&app) {
                 slint::quit_event_loop().expect("event loop must be running while this timer fires");
             }
         });
@@ -288,8 +289,6 @@ fn main() {
     });
 
     if cli_start_scan {
-        app.set_scanning(true);
-        app.set_text_summary_text(app.global::<Translations>().get_searching_text());
         let active_tab = app.global::<GuiState>().get_active_tab();
         app.invoke_scan_starting(active_tab);
     }
