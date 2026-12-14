@@ -82,3 +82,6 @@ xdg_portal_trash = ["czkawka_core/xdg_portal_trash"]
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+i-slint-backend-testing = "1.18.1"

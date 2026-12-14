@@ -27,6 +27,16 @@ e2e *args:
     cargo build --profile fast_release --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello"
     cd e2e && cargo run --release -- ../target/fast_release/krokiet {{args}}
 
+# Headless Krokiet UI tests (Slint testing backend, elements found by id, no display needed); debug info is required to find elements
+[group('test')]
+test-ui *args:
+    SLINT_EMIT_DEBUG_INFO=1 cargo test -p krokiet ui_tests {{args}}
+
+# UI mockups (tmp/mockup, Slint only, no Rust), variants are browsed through tabs (needs slint-viewer)
+[group('test')]
+mockup:
+    slint-viewer tmp/mockup/mockup.slint
+
 # Screenshots of every screen of Krokiet in the dark and the light theme, saved to tmp/screens (needs xvfb, xdotool, imagemagick)
 [group('test')]
 screens:

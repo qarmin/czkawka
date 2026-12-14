@@ -4,11 +4,11 @@
 
 ```
 czkawka/
-├── czkawka_core/   # Scanning logic - shared library used by all frontends
-├── czkawka_cli/    # Command-line interface
-├── krokiet/        # Primary desktop GUI - Slint-based
-├── cedinia/        # Android / mobile GUI - Slint-based
-└── misc/           # Scripts: AI translation, validation, benchmarks, CI helpers
+├-- czkawka_core/   # Scanning logic - shared library used by all frontends
+├-- czkawka_cli/    # Command-line interface
+├-- krokiet/        # Primary desktop GUI - Slint-based
+├-- cedinia/        # Android / mobile GUI - Slint-based
+└-- misc/           # Scripts: AI translation, validation, benchmarks, CI helpers
 ```
 
 Cargo workspace resolver v3, minimum Rust 1.99.0, edition 2024 throughout. The minimum Rust version tracks the latest `rustc` in Debian Sid (https://packages.debian.org/sid/rustc); raise `rust-version` and the CI toolchain when Sid moves ahead.
@@ -66,7 +66,7 @@ An `Arc<Mutex<SharedModels>>` holds the last scan result and parameters of scan 
 - `SingleMainListModel` carries `val_str: [string]` and `val_int: [int]` vectors - a flat,
   index-based row representation.
 - Column indices for each tool are defined as constants in `src/common.rs`
-  (`StrDataSimilarImages`, `StrDataDuplicates`, …).
+  (`StrDataSimilarImages`, `StrDataDuplicates`, ...).
 
 **Translation:** `flk!("key")` / `flk!("key", var = value)` macros defined in
 `src/localizer_krokiet.rs`. Language files in `i18n/<lang-code>/krokiet.ftl`.

@@ -14,59 +14,59 @@ tool structs and drive them via the `Search` trait.
 
 ```
 czkawka_core/src/
-├── lib.rs                         # Crate root; TOOLS_NUMBER constant
-├── localizer_core.rs              # Fluent i18n loader (flc! macro)
-├── common/
-│   ├── mod.rs                     # Module declarations + re-exports only (no logic of its own)
-│   ├── traits.rs                  # Search, PrintResults, DeletingItems, FixingItems, ResultEntry, AllTraits
-│   ├── tool_data.rs               # CommonToolData struct + the CommonData trait (defined here, not traits.rs)
-│   ├── model.rs                   # ToolType, CheckingMethod, FileEntry, DeleteMethod
-│   ├── progress_data.rs           # ProgressData, CurrentStage enum
-│   ├── progress_stop_handler.rs   # ProgressThreadHandler, check_if_stop_received
-│   ├── dir_traversal.rs           # DirTraversalBuilder, DirTraversalResult
-│   ├── cache.rs                   # Generic load/save cache (bincode + JSON)
-│   ├── cache/
-│   │   └── cleaning.rs            # Outdated cache cleanup
-│   ├── config_cache_path.rs       # Platform config/cache path lookup
-│   ├── directories.rs             # Directories struct (included/excluded/reference)
-│   ├── extensions.rs              # Extensions struct (allowed/excluded filtering)
-│   ├── items.rs                   # ExcludedItems (glob pattern matching)
-│   ├── consts.rs                  # Extension lists: IMAGE_EXTENSIONS, …
-│   ├── formatting.rs              # format_time and other display formatting helpers
-│   ├── path_utils.rs              # split_path, regex_check, normalize_windows_path
-│   ├── fs_ops.rs                  # make_hard_link, make_file_symlink, remove_single_file/folder
-│   ├── threads.rs                 # get_number_of_threads, set_number_of_threads
-│   ├── deletion.rs                # DeleteResult, DeleteItemType
-│   ├── audio_fingerprint.rs       # Chromaprint fingerprint calculation (used by same_music)
-│   ├── ffmpeg_utils.rs            # FFmpeg invocation helpers
-│   ├── video_utils.rs             # Video metadata extraction
-│   ├── image.rs                   # Image loading helpers
-│   ├── process_utils.rs           # Child-process helpers
-│   ├── logger.rs                  # Logging configuration
-│   └── basic_gui_cli.rs           # Types shared with GUI/CLI boundaries
-├── tools/
-│   ├── mod.rs                     # Re-exports all tool modules
-│   ├── duplicate/                 # Hash/name/size duplicate detection
-│   ├── empty_files/
-│   ├── empty_folder/
-│   ├── big_file/
-│   ├── disk_usage/                # Size tree + treemap/sunburst layouts (no pixels)
-│   ├── similar_images/            # Perceptual hashing (image_hasher)
-│   ├── similar_videos/            # Frame-based video similarity
-│   ├── same_music/                # Audio tag + chromaprint fingerprint
-│   ├── broken_files/              # ZIP/PDF/audio/image validation
-│   ├── bad_extensions/            # Extension vs magic-number mismatch
-│   ├── bad_names/                 # Naming policy checks
-│   ├── invalid_symlinks/
-│   ├── temporary/
-│   ├── exif_remover/
-│   └── video_optimizer/           # Crop detection + FFmpeg transcoding
-└── helpers/
-    ├── messages.rs                # Messages struct (errors, warnings, info)
-    ├── delayed_sender.rs          # Rate-limited progress sender
-    ├── audio_checker.rs           # Audio file validation
-    ├── ffprobe.rs                 # ffprobe JSON output parsing
-    └── debug_timer.rs             # Debug-build timing
+├-- lib.rs                         # Crate root; TOOLS_NUMBER constant
+├-- localizer_core.rs              # Fluent i18n loader (flc! macro)
+├-- common/
+│   ├-- mod.rs                     # Module declarations + re-exports only (no logic of its own)
+│   ├-- traits.rs                  # Search, PrintResults, DeletingItems, FixingItems, ResultEntry, AllTraits
+│   ├-- tool_data.rs               # CommonToolData struct + the CommonData trait (defined here, not traits.rs)
+│   ├-- model.rs                   # ToolType, CheckingMethod, FileEntry, DeleteMethod
+│   ├-- progress_data.rs           # ProgressData, CurrentStage enum
+│   ├-- progress_stop_handler.rs   # ProgressThreadHandler, check_if_stop_received
+│   ├-- dir_traversal.rs           # DirTraversalBuilder, DirTraversalResult
+│   ├-- cache.rs                   # Generic load/save cache (bincode + JSON)
+│   ├-- cache/
+│   │   └-- cleaning.rs            # Outdated cache cleanup
+│   ├-- config_cache_path.rs       # Platform config/cache path lookup
+│   ├-- directories.rs             # Directories struct (included/excluded/reference)
+│   ├-- extensions.rs              # Extensions struct (allowed/excluded filtering)
+│   ├-- items.rs                   # ExcludedItems (glob pattern matching)
+│   ├-- consts.rs                  # Extension lists: IMAGE_EXTENSIONS, ...
+│   ├-- formatting.rs              # format_time and other display formatting helpers
+│   ├-- path_utils.rs              # split_path, regex_check, normalize_windows_path
+│   ├-- fs_ops.rs                  # make_hard_link, make_file_symlink, remove_single_file/folder
+│   ├-- threads.rs                 # get_number_of_threads, set_number_of_threads
+│   ├-- deletion.rs                # DeleteResult, DeleteItemType
+│   ├-- audio_fingerprint.rs       # Chromaprint fingerprint calculation (used by same_music)
+│   ├-- ffmpeg_utils.rs            # FFmpeg invocation helpers
+│   ├-- video_utils.rs             # Video metadata extraction
+│   ├-- image.rs                   # Image loading helpers
+│   ├-- process_utils.rs           # Child-process helpers
+│   ├-- logger.rs                  # Logging configuration
+│   └-- basic_gui_cli.rs           # Types shared with GUI/CLI boundaries
+├-- tools/
+│   ├-- mod.rs                     # Re-exports all tool modules
+│   ├-- duplicate/                 # Hash/name/size duplicate detection
+│   ├-- empty_files/
+│   ├-- empty_folder/
+│   ├-- big_file/
+│   ├-- disk_usage/                # Size tree + treemap/sunburst layouts (no pixels)
+│   ├-- similar_images/            # Perceptual hashing (image_hasher)
+│   ├-- similar_videos/            # Frame-based video similarity
+│   ├-- same_music/                # Audio tag + chromaprint fingerprint
+│   ├-- broken_files/              # ZIP/PDF/audio/image validation
+│   ├-- bad_extensions/            # Extension vs magic-number mismatch
+│   ├-- bad_names/                 # Naming policy checks
+│   ├-- invalid_symlinks/
+│   ├-- temporary/
+│   ├-- exif_remover/
+│   └-- video_optimizer/           # Crop detection + FFmpeg transcoding
+└-- helpers/
+    ├-- messages.rs                # Messages struct (errors, warnings, info)
+    ├-- delayed_sender.rs          # Rate-limited progress sender
+    ├-- audio_checker.rs           # Audio file validation
+    ├-- ffprobe.rs                 # ffprobe JSON output parsing
+    └-- debug_timer.rs             # Debug-build timing
 ```
 
 ---
@@ -77,13 +77,13 @@ Not a list-of-results tool: it measures how much space files and directories tak
 
 ```
 disk_usage/
-├── mod.rs, core.rs, traits.rs   # DiskUsage: Search, CommonData, PrintResults; Info, DiskUsageParameters
-├── tree.rs                      # DiskTree/DiskNode: compact size tree, NodeAddress, remove() keeps sizes right
-├── category.rs                  # FileCategory (by extension, optionally by content via infer)
-├── scan/                        # TreeSource backend trait + portable rayon backend (room for an NTFS MFT one)
-├── layout/                      # Layout::build: treemap (binary split), sunburst -> same LayoutItem list, hit_test;
+├-- mod.rs, core.rs, traits.rs   # DiskUsage: Search, CommonData, PrintResults; Info, DiskUsageParameters
+├-- tree.rs                      # DiskTree/DiskNode: compact size tree, NodeAddress, remove() keeps sizes right
+├-- category.rs                  # FileCategory (by extension, optionally by content via infer)
+├-- scan/                        # TreeSource backend trait + portable rayon backend (room for an NTFS MFT one)
+├-- layout/                      # Layout::build: treemap (binary split), sunburst -> same LayoutItem list, hit_test;
 │                                #   entries too small to see become one "omitted" block per directory
-└── report.rs                    # Depth/width-limited text and JSON used by czkawka_cli
+└-- report.rs                    # Depth/width-limited text and JSON used by czkawka_cli
 ```
 
 The core has no pixels and no image dependency; frontends rasterize a [`Layout`] themselves
@@ -99,7 +99,7 @@ Each tool lives in its own directory, typically with these files:
 | File | Content |
 |------|---------|
 | `mod.rs` | Tool struct + `Info` struct + `Parameters` struct (if needed) |
-| `core.rs` | Internal scanning functions (`check_files_*`, `hash_calculation`, …) |
+| `core.rs` | Internal scanning functions (`check_files_*`, `hash_calculation`, ...) |
 | `traits.rs` | Trait implementations: `Search`, `CommonData`, `DeletingItems`, `PrintResults` |
 | `tests.rs` | Unit tests for the tool (every tool has one except `temporary/`) |
 
@@ -111,11 +111,11 @@ Example - `EmptyFiles`:
 
 ```
 src/tools/empty_files/
-├── mod.rs      # pub struct EmptyFiles { common_data, information, files_to_check, params }
+├-- mod.rs      # pub struct EmptyFiles { common_data, information, files_to_check, params }
 │               #   params: EmptyFilesParameters
-├── core.rs     # fn check_files() → WorkContinueStatus
-├── tests.rs    # Unit tests
-└── traits.rs   # impl Search, CommonData, PrintResults, DeletingItems, AllTraits
+├-- core.rs     # fn check_files() → WorkContinueStatus
+├-- tests.rs    # Unit tests
+└-- traits.rs   # impl Search, CommonData, PrintResults, DeletingItems, AllTraits
 ```
 
 ---
@@ -140,14 +140,14 @@ pub trait CommonData {
     fn get_cd(&self) -> &CommonToolData;
     fn get_cd_mut(&mut self) -> &mut CommonToolData;
     fn found_any_items(&self) -> bool;
-    // ~30 more setters/getters for directories, extensions, delete method, cache flags, …
+    // ~30 more setters/getters for directories, extensions, delete method, cache flags, ...
 }
 
 pub trait PrintResults: CommonData {
     fn write_results<T: Write>(&self, w: &mut T) -> io::Result<()>;
     fn print_results_to_writer<T: Write>(&self, w: &mut T) -> io::Result<()>;
     fn save_results_to_file_as_json(&self, file: &str, pretty: bool) -> io::Result<()>;
-    // + write_base_search_paths, print_results_to_output/_to_file, save_all_in_one, …
+    // + write_base_search_paths, print_results_to_output/_to_file, save_all_in_one, ...
 }
 
 pub trait DeletingItems {
@@ -213,7 +213,7 @@ let result = DirTraversalBuilder::new()
     .run();
 
 match result {
-    DirTraversalResult::SuccessFiles { grouped_file_entries, warnings } => { … }
+    DirTraversalResult::SuccessFiles { grouped_file_entries, warnings } => { ... }
     DirTraversalResult::Stopped => return WorkContinueStatus::Stop,
 }
 ```
@@ -293,7 +293,7 @@ let (messages, opt_cache) =
 - Serialized with `bincode` (binary). Optionally also as `.json`.
 - Cached entries validated by path + size + mtime on load.
 - 8 GB memory limit on serialization.
-- Each tool has its own version constant (`CACHE_DUPLICATE_VERSION`, …).
+- Each tool has its own version constant (`CACHE_DUPLICATE_VERSION`, ...).
 
 ---
 
@@ -301,12 +301,12 @@ let (messages, opt_cache) =
 
 ```rust
 // Directory traversal
-folders.into_par_iter().with_max_len(2).map(|dir| { … }).while_some().collect();
+folders.into_par_iter().with_max_len(2).map(|dir| { ... }).while_some().collect();
 
 // Deletion with early exit
 items.into_par_iter().map(|e| {
     if check_if_stop_received(stop_flag) { return None; }
-    // … process e …
+    // ... process e ...
     Some(result)
 }).while_some().flatten().collect()
 ```

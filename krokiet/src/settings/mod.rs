@@ -1,3 +1,4 @@
+pub(crate) mod column_sizes;
 pub(crate) mod combo_box;
 pub(crate) mod disk_usage;
 pub(crate) mod model;
@@ -9,7 +10,6 @@ use std::{
 };
 
 use czkawka_core::{
-    TOOLS_NUMBER,
     common::{
         basic_gui_cli::CliResult, config_cache_path::get_config_cache_path, get_all_available_threads,
         set_number_of_threads,
@@ -21,7 +21,7 @@ use czkawka_core::{
 };
 use log::{debug, error, info};
 use serde::{Deserialize, Serialize};
-use slint::{ComponentHandle, LogicalSize, Model, ModelRc, VecModel, WindowSize};
+use slint::{ComponentHandle, LogicalSize, Model, ModelRc, WindowSize};
 
 use crate::{
     Callabler, GuiState, MainWindow, Settings,
@@ -32,6 +32,7 @@ use crate::{
     connect_translation::change_language,
     flk,
     settings::{
+        column_sizes::{collect_column_sizes, set_column_sizes_to_gui},
         combo_box::StringComboBoxItems,
         disk_usage::{collect_disk_usage_settings, set_disk_usage_settings_to_gui},
         model::{
@@ -52,14 +53,13 @@ pub(crate) fn connect_changing_settings_preset(app: &MainWindow) {
         let app = a.upgrade().expect("Failed to upgrade app :(");
         let current_item = app.global::<Settings>().get_settings_preset_idx();
         let loaded_data = load_data_from_file::<SettingsCustom>(get_config_file(current_item));
-        let base_settings = load_data_from_file::<BasicSettings>(get_base_config_file()).unwrap_or_default();
         match loaded_data {
             Ok(loaded_data) => {
-                set_settings_to_gui(&app, &loaded_data, &base_settings, None);
+                set_settings_to_gui(&app, &loaded_data, None);
                 app.set_text_summary_text(flk!("rust_loaded_preset", preset_idx = (current_item + 1)).into());
             }
             Err(e) => {
-                set_settings_to_gui(&app, &SettingsCustom::default(), &base_settings, None);
+                set_settings_to_gui(&app, &SettingsCustom::default(), None);
                 app.set_text_summary_text(
                     flk!(
                         "rust_cannot_load_preset",
@@ -100,8 +100,7 @@ pub(crate) fn connect_changing_settings_preset(app: &MainWindow) {
         let app = a.upgrade().expect("Failed to upgrade app :(");
         let settings = app.global::<Settings>();
         let current_item = settings.get_settings_preset_idx();
-        let base_settings = load_data_from_file::<BasicSettings>(get_base_config_file()).unwrap_or_default();
-        set_settings_to_gui(&app, &SettingsCustom::default(), &base_settings, None);
+        set_settings_to_gui(&app, &SettingsCustom::default(), None);
         app.set_text_summary_text(flk!("rust_reset_preset", preset_idx = (current_item + 1)).into());
     });
     let a = app.as_weak();
@@ -110,14 +109,13 @@ pub(crate) fn connect_changing_settings_preset(app: &MainWindow) {
         let settings = app.global::<Settings>();
         let current_item = settings.get_settings_preset_idx();
         let custom_settings = load_data_from_file::<SettingsCustom>(get_config_file(current_item));
-        let base_settings = load_data_from_file::<BasicSettings>(get_base_config_file()).unwrap_or_default();
         match custom_settings {
             Ok(loaded_data) => {
-                set_settings_to_gui(&app, &loaded_data, &base_settings, None);
+                set_settings_to_gui(&app, &loaded_data, None);
                 app.set_text_summary_text(flk!("rust_loaded_preset", preset_idx = (current_item + 1)).into());
             }
             Err(e) => {
-                set_settings_to_gui(&app, &SettingsCustom::default(), &base_settings, None);
+                set_settings_to_gui(&app, &SettingsCustom::default(), None);
                 let err_message = flk!(
                     "rust_cannot_load_preset",
                     preset_idx = (current_item + 1),
@@ -177,6 +175,12 @@ pub(crate) fn load_initial_settings_from_file(cli_result: Option<&CliResult>) ->
             SettingsCustom::default()
         });
 
+    if base_settings.column_sizes_fixed.is_empty() {
+        base_settings
+            .column_sizes_fixed
+            .clone_from(&custom_settings.column_sizes);
+    }
+
     base_settings.preset_names.truncate(PRESET_NUMBER);
 
     if base_settings.preset_names.len() < PRESET_NUMBER {
@@ -203,7 +207,7 @@ pub(crate) fn set_initial_settings_to_gui(
     cli_result: Option<CliResult>,
     preset_to_load: i32,
 ) {
-    set_settings_to_gui(app, custom_settings, base_settings, cli_result);
+    set_settings_to_gui(app, custom_settings, cli_result);
     set_base_settings_to_gui(app, base_settings, preset_to_load);
     set_number_of_threads(custom_settings.thread_number as usize);
 }
@@ -352,6 +356,15 @@ pub(crate) fn set_base_settings_to_gui(app: &MainWindow, basic_settings: &BasicS
     apply_hidden_tools(app, &basic_settings.hidden_tools);
     app.global::<Callabler>().invoke_theme_changed();
     settings.set_load_tabs_sizes_at_startup(basic_settings.settings_load_tabs_sizes_at_startup);
+    settings.set_fill_column_widths(basic_settings.fill_column_widths);
+    if basic_settings.settings_load_tabs_sizes_at_startup {
+        set_column_sizes_to_gui(
+            &settings,
+            &basic_settings.column_sizes_fixed,
+            &basic_settings.column_sizes_fill,
+            &basic_settings.column_locked,
+        );
+    }
     settings.set_load_windows_size_at_startup(basic_settings.settings_load_windows_size_at_startup);
     settings.set_manual_application_scale(basic_settings.manual_application_scale);
     settings.set_use_manual_application_scale(basic_settings.use_manual_application_scale);
@@ -506,12 +519,7 @@ pub(crate) fn set_combobox_custom_settings_items(settings: &Settings, custom_set
     settings.set_video_optimizer_sub_hardware_encoder_value(hw_encoder_display_names[hw_idx].into());
 }
 
-pub(crate) fn set_settings_to_gui(
-    app: &MainWindow,
-    custom_settings: &SettingsCustom,
-    base_settings: &BasicSettings,
-    cli_args: Option<CliResult>,
-) {
+pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCustom, cli_args: Option<CliResult>) {
     let settings = app.global::<Settings>();
 
     let cli_args_has_paths = cli_args.as_ref().is_some_and(|c| {
@@ -743,64 +751,6 @@ pub(crate) fn set_settings_to_gui(
     settings.set_popup_custom_select_save_restore(custom_settings.popup_custom_select_save_restore);
     set_disk_usage_settings_to_gui(app, &custom_settings.disk_usage);
 
-    let sel_px = 35.0;
-    let path_px = 350.0;
-    let name_px = 100.0;
-    let mod_px = 125.0;
-    let size_px = 75.0;
-
-    let fnm = |default_model: &[f32], name: &str| {
-        let model = default_model.iter().map(|s| (*s).clamp(30.0, 2500.0));
-        let model = model
-            .into_iter()
-            .enumerate()
-            .map(|(idx, data)| {
-                *custom_settings
-                    .column_sizes
-                    .get(name)
-                    .cloned()
-                    .unwrap_or_default()
-                    .get(idx)
-                    .unwrap_or(&data)
-            })
-            .collect::<Vec<_>>();
-
-        ModelRc::new(VecModel::from(model))
-    };
-
-    if base_settings.settings_load_tabs_sizes_at_startup {
-        settings.set_duplicates_column_size(fnm(&[sel_px, size_px, name_px, path_px, mod_px], "duplicates"));
-        settings.set_empty_folders_column_size(fnm(&[sel_px, name_px, path_px, mod_px], "empty_folders"));
-        settings.set_empty_files_column_size(fnm(&[sel_px, size_px, name_px, path_px, mod_px], "empty_files"));
-        settings.set_temporary_files_column_size(fnm(&[sel_px, size_px, name_px, path_px, mod_px], "temporary_files"));
-        settings.set_big_files_column_size(fnm(&[sel_px, size_px, name_px, path_px, mod_px], "big_files"));
-        settings.set_similar_images_column_size(fnm(
-            &[sel_px, 80.0, 80.0, 80.0, name_px, path_px, mod_px],
-            "similar_images",
-        ));
-        settings.set_similar_videos_column_size(fnm(
-            &[sel_px, size_px, name_px, path_px, 80.0, 80.0, 80.0, 80.0, 80.0, mod_px],
-            "similar_videos",
-        ));
-        settings.set_similar_music_column_size(fnm(
-            &[
-                sel_px, size_px, name_px, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, path_px, mod_px,
-            ],
-            "similar_music",
-        ));
-        settings.set_invalid_symlink_column_size(fnm(&[sel_px, name_px, path_px, path_px, mod_px], "invalid_symlink"));
-        settings.set_broken_files_column_size(fnm(&[sel_px, name_px, path_px, 200.0, size_px, mod_px], "broken_files"));
-        settings.set_bad_extensions_column_size(fnm(&[sel_px, name_px, path_px, 40.0, 200.0], "bad_extensions"));
-        settings.set_exif_remover_column_size(fnm(&[sel_px, size_px, name_px, path_px, 300.0, mod_px], "exif_remover"));
-        settings.set_video_optimizer_column_size(fnm(
-            &[
-                sel_px, size_px, name_px, path_px, 100.0, 120.0, 160.0, 90.0, 100.0, mod_px,
-            ],
-            "video_optimizer",
-        ));
-        settings.set_bad_names_column_size(fnm(&[sel_px, name_px, 250.0, path_px], "bad_names"));
-    }
-
     // Clear text
     app.global::<GuiState>().set_info_text("".into());
 }
@@ -989,66 +939,6 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
     let ignored_exif_tags = settings.get_ignored_exif_tags().to_string();
     let temporary_files_extensions = settings.get_temporary_files_sub_extensions().to_string();
 
-    let column_sizes = BTreeMap::from([
-        (
-            "duplicates".to_string(),
-            settings.get_duplicates_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "empty_folders".to_string(),
-            settings.get_empty_folders_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "empty_files".to_string(),
-            settings.get_empty_files_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "temporary_files".to_string(),
-            settings.get_temporary_files_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "big_files".to_string(),
-            settings.get_big_files_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "similar_images".to_string(),
-            settings.get_similar_images_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "similar_videos".to_string(),
-            settings.get_similar_videos_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "similar_music".to_string(),
-            settings.get_similar_music_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "invalid_symlink".to_string(),
-            settings.get_invalid_symlink_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "broken_files".to_string(),
-            settings.get_broken_files_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "bad_extensions".to_string(),
-            settings.get_bad_extensions_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "exif_remover".to_string(),
-            settings.get_exif_remover_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "video_optimizer".to_string(),
-            settings.get_video_optimizer_column_size().iter().collect::<Vec<_>>(),
-        ),
-        (
-            "bad_names".to_string(),
-            settings.get_bad_names_column_size().iter().collect::<Vec<_>>(),
-        ),
-    ]);
-    assert_eq!(column_sizes.len(), TOOLS_NUMBER);
-
     SettingsCustom {
         included_paths,
         included_paths_referenced,
@@ -1155,7 +1045,7 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
         video_optimizer_hardware_encoder,
         ignored_exif_tags,
         temporary_files_extensions,
-        column_sizes,
+        column_sizes: BTreeMap::new(),
         popup_move_preserve_folder_structure: settings.get_popup_move_preserve_folder_structure(),
         popup_move_copy_mode: settings.get_popup_move_copy_mode(),
         popup_move_rename_on_conflict: settings.get_popup_move_rename_on_conflict(),
@@ -1242,6 +1132,7 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
     let show_only_icons = settings.get_show_only_icons();
 
     let settings_load_tabs_sizes_at_startup = settings.get_load_tabs_sizes_at_startup();
+    let (column_sizes_fixed, column_sizes_fill, column_locked) = collect_column_sizes(&settings);
     let settings_load_windows_size_at_startup = settings.get_load_windows_size_at_startup();
     let manual_application_scale = settings.get_manual_application_scale().clamp(0.5, 3.0);
     let use_manual_application_scale = settings.get_use_manual_application_scale();
@@ -1257,6 +1148,10 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
         show_only_icons,
         hidden_tools: collect_hidden_tools(app),
         settings_load_tabs_sizes_at_startup,
+        fill_column_widths: settings.get_fill_column_widths(),
+        column_sizes_fixed,
+        column_sizes_fill,
+        column_locked,
         settings_load_windows_size_at_startup,
         manual_application_scale,
         use_manual_application_scale,

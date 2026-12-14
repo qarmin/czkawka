@@ -45,6 +45,7 @@ use crate::{
     common::{check_if_all_included_dirs_are_referenced, check_if_there_are_any_included_folders},
     connect_build_info::{apply_build_info, connect_build_info, start_build_info_background_probes},
     connect_clean_cache::connect_clean_cache,
+    connect_column_drag::connect_column_drag,
     connect_compare::connect_compare,
     connect_directories_changes::connect_add_remove_directories,
     connect_open::connect_open_items,
@@ -74,6 +75,7 @@ mod clear_outdated_video_thumbnails;
 mod common;
 mod connect_build_info;
 mod connect_clean_cache;
+mod connect_column_drag;
 mod connect_compare;
 mod connect_directories_changes;
 mod connect_open;
@@ -109,6 +111,8 @@ mod simpler_model;
 #[cfg(test)]
 mod test_common;
 mod tools_visibility;
+#[cfg(test)]
+mod ui_tests;
 
 // Slint's generated code triggers many clippy lints (unwrap_used, indexing_slicing, ...)
 // that we enforce ourselves but cannot influence in third-party generated code.
@@ -258,6 +262,7 @@ fn main() {
     connect_row_selections(&app);
     connect_sort(&app);
     connect_sort_column(&app);
+    connect_column_drag(&app);
     let (task_sender, task_receiver) = std::sync::mpsc::channel();
     connect_tab_changed(&app, task_sender.clone());
     create_calculate_task_size(task_receiver);

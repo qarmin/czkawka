@@ -1,12 +1,10 @@
 import { SelectableTableView } from "../components/selectable_tree_view.slint";
 import { ActiveTab, SingleMainListModel } from "../globals/common.slint";
-import { SettingsList } from "settings_list.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { About } from "about.slint";
 import { Settings } from "../globals/settings.slint";
 
 export component MainList {
-    callback show_clean_cache_popup();
     callback show_other_apps_popup();
 
     in property <length> main_window_width;
@@ -51,6 +49,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.duplicates_column_name;
         column_sizes <=> Settings.duplicates_column_size;
+        column_weights <=> Settings.duplicates_column_weights;
+        column_locked <=> Settings.duplicates_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> duplicate_files_model;
         parentPathIdx: GuiState.duplicate_data_idx[0];
         fileNameIdx: GuiState.duplicate_data_idx[1];
@@ -69,6 +70,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.empty_folders_column_name;
         column_sizes <=> Settings.empty_folders_column_size;
+        column_weights <=> Settings.empty_folders_column_weights;
+        column_locked <=> Settings.empty_folders_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> empty_folder_model;
         parentPathIdx: GuiState.empty_folders_data_idx[0];
         fileNameIdx: GuiState.empty_folders_data_idx[1];
@@ -87,6 +91,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.big_files_column_name;
         column_sizes <=> Settings.big_files_column_size;
+        column_weights <=> Settings.big_files_column_weights;
+        column_locked <=> Settings.big_files_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> big_files_model;
         parentPathIdx: GuiState.big_files_data_idx[0];
         fileNameIdx: GuiState.big_files_data_idx[1];
@@ -105,6 +112,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.empty_files_column_name;
         column_sizes <=> Settings.empty_files_column_size;
+        column_weights <=> Settings.empty_files_column_weights;
+        column_locked <=> Settings.empty_files_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> empty_files_model;
         parentPathIdx: GuiState.empty_files_data_idx[0];
         fileNameIdx: GuiState.empty_files_data_idx[1];
@@ -123,6 +133,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.temporary_files_column_name;
         column_sizes <=> Settings.temporary_files_column_size;
+        column_weights <=> Settings.temporary_files_column_weights;
+        column_locked <=> Settings.temporary_files_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> temporary_files_model;
         parentPathIdx: GuiState.temporary_files_data_idx[0];
         fileNameIdx: GuiState.temporary_files_data_idx[1];
@@ -141,6 +154,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.similar_images_column_name;
         column_sizes <=> Settings.similar_images_column_size;
+        column_weights <=> Settings.similar_images_column_weights;
+        column_locked <=> Settings.similar_images_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> similar_images_model;
         parentPathIdx: GuiState.similar_images_data_idx[0];
         fileNameIdx: GuiState.similar_images_data_idx[1];
@@ -159,6 +175,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.similar_videos_column_name;
         column_sizes <=> Settings.similar_videos_column_size;
+        column_weights <=> Settings.similar_videos_column_weights;
+        column_locked <=> Settings.similar_videos_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> similar_videos_model;
         parentPathIdx: GuiState.similar_videos_data_idx[0];
         fileNameIdx: GuiState.similar_videos_data_idx[1];
@@ -177,6 +196,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.similar_music_column_name;
         column_sizes <=> Settings.similar_music_column_size;
+        column_weights <=> Settings.similar_music_column_weights;
+        column_locked <=> Settings.similar_music_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> similar_music_model;
         parentPathIdx: GuiState.similar_music_data_idx[0];
         fileNameIdx: GuiState.similar_music_data_idx[1];
@@ -195,6 +217,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.invalid_symlink_column_name;
         column_sizes <=> Settings.invalid_symlink_column_size;
+        column_weights <=> Settings.invalid_symlink_column_weights;
+        column_locked <=> Settings.invalid_symlink_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> invalid_symlinks_model;
         parentPathIdx: GuiState.invalid_symlink_data_idx[0];
         fileNameIdx: GuiState.invalid_symlink_data_idx[1];
@@ -213,6 +238,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.broken_files_column_name;
         column_sizes <=> Settings.broken_files_column_size;
+        column_weights <=> Settings.broken_files_column_weights;
+        column_locked <=> Settings.broken_files_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> broken_files_model;
         parentPathIdx: GuiState.broken_files_data_idx[0];
         fileNameIdx: GuiState.broken_files_data_idx[1];
@@ -231,6 +259,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.bad_extensions_column_name;
         column_sizes <=> Settings.bad_extensions_column_size;
+        column_weights <=> Settings.bad_extensions_column_weights;
+        column_locked <=> Settings.bad_extensions_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> bad_extensions_model;
         parentPathIdx: GuiState.bad_extensions_data_idx[0];
         fileNameIdx: GuiState.bad_extensions_data_idx[1];
@@ -249,6 +280,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.exif_remover_column_name;
         column_sizes <=> Settings.exif_remover_column_size;
+        column_weights <=> Settings.exif_remover_column_weights;
+        column_locked <=> Settings.exif_remover_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> exif_remover_model;
         parentPathIdx: GuiState.exif_remover_data_idx[0];
         fileNameIdx: GuiState.exif_remover_data_idx[1];
@@ -267,6 +301,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.video_optimizer_column_name;
         column_sizes <=> Settings.video_optimizer_column_size;
+        column_weights <=> Settings.video_optimizer_column_weights;
+        column_locked <=> Settings.video_optimizer_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> video_optimizer_model;
         parentPathIdx: GuiState.video_optimizer_data_idx[0];
         fileNameIdx: GuiState.video_optimizer_data_idx[1];
@@ -285,6 +322,9 @@ export component MainList {
         height: parent.height;
         columns <=> Settings.bad_names_column_name;
         column_sizes <=> Settings.bad_names_column_size;
+        column_weights <=> Settings.bad_names_column_weights;
+        column_locked <=> Settings.bad_names_column_locked;
+        fill_mode: Settings.fill_column_widths;
         values <=> bad_names_model;
         parentPathIdx: GuiState.bad_names_data_idx[0];
         fileNameIdx: GuiState.bad_names_data_idx[1];
@@ -295,14 +335,6 @@ export component MainList {
         sort_available: !working;
     }
 
-
-    settings_list := SettingsList {
-        visible: GuiState.active_tab == ActiveTab.Settings;
-
-        show_clean_cache_popup() => {
-            root.show_clean_cache_popup();
-        }
-    }
 
     about_app := About {
         visible: GuiState.active_tab == ActiveTab.About;

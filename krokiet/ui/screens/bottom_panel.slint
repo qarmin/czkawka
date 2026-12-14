@@ -12,15 +12,6 @@ component DirectoriesPanel inherits HorizontalLayout {
     callback show_manual_add_dialog(bool);
 
     spacing: 5px;
-    // Included directories
-    VerticalLayout {
-        horizontal-stretch: 0.0;
-        spacing: 5px;
-        Rectangle {
-            vertical-stretch: 1.0;
-        }
-    }
-
     // Included directories 
     VerticalLayout {
         horizontal-stretch: 1.0;
@@ -84,7 +75,6 @@ component DirectoriesPanel inherits HorizontalLayout {
     VerticalLayout {
         horizontal-stretch: 1.0;
         padding-top: 5px;
-        padding-right: 5px;
         HorizontalLayout {
             Button {
                 icon: @image-url("../../icons/krokiet_folder_add.svg");

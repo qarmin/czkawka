@@ -1,4 +1,4 @@
-import { LoadImagePreviewRequest, RenameFileRequest, RowSelectItemsWithShiftRequest, SelectItemsCustomColumnsRequest, SelectMode, SortColumnMode, SortMode, UpdateCustomSelectColumnRequest } from "common.slint";
+import { ColumnLayout, LoadImagePreviewRequest, RenameFileRequest, RowSelectItemsWithShiftRequest, SelectItemsCustomColumnsRequest, SelectMode, SortColumnMode, SortMode, UpdateCustomSelectColumnRequest } from "common.slint";
 import { Palette } from "std-widgets.slint";
 import { Settings } from "settings.slint";
 
@@ -71,6 +71,8 @@ export global Callabler {
     callback rename_files();
     callback rename_single_file(RenameFileRequest);
     pure callback rename_target_exists(RenameFileRequest) -> bool;
+    // (pixel sizes and weights at drag start, locked flags, weight to pixel scale, number of columns, divider index, total mouse movement, ctrl held, minimum width) -> new sizes and weights
+    pure callback drag_table_columns([length], [length], [bool], float, int, int, length, bool, length) -> ColumnLayout;
     callback crop_video_items();
     callback reencode_video_items();
     callback clean_exif_items();

@@ -11,10 +11,10 @@ export component HelpIcon inherits Rectangle {
     background: touch_area.has-hover ? ColorPalette.tab_hovered_color : transparent;
 
     Image {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        width: parent.width * 0.6;
-        height: self.width;
+        x: round((parent.width - self.width) / 2 / 1px) * 1px;
+        y: round((parent.height - self.height) / 2 / 1px) * 1px;
+        width: 16px;
+        height: 16px;
         source: @image-url("../../icons/krokiet_help.svg");
         colorize: Palette.foreground.with-alpha(touch_area.has-hover ? 1.0 : 0.6);
     }

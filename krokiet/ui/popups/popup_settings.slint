@@ -1,0 +1,34 @@
+import { Translations } from "../globals/translations.slint";
+import { PopupBase } from "../components/popup_base.slint";
+import { SettingsList } from "../screens/settings_list.slint";
+
+export component PopupSettings inherits Rectangle {
+    private property <length> popup_width: min(960px, root.width - 20px);
+    private property <length> popup_height: min(860px, root.height - 20px);
+    private property <length> chrome_height: 90px;
+    callback show_popup();
+    callback show_clean_cache_popup();
+
+    popup_window := PopupBase {
+        width: popup_width;
+        popup_min_height: popup_height;
+        x: round(((root.width - self.width) / 2.0) / 1px) * 1px;
+        y: round(((root.height - self.height) / 2.0) / 1px) * 1px;
+        title_text: Translations.settings_settings_text;
+        show_cancel_button: false;
+
+        VerticalLayout {
+            padding: 12px;
+            SettingsList {
+                height: popup_height - chrome_height;
+                show_clean_cache_popup() => {
+                    root.show_clean_cache_popup();
+                }
+            }
+        }
+    }
+
+    show_popup() => {
+        popup_window.show();
+    }
+}
