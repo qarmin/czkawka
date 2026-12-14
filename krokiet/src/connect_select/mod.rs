@@ -41,6 +41,10 @@ pub(crate) fn connect_select(app: &MainWindow, shared_models: &Arc<Mutex<SharedM
     app.global::<Callabler>().on_select_items(move |select_mode| {
         let app = a.upgrade().expect("Failed to upgrade app :(");
         let active_tab = app.global::<GuiState>().get_active_tab();
+        if active_tab == ActiveTab::FileSearch {
+            crate::file_search::select(&app, select_mode);
+            return;
+        }
         let current_model = active_tab.get_tool_model(&app);
 
         let (checked_items, unchecked_items, new_model) = match select_mode {
@@ -232,6 +236,10 @@ pub(crate) fn set_select_buttons(app: &MainWindow) {
         SelectMode::InvertSelection,
     ];
 
+    if active_tab == ActiveTab::FileSearch {
+        base_buttons.retain(|mode| *mode != SelectMode::SelectCustom);
+    }
+
     let additional_buttons = match active_tab {
         ActiveTab::DuplicateFiles | ActiveTab::SimilarVideos | ActiveTab::SimilarMusic => vec![
             (SelectMode::InvertSelectionInGroup, true),
@@ -338,6 +346,7 @@ pub(crate) fn set_select_buttons(app: &MainWindow) {
         | ActiveTab::ExifRemover
         | ActiveTab::VideoOptimizer
         | ActiveTab::DiskUsage
+        | ActiveTab::FileSearch
         | ActiveTab::Settings
         | ActiveTab::About => Vec::new(),
     };

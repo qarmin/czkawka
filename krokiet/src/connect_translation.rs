@@ -346,6 +346,28 @@ fn translate_items(app: &MainWindow) {
     );
     translation.set_subsettings_reset_text(flk!("subsettings_reset").into());
     translation.set_tool_disk_usage_text(flk!("tool_disk_usage").into());
+    translation.set_tooltip_add_folder_text(flk!("tooltip_add_folder").into());
+    translation.set_tooltip_compare_set_left_text(flk!("tooltip_compare_set_left").into());
+    translation.set_tooltip_compare_toggle_text(flk!("tooltip_compare_toggle").into());
+    translation.set_tooltip_compare_set_right_text(flk!("tooltip_compare_set_right").into());
+    translation.set_tooltip_add_file_text(flk!("tooltip_add_file").into());
+    translation.set_tooltip_add_manually_text(flk!("tooltip_add_manually").into());
+    translation.set_tooltip_settings_text(flk!("tooltip_settings").into());
+    translation.set_tooltip_tool_options_text(flk!("tooltip_tool_options").into());
+    translation.set_tooltip_remove_path_text(flk!("tooltip_remove_path").into());
+    translation.set_tool_file_search_text(flk!("tool_file_search").into());
+    translation.set_file_search_filter_placeholder_text(flk!("file_search_filter_placeholder").into());
+    translation.set_file_search_regex_text(flk!("file_search_regex").into());
+    translation.set_file_search_case_sensitive_text(flk!("file_search_case_sensitive").into());
+    translation.set_file_search_full_path_text(flk!("file_search_full_path").into());
+    translation.set_file_search_exact_match_text(flk!("file_search_exact_match").into());
+    translation.set_file_search_regex_invalid_text(flk!("file_search_regex_invalid").into());
+    translation.set_file_search_ignore_excluded_hint_text(flk!("file_search_ignore_excluded_hint").into());
+    translation.set_file_search_column_name_text(flk!("file_search_column_name").into());
+    translation.set_file_search_column_path_text(flk!("file_search_column_path").into());
+    translation.set_file_search_column_size_text(flk!("file_search_column_size").into());
+    translation.set_file_search_column_modified_text(flk!("file_search_column_modified").into());
+    translation.set_file_search_column_type_text(flk!("file_search_column_type").into());
     translation.set_disk_usage_mode_treemap_text(flk!("disk_usage_mode_treemap").into());
     translation.set_disk_usage_mode_sunburst_text(flk!("disk_usage_mode_sunburst").into());
     translation.set_disk_usage_zoom_up_text(flk!("disk_usage_zoom_up").into());
@@ -614,6 +636,7 @@ fn translate_items(app: &MainWindow) {
     ];
     let mut tools = list_tools_model.to_vec();
     tools.push((flk!("tool_disk_usage").into(), ActiveTab::DiskUsage));
+    tools.push((flk!("tool_file_search").into(), ActiveTab::FileSearch));
     set_tools_names(app, tools);
 
     let sort_model: [SortModel; 3] = [
@@ -723,6 +746,14 @@ fn translate_items(app: &MainWindow) {
         &mod_date,
     ]));
     settings.set_bad_names_column_name(fnm(&[&selection, &file_name, &new_name, &path]));
+    settings.set_file_search_column_name(fnm(&[
+        &selection,
+        &flk!("file_search_column_type"),
+        &flk!("file_search_column_name"),
+        &flk!("file_search_column_path"),
+        &flk!("file_search_column_size"),
+        &flk!("file_search_column_modified"),
+    ]));
 
     crate::set_initial_gui_info::apply_combo_box_translations(app);
 }

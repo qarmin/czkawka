@@ -16,6 +16,7 @@ const NAME_PX: f32 = 100.0;
 const MOD_PX: f32 = 125.0;
 const SIZE_PX: f32 = 75.0;
 const SMALL_PX: f32 = 80.0;
+const ICON_PX: f32 = 50.0;
 
 fn locked_to_model(defaults: &[f32], locked_by_default: &[usize], saved: Option<&Vec<bool>>) -> ModelRc<bool> {
     let values = (0..defaults.len())
@@ -232,6 +233,19 @@ column_tables!(
         get_bad_names_column_weights,
         set_bad_names_column_weights
     ),
+    (
+        "file_search",
+        [SEL_PX, ICON_PX, NAME_PX, PATH_PX, SIZE_PX, MOD_PX],
+        &[1, 4, 5],
+        get_file_search_column_locked,
+        set_file_search_column_locked,
+        get_file_search_column_size,
+        set_file_search_column_size,
+        get_file_search_column_weights,
+        set_file_search_column_weights
+    ),
 );
 
-const _: () = assert!(COLUMN_TABLES_NUMBER == czkawka_core::TOOLS_NUMBER);
+// File Search has a table of its own, but is not one of the scan tools counted by TOOLS_NUMBER
+const FILE_SEARCH_TABLES: usize = 1;
+const _: () = assert!(COLUMN_TABLES_NUMBER == czkawka_core::TOOLS_NUMBER + FILE_SEARCH_TABLES);

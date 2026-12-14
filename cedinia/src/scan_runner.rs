@@ -15,6 +15,7 @@ use czkawka_core::{
     tools::{
         big_file::SearchMode,
         disk_usage::{Info as DiskUsageInfo, tree::DiskTree},
+        file_search::{Info as FileSearchInfo, entry::EntryTable},
         similar_images::{GeometricInvariance, SimilarityPreset},
     },
 };
@@ -150,6 +151,11 @@ pub enum ScanRequest {
         filters: CommonFilters,
         accurate_categories: bool,
     },
+    FileSearch {
+        dirs: Vec<PathBuf>,
+        filters: CommonFilters,
+        accurate_categories: bool,
+    },
     Stop,
 }
 
@@ -178,6 +184,7 @@ pub enum ScanResult {
     ExifRemover(Vec<FileItem>),
     SimilarVideos(Vec<FileItem>),
     DiskUsage(Arc<DiskTree>, DiskUsageInfo),
+    FileSearch(EntryTable, FileSearchInfo),
     Finished(u32),
 }
 
@@ -401,6 +408,22 @@ fn worker_loop<H: ScanResultHandler + Sync>(req_rx: &Receiver<ScanRequest>, hand
                     scan_id,
                 );
                 handler.on_result(ScanResult::DiskUsage(Arc::new(tree), info));
+                handler.on_result(ScanResult::Finished(scan_id));
+            }
+            ScanRequest::FileSearch {
+                dirs,
+                filters,
+                accurate_categories,
+            } => {
+                let (table, info) = crate::file_search::scan_file_search(
+                    dirs,
+                    accurate_categories,
+                    &filters,
+                    stop_flag,
+                    &handler,
+                    scan_id,
+                );
+                handler.on_result(ScanResult::FileSearch(table, info));
                 handler.on_result(ScanResult::Finished(scan_id));
             }
         }

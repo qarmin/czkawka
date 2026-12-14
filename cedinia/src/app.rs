@@ -163,6 +163,13 @@ impl ScanResultHandler for GuiHandler {
                 })
                 .expect("Failed to invoke disk usage results in event loop");
             }
+            ScanResult::FileSearch(table, info) => {
+                slint::invoke_from_event_loop(move || {
+                    let win = weak.upgrade().expect("Failed to upgrade app :(");
+                    crate::file_search::show_results(&win, table, &info);
+                })
+                .expect("Failed to invoke file search results in event loop");
+            }
             ScanResult::Finished(id) => {
                 slint::invoke_from_event_loop(move || {
                     let win = weak.upgrade().expect("Failed to upgrade app :(");
@@ -179,6 +186,8 @@ impl ScanResultHandler for GuiHandler {
                         let tool = win.global::<AppState>().get_active_tool();
                         let file_count = if tool == ActiveTool::DiskUsage {
                             crate::disk_usage::file_count()
+                        } else if tool == ActiveTool::FileSearch {
+                            crate::file_search::file_count()
                         } else {
                             let model = get_model_for_tool(&win, tool);
                             (0..model.row_count())
@@ -333,6 +342,7 @@ fn run_app_inner(
     );
     wire_compare(&window);
     crate::disk_usage::wire_disk_usage(&window);
+    crate::file_search::wire_file_search(&window);
 
     let weak = window.as_weak();
     let thumb_rx = Rc::new(std::cell::RefCell::new(thumb_rx));

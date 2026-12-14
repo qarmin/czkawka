@@ -7,8 +7,8 @@ use slint::{
 use crate::{MainWindow, Settings, SingleMainListModel, test_common::get_main_list_model};
 
 const WINDOW_SIZE: PhysicalSize = PhysicalSize::new(1400, 850);
-const SORT_AREA_ID: &str = "SelectableTableView::sort-area";
-const HANDLE_ID: &str = "SelectableTableView::resize-handle";
+const SORT_AREA_ID: &str = "TableHeader::sort-area";
+const HANDLE_ID: &str = "TableHeader::resize-handle";
 const DRAG_DISTANCE: f32 = 60.0;
 
 fn rows(count: usize) -> ModelRc<SingleMainListModel> {

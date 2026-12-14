@@ -1,6 +1,7 @@
 pub(crate) mod column_sizes;
 pub(crate) mod combo_box;
 pub(crate) mod disk_usage;
+pub(crate) mod file_search;
 pub(crate) mod model;
 
 use std::{
@@ -35,6 +36,7 @@ use crate::{
         column_sizes::{collect_column_sizes, set_column_sizes_to_gui},
         combo_box::StringComboBoxItems,
         disk_usage::{collect_disk_usage_settings, set_disk_usage_settings_to_gui},
+        file_search::{collect_file_search_settings, set_file_search_settings_to_gui},
         model::{
             BasicSettings, ComboBoxItems, DEFAULT_BIGGEST_FILES, DEFAULT_MAX_VIDEO_THUMBNAIL_POSITION_PERCENT,
             DEFAULT_MAXIMUM_SIZE_KB, DEFAULT_MIN_VIDEO_THUMBNAIL_POSITION_PERCENT, DEFAULT_MINIMUM_CACHE_SIZE,
@@ -750,6 +752,7 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
     settings.set_popup_crop_video_quality(custom_settings.popup_crop_video_quality as f32);
     settings.set_popup_custom_select_save_restore(custom_settings.popup_custom_select_save_restore);
     set_disk_usage_settings_to_gui(app, &custom_settings.disk_usage);
+    set_file_search_settings_to_gui(app, &custom_settings.file_search);
 
     // Clear text
     app.global::<GuiState>().set_info_text("".into());
@@ -1069,6 +1072,7 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
         popup_crop_video_quality: settings.get_popup_crop_video_quality().round() as u32,
         popup_custom_select_save_restore: settings.get_popup_custom_select_save_restore(),
         disk_usage: collect_disk_usage_settings(app),
+        file_search: collect_file_search_settings(app),
     }
 }
 

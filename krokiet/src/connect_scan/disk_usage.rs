@@ -9,7 +9,10 @@ use slint::{ComponentHandle, Weak};
 
 use crate::{
     ActiveTab, DiskUsageState, MainWindow,
-    connect_scan::{MessagesData, ScanData, finish_scan, get_text_messages, set_common_settings, set_tab_info_text},
+    connect_scan::{
+        MessagesData, ScanData, finish_scan, get_text_messages, set_common_settings, set_tab_info_text,
+        warn_if_incomplete,
+    },
     flk,
 };
 
@@ -67,7 +70,11 @@ fn write_disk_usage_results(
         if !stopped_search && sd.basic_settings.show_notification_on_scan_completion {
             crate::notification_manager::send_scan_completed_notification("Disk usage", &result_message);
         }
-        finish_scan(app, ActiveTab::DiskUsage, result_message.into());
+        finish_scan(
+            app,
+            ActiveTab::DiskUsage,
+            warn_if_incomplete(result_message, stopped_search).into(),
+        );
     }
     set_tab_info_text(app, ActiveTab::DiskUsage, messages_data.messages);
 }

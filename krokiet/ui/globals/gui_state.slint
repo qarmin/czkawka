@@ -39,7 +39,7 @@ export global GuiState {
     };
     in-out property <float> preview_width_ratio: 0.5;
 
-    in-out property <bool> available_subsettings: active_tab == ActiveTab.BadNames || active_tab == ActiveTab.SimilarImages || active_tab == ActiveTab.DuplicateFiles || active_tab == ActiveTab.SimilarVideos || active_tab == ActiveTab.SimilarMusic || active_tab == ActiveTab.BigFiles || active_tab == ActiveTab.BrokenFiles || active_tab == ActiveTab.VideoOptimizer || active_tab == ActiveTab.ExifRemover || active_tab == ActiveTab.TemporaryFiles || active_tab == ActiveTab.EmptyFiles || active_tab == ActiveTab.DiskUsage;
+    in-out property <bool> available_subsettings: active_tab == ActiveTab.BadNames || active_tab == ActiveTab.SimilarImages || active_tab == ActiveTab.DuplicateFiles || active_tab == ActiveTab.SimilarVideos || active_tab == ActiveTab.SimilarMusic || active_tab == ActiveTab.BigFiles || active_tab == ActiveTab.BrokenFiles || active_tab == ActiveTab.VideoOptimizer || active_tab == ActiveTab.ExifRemover || active_tab == ActiveTab.TemporaryFiles || active_tab == ActiveTab.EmptyFiles || active_tab == ActiveTab.DiskUsage || active_tab == ActiveTab.FileSearch;
     out property <string> active_tool_name: active_tab == ActiveTab.DuplicateFiles ? Translations.tool_duplicate_files_text
         : active_tab == ActiveTab.BigFiles ? Translations.tool_big_files_text
         : active_tab == ActiveTab.EmptyFiles ? Translations.tool_empty_files_text
@@ -52,6 +52,7 @@ export global GuiState {
         : active_tab == ActiveTab.ExifRemover ? Translations.tool_exif_remover_text
         : active_tab == ActiveTab.VideoOptimizer ? Translations.tool_video_optimizer_text
         : active_tab == ActiveTab.DiskUsage ? Translations.tool_disk_usage_text
+        : active_tab == ActiveTab.FileSearch ? Translations.tool_file_search_text
         : "";
     in-out property <bool> tool_with_groups: active_tab == ActiveTab.SimilarImages || active_tab == ActiveTab.DuplicateFiles || active_tab == ActiveTab.SimilarVideos || active_tab == ActiveTab.SimilarMusic;
     in-out property <ActiveTab> active_tab: ActiveTab.DuplicateFiles;
@@ -87,6 +88,7 @@ export global GuiState {
         { name: Translations.tool_exif_remover_text, tab: ActiveTab.ExifRemover },
         { name: Translations.tool_video_optimizer_text, tab: ActiveTab.VideoOptimizer },
         { name: Translations.tool_disk_usage_text, tab: ActiveTab.DiskUsage },
+        { name: Translations.tool_file_search_text, tab: ActiveTab.FileSearch },
         { name: Translations.tool_bad_names_text, tab: ActiveTab.BadNames },
     ];
 

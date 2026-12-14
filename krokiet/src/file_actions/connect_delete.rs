@@ -30,6 +30,10 @@ pub(crate) fn connect_delete_button(
         stop_flag.store(false, Ordering::Relaxed);
         let app = a.upgrade().expect("Failed to upgrade app :(");
         let active_tab = app.global::<GuiState>().get_active_tab();
+        if active_tab == ActiveTab::FileSearch {
+            crate::file_search::delete_selected(&app, false);
+            return;
+        }
 
         let processor = ModelProcessor::new(active_tab);
         processor.delete_selected_items(false, progress_sender, weak_app, stop_flag);
@@ -49,6 +53,10 @@ pub(crate) fn connect_trash_button(
         stop_flag.store(false, Ordering::Relaxed);
         let app = a.upgrade().expect("Failed to upgrade app :(");
         let active_tab = app.global::<GuiState>().get_active_tab();
+        if active_tab == ActiveTab::FileSearch {
+            crate::file_search::delete_selected(&app, true);
+            return;
+        }
 
         let processor = ModelProcessor::new(active_tab);
         processor.delete_selected_items(true, progress_sender, weak_app, stop_flag);

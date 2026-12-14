@@ -1,0 +1,227 @@
+import { Button, CheckBox, ListView, Palette } from "std-widgets.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
+import { SortColumnMode } from "../globals/common.slint";
+import { FileSearchIcons } from "../globals/file_search_icons.slint";
+import { FileSearchColumn, FileSearchState } from "../globals/file_search_state.slint";
+import { FontSizes } from "../globals/fonts.slint";
+import { Settings } from "../globals/settings.slint";
+import { Translations } from "../globals/translations.slint";
+import { ContextMenuDivider, ContextMenuFrame, ContextMenuMetrics } from "context_menu_parts.slint";
+import { TableHeader } from "table_header.slint";
+
+// Same behaviour as SelectableTableView (resizing, locking, fill mode, sorting, keyboard, colors), but the rows come from the lazy FileSearchState model
+export component FileSearchTable inherits Rectangle {
+    out property <length> item_height: 23px;
+    private property <int> last_selected_idx: -1;
+    private property <length> menu_width: 220px;
+    private property <length> menu_height: 3 * ContextMenuMetrics.item_height + 2 * ContextMenuMetrics.divider_height;
+    private property <length> menu_x;
+    private property <length> menu_y;
+    private property <int> menu_row: -1;
+
+    pure function column_index(column: FileSearchColumn) -> int {
+        if (column == FileSearchColumn.Category) { return 1; }
+        if (column == FileSearchColumn.Name) { return 2; }
+        if (column == FileSearchColumn.Path) { return 3; }
+        if (column == FileSearchColumn.Size) { return 4; }
+        return 5;
+    }
+
+    pure function column_at(idx: int) -> FileSearchColumn {
+        if (idx == 1) { return FileSearchColumn.Category; }
+        if (idx == 2) { return FileSearchColumn.Name; }
+        if (idx == 3) { return FileSearchColumn.Path; }
+        if (idx == 4) { return FileSearchColumn.Size; }
+        return FileSearchColumn.Modified;
+    }
+
+    function position_to_item(idx: int) {
+        if (idx * root.item_height < -list_view.content-y) {
+            list_view.content-y = -(idx * root.item_height - 10px);
+        } else if ((idx + 1) * root.item_height > -list_view.content-y + list_view.height) {
+            list_view.content-y = -((idx + 1) * root.item_height - list_view.height + 10px);
+        }
+    }
+
+    function jump(items: int, shift: bool) {
+        if (root.last_selected_idx == -1 || FileSearchState.rows.length == 0) {
+            return;
+        }
+        root.last_selected_idx = Math.min(Math.max(root.last_selected_idx + items, 0), FileSearchState.rows.length - 1);
+        FileSearchState.row_clicked(root.last_selected_idx, shift, false);
+        root.position_to_item(root.last_selected_idx);
+    }
+
+    function page_size() -> int {
+        return Math.max(1, floor(list_view.height / root.item_height));
+    }
+
+    VerticalLayout {
+        padding: 0px;
+        spacing: 0px;
+
+        header := TableHeader {
+            columns <=> Settings.file_search_column_name;
+            column_sizes <=> Settings.file_search_column_size;
+            column_weights <=> Settings.file_search_column_weights;
+            column_locked <=> Settings.file_search_column_locked;
+            fill_mode: Settings.fill_column_widths;
+            scroll_x: list_view.content-x;
+            sort_idx: root.column_index(FileSearchState.sort_column);
+            sort_mode: FileSearchState.sort_descending ? SortColumnMode.Descending : SortColumnMode.Ascending;
+            sort_clicked(idx) => {
+                if (idx > 0) {
+                    FileSearchState.sort_clicked(root.column_at(idx));
+                }
+            }
+        }
+
+        list_view := ListView {
+            min-width: 100px;
+            for row[index] in FileSearchState.rows: Rectangle {
+                width: header.list_view_width;
+                height: root.item_height;
+                background: ColorPalette.get_listview_color(row.focused, row_touch.has-hover, mod(index, 2) == 1);
+
+                row_touch := TouchArea {
+                    forward-focus: focus_item;
+                    double-clicked => {
+                        FileSearchState.open_row(index);
+                    }
+                    pointer-event(event) => {
+                        if (event.button == PointerEventButton.right && event.kind == PointerEventKind.up) {
+                            if (!row.focused) {
+                                FileSearchState.row_clicked(index, false, false);
+                            }
+                            root.last_selected_idx = index;
+                            root.menu_row = index;
+                            root.menu_x = min(max(0px, row_touch.absolute-position.x - root.absolute-position.x + self.mouse-x), root.width - root.menu_width);
+                            root.menu_y = min(max(0px, row_touch.absolute-position.y - root.absolute-position.y + self.mouse-y), root.height - root.menu_height);
+                            context_menu.show();
+                        } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                            FileSearchState.row_clicked(index, event.modifiers.shift, event.modifiers.control);
+                            root.last_selected_idx = index;
+                        }
+                    }
+                }
+
+                // Same workaround as in SelectableTableView: the checkbox must not steal clicks of the row
+                CheckBox {
+                    property <bool> from_model: row.checked;
+                    checked: row.checked;
+                    x: 5px;
+                    width: header.cw(0) - 5px;
+                    changed from-model => {
+                        self.checked = from-model;
+                    }
+                    toggled => {
+                        FileSearchState.row_checked_toggled(index);
+                    }
+                }
+
+                for text[column] in [row.name, row.path, row.size_text, row.modified_text]: Text {
+                    x: header.xs[column + 2] + 8px;
+                    width: max(header.cw(column + 2) - 16px, 0px);
+                    text: text;
+                    font-size: FontSizes.normal;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                Image {
+                    x: header.xs[1] + 8px;
+                    y: (parent.height - self.height) / 2;
+                    width: 16px;
+                    height: 16px;
+                    source: FileSearchIcons.category[row.category];
+                    colorize: Palette.foreground.with-alpha(0.8);
+                    Tooltip {
+                        text: @markdown("\{row.category_text}");
+                    }
+                }
+            }
+        }
+    }
+
+    context_menu := PopupWindow {
+        x: root.menu_x;
+        y: root.menu_y;
+        width: root.menu_width;
+        height: root.menu_height;
+        close-policy: PopupClosePolicy.close-on-click-outside;
+
+        ContextMenuFrame {
+            width: parent.width;
+            height: parent.height;
+
+            VerticalLayout {
+                Button {
+                    text: Translations.disk_usage_open_file_text;
+                    height: ContextMenuMetrics.item_height;
+                    clicked => {
+                        context_menu.close();
+                        FileSearchState.open_row(root.menu_row);
+                    }
+                }
+
+                Button {
+                    text: Translations.disk_usage_open_parent_text;
+                    height: ContextMenuMetrics.item_height;
+                    clicked => {
+                        context_menu.close();
+                        FileSearchState.open_row_parent(root.menu_row);
+                    }
+                }
+
+                ContextMenuDivider { }
+
+                Button {
+                    text: Translations.disk_usage_copy_path_text;
+                    height: ContextMenuMetrics.item_height;
+                    clicked => {
+                        context_menu.close();
+                        FileSearchState.copy_row_path(root.menu_row);
+                    }
+                }
+            }
+        }
+    }
+
+    focus_item := FocusScope {
+        key-released(event) => {
+            if (!self.visible || !self.has-focus) {
+                return accept;
+            }
+            if (event.text == " ") {
+                FileSearchState.toggle_checked_on_focused();
+            } else if (event.text == "\n") {
+                if (root.last_selected_idx != -1) {
+                    FileSearchState.open_row(root.last_selected_idx);
+                }
+            } else if (event.text == Key.UpArrow) {
+                root.jump(-1, event.modifiers.shift);
+            } else if (event.text == Key.DownArrow) {
+                root.jump(1, event.modifiers.shift);
+            } else if (event.text == Key.PageUp) {
+                root.jump(-root.page_size(), event.modifiers.shift);
+            } else if (event.text == Key.PageDown) {
+                root.jump(root.page_size(), event.modifiers.shift);
+            } else if (event.text == Key.Home) {
+                root.jump(-FileSearchState.rows.length, event.modifiers.shift);
+            } else if (event.text == Key.End) {
+                root.jump(FileSearchState.rows.length, event.modifiers.shift);
+            }
+            accept
+        }
+
+        key-pressed(event) => {
+            if (!self.visible || !self.has-focus) {
+                return accept;
+            }
+            if ((event.text == "a" || event.text == "A") && event.modifiers.control && !event.modifiers.shift && !event.modifiers.alt && !event.modifiers.meta) {
+                FileSearchState.focus_all();
+            }
+            accept
+        }
+    }
+}

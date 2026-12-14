@@ -119,6 +119,7 @@ impl SharedModels {
                 .shared_disk_usage_state
                 .as_ref()
                 .map(|x| x.save_all_in_one(cd, "results_disk_usage")),
+            ActiveTab::FileSearch => None,
             ActiveTab::Settings | ActiveTab::About => panic!("Cannot save results for settings or about tab"),
         };
 
@@ -193,7 +194,7 @@ impl SharedModels {
                 .shared_video_optimizer_state
                 .as_ref()
                 .map(czkawka_core::common::tool_data::CommonData::get_use_reference_folders),
-            ActiveTab::DiskUsage => None,
+            ActiveTab::DiskUsage | ActiveTab::FileSearch => None,
             ActiveTab::Settings | ActiveTab::About => {
                 panic!("Cannot get use reference folders for settings or about tab")
             }

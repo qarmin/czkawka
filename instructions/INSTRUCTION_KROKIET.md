@@ -89,7 +89,7 @@ The main window has six areas:
 
 ### Left panel - tool list
 
-Available tools: Duplicate Files, Empty Folders, Big Files, Empty Files, Temporary Files, Similar Images, Similar Videos, Music Duplicates, Invalid Symlinks, Broken Files, Bad Extensions, Bad Names, Exif Remover, Video Optimizer, Disk Usage.
+Available tools: Duplicate Files, Empty Folders, Big Files, Empty Files, Temporary Files, Similar Images, Similar Videos, Music Duplicates, Invalid Symlinks, Broken Files, Bad Extensions, Bad Names, Exif Remover, Video Optimizer, Disk Usage, File Search.
 
 Three separate markers show the state of a tool in the left panel: the selected tool has a highlighted background, a tool that is scanning shows a progress line (one segment per scan stage), and a tool whose scan finished while another tool was open gets a tinted background until you open it. Independently of these, the icon of every tool that currently has at least one result is colored, and it turns back to normal when the results are removed or cleared.
 
@@ -350,6 +350,19 @@ Shows what takes space on disk as a Treemap (nested rectangles) or Rings (sunbur
 - Options (popup, not saved in presets, reset on restart): Ignore excluded items (on by default: the excluded items patterns are not applied), Ignore excluded folders (off by default), File type detection (Extension only / Content of large files - default, files of at least 1 MiB / Content of all files; only for files with an unknown extension), and Detail sliders: Group entries smaller than (1/100 to 1/10000000 of the parent, default 1/1000000), Smallest entry shown (1-10 px, default 1) and Folders narrower than this are one block (0-60 px, 0 = off).
 - Symlinks are not followed and have size 0, hard links are counted once per name, sizes are file sizes (not allocated space), other filesystems stay excluded.
 - Known limitation: Move to trash currently only removes the item from the chart; the file is not yet moved to the trash.
+
+### File Search
+
+Lists every file and folder from the Included Paths in one flat list, like a file search tool. Scan once, then filter, sort and delete without scanning again. The size of a folder is the sum of everything inside it.
+
+- The filter field narrows the list as you type. The text is searched in the name and letter case is ignored by default; the buttons next to the field turn on Regex, Match case and Full path (search the whole path, not only the name). An invalid regular expression is reported and leaves the list unchanged.
+- The icons below the field filter by type (folders, audio, video, images, archives, documents, code and data, disk images, programs and libraries, other); hover an icon to see its name and how many entries of that type match the text filter. Dimmed icons are hidden types; with no type chosen everything is shown.
+- Click a column header to sort, click again to reverse.
+- Click selects a row, Ctrl+click toggles it, Shift+click selects a range, the check box toggles one row. Select all, Deselect all and Invert selection work on the rows currently shown.
+- The Trash and Delete buttons act on the selected rows that are shown, after a confirmation with the number of files, folders and their size. A selected folder is removed with everything inside; rows selected inside a selected folder are not counted twice. Deleted entries disappear from the list and folder sizes are updated, no rescan is needed.
+- Double click or the right click menu: open the item, open the parent folder, copy the path.
+- Options (popup): Ignore excluded items (on by default, so hidden folders and caches are listed), Ignore excluded folders (off by default), File type detection (Extension only - default / Content of large files / Content of all files).
+- Symlinks are listed but not followed, a hard-linked file is counted once in folder sizes, sizes are file sizes (not allocated space), other filesystems stay excluded.
 
 ---
 

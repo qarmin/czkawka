@@ -77,7 +77,11 @@ pub(crate) fn wire_scan(
             let win = weak.upgrade().expect("MainWindow dropped in on_tool_changed");
 
             match tool {
-                ActiveTool::Home | ActiveTool::DiskUsage | ActiveTool::Directories | ActiveTool::Settings => {
+                ActiveTool::Home
+                | ActiveTool::DiskUsage
+                | ActiveTool::FileSearch
+                | ActiveTool::Directories
+                | ActiveTool::Settings => {
                     win.global::<AppState>().set_selected_count(0);
                 }
                 _ => {
@@ -113,6 +117,7 @@ fn clear_tool_results(win: &MainWindow, tool: ActiveTool) {
         ActiveTool::ExifRemover => win.set_exif_remover_model(empty_entries()),
         ActiveTool::SimilarVideos => win.set_similar_videos_model(empty_entries()),
         ActiveTool::DiskUsage => crate::disk_usage::clear_results(win),
+        ActiveTool::FileSearch => crate::file_search::clear_results(win),
         ActiveTool::Home | ActiveTool::Directories | ActiveTool::Settings => {}
     }
     win.global::<AppState>().set_selected_count(0);
@@ -360,6 +365,11 @@ fn build_scan_request(
             }
         }
         ActiveTool::DiskUsage => ScanRequest::DiskUsage {
+            dirs,
+            filters,
+            accurate_categories: win.global::<DiskUsageSettings>().get_accurate_categories(),
+        },
+        ActiveTool::FileSearch => ScanRequest::FileSearch {
             dirs,
             filters,
             accurate_categories: win.global::<DiskUsageSettings>().get_accurate_categories(),

@@ -111,12 +111,12 @@ fn share(size: u64, total: u64) -> String {
     }
 }
 
-fn category_color(category: FileCategory) -> slint::Color {
+pub(crate) fn category_color(category: FileCategory) -> slint::Color {
     let [red, green, blue] = category.color();
     slint::Color::from_rgb_u8(red, green, blue)
 }
 
-pub(super) fn category_name(category: FileCategory) -> String {
+pub(crate) fn category_name(category: FileCategory) -> String {
     match category {
         FileCategory::Folder => flk!("disk_usage_category_folder"),
         FileCategory::Audio => flk!("disk_usage_category_audio"),

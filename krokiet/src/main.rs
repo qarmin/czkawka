@@ -62,6 +62,7 @@ use crate::{
     connect_translation::connect_translations,
     create_calculate_task_size::create_calculate_task_size,
     disk_usage::connect_disk_usage,
+    file_search::connect_file_search,
     help::connect_help,
     save_on_exit::SaveOnExit,
     set_initial_gui_info::set_initial_gui_infos,
@@ -94,6 +95,7 @@ mod connect_translation;
 mod create_calculate_task_size;
 mod disk_usage;
 mod file_actions;
+mod file_search;
 mod gpu_info;
 mod help;
 mod localizer_krokiet;
@@ -242,6 +244,7 @@ fn main() {
         Arc::clone(&audio_player),
     );
     connect_disk_usage(&app, Arc::clone(&shared_models));
+    connect_file_search(&app);
     connect_stop_button(&app, scan_sessions, stop_flag.clone());
     connect_open_items(&app);
     connect_progress_gathering(&app, progress_receiver);
@@ -309,6 +312,8 @@ fn main() {
         }
     }
     notification_manager::wait_for_pending_notifications();
+    // The OS frees the memory of the process at once, while dropping the models and tables of millions of rows by hand delays the exit by ~100 ms
+    process::exit(0);
 }
 
 pub fn show_critical_error(error: String) {

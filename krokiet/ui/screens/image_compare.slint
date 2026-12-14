@@ -541,6 +541,9 @@ export component ImageCompareOverlay inherits Rectangle {
                         height: 26px; spacing: 2px;
                         Button {
                             icon: @image-url("../icons/arrow-left.svg"); colorize-icon: true; height: parent.height; horizontal-stretch: 1;
+                            Tooltip {
+                                text: @markdown("\{Translations.tooltip_compare_set_left_text}");
+                            }
                             checked: idx == GuiState.compare_left_idx;
                             enabled: idx != GuiState.compare_right_idx;
                             clicked => { Callabler.compare_set_left(idx); }
@@ -549,11 +552,17 @@ export component ImageCompareOverlay inherits Rectangle {
                             width: 38px; height: parent.height;
                             icon: img.checked ? @image-url("../icons/check.svg") : @image-url("../icons/square.svg");
                             colorize-icon: true;
+                            Tooltip {
+                                text: @markdown("\{Translations.tooltip_compare_toggle_text}");
+                            }
                             checked: img.checked;
                             clicked => { Callabler.compare_toggle_checkbox(idx); }
                         }
                         Button {
                             icon: @image-url("../icons/arrow-right.svg"); colorize-icon: true; height: parent.height; horizontal-stretch: 1;
+                            Tooltip {
+                                text: @markdown("\{Translations.tooltip_compare_set_right_text}");
+                            }
                             checked: idx == GuiState.compare_right_idx;
                             enabled: idx != GuiState.compare_left_idx;
                             clicked => { Callabler.compare_set_right(idx); }

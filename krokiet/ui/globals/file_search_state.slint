@@ -1,0 +1,63 @@
+export struct FileSearchRow {
+    name: string,
+    path: string,
+    size_text: string,
+    modified_text: string,
+    category_text: string,
+    // Index of the FileCategory, picks the icon of the Type column
+    category: int,
+    is_directory: bool,
+    // Highlighted by a click, separate from the checkbox that the actions work on
+    focused: bool,
+    checked: bool,
+}
+
+export struct FileSearchChip {
+    name: string,
+    count_text: string,
+    color: color,
+    active: bool,
+}
+
+// Columns of the list, the same order as the sort keys in file_search/view.rs
+export enum FileSearchColumn {
+    Name,
+    Path,
+    Size,
+    Modified,
+    Category,
+}
+
+// State of the file search tool; its options are saved in the presets (settings/file_search.rs)
+export global FileSearchState {
+    in-out property <[FileSearchRow]> rows: [];
+    in-out property <[FileSearchChip]> chips: [];
+    in-out property <string> query;
+    in-out property <bool> regex: false;
+    in-out property <bool> case_sensitive: false;
+    in-out property <bool> full_path: false;
+    // Whole name must match; blocks `full_path`
+    in-out property <bool> exact_match: false;
+    in-out property <bool> regex_invalid: false;
+    in-out property <FileSearchColumn> sort_column: FileSearchColumn.Size;
+    in-out property <bool> sort_descending: true;
+    in-out property <bool> has_results: false;
+    in-out property <bool> busy: false;
+    in-out property <string> status_text;
+    in-out property <string> selected_text;
+    in-out property <bool> has_selected: false;
+    in-out property <bool> ignore_excluded_items: true;
+    in-out property <bool> ignore_excluded_directories: false;
+    in-out property <int> content_detection_index: 0;
+
+    callback filter_changed();
+    callback chip_toggled(int);
+    callback sort_clicked(FileSearchColumn);
+    callback row_clicked(int, bool, bool);
+    callback row_checked_toggled(int);
+    callback toggle_checked_on_focused();
+    callback focus_all();
+    callback open_row(int);
+    callback open_row_parent(int);
+    callback copy_row_path(int);
+}

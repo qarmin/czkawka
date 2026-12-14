@@ -1,0 +1,34 @@
+import { ColorPalette } from "../globals/color_palette.slint";
+
+// Icon-only toggle with a tooltip, used for file types and chart options
+export component CategoryToggle inherits Rectangle {
+    in property <image> icon;
+    in property <color> accent;
+    in property <bool> active;
+    in property <string> tip;
+    callback toggled();
+
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: touch_area.has-hover ? ColorPalette.tab_hovered_color : transparent;
+
+    Image {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 18px;
+        height: 18px;
+        source: root.icon;
+        colorize: root.active ? root.accent : ColorPalette.hint_color.with-alpha(0.45);
+    }
+
+    touch_area := TouchArea {
+        clicked => {
+            root.toggled();
+        }
+    }
+
+    Tooltip {
+        text: @markdown("\{root.tip}");
+    }
+}

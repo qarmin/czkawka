@@ -1,0 +1,131 @@
+import { LineEdit, Palette } from "std-widgets.slint";
+import { FileSearchIcons } from "../globals/file_search_icons.slint";
+import { FileSearchState } from "../globals/file_search_state.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
+import { FontSizes } from "../globals/fonts.slint";
+import { Translations } from "../globals/translations.slint";
+import { FileSearchTable } from "../components/file_search_table.slint";
+import { CategoryToggle } from "../components/category_toggle.slint";
+
+component OptionToggle inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> enabled: true;
+    callback toggled();
+
+    height: 26px;
+    opacity: root.enabled ? 1.0 : 0.4;
+    width: label.preferred-width + 16px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: root.active ? ColorPalette.accent_color : Palette.foreground.with-alpha(touch.has-hover ? 0.55 : 0.2);
+    background: root.active ? ColorPalette.accent_color.with-alpha(0.25) : touch.has-hover ? ColorPalette.tab_hovered_color : transparent;
+
+    label := Text {
+        text: root.text;
+        font-size: FontSizes.normal;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            if (root.enabled) {
+                root.toggled();
+            }
+        }
+    }
+}
+
+export component FileSearchView inherits Rectangle {
+    VerticalLayout {
+        spacing: 5px;
+
+        HorizontalLayout {
+            vertical-stretch: 0;
+            spacing: 6px;
+            LineEdit {
+                horizontal-stretch: 1;
+                placeholder-text: Translations.file_search_filter_placeholder_text;
+                text <=> FileSearchState.query;
+                accessible-label: Translations.file_search_filter_placeholder_text;
+                edited(text) => {
+                    FileSearchState.filter_changed();
+                }
+            }
+
+            OptionToggle {
+                text: Translations.file_search_regex_text;
+                active: FileSearchState.regex;
+                toggled => {
+                    FileSearchState.regex = !FileSearchState.regex;
+                    FileSearchState.filter_changed();
+                }
+            }
+
+            OptionToggle {
+                text: Translations.file_search_case_sensitive_text;
+                active: FileSearchState.case_sensitive;
+                toggled => {
+                    FileSearchState.case_sensitive = !FileSearchState.case_sensitive;
+                    FileSearchState.filter_changed();
+                }
+            }
+
+            OptionToggle {
+                text: Translations.file_search_exact_match_text;
+                active: FileSearchState.exact_match;
+                toggled => {
+                    FileSearchState.exact_match = !FileSearchState.exact_match;
+                    if (FileSearchState.exact_match) {
+                        FileSearchState.full_path = false;
+                    }
+                    FileSearchState.filter_changed();
+                }
+            }
+
+            OptionToggle {
+                text: Translations.file_search_full_path_text;
+                active: FileSearchState.full_path;
+                enabled: !FileSearchState.exact_match;
+                toggled => {
+                    FileSearchState.full_path = !FileSearchState.full_path;
+                    FileSearchState.filter_changed();
+                }
+            }
+        }
+
+        if FileSearchState.regex_invalid: Text {
+            vertical-stretch: 0;
+            text: Translations.file_search_regex_invalid_text;
+            font-size: FontSizes.small;
+            color: ColorPalette.error_text_color;
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 0;
+            spacing: 2px;
+            for chip[index] in FileSearchState.chips: CategoryToggle {
+                icon: FileSearchIcons.category[index];
+                accent: chip.color;
+                active: chip.active;
+                tip: chip.name + " (" + chip.count_text + ")";
+                toggled => {
+                    FileSearchState.chip_toggled(index);
+                }
+            }
+        }
+
+        FileSearchTable {
+            vertical-stretch: 1;
+        }
+
+        Text {
+            vertical-stretch: 0;
+            text: FileSearchState.status_text + (FileSearchState.has_selected ? "  |  " + FileSearchState.selected_text : "");
+            font-size: FontSizes.normal;
+            overflow: elide;
+        }
+    }
+}

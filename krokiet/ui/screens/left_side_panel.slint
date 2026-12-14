@@ -3,6 +3,7 @@ import { ActiveTab, BottomPanelVisibility, SingleMainListModel, TabScan } from "
 import { ColorPalette } from "../globals/color_palette.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { DiskUsageState } from "../globals/disk_usage_state.slint";
+import { FileSearchState } from "../globals/file_search_state.slint";
 import { Callabler } from "../globals/callabler.slint";
 import { FontSizes } from "../globals/fonts.slint";
 import { Translations } from "../globals/translations.slint";
@@ -125,6 +126,7 @@ export component LeftSidePanel {
             Translations.tool_video_optimizer_text,
             Translations.tool_bad_names_text,
             Translations.tool_disk_usage_text,
+            Translations.tool_file_search_text,
         ];
     }
 
@@ -167,6 +169,7 @@ export component LeftSidePanel {
         if (tab == ActiveTab.ExifRemover) { return root.exif_remover_model.length > 0; }
         if (tab == ActiveTab.VideoOptimizer) { return root.video_optimizer_model.length > 0; }
         if (tab == ActiveTab.DiskUsage) { return DiskUsageState.has_results; }
+        if (tab == ActiveTab.FileSearch) { return FileSearchState.rows.length > 0; }
         return false;
     }
 

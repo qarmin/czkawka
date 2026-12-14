@@ -9,6 +9,7 @@ mod disk_usage;
 mod file_actions;
 #[cfg(target_os = "android")]
 mod file_picker_android;
+mod file_search;
 pub mod localizer_cedinia;
 mod model;
 mod notifications;

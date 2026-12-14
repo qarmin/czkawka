@@ -10,6 +10,8 @@ import { ResultsList } from "screens/results_list.slint";
 import { SimilarImagesGallery } from "screens/similar_images_gallery.slint";
 import { ImageCompareOverlay } from "screens/image_compare.slint";
 import { DiskUsageScreen } from "screens/disk_usage_screen.slint";
+import { FileSearchScreen } from "screens/file_search_screen.slint";
+import { FileSearchChip, FileSearchRow, FileSearchState } from "globals/file_search_state.slint";
 import { DiskUsageRow, DiskUsageState } from "globals/disk_usage_state.slint";
 import { SettingsScreen } from "screens/settings_screen.slint";
 import { HomeScreen } from "screens/home_screen.slint";
@@ -17,7 +19,7 @@ import { DirectoriesScreen } from "screens/directories_screen.slint";
 import { TouchButton } from "components/buttons/touch_button.slint";
 import { Translations } from "globals/translations.slint";
 
-export { AppState, DiskUsageRow, DiskUsageSettings, DiskUsageState, GeneralSettings, DuplicateSettings, SimilarImagesSettings, BigFilesSettings, SameMusicSettings, BrokenFilesSettings, BadNamesSettings, TemporaryFilesSettings, SimilarVideosSettings, Translations }
+export { AppState, FileSearchChip, FileSearchRow, FileSearchState, DiskUsageRow, DiskUsageSettings, DiskUsageState, GeneralSettings, DuplicateSettings, SimilarImagesSettings, BigFilesSettings, SameMusicSettings, BrokenFilesSettings, BadNamesSettings, TemporaryFilesSettings, SimilarVideosSettings, Translations }
 export component MainWindow inherits Window {
     title: "Cedinia";
     background: CediniaColors.bg_primary;
@@ -64,6 +66,7 @@ export component MainWindow inherits Window {
                  : AppState.active_tool == ActiveTool.ExifRemover      ? Translations.tool_exif_remover_text
                  : AppState.active_tool == ActiveTool.SimilarVideos    ? Translations.tool_similar_videos_text
                  : AppState.active_tool == ActiveTool.DiskUsage        ? Translations.tool_disk_usage_text
+                 : AppState.active_tool == ActiveTool.FileSearch       ? Translations.tool_file_search_text
                  : AppState.active_tool == ActiveTool.Directories      ? Translations.tool_directories_text
                  : AppState.active_tool == ActiveTool.Settings         ? Translations.tool_settings_text
                  : "Cedinia";
@@ -203,6 +206,11 @@ export component MainWindow inherits Window {
             }
 
             if AppState.active_tool == ActiveTool.DiskUsage : DiskUsageScreen {
+                height: parent.height;
+                width: parent.width;
+            }
+
+            if AppState.active_tool == ActiveTool.FileSearch : FileSearchScreen {
                 height: parent.height;
                 width: parent.width;
             }

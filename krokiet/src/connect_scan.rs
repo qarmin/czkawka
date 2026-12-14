@@ -9,6 +9,7 @@ mod duplicate;
 mod empty_files;
 mod empty_folders;
 mod exif_remover;
+mod file_search;
 mod invalid_symlinks;
 mod rows;
 mod same_music;
@@ -37,7 +38,7 @@ pub(crate) use crate::connect_scan::{
     },
 };
 use crate::{
-    ActiveTab, DiskUsageState, MainWindow,
+    ActiveTab, DiskUsageState, FileSearchState, MainWindow,
     audio_player::AudioPlayer,
     common::{check_if_all_included_dirs_are_referenced, check_if_there_are_any_included_folders},
     connect_row_selection::{checker::set_number_of_enabled_items, reset_selection},
@@ -51,6 +52,7 @@ use crate::{
         empty_files::scan_empty_files,
         empty_folders::scan_empty_folders,
         exif_remover::scan_exif_remover,
+        file_search::scan_file_search,
         invalid_symlinks::scan_invalid_symlinks,
         same_music::scan_similar_music,
         similar_images::scan_similar_images,
@@ -78,6 +80,9 @@ pub struct ScanData {
     pub disk_usage_content_detection: ContentDetection,
     pub disk_usage_ignore_excluded_items: bool,
     pub disk_usage_ignore_excluded_directories: bool,
+    pub file_search_content_detection: ContentDetection,
+    pub file_search_ignore_excluded_items: bool,
+    pub file_search_ignore_excluded_directories: bool,
 }
 
 pub struct MessagesData {
@@ -132,6 +137,11 @@ pub(crate) fn connect_scan_button(
             ),
             disk_usage_ignore_excluded_items: app.global::<DiskUsageState>().get_ignore_excluded_items(),
             disk_usage_ignore_excluded_directories: app.global::<DiskUsageState>().get_ignore_excluded_directories(),
+            file_search_content_detection: content_detection_from_index(
+                app.global::<FileSearchState>().get_content_detection_index(),
+            ),
+            file_search_ignore_excluded_items: app.global::<FileSearchState>().get_ignore_excluded_items(),
+            file_search_ignore_excluded_directories: app.global::<FileSearchState>().get_ignore_excluded_directories(),
         };
 
         match active_tab {
@@ -150,9 +160,19 @@ pub(crate) fn connect_scan_button(
             ActiveTab::ExifRemover => scan_exif_remover(a, scan_data),
             ActiveTab::VideoOptimizer => scan_video_optimizer(a, scan_data),
             ActiveTab::DiskUsage => scan_disk_usage(a, scan_data),
+            ActiveTab::FileSearch => scan_file_search(a, scan_data),
             ActiveTab::Settings | ActiveTab::About => panic!("Button should be disabled"),
         }
     });
+}
+
+/// A stopped File Search or Disk Usage scan lists only what was read so far, so its sizes and counts are not exact.
+fn warn_if_incomplete(summary: String, stopped_search: bool) -> String {
+    if stopped_search {
+        flk!("rust_scan_stopped_incomplete", summary = summary)
+    } else {
+        summary
+    }
 }
 
 fn get_dt_timestamp_string(timestamp: u64) -> String {

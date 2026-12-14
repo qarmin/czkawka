@@ -66,6 +66,9 @@ component PathRow inherits Rectangle {
                 width: 50px;
                 icon: @image-url("../../icons/krokiet_delete.svg");
                 colorize-icon: true;
+                Tooltip {
+                    text: @markdown("\{Translations.tooltip_remove_path_text}");
+                }
                 clicked => { root.delete_clicked(); }
             }
         }

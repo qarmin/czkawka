@@ -372,7 +372,7 @@ export component MainList {
             video_optimizer.reset_selection();
         } else if (active_tab == ActiveTab.BadNames) {
             bad_names.reset_selection();
-        } else if (active_tab == ActiveTab.DiskUsage || active_tab == ActiveTab.Settings || active_tab == ActiveTab.About) {
+        } else if (active_tab == ActiveTab.DiskUsage || active_tab == ActiveTab.FileSearch || active_tab == ActiveTab.Settings || active_tab == ActiveTab.About) {
             // These tabs have no results list
         } else {
             debug("Non handled reset selection in main_lists.slint");
@@ -408,7 +408,7 @@ export component MainList {
             video_optimizer.scan_started();
         } else if (GuiState.active_tab == ActiveTab.BadNames) {
             bad_names.scan_started();
-        } else if (GuiState.active_tab == ActiveTab.DiskUsage || GuiState.active_tab == ActiveTab.Settings || GuiState.active_tab == ActiveTab.About) {
+        } else if (GuiState.active_tab == ActiveTab.DiskUsage || GuiState.active_tab == ActiveTab.FileSearch || GuiState.active_tab == ActiveTab.Settings || GuiState.active_tab == ActiveTab.About) {
             // These tabs have no results list
         } else {
             debug("Non handled scan started in main_lists.slint");
