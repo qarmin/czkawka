@@ -835,7 +835,7 @@ mod tests {
         };
 
         #[cfg(target_family = "windows")]
-        return crate::common::normalize_windows_path(&canonicalized);
+        return crate::common::normalize_windows_root(&canonicalized);
         #[cfg(not(target_family = "windows"))]
         return canonicalized;
     }
