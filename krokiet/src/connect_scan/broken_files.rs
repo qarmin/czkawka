@@ -3,7 +3,7 @@ use std::thread;
 use czkawka_core::{
     common::{
         consts::DEFAULT_THREAD_SIZE,
-        format_time, split_path, split_path_compare,
+        split_path, split_path_compare,
         tool_data::CommonData,
         traits::{ResultEntry, Search},
     },
@@ -101,7 +101,7 @@ fn write_broken_files_results(
     stopped_search: bool,
     size: u64,
 ) {
-    let scanning_time_str = format_time(info.scanning_time);
+    let scanning_time_str = crate::screenshots::scan_time(info.scanning_time);
     let items_found = info.number_of_broken_files;
 
     app.set_broken_files_model(rows_into_model(rows));

@@ -3,7 +3,7 @@ use std::thread;
 use czkawka_core::{
     common::{
         consts::DEFAULT_THREAD_SIZE,
-        format_time, split_path, split_path_compare,
+        split_path, split_path_compare,
         tool_data::CommonData,
         traits::{ResultEntry, Search},
     },
@@ -62,7 +62,7 @@ fn write_empty_folders_results(
     sd: ScanData,
     stopped_search: bool,
 ) {
-    let scanning_time_str = format_time(info.scanning_time);
+    let scanning_time_str = crate::screenshots::scan_time(info.scanning_time);
     let items_found = info.number_of_empty_folders;
 
     app.set_empty_folder_model(rows_into_model(rows));

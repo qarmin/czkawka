@@ -1,7 +1,7 @@
 use std::thread;
 
 use czkawka_core::{
-    common::{consts::DEFAULT_THREAD_SIZE, format_time, split_path, tool_data::CommonData, traits::Search},
+    common::{consts::DEFAULT_THREAD_SIZE, split_path, tool_data::CommonData, traits::Search},
     tools::{
         similar_videos::core::{format_bitrate_opt, format_duration_opt},
         video_optimizer,
@@ -114,7 +114,7 @@ fn write_video_optimizer_transcode_results(
     sd: ScanData,
     stopped_search: bool,
 ) {
-    let scanning_time_str = format_time(info.scanning_time);
+    let scanning_time_str = crate::screenshots::scan_time(info.scanning_time);
     let items_found = info.number_of_videos_to_transcode;
 
     app.set_video_optimizer_model(rows_into_model(rows));
@@ -146,7 +146,7 @@ fn write_video_optimizer_crop_results(
     sd: ScanData,
     stopped_search: bool,
 ) {
-    let scanning_time_str = format_time(info.scanning_time);
+    let scanning_time_str = crate::screenshots::scan_time(info.scanning_time);
     let items_found = info.number_of_videos_to_crop;
 
     app.set_video_optimizer_model(rows_into_model(rows));

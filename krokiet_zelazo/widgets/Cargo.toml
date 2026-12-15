@@ -1,0 +1,15 @@
+[package]
+name = "krokiet_zelazo_widgets"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+zelazo = { path = "../../../zelazo/crates/zelazo", default-features = false, features = ["svg"] }
+
+[dev-dependencies]
+zelazo = { path = "../../../zelazo/crates/zelazo", default-features = false, features = ["svg", "test"] }

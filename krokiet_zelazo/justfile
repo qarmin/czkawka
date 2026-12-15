@@ -1,0 +1,70 @@
+# Experimental Krokiet on zelazo: its own cargo workspace, not a member of the czkawka one. Same vocabulary as the other projects.
+
+set export := true
+
+default:
+    @just --list
+
+# the real application (scans the disk), debug
+[group('run')]
+run *args:
+    cargo run -- {{args}}
+
+# the real application, release
+[group('run')]
+runr *args:
+    cargo run --profile fast_release -- {{args}}
+
+# the mock application: made-up results, nothing on disk is touched, safe to click everything
+[group('run')]
+run-mock *args:
+    cargo run -- --mock {{args}}
+
+# one picture of the mock into tmp/screens: just shot --state duplicates
+[group('run')]
+shot *args:
+    mkdir -p tmp/screens
+    cargo run -- --mock --png tmp/screens/krokiet_zelazo.png {{args}}
+
+# one page (0 to 4) of the widget gallery into tmp/screens: every widget in every state
+[group('run')]
+gallery page="0":
+    mkdir -p tmp/screens
+    cargo run -- --png tmp/screens/gallery{{page}}.png --gallery {{page}} --window 1100x900
+
+# clippy with automatic fixes, no formatting: the check after every change
+[group('check')]
+lint-noformat:
+    bash scripts/timed.sh lint-noformat cargo clippy --fix --allow-dirty --all-targets --all-features -- -D warnings
+
+# formatting and clippy: before a commit
+[group('check')]
+lint:
+    cargo +nightly fmt --all
+    cargo fmt --all
+    just lint-noformat
+
+[group('check')]
+fix: lint
+
+# tests, the whole crate or one test: just test every_tool
+[group('check')]
+test *args:
+    bash scripts/timed.sh test cargo test {{args}}
+
+# profile the debug build with samply (needs perf_event_paranoid <= 1): just samply --mock
+[group('profiling')]
+samply *args:
+    cargo build --profile debugfull
+    samply record target/debugfull/krokiet_zelazo {{args}}
+
+# profile the release build with full debug info (the usual one): just samplyrd --mock
+[group('profiling')]
+samplyrd *args:
+    cargo build --profile rdebug
+    samply record target/rdebug/krokiet_zelazo {{args}}
+
+# run the real application and record the session into tmp/capture/<time>: the messages you cause (clicks, typing, scans) with their timing, every frame with its stage times and a samply profile. just capture, or just capture --mock
+[group('profiling')]
+capture *args:
+    bash scripts/capture.sh {{args}}

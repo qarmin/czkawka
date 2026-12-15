@@ -89,17 +89,43 @@ impl Filter {
     }
 
     pub fn apply(&self, table: &EntryTable) -> FilterResult {
-        let (indices, category_counts) = table
-            .entries
-            .par_iter()
-            .enumerate()
+        self.collect(
+            table
+                .entries
+                .par_iter()
+                .enumerate()
+                .map(|(index, entry)| (index as u32, Some(entry))),
+            table,
+        )
+    }
+
+    /// Like [`apply`](Self::apply), but looks only at `candidates` (entry indices) and keeps their order: a refined query
+    /// searches the matches of the shorter one, and candidates sorted by size give results sorted by size without a sort.
+    pub fn apply_among(&self, table: &EntryTable, candidates: &[u32]) -> FilterResult {
+        self.collect(
+            candidates
+                .par_iter()
+                .map(|&index| (index, table.entries.get(index as usize))),
+            table,
+        )
+    }
+
+    fn collect<'a>(
+        &self,
+        entries: impl IndexedParallelIterator<Item = (u32, Option<&'a crate::tools::file_search::entry::Entry>)>,
+        table: &EntryTable,
+    ) -> FilterResult {
+        let (indices, category_counts) = entries
             .fold(
                 || (Vec::new(), [0_usize; CATEGORY_COUNT]),
                 |(mut indices, mut counts), (index, entry)| {
-                    if !entry.removed && self.matches_text(table, index as u32) {
+                    let Some(entry) = entry else {
+                        return (indices, counts);
+                    };
+                    if !entry.removed && self.matches_text(table, index) {
                         counts[entry.category as usize] += 1;
                         if self.categories.contains(entry.category) {
-                            indices.push(index as u32);
+                            indices.push(index);
                         }
                     }
                     (indices, counts)

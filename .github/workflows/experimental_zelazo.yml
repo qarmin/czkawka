@@ -1,0 +1,93 @@
+name: 🧪 Experimental zelazo Krokiet
+
+# Krokiet rebuilt on https://github.com/qarmin/zelazo (krokiet_zelazo/, its own cargo workspace, not a member of the main one).
+# Experimental: binaries are named *_experimental_zelazo_krokiet_* and published only to the Nightly release.
+
+on:
+  push:
+    paths:
+      - 'krokiet_zelazo/**'
+      - 'czkawka_core/**'
+      - '.github/workflows/experimental_zelazo.yml'
+  pull_request:
+    paths:
+      - 'krokiet_zelazo/**'
+      - 'czkawka_core/**'
+      - '.github/workflows/experimental_zelazo.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    working-directory: krokiet_zelazo
+
+jobs:
+  checks:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup rust version
+        run: rustup default 1.99.0 && rustup component add clippy rustfmt
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --profile fastci
+
+  build:
+    needs: checks
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-26.04, name: linux_experimental_zelazo_krokiet_x86_64, bin: krokiet_zelazo }
+          - { runner: ubuntu-26.04-arm, name: linux_experimental_zelazo_krokiet_arm64, bin: krokiet_zelazo }
+          - { runner: windows-2025, name: windows_experimental_zelazo_krokiet.exe, bin: krokiet_zelazo.exe }
+          - { runner: macos-15, name: mac_experimental_zelazo_krokiet_arm64, bin: krokiet_zelazo }
+          - { runner: macos-15-intel, name: mac_experimental_zelazo_krokiet_x86_64, bin: krokiet_zelazo }
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup rust version
+        run: rustup default 1.99.0
+
+      - name: Build Release
+        if: ${{ github.ref == 'refs/heads/master' }}
+        shell: bash
+        run: |
+          cargo build --release
+          mv target/release/${{ matrix.bin }} ../${{ matrix.name }}
+
+      - name: Build Debug
+        if: ${{ github.ref != 'refs/heads/master' }}
+        shell: bash
+        run: |
+          cargo build --profile fastci
+          mv target/fastci/${{ matrix.bin }} ../${{ matrix.name }}
+
+      - name: Store
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.name }}
+
+      - name: Release
+        if: ${{ github.ref == 'refs/heads/master' && vars.HAVE_PAT_REPOSITORY_TOKEN == '1' }}
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: "Nightly"
+          files: ${{ matrix.name }}
+          token: ${{ secrets.PAT_REPOSITORY }}

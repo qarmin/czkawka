@@ -4156,6 +4156,7 @@ dependencies = [
  "i-slint-backend-testing",
  "i18n-embed",
  "i18n-embed-fl",
+ "image",
  "log",
  "notify-rust",
  "num_enum",

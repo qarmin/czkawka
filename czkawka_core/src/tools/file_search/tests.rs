@@ -316,3 +316,18 @@ fn removal_shrinks_ancestors_and_hides_entries() {
     assert!(!visible.contains(&docs) && !visible.contains(&notes));
     assert!(!visible.contains(&index_of(table, "readme.txt")));
 }
+
+#[test]
+fn apply_among_keeps_the_order_of_its_candidates_and_skips_the_rest() {
+    let temp_dir = sample_tree();
+    let tool = scan(temp_dir.path(), Vec::new());
+    let table = tool.get_table();
+    let filter = Filter::new(&FilterParams::default()).unwrap();
+
+    let everything = filter.apply(table);
+    let candidates: Vec<u32> = everything.indices.iter().rev().copied().take(3).collect();
+    let among = filter.apply_among(table, &candidates);
+    assert_eq!(among.indices, candidates);
+    assert_eq!(among.category_counts.iter().sum::<usize>(), 3);
+    assert!(filter.apply_among(table, &[u32::MAX]).indices.is_empty());
+}
