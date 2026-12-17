@@ -2,15 +2,12 @@
 
 Status: to report / reported / fixed upstream / pitfall (not a bug). Nothing is reported upstream without asking the owner.
 
-## 1. zelazo (path dependency on the local checkout)
+## 1. zelazo (git dependency on qarmin/zelazo)
 
-zelazo is used as `path = "../../zelazo/crates/zelazo"` (and `../../../zelazo` in `widgets/`), a sibling checkout of the repository next to `czkawka`. Fixes the port needs are made there (never pushed or reported without asking) and recorded below with their status.
+zelazo is used as `git = "https://github.com/qarmin/zelazo"` (default branch) in the root and in `widgets/`. Fixes the port needs are made in a local checkout, pushed after asking, and recorded below with their status. `just update-zelazo` moves the locked revision, `just check-deps` verifies the build. Pin `branch` or `rev` while a needed change is not yet on the default branch.
 
 ### 1.1 The `zelazo` facade did not re-export everything an application needs
-Fixed: `behavior`, `gpu`, `text`, `text_core`, `video` are re-exported. Status: fixed in local zelazo.
-
-### 1.2 A git dependency cannot point at a local checkout without a patch
-Gone with the path dependency. Status: fixed (CI of this repository needs the zelazo checkout next to `czkawka` until zelazo is published).
+Fixed: `behavior`, `gpu`, `text`, `text_core`, `video` are re-exported. Status: fixed in zelazo (verify it is on the default branch).
 
 ## 2. Symphonia (PR 635, branch `all_decoders` of qarmin/Symphonia, 0.6.1)
 
@@ -39,28 +36,28 @@ Now public (`czkawka_core/src/common/config_cache_path.rs`), so an integration t
 ## 5. zelazo (more, all fixed in the local checkout)
 
 ### 5.1 `zelazo::app::Sender` was not exported
-`pub use inbox::{Inbox, Sender}` now. Status: fixed in local zelazo. The port has no helper that takes a `Sender` yet (`real_scan.rs` passes its closure).
+`pub use inbox::{Inbox, Sender}` now. Status: fixed in zelazo (verify it is on the default branch). The port has no helper that takes a `Sender` yet (`real_scan.rs` passes its closure).
 
 ### 5.2 A long text in a fixed height row wraps and overflows
 `text()` wraps by default, so a long path made the row grow 2 px past its box (`W-LAYOUT-003`). The fix is an explicit ellipsis (`controls::text_line`). Status: pitfall; the diagnostic found it, which is what it is for.
 
 ### 5.3 A pointer event did not say which button
-`PointerPress::button` and `Element::on_middle_press` now exist; the table header locks a column on a middle click as Krokiet does (`widgets/src/table.rs`). Status: fixed in local zelazo.
+`PointerPress::button` and `Element::on_middle_press` now exist; the table header locks a column on a middle click as Krokiet does (`widgets/src/table.rs`). Status: fixed in zelazo (verify it is on the default branch).
 
 ### 5.4 No folder chooser without zenity or kdialog
 `FileDialog` falls back to the XDG desktop portal with zelazo's `file-portal` feature (enabled in `Cargo.toml`). Written without a portal to test against: untested on a real desktop, see `docs/TODO.md`. Status: fixed in local zelazo (to verify).
 
 ### 5.5 The application was not told when the window is resized or closed
-`App::window_resized` (a message, the first one comes with the first frame), `ViewCx::window_size` and `App::on_close`. The port keeps the size and writes `window_width` and `window_height` into Krokiet's preset file on close, and starts with them when "Load windows size at startup" is checked (`src/host.rs`, `krokiet_config.rs`). Status: fixed in local zelazo.
+`App::window_resized` (a message, the first one comes with the first frame), `ViewCx::window_size` and `App::on_close`. The port keeps the size and writes `window_width` and `window_height` into Krokiet's preset file on close, and starts with them when "Load windows size at startup" is checked (`src/host.rs`, `krokiet_config.rs`). Status: fixed in zelazo (verify it is on the default branch).
 
 ### 5.6 No way to scale the whole application at run time
-`Task::set_zoom` (0.5 to 3.0). "Use manual application scale" and the slider apply it at once, also at start (`src/host.rs`); Krokiet needs a restart. Status: fixed in local zelazo.
+`Task::set_zoom` (0.5 to 3.0). "Use manual application scale" and the slider apply it at once, also at start (`src/host.rs`); Krokiet needs a restart. Status: fixed in zelazo (verify it is on the default branch).
 
 ### 5.7 No sound or notification API
-`Task::notify` and `Task::play_sound(Sound::Complete)`; the shell runs `notify-send`, `canberra-gtk-play`, `paplay` or `pw-play` (Linux only). The port's own helpers are gone. Status: fixed in local zelazo.
+`Task::notify` and `Task::play_sound(Sound::Complete)`; the shell runs `notify-send`, `canberra-gtk-play`, `paplay` or `pw-play` (Linux only). The port's own helpers are gone. Status: fixed in zelazo (verify it is on the default branch).
 
 ### 5.8 Hover went through a scroll bar to the items behind it
-The harness and the window resolve the hover with `Harness::hovered_at`, which stops at a scroll bar like a press does. Status: fixed in local zelazo.
+The harness and the window resolve the hover with `Harness::hovered_at`, which stops at a scroll bar like a press does. Status: fixed in zelazo (verify it is on the default branch).
 
 ### 5.9 A `Layer::Popup` list inside a `Layer::Modal` dialog is drawn under later rows of the dialog
 The open list of a combo box (`widgets/src/combo.rs`) was hidden by the combo boxes and rows after it in the tool settings popup, and the harness refused a press on its items (`Covered`). Layers compare first, so a Popup list is below everything in a Modal. Workaround: the list is on `Layer::Keyboard`, which sits above dialogs and is not an outside press for them. A proper "popup above its dialog" layer would be cleaner. Status: to report (pitfall).

@@ -1,7 +1,7 @@
 name: 🧪 Experimental zelazo Krokiet
 
 # Krokiet rebuilt on https://github.com/qarmin/zelazo (krokiet_zelazo/, its own cargo workspace, not a member of the main one).
-# Experimental: binaries are named *_experimental_zelazo_krokiet_* and published only to the Nightly release.
+# Experimental: binaries are named EXPERIMENTAL_*_zelazo* and published only to the Nightly release.
 
 on:
   push:
@@ -53,11 +53,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: ubuntu-26.04, name: linux_experimental_zelazo_krokiet_x86_64, bin: krokiet_zelazo }
-          - { runner: ubuntu-26.04-arm, name: linux_experimental_zelazo_krokiet_arm64, bin: krokiet_zelazo }
-          - { runner: windows-2025, name: windows_experimental_zelazo_krokiet.exe, bin: krokiet_zelazo.exe }
-          - { runner: macos-15, name: mac_experimental_zelazo_krokiet_arm64, bin: krokiet_zelazo }
-          - { runner: macos-15-intel, name: mac_experimental_zelazo_krokiet_x86_64, bin: krokiet_zelazo }
+          - { runner: ubuntu-26.04, name: EXPERIMENTAL_linux_zelazo_x86_64, bin: krokiet_zelazo }
+          - { runner: ubuntu-26.04-arm, name: EXPERIMENTAL_linux_zelazo_arm64, bin: krokiet_zelazo }
+          - { runner: windows-2025, name: EXPERIMENTAL_windows_zelazo.exe, bin: krokiet_zelazo.exe }
+          - { runner: macos-15, name: EXPERIMENTAL_mac_zelazo_arm64, bin: krokiet_zelazo }
+          - { runner: macos-15-intel, name: EXPERIMENTAL_mac_zelazo_x86_64, bin: krokiet_zelazo }
     steps:
       - uses: actions/checkout@v6
 

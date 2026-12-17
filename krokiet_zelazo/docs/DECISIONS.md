@@ -5,7 +5,7 @@
 - Separate cargo workspace, not a member of the czkawka one: an experimental frontend must not slow down or break the builds, lockfile and CI of the other frontends. Cost: its own `Cargo.lock` and `target/`.
 - Shares `czkawka_core` by path: one scanning engine, so a fix there reaches every frontend.
 - Look 1:1 with Krokiet (sizes, texts, key bindings, screens): the port is judged by what the user sees, and it is the way to find what zelazo lacks.
-- zelazo as a path dependency on the sibling checkout `../../zelazo`, never a copy of its sources: framework changes are made in the zelazo repository and recorded in `EXTERNAL_DEPS.md`.
+- zelazo as a git dependency on qarmin/zelazo, never a copy of its sources: framework changes are made in the zelazo repository and recorded in `EXTERNAL_DEPS.md`.
 - Newest Symphonia (PR 635) through a patch: tests the fork on a real application; removed when the PR is merged or released.
 
 ## Data sources

@@ -68,3 +68,40 @@ samplyrd *args:
 [group('profiling')]
 capture *args:
     bash scripts/capture.sh {{args}}
+
+# bump every dependency to the newest version (Cargo.toml and Cargo.lock), then check that it still compiles
+[group('deps')]
+upgrade:
+    cargo upgrade --incompatible
+    cargo update
+    just check-deps
+
+# move only the zelazo git revision in Cargo.lock, then check that it still compiles
+[group('deps')]
+update-zelazo:
+    cargo update -p zelazo
+    just check-deps
+
+# everything compiles: all workspace members, targets and features
+[group('deps')]
+check-deps:
+    bash scripts/timed.sh check-deps cargo check --workspace --all-targets --all-features
+
+# report which of the needed tools are missing
+[group('setup')]
+doctor:
+    #!/usr/bin/env bash
+    missing=0
+    for tool in cargo rustup just samply cargo-upgrade; do
+        if command -v "$tool" >/dev/null; then echo "ok       $tool"; else echo "MISSING  $tool"; missing=1; fi
+    done
+    if rustup toolchain list | grep -q '^nightly'; then echo "ok       nightly toolchain"; else echo "MISSING  nightly toolchain"; missing=1; fi
+    exit $missing
+
+# install the missing tools
+[group('setup')]
+setup:
+    rustup toolchain list | grep -q '^nightly' || rustup toolchain install nightly --component rustfmt
+    command -v samply >/dev/null || cargo install samply
+    command -v cargo-upgrade >/dev/null || cargo install cargo-edit
+    just doctor

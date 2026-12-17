@@ -29,7 +29,7 @@ mock = ["zelazo/mock"]
 [dependencies]
 krokiet_zelazo_widgets = { path = "widgets" }
 czkawka_core = { path = "../czkawka_core" }
-zelazo = { path = "../../zelazo/crates/zelazo", default-features = false, features = ["wgpu", "cpu", "x11", "wayland", "wayland-csd", "system-fonts", "clipboard", "svg", "protocol", "test", "file-portal"] }
+zelazo = { git = "https://github.com/qarmin/zelazo", default-features = false, features = ["wgpu", "cpu", "x11", "wayland", "wayland-csd", "system-fonts", "clipboard", "svg", "protocol", "test", "file-portal"] }
 crossbeam-channel = "0.5.17"
 humansize = "2.1.3"
 chrono = "0.4.46"
