@@ -64,6 +64,14 @@ impl Stage {
         }
     }
 
+    /// What the line under the tool's tab shows; a scan of another tool is seen nowhere else.
+    pub fn same_on_tab(&self, other: &Self) -> bool {
+        self.index == other.index
+            && self.count == other.count
+            && self.indeterminate == other.indeterminate
+            && self.current_percent == other.current_percent
+    }
+
     /// A report of the scan replaces everything but the animation.
     pub fn replaced_by(&mut self, next: Self) {
         *self = next;

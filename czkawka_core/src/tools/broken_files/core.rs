@@ -36,11 +36,34 @@ use crate::{
         tool_data::CommonToolData,
     },
     helpers::audio_checker,
-    tools::broken_files::{
-        BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes, CheckedTypesSingle, Info, TypeOfFile,
-        xml_encoding::xml_bytes_as_utf8,
+    tools::{
+        broken_files::{
+            BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes, CheckedTypesSingle, Info, TypeOfFile,
+            repair::assess_broken_entries, xml_encoding::xml_bytes_as_utf8,
+        },
+        file_repair::Repairability,
     },
 };
+
+/// These formats are parsed whole in memory, so a bigger file is left unchecked instead of exhausting the RAM.
+const MAX_MARKUP_BYTES: u64 = 128 * 1024 * 1024;
+
+fn check_markup_size(path: &Path) -> std::io::Result<()> {
+    if std::fs::metadata(path)?.len() > MAX_MARKUP_BYTES {
+        return Err(std::io::Error::other("file too big to check"));
+    }
+    Ok(())
+}
+
+fn read_markup(path: &Path) -> std::io::Result<Vec<u8>> {
+    check_markup_size(path)?;
+    std::fs::read(path)
+}
+
+fn read_markup_text(path: &Path) -> std::io::Result<String> {
+    check_markup_size(path)?;
+    std::fs::read_to_string(path)
+}
 
 impl BrokenFiles {
     pub fn new(params: BrokenFilesParameters) -> Self {
@@ -176,21 +199,18 @@ impl BrokenFiles {
         }
     }
     fn check_broken_json(mut file_entry: BrokenEntry) -> Option<BrokenEntry> {
-        match std::fs::read(&file_entry.path) {
-            Ok(data) => {
-                let error = match serde_json::from_slice::<serde_json::Value>(&data) {
-                    Err(e) => Some(normalize_error_string(&e.to_string())),
-                    Ok(_) => None,
-                };
-                file_entry.errors.insert(CheckedTypesSingle::Markup, error);
-                Some(file_entry)
-            }
-            Err(_inspected) => None,
-        }
+        let file = File::open(&file_entry.path).ok()?;
+        let error = match serde_json::from_reader::<_, serde::de::IgnoredAny>(std::io::BufReader::new(file)) {
+            Err(e) if e.is_io() => return None,
+            Err(e) => Some(normalize_error_string(&e.to_string())),
+            Ok(_) => None,
+        };
+        file_entry.errors.insert(CheckedTypesSingle::Markup, error);
+        Some(file_entry)
     }
 
     fn check_broken_xml(mut file_entry: BrokenEntry) -> Option<BrokenEntry> {
-        match std::fs::read(&file_entry.path) {
+        match read_markup(&file_entry.path) {
             Ok(data) => {
                 let error = match xml_bytes_as_utf8(&data) {
                     Err(e) => Some(normalize_error_string(&e)),
@@ -214,7 +234,7 @@ impl BrokenFiles {
     }
 
     fn check_broken_toml(mut file_entry: BrokenEntry) -> Option<BrokenEntry> {
-        match std::fs::read_to_string(&file_entry.path) {
+        match read_markup_text(&file_entry.path) {
             Ok(text) => {
                 let error = match toml::from_str::<toml::Table>(&text) {
                     Err(e) => Some(normalize_error_string(&e.to_string())),
@@ -228,7 +248,7 @@ impl BrokenFiles {
     }
 
     fn check_broken_yaml(mut file_entry: BrokenEntry) -> Option<BrokenEntry> {
-        match std::fs::read_to_string(&file_entry.path) {
+        match read_markup_text(&file_entry.path) {
             Ok(text) => {
                 let error = match yaml_rust2::YamlLoader::load_from_str(&text) {
                     Err(e) => Some(normalize_error_string(&e.to_string())),
@@ -242,7 +262,7 @@ impl BrokenFiles {
     }
 
     fn check_broken_svg(mut file_entry: BrokenEntry) -> Option<BrokenEntry> {
-        match std::fs::read(&file_entry.path) {
+        match read_markup(&file_entry.path) {
             Ok(data) => {
                 let error = match imagia::Decode::new(&data).svg_tree() {
                     Err(e) => Some(normalize_error_string(&format!("{e:?}"))),
@@ -516,7 +536,9 @@ impl BrokenFiles {
 
         let progress_handler = prepare_thread_handler_common(
             progress_sender,
-            ToolStage::BrokenFilesChecking,
+            ToolStage::BrokenFilesChecking {
+                with_assessment: self.params.repair_assessment.is_some(),
+            },
             non_cached_files_to_check.len(),
             non_cached_files_to_check.values().map(|item| item.size).sum::<u64>(),
         );
@@ -550,11 +572,22 @@ impl BrokenFiles {
         // Just connect loaded results with already calculated
         vec_file_entry.extend(records_already_cached.into_values());
 
-        self.save_to_cache(&vec_file_entry, loaded_hash_map);
+        let assessment_finished = self
+            .params
+            .repair_assessment
+            .is_none_or(|params| assess_broken_entries(&mut vec_file_entry, &params, stop_flag, progress_sender));
 
+        self.save_to_cache(&vec_file_entry, loaded_hash_map);
+        if !assessment_finished {
+            return WorkContinueStatus::Stop;
+        }
+
+        let only_repairable = self.params.only_repairable && self.params.repair_assessment.is_some();
         self.broken_files = vec_file_entry
             .into_iter()
-            .filter(super::BrokenEntry::has_errors)
+            .filter(|f| {
+                f.has_errors() && (!only_repairable || matches!(f.repairability, Some(Repairability::Repairable(..))))
+            })
             .collect();
 
         self.information.number_of_broken_files = self.broken_files.len();

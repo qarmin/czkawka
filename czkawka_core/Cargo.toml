@@ -49,6 +49,11 @@ blake3 = "1.8"
 crc32fast = "1.5"
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
 
+tempfile = "3.27"
+
+# Repairs damaged files
+file_fixer = { path = "../tool_crates/file_fixer" }
+
 # Broken videos, video properties and frames, similar videos
 vidia = { git = "https://github.com/qarmin/rust-multimedia", default-features = false, features = ["containers", "codecs", "check", "similar", "transcode", "encode", "mmap", "serde"] }
 
@@ -85,6 +90,7 @@ log-panics = { version = "2.1.0", features = ["with-backtrace"] }
 deunicode = "1.6.2"
 glibc_musl_version = "0.1.0"
 
+png = "0.18"
 rand = "0.10.5"
 
 ashpd = { version = "0.14.3", optional = true, default-features = false, features = ["async-io", "trash"] }
@@ -102,7 +108,6 @@ rustc_version = "0.4"
 glibc_musl_version = "0.1.0"
 
 [dev-dependencies]
-tempfile = "3.27"
 criterion =  { version = "0.8", default-features = false, features = [] }
 rand = "0.10.5"
 

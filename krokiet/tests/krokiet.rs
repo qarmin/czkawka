@@ -1167,3 +1167,26 @@ fn a_column_drag_holds_the_width_of_the_list_until_the_button_goes_up() {
     }));
     assert_eq!(h.app().columns.dragged_width(tool), 0.0);
 }
+
+#[test]
+fn broken_files_offers_repair_and_its_dialog_chooses_the_paths() {
+    let mut h = harness(still(Tool::BrokenFiles), (1100, 760));
+    h.rect("repair").unwrap();
+    h.rect("find-references").unwrap();
+    h.send(Msg::Open(krokiet::Popup::Repair));
+    h.rect("repair-output-choose").unwrap();
+    h.rect("repair-reference-choose").unwrap();
+}
+
+#[test]
+fn a_plate_covers_the_window_while_a_chooser_is_open_and_no_second_one_starts() {
+    let mut app = Krokiet::real();
+    app.chooser_open = true;
+    let mut h = harness(app, (1100, 760));
+    h.rect("chooser-plate").unwrap();
+    h.send(Msg::ChooseReferenceFolders);
+    assert!(h.app().chooser_open, "a second chooser did not start");
+    h.send(Msg::ChooserAnswered(Box::new(Msg::Idle)));
+    assert!(!h.app().chooser_open);
+    assert!(h.rect("chooser-plate").is_err(), "the plate is gone after the answer");
+}

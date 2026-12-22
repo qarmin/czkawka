@@ -118,7 +118,8 @@ fn toolbar(state: CompareState, groups: usize) -> Element<Msg> {
     Element::container("compare-toolbar")
         .layout(LayoutStyle {
             gap: 5.0,
-            size: Size {
+            wrap: true,
+            min_size: Size {
                 width: Dimension::Auto,
                 height: Dimension::Px(TOOLBAR_HEIGHT),
             },

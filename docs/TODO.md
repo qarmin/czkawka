@@ -56,3 +56,14 @@
 - Keep mtime and permissions after EXIF removal and transcoding.
 - Name comparison in Duplicates with Unicode normalization (NFC/NFD).
 - Video optimizer hardware encoding and `Speed` setting (see `EXTERNAL_DEPS.md`).
+## File fixer (MP4)
+
+- Rebuild without moov and with a reference from another recording can still give wrong colours for encoders other than x264: `chroma_qp_index_offset` and the other picture parameter set fields that do not change how slices parse are not detectable by decoder errors (x264 states them in its SEI, see `mp4_x264.rs`). Needs a chroma plausibility measure to choose between PPS variants.
+- Rebuild with no reference, no in-band set and no learned profile works only for x264 streams (`mp4_x264_profile.rs` builds the sets from the SEI options or typical x264 defaults, `mp4_refine.rs` searches picture size and quantiser, about 60 s per file, frame rate assumed 30 fps). Hardware encoders and HEVC need a blind SPS/PPS search that does not exist yet.
+- HEVC slice headers are not validated against the parameter sets (only H.264 is).
+- The joint size and quantiser search (`size_and_qp_search` in `mp4_refine.rs`) first measures the macroblock grid from the first keyframe (`ffmpeg::first_picture`: a 3840x2160 decode errors on the real row width, a picture of that width concealing the rest gives the height), so sizes outside `COMMON_SIZES` work but come out padded to whole macroblocks (the crop is unknown); otherwise it tries `LIKELY_SIZES` and the rest of `COMMON_SIZES`. A guessed repair that still complains on more than a tenth of the frames is rejected as unrecoverable. 4:4:4 streams (Android emulator captures) are not recovered.
+- A reference from a different encoder profile (different quantiser and profile at once) is not repaired: coordinate descent cannot fix several wrong fields together.
+- A blind rebuild of a 3840x2160 CAVLC x264 stream (ultrafast preset, generated with ffmpeg from a 10 s clip) keeps only the first 26 of 240 frames: the scan stops there, cause unknown.
+- The per-file time budget is wall-clock, so a batch of dozens of files on one rayon pool starves the blind MP4 rebuilds (12 of 74 test files came out unrecoverable that repair fine alone). Needs a budget that does not count the time spent waiting for a child process slot or for the CPU.
+- Cedinia has no UI for the file fixer (Repairable check, repair, find references).
+- `tool_crates/file_fixer` depends on vidia by git, which crates.io refuses: `just file_fixer publish` works only after vidia is published; the blind MP4 rebuild still needs an `ffmpeg` binary (see `tool_crates/file_fixer/docs/TODO.md`).

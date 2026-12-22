@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use zelazo::{
     android::{self, AndroidApp},
-    shell::{FrameRecord, Renderer, Shell, SlowFrame, WindowOptions, run_app_in},
+    shell::{Renderer, Shell, SlowFrameWatch, WindowOptions, run_app_in},
 };
 
 use crate::{Cedinia, android_log, backend, bundled_font, look};
@@ -24,19 +24,8 @@ fn init_core_paths() {
 const FRAME_SUMMARY_EVERY: Duration = Duration::from_secs(5);
 const SLOW_FRAME: Duration = Duration::from_millis(24);
 
-fn report_slow_frame(record: &FrameRecord, took: Duration) {
-    log::warn!(
-        "slow frame {:.1} ms: view {} layout {} scene {} raster {} paint {} present {} gpu {:?} us, uploaded {} B",
-        took.as_secs_f64() * 1000.0,
-        record.stages.view_us,
-        record.stages.layout_us,
-        record.stages.scene_us,
-        record.stages.raster_us,
-        record.paint_us,
-        record.present_us,
-        record.gpu_us,
-        record.uploaded_bytes,
-    );
+fn report_slow_frame(frame: &zelazo::test::SlowFrame) {
+    log::warn!("slow frame {:.1} ms: {frame}", frame.held_us() as f64 / 1000.0);
 }
 
 #[expect(
@@ -58,7 +47,7 @@ fn android_main(app: AndroidApp) {
         let options = bundled_font::apply(WindowOptions {
             renderer: if emulator { Renderer::Cpu } else { Renderer::Auto },
             frame_summary: cfg!(feature = "frame-log").then_some(FRAME_SUMMARY_EVERY),
-            slow_frame: cfg!(feature = "frame-log").then_some(SlowFrame {
+            slow_frame: cfg!(feature = "frame-log").then_some(SlowFrameWatch {
                 threshold: SLOW_FRAME,
                 report: report_slow_frame,
             }),

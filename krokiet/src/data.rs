@@ -38,6 +38,7 @@ zelazo::ir::named_enum! {
         ExifTags => "EXIF Tags",
         NewDimensions => "New Dimensions",
         Category => "Category",
+        Repairable => "Repairable",
     }
 }
 
@@ -197,6 +198,7 @@ impl Tool {
                 (Column::FileName, NAME),
                 (Column::Path, PATH),
                 (Column::ErrorType, 200.0),
+                (Column::Repairable, 110.0),
                 (Column::Size, SIZE),
                 (Column::ModificationDate, MODIFIED),
             ],

@@ -1,0 +1,9 @@
+/target
+/tmp
+perf.data*
+heaptrack.*
+*.profraw
+__pycache__/
+core.[0-9]*
+.venv/
+.ruff_cache/

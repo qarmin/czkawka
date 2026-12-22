@@ -151,7 +151,7 @@ impl SimilarVideos {
         }
     }
 
-    fn check_video_file_entry(&self, mut file_entry: VideosEntry, stop_flag: &Arc<AtomicBool>) -> VideosEntry {
+    fn check_video_file_entry(&self, mut file_entry: VideosEntry, stop_flag: &Arc<AtomicBool>) -> Option<VideosEntry> {
         let options = self.signature_options(stop_flag);
         let path = file_entry.path.to_string_lossy().to_string();
         let signature = run_with_long_operation_warnings("similar_videos_hash_calculation", &path, || {
@@ -161,11 +161,12 @@ impl SimilarVideos {
             Ok(sig) => {
                 file_entry.signature = Some(sig);
             }
+            Err(vidia::Error::Cancelled) => return None,
             Err(e) => {
                 file_entry.error = format!("Failed to hash file \"{path}\": reason {e}");
             }
         }
-        file_entry
+        Some(file_entry)
     }
 
     fn read_video_properties(mut file_entry: VideosEntry) -> VideosEntry {
@@ -221,7 +222,7 @@ impl SimilarVideos {
                 }
 
                 let size = file_entry.size;
-                let res = self.check_video_file_entry(file_entry, stop_flag);
+                let res = self.check_video_file_entry(file_entry, stop_flag)?;
                 let res = Self::read_video_properties(res);
 
                 progress_handler.increase_items(1);

@@ -4,8 +4,8 @@
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
-        Align, Cursor, Dimension, Edges, Effects, FlexDirection, Justify, LayoutStyle, Overflow, Polyline, Role, Size,
-        Spin, State, Style, Token,
+        Align, Dimension, Edges, Effects, FlexDirection, Justify, LayoutStyle, Overflow, Polyline, Role, Size, Spin,
+        State, Style, Token,
         tokens::{color, radius, typography},
     },
     widgets::with_tooltip,
@@ -61,7 +61,6 @@ fn toggle(collapsed: bool) -> Element<Msg> {
         .named(if collapsed { "Show tools" } else { "Hide tools" })
         .layout(absolute(0.0, 0.0, TOGGLE, TOGGLE))
         .style(style(Some(tokens::TAB_ITEM), None, Some(radius::SM)))
-        .cursor(Cursor::Pointer)
         .on_press(Msg::ToggleLeftPanel)
         .child(
             Element::polyline("left-toggle-arrow", points, 1.5)
@@ -223,7 +222,6 @@ pub fn tool_tab_sized(
             ..LayoutStyle::default()
         })
         .style(style(fill, border, Some(radius::SM)))
-        .cursor(Cursor::Pointer)
         .on_press(Msg::Show(Screen::Tool(tool)))
         .child(tinted_mask(format!("{key}-icon"), tool_icon(tool), tint, ICON))
         .child(text_line(
@@ -313,7 +311,6 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
             Element::new("logo", Role::Button)
                 .named("About Krokiet")
                 .layout(absolute((width - LOGO) / 2.0, (LOGO_AREA - LOGO) / 2.0, LOGO, LOGO))
-                .cursor(Cursor::Pointer)
                 .on_press(Msg::Show(Screen::About))
                 .child(
                     Element::image("logo-image", source(Icon::LogoFlag, LOGO)).layout(absolute(0.0, 0.0, LOGO, LOGO)),

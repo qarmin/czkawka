@@ -56,6 +56,9 @@ pub enum Popup {
     Rename,
     Clean,
     Optimize,
+    Repair,
+    /// Learning the camera settings of the videos of the chosen folders; only Stop leaves it.
+    References,
     Hardlink,
     Softlink,
     Help,
@@ -171,6 +174,8 @@ pub enum Msg {
     ActionDone(crate::backend::files::Removal, crate::backend::files::Outcome),
     ReworkDone(crate::backend::files::Rework, crate::backend::files::Outcome),
     ActionTick,
+    /// What a system chooser answered; the message it stands for is handled after the plate is gone.
+    ChooserAnswered(Box<Self>),
     CacheCleanTick,
     CacheCleanStop,
     CacheCleaned(crate::clean_cache::Report),
@@ -203,6 +208,15 @@ pub enum Msg {
     PathsChosen(bool, Result<Vec<String>, String>),
     /// The folder chosen for Move before its confirmation, `Err` when no chooser exists, `Ok(None)` when cancelled.
     MoveTargetChosen(Result<Option<String>, String>),
+    /// A field of the Repair dialog gets a path from the chooser.
+    ChooseRepairPath(crate::repair_dialog::RepairPath),
+    /// Find references: the folders with healthy videos to learn from, chosen or cancelled.
+    ChooseReferenceFolders,
+    ReferenceFoldersChosen(Result<Vec<String>, String>),
+    /// The camera profiles remembered after a search of the folders, `Ok(None)` when it was stopped.
+    ReferencesCollected(Result<Option<czkawka_core::tools::file_repair::CollectedReferences>, String>),
+    ClearReferences,
+    RepairPathChosen(crate::repair_dialog::RepairPath, Result<Option<String>, String>),
     MessagesInput(zelazo::widgets::EditorInput),
     Custom(crate::custom_select::CustomMsg),
     Compare(crate::compare::CompareMsg),

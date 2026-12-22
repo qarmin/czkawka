@@ -304,16 +304,13 @@ pub fn scan(request: &ScanRequest, stop: &Arc<AtomicBool>, report: &(dyn Fn(Stag
 
 fn scan_on_this_thread(request: &ScanRequest, stop: &Arc<AtomicBool>, report: &(dyn Fn(Stage) + Sync)) -> ScanOutput {
     init_paths(None);
-    // The global thread pool can be built once, so a changed number takes effect after a restart.
-    THREADS.call_once(|| {
-        set_number_of_threads(request.settings.number(crate::options::TextField::Threads).unwrap_or(0));
-    });
+    init_threads(request.settings.number(crate::options::TextField::Threads).unwrap_or(0));
     if let Some(problem) = request.problem() {
         log::warn!("Cannot start the scan of {}: {problem}", request.tool.name());
         return ScanOutput::failed(problem);
     }
     log::info!(
-        "Scan of {} started: {} included (of them {} reference), {} excluded paths",
+        "Scan of {} started: {} folders to search ({} of them reference folders), {} excluded folders",
         request.tool.name(),
         request.included.len(),
         request.referenced.len(),
@@ -358,15 +355,18 @@ fn scan_on_this_thread(request: &ScanRequest, stop: &Arc<AtomicBool>, report: &(
             output.rows.len(),
             output.messages.len()
         );
-        for message in &output.messages {
-            log::warn!("{}: {message}", request.tool.name());
-        }
         output
     })
 }
 
 static PATHS: Once = Once::new();
 static THREADS: Once = Once::new();
+
+/// Builds the global thread pool before the first parallel work, because it can be built once and a changed number
+/// takes effect after a restart.
+pub fn init_threads(number: usize) {
+    THREADS.call_once(|| set_number_of_threads(number));
+}
 static PATHS_REPORT: OnceLock<(Vec<String>, Vec<String>)> = OnceLock::new();
 static PATHS_REPORTED: AtomicBool = AtomicBool::new(false);
 
@@ -428,6 +428,12 @@ fn run(context: &Context<'_>) -> ScanOutput {
 /// The messages `czkawka_core` collected, one line each, and the critical one when the scan could not run.
 fn messages_of<T: czkawka_core::common::tool_data::CommonData>(tool: &T) -> (Option<String>, Vec<String>) {
     let messages = tool.get_text_messages();
+    if let Some(critical) = &messages.critical {
+        log::error!("{critical}");
+    }
+    messages.errors.iter().for_each(|error| log::error!("{error}"));
+    messages.warnings.iter().for_each(|warning| log::warn!("{warning}"));
+    messages.messages.iter().for_each(|message| log::info!("{message}"));
     let text = messages.create_messages_text(MessageLimit::NoLimit);
     (
         messages.critical.clone(),

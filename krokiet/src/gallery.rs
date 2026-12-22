@@ -35,8 +35,6 @@ pub(crate) const ROW_GAP: f32 = 8.0;
 const SLIDER_VALUE: f32 = 40.0;
 /// The gallery focuses the slider with the right arrow, one step of 1.
 const FOCUSED_SLIDER_VALUE: f32 = SLIDER_VALUE + 1.0;
-/// The button is as wide as its label and the cell clips it, so the cell shows no right border.
-const LONG_ITEM_WIDTH: f32 = 282.0;
 const LONG_TEXT: &str = "A rather long button label that does not fit";
 const ICON_SIZE: f32 = 26.0;
 
@@ -458,7 +456,7 @@ fn tabs_and_menus(cx: &ViewCx) -> Element<Msg> {
             item(key.to_owned(), "Select all", CELL_WIDTH, Msg::Idle)
         }),
         ("menu item long", |_, key, _| {
-            item(key.to_owned(), LONG_TEXT, LONG_ITEM_WIDTH, Msg::Idle)
+            item(key.to_owned(), LONG_TEXT, CELL_WIDTH, Msg::Idle)
         }),
     ];
     let menus = Element::container("menus")

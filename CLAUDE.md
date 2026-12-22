@@ -9,6 +9,7 @@ Cargo workspace (edition 2024) of a file cleaner with many scanning tools: dupli
 | `krokiet` | primary desktop GUI (zelazo) |
 | `cedinia` | Android / mobile GUI (zelazo) |
 | `czkawka_gui` | old GTK4 GUI, maintenance mode only |
+| `tool_crates/` | crates used mainly by Czkawka and kept here instead of in separate repositories (`file_fixer`, own cargo workspace excluded from the root one) |
 | `misc/` | Python helper scripts (translations, checks), managed with `uv` |
 
 Each crate has its own `CLAUDE.md` (short) and `docs/ARCHITECTURE.md` (details).

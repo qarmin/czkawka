@@ -9,10 +9,10 @@ use std::{
     io::{self, LineWriter, Write},
     path::Path,
     sync::{Mutex, OnceLock},
-    time::{Duration, Instant},
+    time::Instant,
 };
 
-use zelazo::shell::FrameRecord;
+use zelazo::test::SlowFrame;
 
 /// A message longer than this is cut: a finished scan holds every row.
 const MESSAGE_CHARS: usize = 200;
@@ -103,19 +103,19 @@ impl Drop for Handled {
 }
 
 /// Handed to the window as its slow frame report with a threshold of nothing, so that every frame is written.
-pub fn frame(record: &FrameRecord, total: Duration) {
+pub fn frame(frame: &SlowFrame) {
     let Some(capture) = CAPTURE.get() else {
         return;
     };
     let at = capture.started.elapsed().as_millis();
-    let Ok(record) = serde_json::to_string(record) else {
+    let Ok(record) = serde_json::to_string(frame) else {
         return;
     };
     if let Ok(mut file) = capture.frames.lock() {
         drop(writeln!(
             file,
             "{{\"wall_ms\":{at},\"total_us\":{},\"frame\":{record}}}",
-            total.as_micros()
+            frame.held_us()
         ));
     }
 }

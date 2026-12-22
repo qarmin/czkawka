@@ -1,0 +1,356 @@
+set export
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+BIN_NAME := "file_fixer"
+
+# Long recipes run through it, so their duration lands in tmp/logs/timings.tsv.
+timed := justfile_directory() / "scripts/timed.sh"
+
+# Crates published to crates.io, in dependency order (the library first), and the only branch to publish from.
+PUBLISH_CRATES := "file_fixer file_fixer-cli"
+PUBLISH_BRANCH := "master"
+
+# Healthy files the damage generator and the verification run work from.
+SAMPLES := "tmp/Rome.jpg tmp/sxyoo436p0f41.png tmp/a_fast.mp4 tmp/a.avi"
+
+default:
+    @just --list
+
+## build and check
+
+[group('misc')]
+build:
+    cargo build --workspace
+
+[group('misc')]
+buildr:
+    cargo build --release --workspace
+
+## fix
+# `fix` formats and autofixes, the last step before a commit. `fix-noformat` is for the edit loop: no formatter. `lint` only checks, exactly like CI.
+
+# nightly fmt + clippy --fix + nightly fmt + stable fmt
+[group('fix')]
+fix:
+    "{{ timed }}" fix "{{ just_executable() }}" _fix
+
+# clippy --fix without any formatter
+[group('fix')]
+fix-noformat:
+    cargo clippy --workspace --fix --allow-dirty --allow-staged --all-features --all-targets
+    just fix-noformat-python
+
+# stable fmt check + clippy with warnings as errors, changes nothing
+[group('fix')]
+lint:
+    "{{ timed }}" lint "{{ just_executable() }}" _lint
+
+[private]
+_fix:
+    cargo +nightly fmt --all
+    cargo clippy --workspace --fix --allow-dirty --allow-staged --all-features --all-targets
+    cargo +nightly fmt --all
+    # Stable has the last word; it warns about the nightly-only options of .rustfmt.toml, harmless noise.
+    cargo fmt --all 2>/dev/null
+    just fix-python
+
+[private]
+_lint:
+    cargo fmt --all -- --check
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
+    just lint-python
+
+[group('test')]
+test *args:
+    "{{ timed }}" test cargo test --workspace --all-features --all-targets {{ args }}
+
+## release
+
+# `just publish`: tests, clippy, a dry run of the first crate and a package listing of the rest (their dry run needs the first one on crates.io), then asks; only a capital Y publishes them in order. Fails unless on the publish branch with a clean tree. Needs `cargo login`.
+[group('release')]
+publish:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    branch="$(git branch --show-current)"
+    if [[ "${branch}" != "{{ PUBLISH_BRANCH }}" ]]; then
+        echo "publish only from the {{ PUBLISH_BRANCH }} branch, this is '${branch}'" >&2
+        exit 1
+    fi
+    if [[ -n "$(git status --porcelain)" ]]; then
+        echo "publish needs a clean working tree" >&2
+        exit 1
+    fi
+    read -ra crates <<< "{{ PUBLISH_CRATES }}"
+    version="$(cargo pkgid -p "${crates[0]}" | sed 's/.*[#@]//')"
+    cargo test --workspace --all-features
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
+    echo "== dry run: ${crates[0]} ${version}"
+    cargo publish --dry-run -p "${crates[0]}"
+    for crate in "${crates[@]:1}"; do
+        echo "== package listing: ${crate}"
+        cargo package -p "${crate}" --list
+    done
+    read -r -p "Publish ${crates[*]} ${version} to crates.io? Type Y to confirm: " answer
+    if [[ "${answer}" != "Y" ]]; then
+        echo "Not published."
+        exit 1
+    fi
+    for crate in "${crates[@]}"; do
+        cargo publish -p "${crate}"
+    done
+
+## run
+
+[group('run')]
+run *args:
+    cargo run -p file_fixer-cli --bin $BIN_NAME -- {{args}}
+
+[group('run')]
+runr *args:
+    cargo run --release -p file_fixer-cli --bin $BIN_NAME -- {{args}}
+
+## corpus and verification
+
+# Build one healthy sample per supported format in tmp/samples, synthesized from scratch, plus
+# the extras derived from the local files the older tests use: a video with its index at the
+# front (truncating one with the index at the end destroys it outright), an AVI remux of the
+# same clip, a JPEG with restart markers and an interlaced PNG. The derived ones are skipped
+# when the source or the tool is missing; several tests skip themselves in turn.
+[group('misc')]
+samples:
+    #!/usr/bin/env bash
+    set -u
+    python3 scripts/make_samples.py tmp/samples
+    [ -f tmp/a_fast.mp4 ] || ffmpeg -v error -y -i tmp/a.mp4 -c copy -movflags +faststart tmp/a_fast.mp4 || true
+    [ -f tmp/a.avi ] || ffmpeg -v error -y -i tmp/a.mp4 -c copy tmp/a.avi || true
+    [ -f tmp/Rome_rst.jpg ] || magick tmp/Rome.jpg -define jpeg:restart-interval=4 tmp/Rome_rst.jpg || true
+    [ -f tmp/Rome_interlaced.png ] || magick tmp/Rome.jpg -interlace PNG tmp/Rome_interlaced.png || true
+
+# Build a damaged corpus in tmp/corpus: every sample, every damage class.
+corpus seed="1": buildr samples
+    ./target/release/$BIN_NAME corrupt tmp/samples $SAMPLES -o tmp/corpus --seed {{seed}}
+
+# Repair tmp/corpus into tmp/out_<mode>, showing every candidate.
+repair-corpus mode="balanced": buildr
+    mkdir -p tmp/out_{{mode}}
+    ./target/release/$BIN_NAME tmp/corpus -o tmp/out_{{mode}} --force --mode {{mode}} --verbose || true
+
+# Refresh the committed recovery snapshot: damage every sample every way, repair in every mode,
+# and tabulate how much came back. A change in metrics/recovery.md is a change in behaviour.
+matrix seed="1": buildr samples
+    python3 scripts/recovery_matrix.py --seed {{seed}}
+
+# Generate, repair and check with an independent decoder that nothing was invented.
+[group('test')]
+verify: buildr samples
+    python3 scripts/verify_recovery.py $SAMPLES --reference $SAMPLES tmp/a.mp4
+
+# Show index recovery: destroy a recording's index, then rebuild it from a healthy sibling.
+[group('run')]
+demo-rebuild: buildr samples
+    #!/usr/bin/env bash
+    set -u
+    python3 -c "d=open('tmp/a.mp4','rb').read(); open('tmp/no_index.mp4','wb').write(d[:len(d)*60//100])"
+    echo "=== 1. what ffmpeg makes of the damaged file ==="
+    ffprobe -v error -show_streams tmp/no_index.mp4 || echo "  (ffmpeg cannot open it)"
+    echo
+    echo "=== 2. repair without a reference ==="
+    ./target/release/$BIN_NAME tmp/no_index.mp4 -o tmp/out_rebuild --force --mode aggressive || true
+    echo
+    echo "=== 3. repair with a healthy recording as reference ==="
+    ./target/release/$BIN_NAME tmp/no_index.mp4 -o tmp/out_rebuild --force --mode aggressive \
+        --reference tmp/a.mp4 --verbose || true
+    echo
+    echo "=== 4. what came out ==="
+    ffprobe -v error -select_streams v -show_entries stream=codec_name,width,height,nb_frames \
+        -of default=nw=1 tmp/out_rebuild/no_index.fixedffile.mp4 || true
+
+# Check the tool against real files it did not create: every healthy one must be reported
+# healthy or unsupported, never as damaged. Point it at any directory of media.
+real-files +paths="tmp/zoo": buildr
+    python3 scripts/check_real_files.py {{paths}}
+
+# Machine-readable report for one file.
+[group('misc')]
+report file: buildr
+    ./target/release/$BIN_NAME {{file}} --json --mode aggressive -o tmp/out_json --force || true
+
+[group('misc')]
+clean-tmp:
+    rm -rf tmp/corpus tmp/matrix_corpus tmp/out tmp/out_* tmp/matrix_out_* tmp/cands tmp/dbg tmp/a_fast.mp4 tmp/Rome_rst.jpg tmp/Rome_interlaced.png tmp/no_index.mp4 tmp/no_moov.mp4 tmp/real_out tmp/zoo_out tmp/scan_proto.py tmp/rebuilt.* tmp/broken.mp4
+
+## profiling
+# perf permissions (one-time):
+#   echo '-1' | sudo tee /proc/sys/kernel/perf_event_paranoid
+
+[group('run')]
+runv *args:
+    cargo build --bin $BIN_NAME --profile rdebug
+    valgrind --leak-check=full --show-leak-kinds=definite --track-origins=yes target/rdebug/$BIN_NAME {{args}}
+
+[group('run')]
+runs *args:
+    export RUST_BACKTRACE=1
+    export ASAN_SYMBOLIZER_PATH=$(which llvm-symbolizer)
+    ASAN_OPTIONS="symbolize=1:detect_leaks=0" RUSTFLAGS="-Zsanitizer=address" cargo +nightly run --target x86_64-unknown-linux-gnu --bin $BIN_NAME -- {{args}}
+
+[group('profiling')]
+samply *args:
+    cargo build --bin $BIN_NAME --profile rdebug
+    samply record target/rdebug/$BIN_NAME {{args}}
+
+[group('profiling')]
+heaptrack *args:
+    cargo build --profile rdebug --bin $BIN_NAME
+    heaptrack target/rdebug/$BIN_NAME {{args}}
+
+[group('profiling')]
+hotspot *args:
+    cargo build --bin $BIN_NAME --profile rdebug
+    perf record -o perf.data --call-graph dwarf,8192 --aio -z --sample-cpu target/rdebug/$BIN_NAME {{args}}
+    hotspot
+
+## setup
+
+[group('setup')]
+init:
+    cargo fetch
+
+[group('setup')]
+sync:
+    cargo fetch
+    uv sync --locked
+
+[group('setup')]
+upgrade:
+    cargo upgrade --compatible ignore --incompatible allow
+    cargo update
+
+# Breaks FILE in many ways and repairs the copies, to see what the repair really does: `just stress Q.mp4 --budget 20`
+[group('test')]
+stress file *args:
+    cargo run --release -p file_fixer-cli -- stress make "{{file}}" -o "tmp/stress/{{file_stem(file)}}"
+    ../../scripts/memguard.sh cargo run --release -p file_fixer-cli -- stress check "tmp/stress/{{file_stem(file)}}" {{args}}
+
+[group('install')]
+install *args:
+    cargo install --locked --force --path cli {{args}}
+
+[group('setup')]
+setup_sanitizer:
+    rustup install nightly
+    rustup component add rust-src --toolchain nightly-x86_64-unknown-linux-gnu
+    rustup component add llvm-tools-preview --toolchain nightly-x86_64-unknown-linux-gnu
+
+
+# read-only health check
+[group('setup')]
+doctor:
+    #!/usr/bin/env bash
+    set +e
+    fail=0
+    # Pokazuje wersje (pierwsza linia stdout+stderr polecenia), nie tylko OK/BRAK - inaczej
+    # "jest" potrafi znaczyc zbyt stara, zeby cokolwiek z tego dzialalo.
+    check() {
+        local name="$1"; shift
+        local out
+        if out="$("$@" 2>&1)"; then
+            printf "  [OK]   %-32s %s\n" "$name" "$(head -n1 <<<"$out")"
+        else
+            printf "  [BRAK] %s\n" "$name"
+            fail=$((fail + 1))
+        fi
+    }
+    info() {
+        local name="$1"; shift
+        local out
+        if out="$("$@" 2>&1)"; then
+            printf "  [OK]   %-32s %s\n" "$name" "$(head -n1 <<<"$out")"
+        else
+            printf "  [-]    %s (opcjonalne)\n" "$name"
+        fi
+    }
+
+    echo "Toolchain Rust:"
+    check "rustc"              rustc --version
+    check "cargo"              cargo --version
+    check "toolchain nightly"  rustup run nightly rustc --version
+    check "rustfmt (nightly)"  rustup run nightly cargo fmt --version
+    check "clippy"             cargo clippy --version
+    check "cargo-edit (cargo upgrade)" cargo upgrade --version
+
+    echo ""
+    echo "Narzędzia opcjonalne (potrzebne tylko do konkretnych recipe):"
+    info "samply"                          samply --version
+    info "heaptrack"                       heaptrack --version
+    info "perf"                            perf --version
+    info "llvm-symbolizer (do 'just runs')" bash -c "command -v llvm-symbolizer"
+    info "nightly: rust-src (do 'just runs')" bash -c "rustup component list --toolchain nightly --installed | grep -q rust-src"
+    info "nightly: llvm-tools-preview (do 'just runs')" bash -c "rustup component list --toolchain nightly --installed | grep -q llvm-tools"
+
+    echo ""
+    echo "Cross-kompilacja (do 'just binaries'):"
+    info "cargo-zigbuild"                       cargo-zigbuild --version
+    info "zig"                                  zig version
+    info "target x86_64-unknown-linux-gnu"      bash -c "rustup target list --installed | grep -q x86_64-unknown-linux-gnu"
+    info "target x86_64-pc-windows-gnu"         bash -c "rustup target list --installed | grep -q x86_64-pc-windows-gnu"
+    info "mingw-w64 (x86_64-w64-mingw32-gcc)"   bash -c "command -v x86_64-w64-mingw32-gcc"
+
+    echo ""
+    if [ "$fail" -eq 0 ]; then
+        echo "Wszystko OK."
+    else
+        echo "$fail wymaganych narzędzi brakuje - uruchom 'just setup', żeby je zainstalować."
+        exit 1
+    fi
+
+# installs whatever `doctor` flagged as missing
+[group('setup')]
+setup:
+    #!/usr/bin/env bash
+    set -e
+    # Installs nightly only when missing - updating it is `rustup update`'s job, not setup's.
+    rustup toolchain list | grep -q '^nightly' || rustup toolchain install nightly --profile minimal
+    rustup component add rustfmt rust-src llvm-tools-preview --toolchain nightly
+    rustup component add clippy
+    command -v cargo-upgrade >/dev/null 2>&1 || cargo install cargo-edit --locked
+
+    rustup target add x86_64-unknown-linux-gnu
+    rustup target add x86_64-pc-windows-gnu
+    command -v cargo-zigbuild >/dev/null 2>&1 || cargo install cargo-zigbuild --locked
+
+    # No sudo needed: unpacks straight into ~/.cargo, which is already on PATH. Pinned to
+    # x86_64-linux - bump the version or adjust the tarball name for other platforms.
+    if ! command -v zig >/dev/null 2>&1; then
+        zig_version="0.16.0"
+        zig_home="$HOME/.cargo/zig-x86_64-linux-${zig_version}"
+        mkdir -p "$HOME/.cargo/bin"
+        if [ ! -x "$zig_home/zig" ]; then
+            curl -fsSL "https://ziglang.org/download/${zig_version}/zig-x86_64-linux-${zig_version}.tar.xz" \
+                | tar -C "$HOME/.cargo" -xJf -
+        fi
+        ln -sf "$zig_home/zig" "$HOME/.cargo/bin/zig"
+    fi
+
+    if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+        echo "mingw-w64 nie znaleziony - zainstaluj: sudo apt install gcc-mingw-w64-x86-64"
+    fi
+
+    echo "Gotowe - uruchom 'just doctor', żeby zweryfikować."
+
+[group('fix')]
+fix-python:
+    uv run ruff format
+    uv run ruff check --fix
+    uv run pyrefly check
+
+[group('fix')]
+lint-python:
+    uv run ruff format --check
+    uv run ruff check
+    uv run pyrefly check
+
+[group('fix')]
+fix-noformat-python:
+    uv run ruff check --fix
+    uv run pyrefly check

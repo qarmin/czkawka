@@ -253,11 +253,14 @@ jobs:
       - name: Setup rust version
         run: rustup default 1.99.0
 
+      - uses: taiki-e/install-action@nextest
+
       - name: Test
         run: |
           sed -i 's/^\(\[profile\.dev\.package.*\)/#\1/' Cargo.toml
           sed -i 's|^opt-level = 3 # OPT PACKAGES|#opt-level = 3 # OPT PACKAGES|' Cargo.toml
-          xvfb-run cargo test --all-features --workspace --exclude czkawka_gui
+          xvfb-run cargo nextest run --all-features --workspace --exclude czkawka_gui --no-fail-fast
+          xvfb-run cargo test --doc --all-features --workspace --exclude czkawka_gui
 
   linux-regression-tests-on-minimal-rust-version:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository

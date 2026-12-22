@@ -19,6 +19,7 @@ zelazo::ir::named_enum! {
         SelectPopup => "select_popup",
         ContextMenu => "context_menu",
         DeletePopup => "delete_popup",
+        MovePopup => "move_popup",
         SortPopup => "sort_popup",
         InfoPanel => "info_panel",
         EmptyFolders => "empty_folders",
@@ -51,6 +52,7 @@ zelazo::ir::named_enum! {
         ScopeOverridden => "scope_overridden",
         SettingsChanged => "settings_changed",
         FolderSetName => "folder_set_name",
+        RepairDialog => "repair_dialog",
     }
 }
 
@@ -104,6 +106,10 @@ impl State {
             Self::DeletePopup => {
                 steps.checked().send(Msg::Open(Popup::Delete));
             }
+            Self::MovePopup => {
+                steps.checked().0.move_target = Some(crate::confirm::MOVE_TARGET.to_owned());
+                steps.send(Msg::Open(Popup::Move));
+            }
             Self::SortPopup => {
                 steps.checked().send(Msg::Open(Popup::Sort));
             }
@@ -117,6 +123,12 @@ impl State {
                     _ => Tool::EmptyFiles,
                 };
                 steps.send(Msg::Show(Screen::Tool(tool))).send(Msg::Scan);
+            }
+            Self::RepairDialog => {
+                steps
+                    .send(Msg::Show(Screen::Tool(Tool::BrokenFiles)))
+                    .send(Msg::Scan)
+                    .send(Msg::Open(Popup::Repair));
             }
             Self::ToolSettings => {
                 steps

@@ -8,7 +8,11 @@ use test_file_system::TestFileEntry;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::process::{Command, Output, Stdio};
+use std::io::Read;
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread;
+use std::time::{Duration, Instant};
 use std::env;
 use log::info;
 use rayon::prelude::*;
@@ -201,27 +205,114 @@ pub(crate) fn unzip_files(dir: &str) -> Result<(), String> {
     test_file_system::default_test_files(dir, ZIP_ENTRIES.get())
 }
 
+const COMMAND_TIMEOUT: Duration = Duration::from_secs(300);
+const SLOW_COMMAND_WARNING: Duration = Duration::from_secs(60);
+const POLL_INTERVAL: Duration = Duration::from_millis(100);
+
+type SharedOutput = Arc<Mutex<Vec<u8>>>;
+
+fn read_in_background<R: Read + Send + 'static>(pipe: Option<R>) -> (SharedOutput, Option<thread::JoinHandle<()>>) {
+    let buffer: SharedOutput = Arc::default();
+    let Some(mut pipe) = pipe else {
+        return (buffer, None);
+    };
+    let target = Arc::clone(&buffer);
+    let handle = thread::spawn(move || {
+        let mut chunk = [0_u8; 8192];
+        while let Ok(read) = pipe.read(&mut chunk) {
+            if read == 0 {
+                break;
+            }
+            target.lock().unwrap_or_else(PoisonError::into_inner).extend_from_slice(&chunk[..read]);
+        }
+    });
+    (buffer, Some(handle))
+}
+
+fn snapshot(buffer: &SharedOutput) -> String {
+    String::from_utf8_lossy(&buffer.lock().unwrap_or_else(PoisonError::into_inner)).into_owned()
+}
+
+/// State, thread count and the kernel function each thread sleeps in, to tell a deadlock from a busy loop.
+fn describe_process(pid: u32) -> String {
+    let status = fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
+    let summary: Vec<&str> = status
+        .lines()
+        .filter(|line| ["State:", "Threads:", "VmRSS:", "VmPeak:"].iter().any(|key| line.starts_with(key)))
+        .collect();
+    let mut threads = Vec::new();
+    if let Ok(entries) = fs::read_dir(format!("/proc/{pid}/task")) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let read = |name: &str| fs::read_to_string(path.join(name)).unwrap_or_default().trim().to_string();
+            threads.push(format!(
+                "    tid {} name={} wchan={} state={}",
+                entry.file_name().to_string_lossy(),
+                read("comm"),
+                read("wchan"),
+                read("stat").split_whitespace().nth(2).unwrap_or("?"),
+            ));
+        }
+    }
+    format!("{}\n{}", summary.join("\n"), threads.join("\n"))
+}
+
 pub(crate) fn run_with_good_status(str_command: &[&str], print_output: bool) -> Result<(), String> {
     let mut command = Command::new(str_command[0]);
     let mut com = command.args(&str_command[1..]);
     com.env("ENABLE_TERMINAL_LOGS_IN_CLI", "1");
     com.env("RUST_BACKTRACE", "1");
 
+    let command_str = str_command.join(" ");
+    let cwd = env::current_dir();
     if !print_output {
         com = com.stderr(Stdio::piped()).stdout(Stdio::piped());
     }
 
-    let output = com.spawn().unwrap().wait_with_output().unwrap();
-    if output.status.success() {
+    let mut child = com.spawn().map_err(|e| format!("Cannot start \"{command_str}\" in {cwd:?}: {e}"))?;
+    let pid = child.id();
+    info!("started pid {pid}: {command_str} (cwd {cwd:?})");
+    let (stdout, stdout_reader) = read_in_background(child.stdout.take());
+    let (stderr, stderr_reader) = read_in_background(child.stderr.take());
+
+    let started = Instant::now();
+    let mut reported_slow = false;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Ok(status),
+            Ok(None) => {}
+            Err(e) => break Err(format!("Waiting for pid {pid} failed: {e}")),
+        }
+        let elapsed = started.elapsed();
+        if elapsed >= COMMAND_TIMEOUT {
+            let process = describe_process(pid);
+            let _ = child.kill();
+            let _ = child.wait();
+            let partial = format!("{}\n{}", snapshot(&stdout), snapshot(&stderr));
+            return Err(format!(
+                "Command \"{command_str}\" (pid {pid}) hung and was killed after {} s in {cwd:?}\n\nProcess state at the kill:\n{process}\n\nOutput so far:\n{partial}",
+                elapsed.as_secs(),
+            ));
+        }
+        if !reported_slow && elapsed >= SLOW_COMMAND_WARNING {
+            reported_slow = true;
+            log::warn!("pid {pid} running for {} s: {command_str}\n{}", elapsed.as_secs(), describe_process(pid));
+        }
+        thread::sleep(POLL_INTERVAL);
+    };
+    let status = status?;
+    for reader in [stdout_reader, stderr_reader].into_iter().flatten() {
+        let _ = reader.join();
+    }
+    info!("finished pid {pid} with {status} after {} ms: {command_str}", started.elapsed().as_millis());
+    if status.success() {
         return Ok(());
     }
 
-    let all_output = collect_output(&output);
-    let command_str = str_command.join(" ");
+    let all_output = format!("{}\n{}", snapshot(&stdout), snapshot(&stderr));
     Err(format!(
-        "Command \"{command_str}\" failed (exit {:?}) in {:?}\n\nOutput:\n{all_output}",
-        output.status.code(),
-        env::current_dir(),
+        "Command \"{command_str}\" failed (exit {:?}) in {cwd:?}\n\nOutput:\n{all_output}",
+        status.code(),
     ))
 }
 
@@ -302,12 +393,4 @@ pub(crate) fn collect_all_files_and_dirs(dir: &str) -> std::io::Result<Collected
     }
 
     Ok(CollectedFiles { files, folders, symlinks })
-}
-
-fn collect_output(output: &Output) -> String {
-    format!(
-        "{}\n{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr),
-    )
 }
