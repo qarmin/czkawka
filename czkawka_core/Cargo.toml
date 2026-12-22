@@ -52,6 +52,15 @@ blake3 = "1.8"
 crc32fast = "1.5"
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
 
+tempfile = "3.27"
+
+# Needed by file_fixer
+memmap2 = "0.9"
+miniz_oxide = "0.9"
+png = "0.18"
+rand_chacha = "0.10"
+thiserror = "2"
+
 # Video Duplicates
 similario_core = "0.2.1"
 
@@ -75,7 +84,7 @@ mime_guess = "2.0"
 infer = "0.22"
 
 # Image decoding, resizing and EXIF editing (pure Rust)
-imagia = { version = "0.4.1", default-features = false, features = ["common", "raw", "resize", "metadata"] }
+imagia = { version = "0.4.1", default-features = false, features = ["common", "pnm", "raw", "resize", "metadata"] }
 
 dunce = "1.0.5"
 
@@ -109,7 +118,6 @@ rustc_version = "0.4"
 glibc_musl_version = "0.1.0"
 
 [dev-dependencies]
-tempfile = "3.27"
 criterion =  { version = "0.8", default-features = false, features = [] }
 rand = "0.10.3"
 

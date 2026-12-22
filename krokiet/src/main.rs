@@ -27,7 +27,9 @@ use file_actions::{
     connect_hardlink::connect_hardlink,
     connect_move::connect_move,
     connect_optimize_video::connect_optimize_video,
+    connect_references::connect_references,
     connect_rename::connect_rename,
+    connect_repair::connect_repair,
     connect_symlink::connect_symlink,
 };
 use log::{error, info};
@@ -268,6 +270,8 @@ fn main() {
     connect_rename(&app, progress_sender.clone(), stop_flag.clone());
     connect_optimize_video(&app, progress_sender.clone(), stop_flag.clone());
     connect_clean(&app, progress_sender.clone(), stop_flag.clone());
+    connect_repair(&app, progress_sender.clone(), stop_flag.clone());
+    connect_references(&app);
     connect_hardlink(&app, progress_sender.clone(), stop_flag.clone());
     connect_symlink(&app, progress_sender, stop_flag);
     connect_save(&app, Arc::clone(&shared_models));

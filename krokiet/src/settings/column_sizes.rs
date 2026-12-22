@@ -178,8 +178,8 @@ column_tables!(
     ),
     (
         "broken_files",
-        [SEL_PX, NAME_PX, PATH_PX, 200.0, SIZE_PX, MOD_PX],
-        &[4, 5],
+        [SEL_PX, NAME_PX, PATH_PX, 200.0, SIZE_PX, 100.0, MOD_PX],
+        &[4, 5, 6],
         get_broken_files_column_locked,
         set_broken_files_column_locked,
         get_broken_files_column_size,

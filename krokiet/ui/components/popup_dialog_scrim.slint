@@ -1,0 +1,26 @@
+import { ColorPalette } from "../globals/color_palette.slint";
+import { FontSizes } from "../globals/fonts.slint";
+import { GuiState } from "../globals/gui_state.slint";
+import { Translations } from "../globals/translations.slint";
+
+// Popups are drawn above the window-level file dialog overlay, so a popup that opens a native dialog needs its own
+export component PopupDialogScrim inherits Rectangle {
+    if GuiState.file_dialog_open: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: ColorPalette.scrim_background_color;
+
+        TouchArea {
+            mouse-cursor: MouseCursor.default;
+        }
+
+        Text {
+            text: Translations.file_dialog_open_text;
+            font-size: FontSizes.normal;
+            color: ColorPalette.scrim_text_color;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: TextWrap.word-wrap;
+        }
+    }
+}

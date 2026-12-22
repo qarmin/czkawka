@@ -13,6 +13,8 @@ exclude = [
     "ci_tester",
     "krokiet_zelazo",
     "e2e",
+    "misc/file_fixer_dev",
+    "tmp",
     "test"
 ]
 resolver = "3"

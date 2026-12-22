@@ -1,4 +1,4 @@
-use std::thread;
+use std::{thread, time::Duration};
 
 use czkawka_core::{
     common::{
@@ -10,6 +10,7 @@ use czkawka_core::{
     tools::{
         broken_files,
         broken_files::{BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes},
+        file_repair::{AssessParameters, RepairPreset, Repairability},
     },
 };
 use humansize::{BINARY, format_size};
@@ -64,7 +65,16 @@ pub(crate) fn scan_broken_files(a: Weak<MainWindow>, sd: ScanData) {
                 return Ok(());
             }
 
-            let params = BrokenFilesParameters::new(checked_types);
+            let mut params = BrokenFilesParameters::new(checked_types);
+            if sd.custom_settings.broken_files_check_repairable {
+                params = params.with_repair_assessment(AssessParameters {
+                    max_file_size: u64::from(sd.custom_settings.broken_files_repair_max_size_mb) * 1024 * 1024,
+                    time_budget: Duration::from_secs(u64::from(
+                        sd.custom_settings.broken_files_repair_time_budget_seconds,
+                    )),
+                });
+                params = params.with_only_repairable(sd.custom_settings.broken_files_only_repairable);
+            }
             let mut tool = BrokenFiles::new(params);
             set_common_settings(&mut tool, &sd.custom_settings);
 
@@ -92,6 +102,17 @@ pub(crate) fn scan_broken_files(a: Weak<MainWindow>, sd: ScanData) {
         })
         .expect("Cannot start thread - not much we can do here");
 }
+pub(crate) fn repairability_text(repairability: Option<Repairability>) -> String {
+    match repairability {
+        Some(Repairability::Repairable(RepairPreset::Safe)) => flk!("repairable_safe"),
+        Some(Repairability::Repairable(RepairPreset::Balanced)) => flk!("repairable_balanced"),
+        Some(Repairability::Repairable(RepairPreset::Aggressive)) => flk!("repairable_aggressive"),
+        Some(Repairability::TimedOut) => flk!("repairable_timed_out"),
+        Some(Repairability::TooLarge) => flk!("repairable_too_large"),
+        Some(Repairability::NotRepairable) | None => String::new(),
+    }
+}
+
 fn write_broken_files_results(
     app: &MainWindow,
     rows: Vec<PlainRow>,
@@ -134,6 +155,7 @@ fn prepare_data_model_broken_files(fe: BrokenEntry) -> RowContent {
         directory.into(),
         fe.get_error_string().into(),
         format_size(fe.size, BINARY).into(),
+        repairability_text(fe.repairability).into(),
         get_dt_timestamp_string(fe.modified_date).into(),
     ];
     let data_model_str = data_model_str_arr.to_vec();

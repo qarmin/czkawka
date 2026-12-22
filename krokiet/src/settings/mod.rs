@@ -727,6 +727,15 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
     settings.set_broken_files_sub_video_ffmpeg(custom_settings.broken_files_sub_video_ffmpeg);
     settings.set_broken_files_sub_font(custom_settings.broken_files_sub_font);
     settings.set_broken_files_sub_markup(custom_settings.broken_files_sub_markup);
+    settings.set_broken_files_check_repairable(custom_settings.broken_files_check_repairable);
+    settings.set_broken_files_only_repairable(custom_settings.broken_files_only_repairable);
+    settings.set_broken_files_repair_max_size_mb(custom_settings.broken_files_repair_max_size_mb.to_string().into());
+    settings.set_broken_files_repair_time_budget_seconds(
+        custom_settings
+            .broken_files_repair_time_budget_seconds
+            .to_string()
+            .into(),
+    );
 
     settings.set_bad_names_sub_uppercase_extension(custom_settings.bad_names_sub_uppercase_extension);
     settings.set_bad_names_sub_emoji_used(custom_settings.bad_names_sub_emoji_used);
@@ -919,6 +928,16 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
     let broken_files_sub_video_ffmpeg = settings.get_broken_files_sub_video_ffmpeg();
     let broken_files_sub_font = settings.get_broken_files_sub_font();
     let broken_files_sub_markup = settings.get_broken_files_sub_markup();
+    let broken_files_check_repairable = settings.get_broken_files_check_repairable();
+    let broken_files_only_repairable = settings.get_broken_files_only_repairable();
+    let broken_files_repair_max_size_mb = settings
+        .get_broken_files_repair_max_size_mb()
+        .parse::<u32>()
+        .unwrap_or(4096);
+    let broken_files_repair_time_budget_seconds = settings
+        .get_broken_files_repair_time_budget_seconds()
+        .parse::<u32>()
+        .unwrap_or(20);
 
     let bad_names_sub_uppercase_extension = settings.get_bad_names_sub_uppercase_extension();
     let bad_names_sub_emoji_used = settings.get_bad_names_sub_emoji_used();
@@ -1044,6 +1063,10 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
         broken_files_sub_video_ffmpeg,
         broken_files_sub_font,
         broken_files_sub_markup,
+        broken_files_check_repairable,
+        broken_files_only_repairable,
+        broken_files_repair_max_size_mb,
+        broken_files_repair_time_budget_seconds,
         bad_names_sub_uppercase_extension,
         bad_names_sub_emoji_used,
         bad_names_sub_space_at_start_end,
