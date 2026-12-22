@@ -94,6 +94,11 @@ export global GuiState {
 
     in-out property <BottomPanelVisibility> bottom_panel_visibility: BottomPanelVisibility.Directories;
 
+    // External programs: any is configured, the highlighted rows give two files, names of the programs shown in the menu
+    in-out property <bool> external_programs_configured: false;
+    in-out property <bool> external_programs_available: false;
+    in-out property <[string]> matching_external_programs: [];
+
     // Bad workaround for missing i64 support in Slint(2 i32 are used instead):
     in-out property <int> selected_results_duplicates: 0;
     in-out property <int> selected_results_duplicates2: 0;

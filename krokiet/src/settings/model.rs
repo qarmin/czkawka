@@ -25,7 +25,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     connect_translation::find_the_closest_language_idx_to_system,
-    settings::{combo_box::StringComboBoxItem, disk_usage::DiskUsageSettings, file_search::FileSearchSettings},
+    settings::{
+        combo_box::StringComboBoxItem, disk_usage::DiskUsageSettings, external_programs::ExternalProgramSettings,
+        file_search::FileSearchSettings,
+    },
 };
 
 pub const DEFAULT_MINIMUM_SIZE_KB: i32 = 16;
@@ -347,6 +350,8 @@ pub struct BasicSettings {
     pub show_only_icons: bool,
     #[serde(default)]
     pub hidden_tools: Vec<String>,
+    #[serde(default)]
+    pub external_programs: Vec<ExternalProgramSettings>,
     #[serde(default = "ttrue")]
     pub settings_load_windows_size_at_startup: bool,
     #[serde(default = "ttrue")]

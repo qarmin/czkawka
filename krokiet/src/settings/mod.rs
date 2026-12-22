@@ -1,6 +1,7 @@
 pub(crate) mod column_sizes;
 pub(crate) mod combo_box;
 pub(crate) mod disk_usage;
+pub(crate) mod external_programs;
 pub(crate) mod file_search;
 pub(crate) mod model;
 
@@ -36,6 +37,7 @@ use crate::{
         column_sizes::{collect_column_sizes, set_column_sizes_to_gui},
         combo_box::StringComboBoxItems,
         disk_usage::{collect_disk_usage_settings, set_disk_usage_settings_to_gui},
+        external_programs::{collect_external_programs, set_external_programs_to_gui},
         file_search::{collect_file_search_settings, set_file_search_settings_to_gui},
         model::{
             BasicSettings, ComboBoxItems, DEFAULT_BIGGEST_FILES, DEFAULT_MAX_VIDEO_THUMBNAIL_POSITION_PERCENT,
@@ -356,6 +358,7 @@ pub(crate) fn set_base_settings_to_gui(app: &MainWindow, basic_settings: &BasicS
     settings.set_dark_theme(basic_settings.dark_theme);
     settings.set_show_only_icons(basic_settings.show_only_icons);
     apply_hidden_tools(app, &basic_settings.hidden_tools);
+    set_external_programs_to_gui(app, &basic_settings.external_programs);
     app.global::<Callabler>().invoke_theme_changed();
     settings.set_load_tabs_sizes_at_startup(basic_settings.settings_load_tabs_sizes_at_startup);
     settings.set_fill_column_widths(basic_settings.fill_column_widths);
@@ -1151,6 +1154,7 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
         dark_theme,
         show_only_icons,
         hidden_tools: collect_hidden_tools(app),
+        external_programs: collect_external_programs(app),
         settings_load_tabs_sizes_at_startup,
         fill_column_widths: settings.get_fill_column_widths(),
         column_sizes_fixed,

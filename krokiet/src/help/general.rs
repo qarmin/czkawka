@@ -106,6 +106,7 @@ fn selection_actions() -> HelpTab {
             bullet(flk!("help_selection_actions_b6")),
             bullet(flk!("help_selection_actions_b7")),
             bullet(flk!("help_selection_actions_b8")),
+            bullet(flk!("help_selection_actions_b10")),
             paragraph(flk!("help_selection_actions_p9")),
         ],
     )

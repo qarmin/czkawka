@@ -240,4 +240,19 @@ export enum SettingsSection {
     Tools,
     Thumbnails,
     Cache,
+    ExternalPrograms,
+}
+
+// Files that an external program can open
+export enum ExternalProgramFiles {
+    Any,
+    Images,
+    Videos,
+}
+
+export struct ExternalProgram {
+    path: string,
+    // %1 and %2 are replaced by the compared files, both are added at the end when none is used
+    arguments: string,
+    files: ExternalProgramFiles,
 }

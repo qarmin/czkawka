@@ -48,6 +48,7 @@ use crate::{
     connect_column_drag::connect_column_drag,
     connect_compare::connect_compare,
     connect_directories_changes::connect_add_remove_directories,
+    connect_external_programs::connect_external_programs,
     connect_open::connect_open_items,
     connect_progress_receiver::connect_progress_gathering,
     connect_row_selection::connect_row_selections,
@@ -79,6 +80,7 @@ mod connect_clean_cache;
 mod connect_column_drag;
 mod connect_compare;
 mod connect_directories_changes;
+mod connect_external_programs;
 mod connect_open;
 mod connect_progress_receiver;
 mod connect_rfd;
@@ -247,6 +249,7 @@ fn main() {
     connect_file_search(&app);
     connect_stop_button(&app, scan_sessions, stop_flag.clone());
     connect_open_items(&app);
+    connect_external_programs(&app);
     connect_progress_gathering(&app, progress_receiver);
     connect_add_remove_directories(&app);
     connect_show_preview(&app, Arc::clone(&shared_models));

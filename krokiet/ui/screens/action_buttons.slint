@@ -27,6 +27,7 @@ export component ActionButtons inherits HorizontalLayout {
     callback scan_starting(ActiveTab);
     callback show_select_popup(length, length);
     callback show_sort_popup(length, length);
+    callback show_external_programs_popup(length, length);
     callback show_action_popup(PopupRequest);
 
     in-out property <[SingleMainListModel]> duplicate_files_model: [];
@@ -307,6 +308,22 @@ export component ActionButtons inherits HorizontalLayout {
         }
         clicked => {
             show_action_popup(PopupRequest.Symlink);
+        }
+    }
+
+    if lists_enabled && GuiState.tool_with_groups && GuiState.external_programs_configured: external_program_button := Button {
+        height: parent.height;
+        enabled: base_buttons_may_be_available && self.visible && GuiState.external_programs_available;
+        text: self.visible && Settings.show_only_icons ? "" : Translations.external_program_button_text;
+        icon: @image-url("../../icons/krokiet_external_program.svg");
+        colorize-icon: true;
+        Tooltip {
+            text: @markdown("\{Translations.external_program_button_tooltip_text}");
+        }
+        clicked => {
+            if (Callabler.open_in_external_program()) {
+                show_external_programs_popup(self.x + self.width / 2, self.y + parent.y);
+            }
         }
     }
 

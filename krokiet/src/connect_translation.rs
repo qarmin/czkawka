@@ -147,6 +147,17 @@ fn translate_items(app: &MainWindow) {
     translation.set_settings_section_notifications_text(flk!("settings_section_notifications").into());
     translation.set_settings_section_thumbnails_text(flk!("settings_section_thumbnails").into());
     translation.set_settings_section_selection_text(flk!("settings_section_selection").into());
+    translation.set_settings_section_external_programs_text(flk!("settings_section_external_programs").into());
+    translation.set_settings_external_programs_hint_text(flk!("settings_external_programs_hint").into());
+    translation.set_settings_external_program_path_text(flk!("settings_external_program_path").into());
+    translation.set_settings_external_program_arguments_text(flk!("settings_external_program_arguments").into());
+    translation.set_settings_external_program_files_text(flk!("settings_external_program_files").into());
+    translation.set_settings_external_program_files_any_text(flk!("settings_external_program_files_any").into());
+    translation.set_settings_external_program_files_images_text(flk!("settings_external_program_files_images").into());
+    translation.set_settings_external_program_files_videos_text(flk!("settings_external_program_files_videos").into());
+    translation.set_settings_external_program_browse_text(flk!("settings_external_program_browse").into());
+    translation.set_settings_external_program_remove_text(flk!("settings_external_program_remove").into());
+    translation.set_settings_external_program_add_text(flk!("settings_external_program_add").into());
     translation.set_settings_search_header_text(flk!("settings_search_header_text").into());
     translation.set_settings_visible_tools_text(flk!("settings_visible_tools").into());
     translation.set_settings_global_settings_text(flk!("settings_global_settings").into());
@@ -429,6 +440,8 @@ fn translate_items(app: &MainWindow) {
     translation.set_hardlink_text(flk!("hardlink_text").into());
     translation.set_hardlink_confirmation_text(flk!("hardlink_confirmation_text").into());
     translation.set_softlink_button_text(flk!("softlink_button_text").into());
+    translation.set_external_program_button_text(flk!("external_program_button_text").into());
+    translation.set_external_program_button_tooltip_text(flk!("external_program_button_tooltip").into());
     translation.set_softlink_text(flk!("softlink_text").into());
     translation.set_softlink_confirmation_text(flk!("softlink_confirmation_text").into());
     translation.set_move_confirmation_text(flk!("move_confirmation_text").into());

@@ -49,6 +49,7 @@ krokiet/
 │   ├-- connect_compare.rs            # Image comparison overlay
 │   ├-- connect_show_preview.rs       # File preview / thumbnail
 │   ├-- connect_open.rs               # Open file/folder in system app
+│   ├-- connect_external_programs.rs  # Open with button: picks two files from highlighted rows, matches and starts a program
 │   ├-- connect_save.rs               # Export results via PrintResults
 │   ├-- connect_show_confirmation.rs  # Confirmation popup before destructive action
 │   ├-- connect_directories_changes.rs
@@ -73,6 +74,7 @@ krokiet/
 │   └-- settings/
 │       ├-- mod.rs                    # Load/save JSON settings (11 presets)
 │       ├-- model.rs                  # BasicSettings, SettingsCustom structs
+│       ├-- external_programs.rs      # Programs of the Open with button (global, in BasicSettings)
 │       └-- combo_box.rs              # StringComboBoxItems + regenerate_items()
 └-- ui/
     ├-- main_window.slint             # Root component; imports everything; exports globals
@@ -95,6 +97,7 @@ krokiet/
     │   ├-- progress.slint            # Real-time scan progress widget
     │   ├-- image_compare.slint       # Side-by-side image diff overlay
     │   ├-- settings_list.slint       # Settings form (category list + content), shown in popups/popup_settings.slint
+    │   ├-- external_programs_settings.slint # External programs category of the settings form
     │   ├-- tool_settings.slint       # Per-tool options (hash alg, threshold, ...)
     │   ├-- disk_usage.slint          # Disk usage screen: mode buttons, chart image, context menu
     │   ├-- file_search.slint         # File Search screen: filter field, category toggles, sortable list

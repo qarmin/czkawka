@@ -1,0 +1,126 @@
+import { Button, ComboBox, LineEdit } from "std-widgets.slint";
+import { Settings } from "../globals/settings.slint";
+import { Callabler } from "../globals/callabler.slint";
+import { Translations } from "../globals/translations.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
+import { FontSizes } from "../globals/fonts.slint";
+import { ExternalProgram, ExternalProgramFiles } from "../globals/common.slint";
+import { HintText } from "../components/hint_text.slint";
+import { MaxTextMeasure } from "../globals/text_size.slint";
+
+component FieldLabel inherits Text {
+    vertical-alignment: center;
+    font-size: FontSizes.normal;
+}
+
+component ExternalProgramRow inherits Rectangle {
+    in-out property <ExternalProgram> program;
+    in property <length> label_width;
+    callback changed();
+    callback browse();
+    callback remove();
+
+    height: layout.preferred-height;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: ColorPalette.popup_border_color;
+
+    layout := VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+
+        HorizontalLayout {
+            spacing: 5px;
+            FieldLabel {
+                width: root.label_width;
+                text: Translations.settings_external_program_path_text;
+            }
+
+            LineEdit {
+                horizontal-stretch: 1.0;
+                height: 30px;
+                font-size: FontSizes.normal;
+                text <=> root.program.path;
+                edited => { root.changed(); }
+            }
+
+            Button {
+                height: 30px;
+                text: Translations.settings_external_program_browse_text;
+                clicked => { root.browse(); }
+            }
+
+            Button {
+                height: 30px;
+                text: Translations.settings_external_program_remove_text;
+                clicked => { root.remove(); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 5px;
+            FieldLabel {
+                width: root.label_width;
+                text: Translations.settings_external_program_arguments_text;
+            }
+
+            LineEdit {
+                horizontal-stretch: 1.0;
+                height: 30px;
+                font-size: FontSizes.normal;
+                text <=> root.program.arguments;
+            }
+
+            FieldLabel {
+                text: Translations.settings_external_program_files_text;
+            }
+
+            ComboBox {
+                horizontal-stretch: 0.0;
+                height: 30px;
+                model: [
+                    Translations.settings_external_program_files_any_text,
+                    Translations.settings_external_program_files_images_text,
+                    Translations.settings_external_program_files_videos_text,
+                ];
+                current-index: root.program.files == ExternalProgramFiles.Images ? 1 : root.program.files == ExternalProgramFiles.Videos ? 2 : 0;
+                selected => {
+                    root.program.files = self.current-index == 1 ? ExternalProgramFiles.Images : self.current-index == 2 ? ExternalProgramFiles.Videos : ExternalProgramFiles.Any;
+                }
+            }
+        }
+    }
+}
+
+export component ExternalProgramsSettings inherits VerticalLayout {
+    alignment: start;
+    spacing: 8px;
+
+    labels := MaxTextMeasure {
+        font-size: FontSizes.normal;
+        texts: [
+            Translations.settings_external_program_path_text,
+            Translations.settings_external_program_arguments_text,
+        ];
+    }
+
+    HintText {
+        hint_text: Translations.settings_external_programs_hint_text;
+    }
+
+    for program[idx] in Settings.external_programs: ExternalProgramRow {
+        label_width: labels.measure_width + 5px;
+        program <=> program;
+        changed => { Callabler.external_programs_changed(); }
+        browse => { Callabler.browse_external_program(idx); }
+        remove => { Callabler.remove_external_program(idx); }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: Translations.settings_external_program_add_text;
+            clicked => { Callabler.add_external_program(); }
+        }
+    }
+}

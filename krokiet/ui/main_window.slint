@@ -27,6 +27,7 @@ import { PopupRenameFile } from "popups/popup_rename_file.slint";
 import { PopupError } from "popups/popup_error.slint";
 import { PopupSave } from "popups/popup_save.slint";
 import { PopupSortResults } from "popups/popup_sort.slint";
+import { PopupExternalPrograms } from "popups/popup_external_programs.slint";
 import { PopupActionConfirm } from "popups/popup_action_confirm.slint";
 import { PopupCropVideo } from "popups/popup_crop_video.slint";
 import { PopupReencodeVideo } from "popups/popup_optimize.slint";
@@ -255,6 +256,11 @@ export component MainWindow inherits Window {
                 sort_popup_window.y_offset = y_offset;
                 sort_popup_window.show_popup();
             }
+            show_external_programs_popup(x_offset, y_offset) => {
+                external_programs_popup_window.x_offset = x_offset;
+                external_programs_popup_window.y_offset = y_offset;
+                external_programs_popup_window.show_popup();
+            }
         }
 
         HorizontalLayout {
@@ -362,6 +368,15 @@ export component MainWindow inherits Window {
     }
 
     sort_popup_window := PopupSortResults {
+        property <length> x_offset: 0;
+        property <length> y_offset: 0;
+        x: max(parent.x, parent.x + x_offset - self.item_width / 2.0);
+        y: parent.y + y_offset - self.all_items_height - 5px;
+        height: root.height;
+        width: root.width;
+    }
+
+    external_programs_popup_window := PopupExternalPrograms {
         property <length> x_offset: 0;
         property <length> y_offset: 0;
         x: max(parent.x, parent.x + x_offset - self.item_width / 2.0);

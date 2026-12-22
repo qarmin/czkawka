@@ -4,11 +4,15 @@ use slint::{
     platform::{Key, PointerEventButton, WindowEvent},
 };
 
-use crate::{MainWindow, Settings, SingleMainListModel, test_common::get_main_list_model};
+use crate::{
+    ActiveTab, Callabler, ExternalProgram, ExternalProgramFiles, GuiState, MainWindow, Settings, SingleMainListModel,
+    settings::external_programs::set_external_programs_model, test_common::get_main_list_model,
+};
 
 const WINDOW_SIZE: PhysicalSize = PhysicalSize::new(1400, 850);
 const SORT_AREA_ID: &str = "TableHeader::sort-area";
 const HANDLE_ID: &str = "TableHeader::resize-handle";
+const EXTERNAL_PROGRAM_BUTTON_ID: &str = "ActionButtons::external-program-button";
 const DRAG_DISTANCE: f32 = 60.0;
 
 fn rows(count: usize) -> ModelRc<SingleMainListModel> {
@@ -186,6 +190,66 @@ async fn fixed_mode_drag_resizes_one_column(app: &MainWindow) {
     assert_eq!(after[2..], before[2..], "other columns changed");
 }
 
+// Rows of `rows()` split into groups of a header and two files
+fn grouped_rows(with_reference: bool) -> ModelRc<SingleMainListModel> {
+    let model = rows(6);
+    for header in [0, 3] {
+        let mut row = model.row_data(header).unwrap();
+        row.header_row = true;
+        row.filled_header_row = with_reference;
+        model.set_row_data(header, row);
+    }
+    model
+}
+
+fn external_program_button_enabled(app: &MainWindow) -> Option<bool> {
+    ElementHandle::find_by_element_id(app, EXTERNAL_PROGRAM_BUTTON_ID)
+        .next()
+        .map(|button| button.accessible_enabled().unwrap())
+}
+
+fn external_program_button_follows_highlighted_rows() {
+    let app = start_window();
+    crate::connect_row_selection::connect_row_selections(&app);
+    crate::connect_external_programs::connect_external_programs(&app);
+    app.global::<GuiState>().set_active_tab(ActiveTab::DuplicateFiles);
+    let callabler = app.global::<Callabler>();
+
+    set_external_programs_model(&app, Vec::new());
+    assert_eq!(app.global::<Settings>().get_external_programs().row_count(), 1);
+    assert_eq!(external_program_button_enabled(&app), None, "shown without any program");
+
+    let program = ExternalProgram {
+        path: "meld".into(),
+        arguments: "".into(),
+        files: ExternalProgramFiles::Any,
+    };
+    set_external_programs_model(&app, vec![program]);
+
+    for (with_reference, one_is_enough) in [(true, true), (false, false)] {
+        app.set_duplicate_files_model(grouped_rows(with_reference));
+        crate::connect_row_selection::reset_selection(&app, ActiveTab::DuplicateFiles, true);
+        assert_eq!(
+            external_program_button_enabled(&app),
+            Some(false),
+            "nothing highlighted"
+        );
+        callabler.invoke_row_reverse_single_unique_item(1);
+        assert_eq!(external_program_button_enabled(&app), Some(one_is_enough), "one row");
+        callabler.invoke_row_reverse_item_selection(2);
+        assert_eq!(external_program_button_enabled(&app), Some(true), "two rows");
+        callabler.invoke_row_reverse_item_selection(4);
+        assert_eq!(external_program_button_enabled(&app), Some(false), "three rows");
+        callabler.invoke_row_select_items_with_shift(crate::RowSelectItemsWithShiftRequest {
+            start_idx: 4,
+            end_idx: 5,
+        });
+        assert_eq!(external_program_button_enabled(&app), Some(true), "range of two rows");
+        callabler.invoke_row_select_all();
+        assert_eq!(external_program_button_enabled(&app), Some(false), "all rows");
+    }
+}
+
 #[test]
 fn table_view_scenarios() {
     i_slint_backend_testing::init_integration_test_with_system_time();
@@ -196,6 +260,7 @@ fn table_view_scenarios() {
         ctrl_drag_squeezes_columns_proportionally(&app).await;
         middle_click_locks_column_width_in_fill_mode(&app).await;
         fixed_mode_drag_resizes_one_column(&app).await;
+        external_program_button_follows_highlighted_rows();
         slint::quit_event_loop().unwrap();
     })
     .unwrap();

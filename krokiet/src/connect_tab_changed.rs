@@ -14,6 +14,7 @@ pub(crate) fn connect_tab_changed(
         crate::connect_select::set_select_buttons(&app);
         crate::connect_sort::set_sort_buttons(&app);
         crate::connect_scan::refresh_active_scan(&app);
+        crate::connect_external_programs::refresh_available_state(&app);
 
         let active_tab = app.global::<GuiState>().get_active_tab();
         if active_tab != ActiveTab::Settings {

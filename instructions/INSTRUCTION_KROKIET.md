@@ -93,7 +93,7 @@ Available tools: Duplicate Files, Empty Folders, Big Files, Empty Files, Tempora
 
 Three separate markers show the state of a tool in the left panel: the selected tool has a highlighted background, a tool that is scanning shows a progress line (one segment per scan stage), and a tool whose scan finished while another tool was open gets a tinted background until you open it. Independently of these, the icon of every tool that currently has at least one result is colored, and it turns back to normal when the results are removed or cleared.
 
-The gear (top right of the left panel, below the logo area; the collapse arrow and the `?` Help button are at the top left) opens Settings in a large popup with a category list on the left (General, Window and layout, Notifications, Search, Selection, Tools, Thumbnails, Cache). The button with cogs next to it opens the options of the selected tool in a popup and is shown only for tools that have options. Clicking the logo opens About.
+The gear (top right of the left panel, below the logo area; the collapse arrow and the `?` Help button are at the top left) opens Settings in a large popup with a category list on the left (General, Window and layout, Notifications, Search, Selection, Tools, Thumbnails, Cache, External programs). The button with cogs next to it opens the options of the selected tool in a popup and is shown only for tools that have options. Clicking the logo opens About.
 
 ### Directory panel
 
@@ -135,6 +135,7 @@ The action bar sits below the results area. Buttons visible depend on the active
 - **Clean** - strip EXIF metadata from selected files (Exif Remover)
 - **Compare** - open side-by-side image comparison overlay (Similar Images, when results are present)
 - **Hardlink** / **Softlink** - Duplicate Files, Similar Images, Similar Videos and Music Duplicates only. In a group with a reference file the links point to it; otherwise the first checked file is kept and the other checked files of the group become links to it, so check at least two files per group
+- **Open with** - Duplicate Files, Similar Images, Similar Videos and Music Duplicates only, shown when at least one program is set in Settings under External programs. Opens two files at once in that program, for example to compare them. Unlike the other actions it works on the highlighted rows, so it never changes what is checked: highlight two rows (click one, Ctrl+click the other), or one row in a group with a reference file to open it together with the reference file. If several programs match the files, a list to choose from is shown
 
 ---
 
@@ -392,11 +393,18 @@ Open settings via the gear icon at the bottom of the left panel. Settings is a s
 - **Delete automatically outdated cache entries** - auto-clean stale cache records (verified at most once per week, timestamps in `cleaning_timestamps.json` in the cache folder). The **Clean outdated cache** button removes entries of files that no longer exist or changed
 - **Application scale** - manual UI scale factor; works only when **Use manual application scale** is checked (otherwise DPI scaling is automatic); requires restart to take effect
 
+**External programs:**
+
+Programs started by the **Open with** button of the action bar, for example [WinMerge](https://winmerge.org/) for images and [video-compare](https://github.com/pixop/video-compare) for videos. Each one has:
+- **Program** - path to the executable or script, or only its name if it is in `PATH`
+- **Arguments** - optional; `%1` and `%2` are replaced by the paths of the two files (the reference file or the upper row is `%1`), and when neither is used both paths are added at the end. Quotes keep an argument with spaces together, no shell is involved
+- **Files** - Any, Images or Videos, checked by the extension of both files. With one program for images and one for videos the button starts the right one at once
+
 ### Presets
 
 Each preset stores: included/excluded paths, extension and size filters, tool-specific parameters.
 
-There are 10 user presets plus one reserved slot used for folders passed on the command line. Presets are saved at `~/.config/krokiet/config_preset_0.json` ... `config_preset_10.json` (Linux; the number is the UI number minus one). Language, theme, scale, window size and preset names are global and live in `config_general.json`. The preset Save/Load/Reset buttons act immediately; other settings are written when the application exits normally (not after a crash).
+There are 10 user presets plus one reserved slot used for folders passed on the command line. Presets are saved at `~/.config/krokiet/config_preset_0.json` ... `config_preset_10.json` (Linux; the number is the UI number minus one). Language, theme, scale, window size, external programs and preset names are global and live in `config_general.json`. The preset Save/Load/Reset buttons act immediately; other settings are written when the application exits normally (not after a crash).
 
 ---
 
