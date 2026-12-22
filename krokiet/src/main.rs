@@ -115,6 +115,8 @@ mod test_common;
 mod tools_visibility;
 #[cfg(test)]
 mod ui_tests;
+#[cfg(target_os = "windows")]
+mod windows_startup;
 
 // Slint's generated code triggers many clippy lints (unwrap_used, indexing_slicing, ...)
 // that we enforce ourselves but cannot influence in third-party generated code.

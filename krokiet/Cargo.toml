@@ -51,6 +51,9 @@ fontique = { version = "=0.12.0", default-features = false, features = ["fontcon
 slint = { version = "1.18.1", default-features = false, features = ["unstable-winit-030"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSString"] }
 
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+
 [build-dependencies]
 #slint-build = { path = "../test/slint/api/rs/build" }
 #slint-build = { git = "https://github.com/slint-ui/slint.git", rev = "fdde7a535305d2ab2d4072dee637bad186a49723" }

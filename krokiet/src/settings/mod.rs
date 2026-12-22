@@ -353,6 +353,10 @@ pub(crate) fn set_base_settings_to_gui(app: &MainWindow, basic_settings: &BasicS
         app.window()
             .set_size(WindowSize::Logical(LogicalSize { width, height }));
     }
+    #[cfg(target_os = "windows")]
+    if crate::windows_startup::shortcut_requests_maximized() {
+        app.window().set_maximized(true);
+    }
     settings.set_dark_theme(basic_settings.dark_theme);
     settings.set_show_only_icons(basic_settings.show_only_icons);
     apply_hidden_tools(app, &basic_settings.hidden_tools);
