@@ -1,6 +1,6 @@
 <div align="center"><img src="https://github.com/user-attachments/assets/ed6dfeea-a984-49e8-a621-8d6ae521c760" alt="cedinia_logo" width="600" /></div>
 
-Cedinia is a new Android touch friendly GUI frontend for Czkawka Core, built with Slint.
+Cedinia is a new Android touch friendly GUI frontend for Czkawka Core, built with [zelazo](https://github.com/qarmin/zelazo).
 
 Supports the same scanning tools as Krokiet (duplicates, similar images and videos, empty files and folders, large files, invalid extensions, duplicate music, and more). The only missing features are similar video detection based on frames, detection of corrupted video files, and video optimization, all of which require FFmpeg.
 
@@ -20,11 +20,10 @@ Other OS support, such as iOS, is not planned at this time (although it is likel
 
 ## Compilation / Setup
 
-The build process is relatively complex and documentation is limited. You can refer to the Android GitHub workflow for more details, but complete and up-to-date instructions are still missing.
+Cedinia is its own cargo workspace (`cd cedinia`). `just run-mock` starts the desktop build with made-up results, `just android` builds, installs and starts the APK on a connected phone (needs the Android SDK, NDK r30 or newer and `cargo-apk`, see `just setup_android` in the repository root). The Android GitHub workflow shows the release build.
 
 ## Known issues and missing features
 
-- Keyboard support currently has multiple issues due to bugs in Slint
 - Only portrait mode is supported with specific aspect ratios, which may cause issues on some devices, especially tablets  
 
 ## AI usage
@@ -33,6 +32,6 @@ Because this project touches parts of Android I am not deeply familiar with, I u
 
 ## License
 
-The code is licensed under the MIT license, however the overall project is distributed under GPL-3.0 due to Slint licensing restrictions.
+The code is licensed under the MIT license.
 
 All icons and images are licensed under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.

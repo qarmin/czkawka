@@ -18,11 +18,10 @@ pub struct ConfigCachePath {
     pub cache_folder: PathBuf,
 }
 
+/// `None` both when no folder could be found and when `set_config_cache_path` was never called, so a tool run
+/// without it works without a cache instead of panicking in the middle of a scan.
 pub fn get_config_cache_path() -> Option<ConfigCachePath> {
-    CONFIG_CACHE_PATH
-        .get()
-        .expect("Cannot fail if set_config_cache_path was called before")
-        .clone()
+    CONFIG_CACHE_PATH.get().and_then(Clone::clone)
 }
 
 /// On Android `ProjectDirs` always returns `None` because there is no concept of a home
@@ -100,7 +99,7 @@ fn resolve_folder(
         }
     }
 }
-#[cfg(test)]
+/// Points the cache and the config at given folders without touching the environment; the first call wins.
 pub fn set_config_cache_path_test(cache_path: PathBuf, config_path: PathBuf) {
     // Silently ignore if already initialised (happens when multiple test modules share the OnceCell)
     let _ = CONFIG_CACHE_PATH.set(Some(ConfigCachePath {

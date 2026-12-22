@@ -1,5 +1,3 @@
-use std::cmp::Reverse;
-
 use rayon::prelude::*;
 
 use crate::tools::file_search::entry::EntryTable;
@@ -31,13 +29,36 @@ impl Default for SortOrder {
 
 pub fn sort_indices(table: &EntryTable, indices: &mut [u32], order: SortOrder) {
     let entry = |index: u32| &table.entries[index as usize];
+    // The walk order of a scan is not stable, so ties are settled by name and path: the same files always sort the same way.
+    let tie = |a: u32, b: u32| {
+        entry(a)
+            .name
+            .cmp(&entry(b).name)
+            .then_with(|| table.path(a).cmp(&table.path(b)))
+    };
     match (order.key, order.descending) {
-        (SortKey::Size, false) => indices.par_sort_unstable_by_key(|&index| entry(index).size),
-        (SortKey::Size, true) => indices.par_sort_unstable_by_key(|&index| Reverse(entry(index).size)),
-        (SortKey::Modified, false) => indices.par_sort_unstable_by_key(|&index| entry(index).modified),
-        (SortKey::Modified, true) => indices.par_sort_unstable_by_key(|&index| Reverse(entry(index).modified)),
-        (SortKey::Category, false) => indices.par_sort_by_key(|&index| entry(index).category as u8),
-        (SortKey::Category, true) => indices.par_sort_by_key(|&index| Reverse(entry(index).category as u8)),
+        (SortKey::Size, false) => {
+            indices.par_sort_unstable_by(|&a, &b| entry(a).size.cmp(&entry(b).size).then_with(|| tie(a, b)));
+        }
+        (SortKey::Size, true) => {
+            indices.par_sort_unstable_by(|&a, &b| entry(b).size.cmp(&entry(a).size).then_with(|| tie(a, b)));
+        }
+        (SortKey::Modified, false) => {
+            indices.par_sort_unstable_by(|&a, &b| entry(a).modified.cmp(&entry(b).modified).then_with(|| tie(a, b)));
+        }
+        (SortKey::Modified, true) => {
+            indices.par_sort_unstable_by(|&a, &b| entry(b).modified.cmp(&entry(a).modified).then_with(|| tie(a, b)));
+        }
+        (SortKey::Category, false) => indices.par_sort_unstable_by(|&a, &b| {
+            (entry(a).category as u8)
+                .cmp(&(entry(b).category as u8))
+                .then_with(|| tie(a, b))
+        }),
+        (SortKey::Category, true) => indices.par_sort_unstable_by(|&a, &b| {
+            (entry(b).category as u8)
+                .cmp(&(entry(a).category as u8))
+                .then_with(|| tie(a, b))
+        }),
         (SortKey::Name, descending) => {
             indices.par_sort_by_cached_key(|&index| entry(index).name.to_lowercase());
             if descending {

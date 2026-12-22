@@ -34,13 +34,6 @@ charts*
 *__pycache__*/
 result
 .direnv
-cedinia/android/keystore/*.keystore
-cedinia/ui/fonts/.cache/
-cedinia/ui/fonts/*.ttf
-cedinia/android/app/build/
-cedinia/android/app/src/main/jniLibs/
-cedinia/android/.gradle/
-cedinia/docs
 *.aab
 *.gz
 /pyproject.toml
@@ -50,9 +43,9 @@ keystore_pass
 DIFFS
 ___*
 .claude
-cedinia/ui/fonts
 tmp/
 test/
 temp/
 core.[0-9]*
 binaries/
+!cedinia/THIRD_PARTY_LICENSES.txt

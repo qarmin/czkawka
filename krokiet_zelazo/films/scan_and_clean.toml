@@ -1,0 +1,205 @@
+format = 1
+fps = 30
+size = [1280, 800]
+hold_ms = 1500
+cursor = true
+
+[[film]]
+file = "scan_and_clean.mp4"
+
+[[step]]
+at_ms = 0
+action = "caption"
+text = "Krokiet on zelazo (mock data, nothing on disk is touched)"
+
+[[step]]
+at_ms = 800
+action = "caption"
+text = "Scan for duplicate files (20 000 results)"
+
+[[step]]
+at_ms = 1200
+action = "press"
+target = "scan"
+
+[[step]]
+at_ms = 4200
+action = "caption"
+text = "Tick a few files in two groups"
+
+[[step]]
+at_ms = 4400
+action = "press"
+target = "results-duplicate_files-row-2-checkbox"
+
+[[step]]
+at_ms = 5000
+action = "press"
+target = "results-duplicate_files-row-3-checkbox"
+
+[[step]]
+at_ms = 5600
+action = "press"
+target = "results-duplicate_files-row-7-checkbox"
+
+[[step]]
+at_ms = 6200
+action = "press"
+target = "results-duplicate_files-row-8-checkbox"
+
+[[step]]
+at_ms = 6900
+action = "caption"
+text = "Sort the results"
+
+[[step]]
+at_ms = 7000
+action = "press"
+target = "sort"
+
+[[step]]
+at_ms = 7800
+action = "press"
+target = "sort-menu-1"
+
+[[step]]
+at_ms = 8600
+action = "caption"
+text = "Delete asks for confirmation, only the ticked files go"
+
+[[step]]
+at_ms = 8600
+action = "press"
+target = "delete"
+
+[[step]]
+at_ms = 10200
+action = "press"
+target = "dialog-ok"
+
+[[step]]
+at_ms = 12000
+action = "caption"
+text = "Disk usage: 20 000 files as a treemap"
+
+[[step]]
+at_ms = 12200
+action = "press"
+target = "tool-disk_usage"
+
+[[step]]
+at_ms = 12900
+action = "press"
+target = "scan"
+
+[[step]]
+at_ms = 16500
+action = "caption"
+text = "The same data as rings"
+
+[[step]]
+at_ms = 16700
+action = "press"
+target = "disk-rings"
+
+[[step]]
+at_ms = 18500
+action = "press"
+target = "disk-row-1"
+
+[[step]]
+at_ms = 19300
+action = "press"
+target = "disk-row-1-chevron-hit"
+
+[[step]]
+at_ms = 20500
+action = "caption"
+text = "Back to the treemap, with the extensions list"
+
+[[step]]
+at_ms = 20700
+action = "press"
+target = "disk-treemap"
+
+[[step]]
+at_ms = 21500
+action = "press"
+target = "disk-extensions"
+
+[[step]]
+at_ms = 23000
+action = "caption"
+text = "Filter by extension: the other files fade"
+
+[[step]]
+at_ms = 23200
+action = "press"
+target = "disk-extension-0"
+
+[[step]]
+at_ms = 24800
+action = "press"
+target = "disk-extension-3"
+
+[[step]]
+at_ms = 26300
+action = "caption"
+text = "Filter by file type: hide videos"
+
+[[step]]
+at_ms = 26500
+action = "press"
+target = "disk-type-type_video"
+
+[[step]]
+at_ms = 28000
+action = "press"
+target = "disk-type-type_video"
+
+[[step]]
+at_ms = 29500
+action = "caption"
+text = "File Search: find something among 20 000 files"
+
+[[step]]
+at_ms = 29700
+action = "press"
+target = "tool-file_search"
+
+[[step]]
+at_ms = 30500
+action = "press"
+target = "scan"
+
+[[step]]
+at_ms = 32700
+action = "press"
+target = "file-search-query"
+
+[[step]]
+at_ms = 33100
+action = "type"
+target = "file-search-query"
+text = "mp3"
+
+[[step]]
+at_ms = 35000
+action = "caption"
+text = "A narrower query"
+
+[[step]]
+at_ms = 35200
+action = "press"
+target = "file-search-query-clear"
+
+[[step]]
+at_ms = 35900
+action = "type"
+target = "file-search-query"
+text = "file_00123"
+
+[[step]]
+at_ms = 38000
+action = "caption"
+text = ""

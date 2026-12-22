@@ -63,6 +63,10 @@ jobs:
           cargo zigbuild --target ${{ matrix.target }} --release --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello"
           mv $TARGET_DIR/release/krokiet linux_krokiet_all_backends_${{ env.ARCHNAME }}
 
+          cd krokiet_zelazo
+          cargo zigbuild --target ${{ matrix.target }} --release
+          mv target/${TARGET_DIR#target/}/release/krokiet_zelazo ../experimental_zelazo_linux_krokiet_${{ env.ARCHNAME }}
+
       # Fast CI profile, to avoid out of disk space errors
       # I doubt that anyone would use debug builds from here, because they are slow and contains not final changes
       - name: Build Debug
@@ -82,6 +86,10 @@ jobs:
           mv $TARGET_DIR/fastci/krokiet linux_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
           cargo zigbuild --target ${{ matrix.target }} --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello" --profile fastci
           mv $TARGET_DIR/fastci/krokiet linux_krokiet_all_backends_${{ env.ARCHNAME }}
+
+          cd krokiet_zelazo
+          cargo zigbuild --target ${{ matrix.target }} --profile fastci
+          mv target/${TARGET_DIR#target/}/fastci/krokiet_zelazo ../experimental_zelazo_linux_krokiet_${{ env.ARCHNAME }}
 
       - name: Set default Krokiet backend
         run: cp linux_krokiet_femtovg_opengl_${{ env.ARCHNAME }} linux_krokiet_${{ env.ARCHNAME }}
@@ -108,6 +116,7 @@ jobs:
           name: all-${{ runner.os }}-${{ matrix.runner_arch }}-${{ env.VERS }}
           path: |
             czkawka_all.7z
+            experimental_zelazo_linux_krokiet_${{ env.ARCHNAME }}
 
       - name: Release
         if: ${{ github.ref == 'refs/heads/master' && vars.HAVE_PAT_REPOSITORY_TOKEN == '1' }}
@@ -121,6 +130,7 @@ jobs:
             linux_krokiet_vello_${{ env.ARCHNAME }}
             linux_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
             linux_krokiet_all_backends_${{ env.ARCHNAME }}.zip
+            experimental_zelazo_linux_krokiet_${{ env.ARCHNAME }}
           token: ${{ secrets.PAT_REPOSITORY }}
 
   ### MUSL CLI and Krokiet Release and Debug
@@ -283,6 +293,11 @@ jobs:
 
       - name: E2E tests
         run: cd e2e && cargo run --release -- ../target/debug/krokiet
+
+      - name: Test Krokiet zelazo
+        run: |
+          sudo apt install ffmpeg -y
+          (cd krokiet_zelazo && xvfb-run cargo test --profile fastci)
 
       - name: Upload screenshots of failed checks
         if: ${{ failure() }}

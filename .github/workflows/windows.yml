@@ -53,6 +53,10 @@ jobs:
           for exe in windows_krokiet*.exe; do wine rcedit-x64.exe "$exe" --set-icon krokiet/icons/krokiet_logo_flag.ico; done
           bash misc/pack_all_backends.sh windows_krokiet_all_backends.exe windows_krokiet_all_backends.zip windows
 
+          cd krokiet_zelazo
+          cargo build --release --target x86_64-pc-windows-gnu
+          mv target/x86_64-pc-windows-gnu/release/krokiet_zelazo.exe ../experimental_zelazo_windows_krokiet.exe
+
       - name: Compile Krokiet Debug
         if: ${{ github.ref != 'refs/heads/master' }}
         run: |
@@ -71,6 +75,10 @@ jobs:
           export WINEPREFIX=$(mktemp -d)
           for exe in windows_krokiet*.exe; do wine rcedit-x64.exe "$exe" --set-icon krokiet/icons/krokiet_logo_flag.ico; done
           bash misc/pack_all_backends.sh windows_krokiet_all_backends.exe windows_krokiet_all_backends.zip windows
+
+          cd krokiet_zelazo
+          cargo build --profile fastci --target x86_64-pc-windows-gnu
+          mv target/x86_64-pc-windows-gnu/fastci/krokiet_zelazo.exe ../experimental_zelazo_windows_krokiet.exe
 
       - name: Set default Krokiet backend
         run: cp windows_krokiet_femtovg_opengl.exe windows_krokiet.exe
@@ -91,6 +99,7 @@ jobs:
           name: krokiet-windows-${{ github.sha }}
           path: |
             czkawka_all.7z
+            experimental_zelazo_windows_krokiet.exe
           if-no-files-found: error
 
       - name: Release
@@ -105,6 +114,7 @@ jobs:
             windows_krokiet_vello.exe
             windows_krokiet_all_backends.zip
             windows_czkawka_cli.exe
+            experimental_zelazo_windows_krokiet.exe
           token: ${{ secrets.PAT_REPOSITORY }}
 
   windows-tests:

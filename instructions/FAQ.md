@@ -72,7 +72,8 @@ You can run instances of different tools simultaneously (each tool has its own c
 The project is **not** uniformly MIT - it depends on the component, and for the Slint apps it depends on whether you mean the source or the finished binary:
 
 - **czkawka_core** and **czkawka_cli** - MIT.
-- **Krokiet** and **Cedinia** - their **own application source code is MIT** (see `LICENSE_MIT_CODE` in each crate), **but the apps as a whole are GPL-3.0-only**. This is because they link the Slint UI framework under its free license, which is GPL-3.0; so the resulting combined work / binary must be distributed under GPL-3.0 (see `LICENSE_GPL_APP`). In other words: you may reuse their code under MIT, but a built Krokiet/Cedinia is GPL.
+- **Cedinia** (built with zelazo) is **MIT**.
+- **Krokiet** - its **own application source code is MIT** (see `LICENSE_MIT_CODE` in each crate), **but the app as a whole is GPL-3.0-only**. This is because it links the Slint UI framework under its free license, which is GPL-3.0; so the resulting combined work / binary must be distributed under GPL-3.0 (see `LICENSE_GPL_APP`). In other words: you may reuse its code under MIT, but a built Krokiet is GPL.
 - All **images and audio files** - CC BY 4.0.
 
 The per-component `LICENSE_*` files in each crate directory hold the exact texts.
@@ -148,10 +149,10 @@ The release assets stack a few naming components, e.g. `<os>_<app>[_<features>][
 
 - `krokiet` - primary graphical version of the application, fully supported and actively developed, includes new features and ongoing improvements
 - `cli` (`czkawka_cli`) - command-line version of the app
-- `cedinia` - experimental Android app
+- `cedinia` - Android app
 - `arm` / `arm64`, `x86_64` - CPU architecture. Most Windows/Linux machines use `x86_64`, while on Mac the `arm` (Apple Silicon) version is becoming the most common choice
 - `vello`, `femtovg_wgpu`, `all_backends` - alternative Krokiet rendering backends; different builds may fix some problems like blurry fonts or graphics crashes. `all_backends` bundles all of them (plus launcher scripts) in one package
-- `apk` / `aab` - Cedinia Android package formats - just use `apk`; `aab` is used only for testing purposes
+- `apk` - Cedinia Android package
 
 ### Q: Which one should I pick?
 
@@ -298,7 +299,7 @@ Check these settings:
 
 ### Q: What image formats does Similar Images support?
 
-Supported: JPEG, PNG, BMP, TIFF, WebP, TGA, plus the less common FF (Farbfeld), QOI, EXR, and JXL. (These are the extensions the Similar Images tool actually enumerates.)
+Supported: JPEG, PNG, BMP, TIFF, WebP, TGA, plus the less common QOI, EXR, and JXL. (These are the extensions the Similar Images tool actually enumerates.)
 
 Also built in (pure-Rust decoders, no extra libraries):
 - **HEIC/HEIF** and **AVIF**: decoded by `imagia`.

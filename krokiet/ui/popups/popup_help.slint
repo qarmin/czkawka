@@ -102,6 +102,9 @@ component HelpBlockView inherits HorizontalLayout {
 
 export component PopupHelp inherits Rectangle {
     callback show_popup();
+    public function close_popup() {
+        popup_window.close();
+    }
 
     private property <length> popup_width: min(820px, root.width - 40px);
     private property <length> popup_height: min(560px, root.height - 40px);

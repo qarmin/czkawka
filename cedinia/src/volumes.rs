@@ -1,174 +1,113 @@
-use std::{
-    path::PathBuf,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
-};
+//! The storage volumes the directories screen offers as one-tap choices.
 
-use slint::{ComponentHandle, Model, SharedString};
+use std::{fs, path::Path};
 
-use crate::{AppState, MainWindow, VolumeEntry};
+use crate::i18n::{ids, tr};
 
-pub(crate) fn home_dir() -> PathBuf {
-    #[cfg(target_os = "android")]
-    {
-        PathBuf::from("/sdcard")
-    }
-    #[cfg(not(target_os = "android"))]
-    {
-        std::env::var("HOME").map_or_else(|_| PathBuf::from("/"), PathBuf::from)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VolumeKind {
+    Internal,
+    SdCard,
+    Other,
+}
+
+impl VolumeKind {
+    pub fn label(self) -> String {
+        match self {
+            Self::Internal => tr(ids::VOLUME_INTERNAL_STORAGE),
+            Self::SdCard => tr(ids::VOLUME_SD_CARD),
+            Self::Other => tr(ids::VOLUME_STORAGE),
+        }
     }
 }
 
-pub(crate) fn detect_storage_volumes() -> Vec<VolumeEntry> {
-    let mut result: Vec<VolumeEntry> = Vec::new();
-
-    #[cfg(target_os = "android")]
-    let candidates = vec![
-        "/sdcard",
-        "/storage/emulated/0",
-        "/storage/emulated/1",
-        "/storage/self/primary",
-        "/mnt/sdcard",
-        "/mnt/extSdCard",
-        "/mnt/external_sd",
-        "/mnt/media_rw",
-    ];
-    #[cfg(not(target_os = "android"))]
-    let candidates: Vec<&str> = Vec::new();
-
-    let mut mounts: Vec<(String, String)> = Vec::new();
-    if let Ok(content) = std::fs::read_to_string("/proc/mounts") {
-        for line in content.lines() {
-            let parts: Vec<&str> = line.split_whitespace().collect();
-            if parts.len() < 3 {
-                continue;
-            }
-            let device = parts[0];
-            let mountpoint = parts[1];
-            let fstype = parts[2];
-            if fstype == "vfat"
-                || fstype == "exfat"
-                || fstype == "ntfs"
-                || fstype == "sdcardfs"
-                || fstype == "fuse"
-                || mountpoint.starts_with("/storage/")
-                || mountpoint.starts_with("/sdcard")
-                || mountpoint.starts_with("/mnt/")
-            {
-                if device == "none" && !mountpoint.starts_with("/storage/") && !mountpoint.starts_with("/sdcard") {
-                    continue;
-                }
-                mounts.push((mountpoint.to_string(), fstype.to_string()));
-            }
-        }
-    }
-
-    mounts.sort_by(|a, b| a.0.cmp(&b.0));
-    mounts.dedup_by(|a, b| a.0 == b.0);
-
-    for (mountpoint, _fstype) in &mounts {
-        if std::fs::read_dir(mountpoint).is_ok() {
-            let label = classify_mountpoint(mountpoint);
-            result.push(VolumeEntry {
-                path: SharedString::from(mountpoint.as_str()),
-                label: SharedString::from(label.as_str()),
-                is_included: false,
-                is_excluded: false,
-            });
-        }
-    }
-
-    #[cfg(target_os = "android")]
-    for path in &candidates {
-        let already_listed = result.iter().any(|v| v.path.as_str() == *path);
-        if !already_listed && std::fs::read_dir(path).is_ok() {
-            let label = classify_mountpoint(path);
-            result.push(VolumeEntry {
-                path: SharedString::from(*path),
-                label: SharedString::from(label.as_str()),
-                is_included: false,
-                is_excluded: false,
-            });
-        }
-    }
-    #[cfg(not(target_os = "android"))]
-    let _ = candidates;
-
-    let mut seen: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
-    result.retain(|v| {
-        let canonical = std::fs::canonicalize(v.path.as_str()).unwrap_or_else(|_| PathBuf::from(v.path.as_str()));
-        seen.insert(canonical)
-    });
-
-    result
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Volume {
+    pub path: String,
+    pub kind: VolumeKind,
 }
 
-pub(crate) fn classify_mountpoint(path: &str) -> String {
-    if path.contains("emulated/0") || path == "/sdcard" || path == "/storage/self/primary" || path == "/mnt/sdcard" {
-        crate::flc!("volume_internal_storage")
-    } else if path.contains("emulated/1")
-        || path.contains("extSdCard")
-        || path.contains("external_sd")
-        || path.contains("sdcard1")
-        || path.contains("sdcard2")
+const MOUNTS: &str = "/proc/mounts";
+const REMOVABLE_FILESYSTEMS: [&str; 5] = ["vfat", "exfat", "ntfs", "sdcardfs", "fuse"];
+const MOUNT_PREFIXES: [&str; 3] = ["/storage/", "/sdcard", "/mnt/"];
+const ANDROID_CANDIDATES: [&str; 8] = [
+    "/sdcard",
+    "/storage/emulated/0",
+    "/storage/emulated/1",
+    "/storage/self/primary",
+    "/mnt/sdcard",
+    "/mnt/extSdCard",
+    "/mnt/external_sd",
+    "/mnt/media_rw",
+];
+const INTERNAL_PATHS: [&str; 3] = ["/sdcard", "/storage/self/primary", "/mnt/sdcard"];
+const SD_MARKERS: [&str; 5] = ["emulated/1", "extSdCard", "external_sd", "sdcard1", "sdcard2"];
+
+pub fn classify(path: &str) -> VolumeKind {
+    if path.contains("emulated/0") || INTERNAL_PATHS.contains(&path) {
+        VolumeKind::Internal
+    } else if SD_MARKERS.iter().any(|marker| path.contains(marker))
         || path.starts_with("/storage/")
         || path.starts_with("/mnt/media_rw/")
     {
-        crate::flc!("volume_sd_card")
+        VolumeKind::SdCard
     } else {
-        crate::flc!("volume_storage")
+        VolumeKind::Other
     }
 }
 
-pub(crate) fn refresh_volumes_flags(win: &MainWindow, included: &[PathBuf], excluded: &[PathBuf]) {
-    let inc_set: Vec<String> = included.iter().map(|p| p.to_string_lossy().to_string()).collect();
-    let exc_set: Vec<String> = excluded.iter().map(|p| p.to_string_lossy().to_string()).collect();
-    let model = win.global::<AppState>().get_storage_volumes();
-    for i in 0..model.row_count() {
-        if let Some(mut vol) = model.row_data(i) {
-            let path = vol.path.to_string();
-            vol.is_included = inc_set.contains(&path);
-            vol.is_excluded = exc_set.contains(&path);
-            model.set_row_data(i, vol);
-        }
-    }
+fn mount_points(table: &str) -> Vec<String> {
+    let mut points: Vec<String> = table
+        .lines()
+        .filter_map(|line| {
+            let mut parts = line.split_whitespace();
+            let (device, point, filesystem) = (parts.next()?, parts.next()?, parts.next()?);
+            let storage_like = MOUNT_PREFIXES.iter().any(|prefix| point.starts_with(prefix));
+            let wanted = REMOVABLE_FILESYSTEMS.contains(&filesystem) || storage_like;
+            let anonymous = device == "none" && !point.starts_with("/storage/") && !point.starts_with("/sdcard");
+            (wanted && !anonymous).then(|| point.to_owned())
+        })
+        .collect();
+    points.sort();
+    points.dedup();
+    points
 }
 
-pub(crate) fn count_files_and_dirs_stoppable(
-    root: &std::path::Path,
-    stop: &Arc<AtomicBool>,
-    stopped: &mut bool,
-) -> (u64, u64) {
-    if stop.load(Ordering::Relaxed) {
-        *stopped = true;
-        return (0, 0);
+/// The readable volumes of this machine, each once (symbolic links to the same place are dropped).
+pub fn detect() -> Vec<Volume> {
+    let table = fs::read_to_string(MOUNTS).unwrap_or_default();
+    let candidates = cfg!(target_os = "android")
+        .then_some(ANDROID_CANDIDATES.iter().map(|path| (*path).to_owned()))
+        .into_iter()
+        .flatten();
+    let mut seen = std::collections::HashSet::new();
+    mount_points(&table)
+        .into_iter()
+        .chain(candidates)
+        .filter(|path| fs::read_dir(path).is_ok())
+        .filter(|path| seen.insert(fs::canonicalize(path).unwrap_or_else(|_| Path::new(path).to_path_buf())))
+        .map(|path| Volume {
+            kind: classify(&path),
+            path,
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn android_paths_are_classified() {
+        assert_eq!(classify("/storage/emulated/0"), VolumeKind::Internal);
+        assert_eq!(classify("/sdcard"), VolumeKind::Internal);
+        assert_eq!(classify("/storage/1234-ABCD"), VolumeKind::SdCard);
+        assert_eq!(classify("/mnt/data"), VolumeKind::Other);
     }
-    let mut files: u64 = 0;
-    let mut dirs: u64 = 0;
-    let Ok(rd) = std::fs::read_dir(root) else {
-        return (0, 0);
-    };
-    for entry in rd.flatten() {
-        if stop.load(Ordering::Relaxed) {
-            *stopped = true;
-            return (files, dirs);
-        }
-        let Ok(ft) = entry.file_type() else {
-            continue;
-        };
-        if ft.is_dir() {
-            dirs = dirs.saturating_add(1);
-            let (f, d) = count_files_and_dirs_stoppable(&entry.path(), stop, stopped);
-            files = files.saturating_add(f);
-            dirs = dirs.saturating_add(d);
-            if *stopped {
-                return (files, dirs);
-            }
-        } else {
-            files = files.saturating_add(1);
-        }
+
+    #[test]
+    fn the_mount_table_keeps_storage_only() {
+        let table = "/dev/sda1 / ext4 rw 0 0\n/dev/sdb1 /media/usb vfat rw 0 0\nnone /mnt/tmp tmpfs rw 0 0\n/dev/x /storage/1234-ABCD sdcardfs rw 0 0\n";
+        assert_eq!(mount_points(table), ["/media/usb", "/storage/1234-ABCD"]);
     }
-    (files, dirs)
 }

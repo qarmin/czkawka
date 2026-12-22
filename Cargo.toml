@@ -3,14 +3,15 @@ members = [
     "czkawka_core",
     "czkawka_cli",
     "czkawka_gui",
-    "cedinia",
     "krokiet",
+    "cedinia",
 ]
 exclude = [
     "misc/test_read_perf",
     "misc/test_image_perf",
     "misc/test_compilation_speed_size",
     "ci_tester",
+    "krokiet_zelazo",
     "e2e",
     "test"
 ]
@@ -75,6 +76,19 @@ debug = "full"
 strip = "none"
 
 # Unsafe profile, just to check, how fast and small app could be 
+# The APK is pushed to a phone: no debug info (a debug .so is 500 MB). Optimized, because the debug build lags behind the finger; cargo-apk signs only `release` with a configured keystore, any other profile with the debug key unless `signing.<profile>` is set.
+[profile.phone]
+inherits = "release"
+opt-level = 3
+debug = 0
+strip = "symbols"
+codegen-units = 16
+lto = false
+panic = "unwind"
+
+[profile.dev.package.zelazo-raster-cpu]
+opt-level = 3 # OPT PACKAGES
+
 [profile.fastest]
 inherits = "release"
 panic = "abort"

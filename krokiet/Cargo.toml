@@ -46,6 +46,7 @@ notify-rust = { version = "4" }
 # Easier cross-compilation of app to e.g. 32 bit os, by using dlopen instead of linking libraries at compile time
 # Must match version used in slint
 fontique = { version = "=0.12.0", default-features = false, features = ["fontconfig-dlopen", "std"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 slint = { version = "1.18.1", default-features = false, features = ["unstable-winit-030"] }

@@ -7,7 +7,7 @@ czkawka/
 ├-- czkawka_core/   # Scanning logic - shared library used by all frontends
 ├-- czkawka_cli/    # Command-line interface
 ├-- krokiet/        # Primary desktop GUI - Slint-based
-├-- cedinia/        # Android / mobile GUI - Slint-based
+├-- cedinia/        # Android / mobile GUI - zelazo-based
 └-- misc/           # Scripts: AI translation, validation, benchmarks, CI helpers
 ```
 
@@ -75,27 +75,13 @@ An `Arc<Mutex<SharedModels>>` holds the last scan result and parameters of scan 
 
 ## cedinia
 
-The Android (and secondary desktop) GUI. Architecture mirrors Krokiet but adapts to mobile
-constraints. Compiled as `cdylib` for Android (loaded via `android-activity`).
-
-**Entry points:**
-- Android: `#[unsafe(no_mangle)] fn android_main(android_app: AndroidApp)` in `src/lib.rs`
-- Desktop: `fn run_app()` in `src/app.rs`
-
-**Android-specific:**
-- File picker uses JNI to call into a Kotlin/Java helper embedded via `include_bytes!` (DEX).
-- Storage permissions requested at runtime; `AppState.storage_permission_granted` gates scanning.
-- System insets (`inset_top`, `inset_bottom`) plumbed through to Slint for edge-to-edge layout.
-- `android_logger` routes Rust log output to logcat.
+The Android (and secondary desktop) GUI, built on zelazo. It is a member of the czkawka cargo workspace (the APK is built with `cargo apk build -p cedinia`); `czkawka_core` is used by path. It uses the released Symphonia, not the git fork that `krokiet_zelazo` patches in. Compiled as `cdylib` for Android and as a binary for the desktop. Modules, entry points and decisions: `cedinia/docs/ARCHITECTURE.md`.
 
 **Differences from Krokiet:**
-- Has `SimilarVideos` (audio-fingerprint matching only, via `rusty-chromaprint`), but not
-  `VideoOptimizer` - ffmpeg-based transcoding/crop-detection is not available on Android.
-- Touch-optimised UI (`cedinia/ui/`); momentum-scroll views, bottom sheets, FAB.
-- `flc!` macro (cedinia-specific) in `src/localizer_cedinia.rs`.
-- See `cedinia/docs/ARCHITECTURE.md` ("Differences from krokiet") for the full comparison table.
+- Has `SimilarVideos` (audio-fingerprint matching only, via `rusty-chromaprint`), but not `VideoOptimizer` - ffmpeg-based transcoding/crop-detection is not available on Android.
+- Touch-optimised UI: momentum-scroll views, bottom sheets, FAB.
 
-**Translation:** `flc!("key")` macro; language files in `cedinia/i18n/<lang-code>/cedinia.ftl`.
+**Translation:** Fluent files in `cedinia/i18n/<lang-code>/cedinia.ftl`, embedded by `cedinia/src/i18n.rs`.
 
 ---
 

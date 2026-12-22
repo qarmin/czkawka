@@ -42,3 +42,9 @@ jobs:
         run: |
           cargo clippy --all-targets --all-features -- -D warnings
           cargo clippy --all-targets -- -D warnings
+
+      - name: Check the format and run clippy of Krokiet zelazo
+        run: |
+          for dir in krokiet_zelazo; do
+            (cd $dir && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings)
+          done

@@ -10,6 +10,9 @@ export component PopupMoveFolders inherits Rectangle {
     private property <length> popup_min_height: 190px;
     in-out property <string> folder_name: "";
     callback show_popup();
+    public function close_popup() {
+        popup_window.close();
+    }
 
     popup_window := PopupBase {
         width: popup_width;
