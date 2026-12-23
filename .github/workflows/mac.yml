@@ -50,7 +50,10 @@ jobs:
           mv target/release/krokiet mac_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
           cargo build --release --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello"
           mv target/release/krokiet mac_krokiet_all_backends_${{ env.ARCHNAME }}
-          
+
+          cd krokiet_zelazo
+          cargo build --release
+          mv target/release/krokiet_zelazo ../experimental_zelazo_mac_krokiet_${{ env.ARCHNAME }}
 
       - name: Build Debug
         if: ${{ github.ref != 'refs/heads/master' }}
@@ -70,7 +73,10 @@ jobs:
           mv target/fastci/krokiet mac_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
           cargo build --profile fastci --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello"
           mv target/fastci/krokiet mac_krokiet_all_backends_${{ env.ARCHNAME }}
-          
+
+          cd krokiet_zelazo
+          cargo build --profile fastci
+          mv target/fastci/krokiet_zelazo ../experimental_zelazo_mac_krokiet_${{ env.ARCHNAME }}
 
       - name: Set default Krokiet backend
         run: cp mac_krokiet_femtovg_opengl_${{ env.ARCHNAME }} mac_krokiet_${{ env.ARCHNAME }}
@@ -95,6 +101,7 @@ jobs:
             mac_krokiet_femtovg_opengl_${{ env.ARCHNAME }}
             mac_krokiet_vello_${{ env.ARCHNAME }}
             mac_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
+            experimental_zelazo_mac_krokiet_${{ env.ARCHNAME }}
 
       - name: Release
         if: ${{ github.ref == 'refs/heads/master' && vars.HAVE_PAT_REPOSITORY_TOKEN == '1' }}
@@ -109,4 +116,5 @@ jobs:
             mac_krokiet_femtovg_opengl_${{ env.ARCHNAME }}
             mac_krokiet_vello_${{ env.ARCHNAME }}
             mac_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
+            experimental_zelazo_mac_krokiet_${{ env.ARCHNAME }}
           token: ${{ secrets.PAT_REPOSITORY }}

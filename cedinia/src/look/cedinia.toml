@@ -1,0 +1,480 @@
+format = 1
+name = "cedinia"
+text_coverage = "linear"
+focus_ring_width = 0.0
+shades = ["accent", "danger", "border", "surface", "surface_variant", "surface-selected"]
+# The look of Cedinia: gold on near black, or on warm paper.
+
+# The durations of the animations; a style names one with `motion` and its colours change smoothly.
+[motion.none]
+kind = "none"
+
+[motion.cd_100]
+kind = "ease"
+duration_ms = 100
+curve = "ease_out"
+
+[motion.cd_120]
+kind = "ease"
+duration_ms = 120
+curve = "ease_out"
+
+[motion.cd_150]
+kind = "ease"
+duration_ms = 150
+curve = "ease_out"
+
+[motion.cd_200]
+kind = "ease"
+duration_ms = 200
+curve = "ease_out"
+
+[radius]
+card = 10
+button = 8
+dialog_small = 12
+dialog_medium = 14
+sm = 6
+md = 10
+
+[light]
+extends = "light"
+
+[light.color]
+split_line = "#000000aa"
+compare_close_bg = "#2a4a6a"
+compare_close_icon = "#8ac4e8"
+compare_right_mark = "#ff7755"
+compare_warn_banner = "#ff880033"
+notifications_banner_fill = "#bf56001f"
+compare_diff_bg = "#000000"
+background = "#f2efe8"
+surface = "#e8e4db"
+surface_variant = "#ddd9d0"
+on_surface = "#1a1208"
+on_surface_muted = "#5a4428"
+accent = "#c8960c"
+accent_light = "#7a5000"
+on_accent = "#000000"
+border = "#c0baa8"
+divider = "#ccc6b8"
+ripple = "#c8960c28"
+scrim_strong = "#000000bb"
+shadow_small = "#00000066"
+knob = "#ffffff"
+success_soft = "#2a7d2e33"
+success_strong = "#2a7d2ecc"
+success_pick = "#2a7d2e2e"
+danger_soft = "#c6282833"
+danger_70 = "#c62828b3"
+danger_50 = "#c6282880"
+danger_strong = "#c62828cc"
+danger_pick = "#c628282e"
+accent_muted = "#f0d884"
+accent_85 = "#c8960cd9"
+accent_75 = "#c8960cbf"
+accent_35 = "#c8960c59"
+reference_border = "#4488ff"
+accent_muted_half = "#f0d88480"
+reference_row = "#fffbf2"
+reference_bar = "#5a442866"
+selection = "#f5e898"
+danger = "#c62828"
+success = "#2a7d2e"
+warning = "#bf5600"
+card = "#e5e1d8"
+nav_bg = "#d8d4cb"
+nav_inactive = "#908878"
+row_alt = "#e2ddd4"
+row_header = "#f0ece4"
+text_disabled = "#908878"
+slider_fill = "#6750a4"
+slider_track = "#d2cdcc"
+scrim = "#00000099"
+focus_ring = "#c8960c"
+on_danger = "#ffffff"
+tool_duplicates = "#c8960c"
+tool_duplicates_circle = "#c8960c94"
+tool_empty_folders = "#ff9800"
+tool_empty_folders_circle = "#ff980094"
+tool_similar_images = "#9c27b0"
+tool_similar_images_circle = "#9c27b094"
+tool_empty_files = "#607d8b"
+tool_empty_files_circle = "#607d8b94"
+tool_temporary_files = "#795548"
+tool_temporary_files_circle = "#79554894"
+tool_big_files = "#f44336"
+tool_big_files_circle = "#f4433694"
+tool_broken_files = "#e91e63"
+tool_broken_files_circle = "#e91e6394"
+tool_bad_extensions = "#009688"
+tool_bad_extensions_circle = "#00968894"
+tool_bad_names = "#ff5722"
+tool_bad_names_circle = "#ff572294"
+tool_same_music = "#3f51b5"
+tool_same_music_circle = "#3f51b594"
+tool_exif = "#00bcd4"
+tool_exif_circle = "#00bcd494"
+tool_similar_videos = "#4db6ac"
+tool_similar_videos_circle = "#4db6ac94"
+tool_disk_usage = "#2196f3"
+tool_disk_usage_circle = "#2196f394"
+tool_file_search = "#00bcd4"
+tool_file_search_circle = "#00bcd494"
+category_folder = "#697387"
+category_audio = "#f0ca57"
+category_video = "#e45758"
+category_image = "#ae6ef7"
+category_archive = "#e0974e"
+category_document = "#54a0ff"
+category_code = "#48c9b0"
+category_disk_image = "#4cc9f0"
+category_binary = "#787eff"
+category_other = "#8d99ae"
+
+[dark]
+extends = "dark"
+
+[dark.color]
+split_line = "#ffffffaa"
+compare_close_bg = "#2a4a6a"
+compare_close_icon = "#8ac4e8"
+compare_right_mark = "#ff7755"
+compare_warn_banner = "#ff880033"
+notifications_banner_fill = "#ff98001f"
+compare_diff_bg = "#000000"
+background = "#0d0d0d"
+surface = "#1a1a1a"
+surface_variant = "#252525"
+on_surface = "#f0ece0"
+on_surface_muted = "#a89878"
+accent = "#c8960c"
+accent_light = "#f0b429"
+on_accent = "#000000"
+border = "#3a3a3a"
+divider = "#333333"
+ripple = "#c8960c40"
+scrim_strong = "#000000bb"
+shadow_small = "#00000066"
+knob = "#ffffff"
+success_soft = "#4caf5033"
+success_strong = "#4caf50cc"
+success_pick = "#4caf502e"
+danger_soft = "#f4433633"
+danger_70 = "#f44336b3"
+danger_50 = "#f4433680"
+danger_strong = "#f44336cc"
+danger_pick = "#f443362e"
+accent_muted = "#7a5900"
+accent_85 = "#c8960cd9"
+accent_75 = "#c8960cbf"
+accent_35 = "#c8960c59"
+reference_border = "#4488ff"
+accent_muted_half = "#7a590080"
+reference_row = "#171717"
+reference_bar = "#a8987866"
+selection = "#3a2e00"
+danger = "#d32f2f"
+success = "#4caf50"
+warning = "#ff9800"
+card = "#1e1e1e"
+nav_bg = "#111111"
+nav_inactive = "#606060"
+row_alt = "#202020"
+row_header = "#111111"
+text_disabled = "#787068"
+slider_fill = "#6750a4"
+slider_track = "#605e62"
+scrim = "#00000099"
+focus_ring = "#c8960c"
+on_danger = "#ffffff"
+tool_duplicates = "#c8960c"
+tool_duplicates_circle = "#c8960c26"
+tool_empty_folders = "#ff9800"
+tool_empty_folders_circle = "#ff980026"
+tool_similar_images = "#9c27b0"
+tool_similar_images_circle = "#9c27b026"
+tool_empty_files = "#607d8b"
+tool_empty_files_circle = "#607d8b26"
+tool_temporary_files = "#795548"
+tool_temporary_files_circle = "#79554826"
+tool_big_files = "#f44336"
+tool_big_files_circle = "#f4433626"
+tool_broken_files = "#e91e63"
+tool_broken_files_circle = "#e91e6326"
+tool_bad_extensions = "#009688"
+tool_bad_extensions_circle = "#00968826"
+tool_bad_names = "#ff5722"
+tool_bad_names_circle = "#ff572226"
+tool_same_music = "#3f51b5"
+tool_same_music_circle = "#3f51b526"
+tool_exif = "#00bcd4"
+tool_exif_circle = "#00bcd426"
+tool_similar_videos = "#4db6ac"
+tool_similar_videos_circle = "#4db6ac26"
+tool_disk_usage = "#2196f3"
+tool_disk_usage_circle = "#2196f326"
+tool_file_search = "#00bcd4"
+tool_file_search_circle = "#00bcd426"
+category_folder = "#697387"
+category_audio = "#f0ca57"
+category_video = "#e45758"
+category_image = "#ae6ef7"
+category_archive = "#e0974e"
+category_document = "#54a0ff"
+category_code = "#48c9b0"
+category_disk_image = "#4cc9f0"
+category_binary = "#787eff"
+category_other = "#8d99ae"
+
+[light.type.cd_micro]
+family = "sans"
+size = 10
+weight = 400
+line_height = 12
+
+[light.type.cd_micro_bold]
+family = "sans"
+size = 10
+weight = 700
+line_height = 12
+
+[light.type.cd_caption]
+family = "sans"
+size = 11
+weight = 400
+line_height = 13
+
+[light.type.cd_body]
+family = "sans"
+size = 12
+weight = 400
+line_height = 14
+
+[light.type.cd_body_lg]
+family = "sans"
+size = 13
+weight = 400
+line_height = 16
+
+[light.type.cd_body_lg_bold]
+family = "sans"
+size = 13
+weight = 700
+line_height = 16
+
+[light.type.cd_subtitle]
+family = "sans"
+size = 14
+weight = 400
+line_height = 17
+
+[light.type.cd_subtitle_bold]
+family = "sans"
+size = 14
+weight = 700
+line_height = 17
+
+[light.type.cd_label_lg]
+family = "sans"
+size = 15
+weight = 400
+line_height = 18
+
+[light.type.cd_label_lg_bold]
+family = "sans"
+size = 15
+weight = 700
+line_height = 18
+
+[light.type.cd_title]
+family = "sans"
+size = 16
+weight = 400
+line_height = 19
+
+[light.type.cd_title_bold]
+family = "sans"
+size = 16
+weight = 700
+line_height = 19
+
+[light.type.cd_title_lg]
+family = "sans"
+size = 18
+weight = 400
+line_height = 22
+
+[light.type.cd_title_lg_bold]
+family = "sans"
+size = 18
+weight = 700
+line_height = 22
+
+[dark.type.cd_micro]
+family = "sans"
+size = 10
+weight = 400
+line_height = 12
+
+[dark.type.cd_micro_bold]
+family = "sans"
+size = 10
+weight = 700
+line_height = 12
+
+[dark.type.cd_caption]
+family = "sans"
+size = 11
+weight = 400
+line_height = 13
+
+[dark.type.cd_body]
+family = "sans"
+size = 12
+weight = 400
+line_height = 14
+
+[dark.type.cd_body_lg]
+family = "sans"
+size = 13
+weight = 400
+line_height = 16
+
+[dark.type.cd_body_lg_bold]
+family = "sans"
+size = 13
+weight = 700
+line_height = 16
+
+[dark.type.cd_subtitle]
+family = "sans"
+size = 14
+weight = 400
+line_height = 17
+
+[dark.type.cd_subtitle_bold]
+family = "sans"
+size = 14
+weight = 700
+line_height = 17
+
+[dark.type.cd_label_lg]
+family = "sans"
+size = 15
+weight = 400
+line_height = 18
+
+[dark.type.cd_label_lg_bold]
+family = "sans"
+size = 15
+weight = 700
+line_height = 18
+
+[dark.type.cd_title]
+family = "sans"
+size = 16
+weight = 400
+line_height = 19
+
+[dark.type.cd_title_bold]
+family = "sans"
+size = 16
+weight = 700
+line_height = 19
+
+[dark.type.cd_title_lg]
+family = "sans"
+size = 18
+weight = 400
+line_height = 22
+
+[dark.type.cd_title_lg_bold]
+family = "sans"
+size = 18
+weight = 700
+line_height = 22
+
+[light.type.cd_body_bold]
+family = "sans"
+size = 12
+weight = 700
+line_height = 14
+
+[light.type.cd_caption_bold]
+family = "sans"
+size = 11
+weight = 700
+line_height = 13
+
+[dark.type.cd_body_bold]
+family = "sans"
+size = 12
+weight = 700
+line_height = 14
+
+[dark.type.cd_caption_bold]
+family = "sans"
+size = 11
+weight = 700
+line_height = 13
+
+[light.type.cd_caption_semibold]
+family = "sans"
+size = 11
+weight = 600
+line_height = 13
+
+[dark.type.cd_caption_semibold]
+family = "sans"
+size = 11
+weight = 600
+line_height = 13
+
+[light.type.cd_body_lg_semibold]
+family = "sans"
+size = 13
+weight = 600
+line_height = 16
+
+[dark.type.cd_body_lg_semibold]
+family = "sans"
+size = 13
+weight = 600
+line_height = 16
+
+[light.type.cd_label_lg_semibold]
+family = "sans"
+size = 15
+weight = 600
+line_height = 18
+
+[dark.type.cd_label_lg_semibold]
+family = "sans"
+size = 15
+weight = 600
+line_height = 18
+
+[light.type.cd_subtitle_semibold]
+family = "sans"
+size = 14
+weight = 600
+line_height = 17
+
+[dark.type.cd_subtitle_semibold]
+family = "sans"
+size = 14
+weight = 600
+line_height = 17
+
+[light.type.cd_body_semibold]
+family = "sans"
+size = 12
+weight = 600
+line_height = 14
+
+[dark.type.cd_body_semibold]
+family = "sans"
+size = 12
+weight = 600
+line_height = 14

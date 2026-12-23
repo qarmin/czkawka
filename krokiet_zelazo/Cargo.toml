@@ -1,0 +1,203 @@
+# Experimental Krokiet on zelazo. Deliberately NOT a member of the czkawka workspace (see ../Cargo.toml exclude), it has its own Cargo.lock and target.
+[workspace]
+resolver = "3"
+members = [".", "widgets"]
+
+[package]
+name = "krokiet_zelazo"
+version = "12.0.2"
+authors = ["Rafał Mikrut <mikrutrafal@protonmail.com>"]
+edition = "2024"
+rust-version = "1.99.0"
+description = "Experimental zelazo frontend of Czkawka Core"
+license = "MIT"
+repository = "https://github.com/qarmin/czkawka"
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "krokiet_zelazo"
+path = "src/main.rs"
+
+[features]
+default = []
+# Mock mode: made-up scan results and no access to the disk, safe to click everything (including delete).
+mock = ["zelazo/mock"]
+
+[dependencies]
+krokiet_zelazo_widgets = { path = "widgets" }
+czkawka_core = { path = "../czkawka_core" }
+zelazo = { git = "https://github.com/qarmin/zelazo", branch = "master", default-features = false, features = ["wgpu", "cpu", "x11", "wayland", "wayland-csd", "system-fonts", "clipboard", "svg", "protocol", "test", "file-portal"] }
+crossbeam-channel = "0.5.17"
+humansize = "2.1.3"
+chrono = "0.4.46"
+open = "5.4.5"
+serde_json = "1.0.157"
+serde = { version = "1.0.230", features = ["derive"] }
+rayon = "1.12.0"
+log = "0.4.35"
+
+[dev-dependencies]
+
+# Newer Symphonia (https://github.com/pdeljanov/Symphonia/pull/635, branch all_decoders of qarmin's fork) for czkawka_core's audio tags and lengths.
+# A patch of a path dependency's own crates-io dependencies has to live in this root manifest.
+[patch.crates-io]
+symphonia = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-bundle-adx = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-bundle-ape = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-bundle-dfpwm = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-bundle-flac = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-bundle-mp3 = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-bundle-sbc = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-bundle-truehd = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-bundle-tta = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-aac = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-ac3 = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-adpcm = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-alac = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-dca = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-g723 = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-nellymoser = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-opus = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-pcm = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-speex = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-vorbis = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-codec-wavpack = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-common = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-core = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-format-caf = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-format-flv = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-format-isomp4 = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-format-mkv = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-format-ogg = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-format-riff = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-format-ts = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+symphonia-metadata = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+
+[profile.dev]
+debug = 0
+# Build profiles
+# debug with full debug information: what samply and debuggers need to name every frame (dev has none, to build fast)
+[profile.debugfull]
+inherits = "dev"
+debug = "full"
+# release with debug symbols (use for samply / perf / valgrind)
+[profile.rdebug]
+inherits = "release"
+debug = "full"
+strip = "none"
+debug-assertions = false
+# maximum release (shipping). VERY slow to compile (fat LTO + codegen-units = 1).
+# WARNING: panic = "abort" means panics are NOT caught - they abort the whole process,
+# and panic::catch_unwind can't recover from them. Do NOT use this profile when:
+#   - compile times matter (iteration, CI without big caches), or
+#   - the app processes external/untrusted input (parsers, decoders, etc. that may panic) -
+#     a single panic kills the entire application instead of being recoverable.
+[profile.fastest]
+inherits = "release"
+panic = "abort"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+opt-level = 3
+# CI builds that nobody benchmarks: fast to compile, small
+[profile.fastci]
+inherits = "dev"
+strip = "symbols"
+debug = false
+lto = "off"
+
+# fast iterative release (local dev, no LTO)
+[profile.fast_release]
+inherits = "release"
+incremental = true
+strip = true
+# compile all dependencies at O3 even in debug builds
+[profile.dev.package."*"]
+opt-level = 3
+# Our own pixel loops (compare, shadow blur, clearing) are too slow unoptimized for tests that render many frames.
+[profile.dev.package.zelazo-raster-cpu]
+opt-level = 3
+# YUV conversion and the camera example's JPEG repacking touch every pixel of every video frame.
+[profile.dev.package.zelazo-video]
+opt-level = 3
+
+[workspace.lints]
+
+#clippy.duration_suboptimal_units = "warn"
+#clippy.decimal_bitwise_operands = "warn"
+
+[workspace.lints.clippy]
+# Whole groups on (priority -1 lets the explicit entries below override them), exceptions listed after.
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+
+# Group exceptions: legitimate or too noisy. Start from this list and drop what the project can live with.
+unreachable = "allow" # This is a legitimate use case in most places
+enum_variant_names = "allow" # Not always is possible to use different names
+too_many_arguments = "allow" # Sometimes such functions are needed
+type_complexity = "allow" # Sometimes such types are needed
+collapsible_else_if = "allow" # Sometimes it is more readable
+iter_on_single_items = "allow" # Allows to extend slice items, without needing to converting it when number of items change
+needless_range_loop = "allow" # Sometimes it is more readable
+redundant_pub_crate = "allow" # Conflicts with unreachable_pub
+cast_sign_loss = "allow" # Sizes, hashes and pixel math cast constantly
+cast_possible_truncation = "allow" # Same as above
+cast_possible_wrap = "allow" # Same as above
+cast_precision_loss = "allow" # Same as above
+cast_lossless = "allow" # `as` is shorter and equally safe for widening
+must_use_candidate = "allow"
+missing_const_for_fn = "allow"
+default_trait_access = "allow"
+too_many_lines = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+option_if_let_else = "allow" # Often less readable than plain if let
+suboptimal_flops = "allow" # mul_add changes numeric results
+significant_drop_tightening = "allow"
+struct_excessive_bools = "allow" # Settings structs
+struct_field_names = "allow"
+similar_names = "allow"
+future_not_send = "allow"
+too_long_first_doc_paragraph = "allow"
+fn_params_excessive_bools = "allow"
+unnecessary_debug_formatting = "allow" # Debug of a path is intended in logs and errors
+assigning_clones = "allow" # clone_from is rarely measurable and hurts readability
+items_after_statements = "allow" # Local helpers next to their only use
+used_underscore_items = "allow" # GTK/Slint generated items
+unreadable_literal = "allow"
+or_fun_call = "allow" # Cheap constructors in unwrap_or are fine
+should_panic_without_expect = "allow"
+option_option = "allow"
+return_self_not_must_use = "allow"
+empty_enums = "allow" # Dummy platform stubs
+significant_drop_in_scrutinee = "allow"
+case_sensitive_file_extension_comparisons = "allow" # Compared names are generated by this app
+assert_is_empty = "allow" # Autofix rewrites assert_eq!(x, []) into unreadable casts
+
+# Restriction lints are not part of any group, so they are enabled one by one
+allow_attributes = "warn"
+assertions_on_result_states = "warn"
+dbg_macro = "warn"
+empty_enum_variants_with_brackets = "warn"
+error_impl_error = "warn"
+ignore_without_reason = "warn"
+indexing_slicing = "warn"
+lossy_float_literal = "warn"
+mutex_atomic = "warn"
+mutex_integer = "warn"
+needless_raw_strings = "warn"
+pathbuf_init_then_push = "warn"
+print_stderr = "warn"
+print_stdout = "warn"
+pub_underscore_fields = "warn"
+string_slice = "warn"
+suspicious_xor_used_as_pow = "warn"
+todo = "warn"
+undocumented_unsafe_blocks = "warn"
+unimplemented = "warn"
+unused_result_ok = "warn"
+unwrap_used = "warn"
+verbose_file_reads = "warn"

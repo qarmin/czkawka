@@ -179,7 +179,7 @@ doctor:
     info "wget (itests/prepare_binaries)"       wget --version
 
     echo ""
-    echo "Android (just android / androidr / android_build*):"
+    echo "Android (just android / androidd):"
     warn() {
         local name="$1" hint="$2"; shift 2
         if "$@" >/dev/null 2>&1; then
@@ -193,16 +193,14 @@ doctor:
     warn "cargo-apk"                  "cargo install cargo-apk --locked (or just setup_android)"  cargo apk --help
     warn "rust target aarch64-linux-android" "rustup target add aarch64-linux-android"    bash -c "rustup target list --installed | grep -qx aarch64-linux-android"
     warn "java (JDK 17)"              "sudo apt install openjdk-17-jdk"                    bash -c "command -v java"
-    warn "keytool (gen_keystores)"    "comes with the JDK"                                 bash -c "command -v keytool"
-    warn "ANDROID_HOME is a directory" "export ANDROID_HOME=\$HOME/android-sdk, see cedinia/TMP_INSTALL.md" bash -c '[ -d "$ANDROID_HOME" ]'
-    warn "ANDROID_NDK_HOME is a directory" "export ANDROID_NDK_HOME=\$ANDROID_HOME/ndk/27.2.12479018" bash -c '[ -d "$ANDROID_NDK_HOME" ]'
+    warn "keytool (test keystore)"    "comes with the JDK"                                 bash -c "command -v keytool"
+    warn "ANDROID_HOME is a directory" "export ANDROID_HOME=\$HOME/android-sdk, see just setup_android" bash -c '[ -d "$ANDROID_HOME" ]'
+    warn "ANDROID_NDK_HOME is a directory" "export ANDROID_NDK_HOME=\$ANDROID_HOME/ndk/30.0.16138531" bash -c '[ -d "$ANDROID_NDK_HOME" ]'
     warn "SDK platform + build-tools" "sdkmanager \"platforms;android-35\" \"build-tools;35.0.0\"" bash -c '[ -d "$ANDROID_HOME/platforms" ] && [ -d "$ANDROID_HOME/build-tools" ]'
     warn "adb (install/run)"          "sdkmanager platform-tools, add it to PATH"          adb --version
-    warn "keystore_pass file"         "echo -n 123456 > keystore_pass (git-ignored)"       test -f keystore_pass
-    warn "keystores in cedinia/android/keystore" "just gen_keystores"                      bash -c "test -f cedinia/android/keystore/debug.keystore && test -f cedinia/android/keystore/release.keystore"
     info "gradle (only for the AAB flow)" gradle --version
     if [ "$android_missing" -gt 0 ]; then
-        echo "  $android_missing Android requirement(s) missing - Android recipes will fail (see cedinia/TMP_INSTALL.md)."
+        echo "  $android_missing Android requirement(s) missing - Android recipes will fail (see just setup_android)."
     fi
 
     echo ""
@@ -240,13 +238,13 @@ setup: setup_sanitizer setup_verify_tools
 [group('setup')]
 setup_all: setup setup_android
 
-# Android build env: cargo-apk, Rust target, SDK/NDK in $ANDROID_HOME, keystores; needs a JDK (sudo), ~2 GB download, accepts SDK licences, prints shell exports
+# Android build env: cargo-apk, Rust target, SDK/NDK in $ANDROID_HOME; needs a JDK (sudo), ~2 GB download, accepts SDK licences, prints shell exports
 [group('setup')]
 setup_android:
     #!/usr/bin/env bash
     set -euo pipefail
     SDK="${ANDROID_HOME:-$HOME/android-sdk}"
-    NDK_VERSION="27.2.12479018"
+    NDK_VERSION="30.0.16138531"
     CMDLINE_TOOLS_ZIP="commandlinetools-linux-11076708_latest.zip"
 
     cargo apk --help >/dev/null 2>&1 || cargo install cargo-apk --locked
@@ -271,9 +269,6 @@ setup_android:
     SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
     yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses >/dev/null || true
     "$SDKMANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;$NDK_VERSION"
-
-    [ -f keystore_pass ] || printf '123456' > keystore_pass
-    just gen_keystores
 
     echo ""
     echo "Add to ~/.bashrc (or ~/.zshrc), reload the shell, then run 'just doctor':"
@@ -373,91 +368,42 @@ change-version version:
 
 ##################### LICENSES #####################
 
-# Generate third-party license file for Cedinia (parses `cargo metadata` JSON directly, no extra tool needed).
+# Regenerate the licenses popup text of Cedinia from its Android dependency tree.
 [group('release')]
 gen_cedinia_licenses:
-    cargo metadata --format-version 1 \
-        | python3 misc/gen_cedinia_licenses.py > cedinia/THIRD_PARTY_LICENSES.txt
-    @echo "Generated cedinia/THIRD_PARTY_LICENSES.txt ($(wc -l < cedinia/THIRD_PARTY_LICENSES.txt) lines)"
+    cd cedinia && just gen-licenses
 
 ##################### ANDROID #####################
 
-keystore_dir := "cedinia/android/keystore"
-
+# Cedinia on the connected phone, or in the headless emulator when none is connected: build, install, start, follow the log (terminal and tmp/logs/android/logcat.txt), Ctrl+C stops the app; --debug is the quick unoptimized build, --emulator forces the emulator
 [group('android')]
-gen_keystores:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    PASS=$(cat keystore_pass)
-    mkdir -p {{keystore_dir}}
-    [ -f {{keystore_dir}}/debug.keystore ] || keytool -genkey -v \
-        -keystore {{keystore_dir}}/debug.keystore \
-        -alias debug -keyalg RSA -keysize 2048 -validity 10000 \
-        -storepass "$PASS" -keypass "$PASS" \
-        -dname "CN=Debug, OU=Debug, O=Debug, L=Debug, S=Debug, C=US" \
-        -noprompt
-    [ -f {{keystore_dir}}/rdebug.keystore ] || keytool -genkey -v \
-        -keystore {{keystore_dir}}/rdebug.keystore \
-        -alias rdebug -keyalg RSA -keysize 2048 -validity 10000 \
-        -storepass "$PASS" -keypass "$PASS" \
-        -dname "CN=Release, OU=Release, O=Release, L=Release, S=Release, C=US" \
-        -noprompt
-    [ -f {{keystore_dir}}/release.keystore ] || keytool -genkey -v \
-        -keystore {{keystore_dir}}/release.keystore \
-        -alias release -keyalg RSA -keysize 2048 -validity 10000 \
-        -storepass "$PASS" -keypass "$PASS" \
-        -dname "CN=Release, OU=Release, O=Release, L=Release, S=Release, C=US" \
-        -noprompt
+android *args:
+    bash misc/android_run.sh {{args}}
 
+# the same, but starts the app and returns (screenshot in tmp/screens/android.png)
 [group('android')]
-android_build:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    PASS=$(cat keystore_pass)
-    sed -i "s|TO_REPLACE_KEYSTORE_PASSWORD|$PASS|g" cedinia/Cargo.toml
-    trap 'sed -i "s|$PASS|TO_REPLACE_KEYSTORE_PASSWORD|g" cedinia/Cargo.toml' EXIT
+androidd *args:
+    bash misc/android_run.sh --detach {{args}}
 
-    cargo apk build -p cedinia --lib
-
+# cold start time of the installed app (no rebuild), logs in tmp/logs/android/startup/: `just android_startup [runs] [wait_s]`
 [group('android')]
-android_build_release:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    PASS=$(cat keystore_pass)
-    sed -i "s|TO_REPLACE_KEYSTORE_PASSWORD|$PASS|g" cedinia/Cargo.toml
-    trap 'sed -i "s|$PASS|TO_REPLACE_KEYSTORE_PASSWORD|g" cedinia/Cargo.toml' EXIT
+android_startup *args:
+    bash misc/android_startup.sh {{args}}
 
-    cargo apk build -p cedinia --lib --release
-
+# records the log of the installed app while you click through a scenario on the phone, saved with a screenshot in tmp/logs/android/capture/: `just android_capture [seconds]`
 [group('android')]
-android_install:
-    {{adb}} install -r target/debug/apk/cedinia.apk
+android_capture *args:
+    bash misc/android_capture.sh {{args}}
 
+# lifecycle checks of the installed app (returns, Back and a new launch, restart after a kill, log scan): `just android_lifecycle [cycles]`
 [group('android')]
-android_install_release:
-    {{adb}} install -r target/release/apk/cedinia.apk
+android_lifecycle *args:
+    bash misc/android_lifecycle_check.sh {{args}}
 
+# types Polish letters into a text field of the installed Cedinia through ADB Keyboard (an input method connection test): `just android_ime`
 [group('android')]
-android_run:
-    {{adb}} shell am start -n {{apk_package}}/{{apk_activity}}
-
-[group('android')]
-android_log:
-    {{adb}} logcat -s RustStdoutStderr:V *:S
-
-[group('android')]
-android_logc:
-    {{adb}} logcat | grep edinia
-
-[group('android')]
-android_devices:
-    {{adb}} devices -l
-
-[group('android')]
-android: android_build android_install android_run
-
-[group('android')]
-androidr: android_build_release android_install_release android_run
+android_ime:
+    bash misc/android_ime_check.sh
 
 # Install and launch a prebuilt APK (e.g. downloaded from CI) without building.
 [group('android')]
@@ -465,125 +411,13 @@ android_manual apk:
     {{adb}} install -r "{{apk}}"
     {{adb}} shell am start -n {{apk_package}}/{{apk_activity}}
 
-# Build, install and launch a debug APK with AddressSanitizer for testing the
-# JNI bridge (file_picker_android.rs) on a real arm64 device/emulator.
-#
-# Requires: nightly toolchain, ANDROID_NDK_HOME, a connected arm64 device.
-# How it works:
-#   1. Compile libcedinia.so for aarch64-linux-android with -Zsanitizer=address
-#      (nightly), linking through the NDK clang wrapper. The cdylib leaves the
-#      __asan_* symbols undefined - they are resolved at load by wrap.sh.
-#   2. Stage libcedinia.so + the NDK ASan runtime into Gradle jniLibs and drop
-#      wrap.sh into resources/lib/<abi>/ (the only supported ASan injection on
-#      Android). The debug overlay manifest forces extractNativeLibs=true.
-#   3. gradle assembleDebug packages a debuggable APK; install + launch.
-# After launch it auto-streams logcat (heap-buffer-overflow / use-after-free
-# reports + the Cedinia/crash tags); press Ctrl-C to stop.
-#
-# Pass `smoke` to enable a deliberate startup heap-buffer-overflow that ASan must
-# report - use it once to confirm ASan is really active:  just android_asan smoke
 [group('android')]
-android_asan smoke="":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    : "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to your NDK (e.g. \$ANDROID_HOME/ndk/27.2.12479018)}"
-    ROOT="$(pwd)"
-    TRIPLE=aarch64-linux-android
-    API=26
-    ABI=arm64-v8a
+android_log:
+    {{adb}} logcat -s RustStdoutStderr:V *:S
 
-    HOSTTAG=$(ls "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" | head -n1)
-    TOOLBIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$HOSTTAG/bin"
-
-    GRADLE_APP="$ROOT/cedinia/android/app"
-    JNI="$GRADLE_APP/src/main/jniLibs/$ABI"
-    RES="$GRADLE_APP/src/main/resources/lib/$ABI"
-    # Keep release builds clean: never leave the ASan runtime / wrap.sh staged.
-    cleanup() { rm -rf "$GRADLE_APP/src/main/jniLibs" "$GRADLE_APP/src/main/resources/lib"; }
-    trap cleanup EXIT
-    cleanup
-
-    # 1. Instrumented .so (build.rs still embeds the Java DEX for the android target).
-    export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLBIN/${TRIPLE}${API}-clang"
-    export CC_aarch64_linux_android="$TOOLBIN/${TRIPLE}${API}-clang"
-    export CXX_aarch64_linux_android="$TOOLBIN/${TRIPLE}${API}-clang++"
-    export AR_aarch64_linux_android="$TOOLBIN/llvm-ar"
-    export RUSTFLAGS="-Zsanitizer=address -Cforce-frame-pointers=yes -Cdebuginfo=2"
-    cargo +nightly build -p cedinia --lib --target "$TRIPLE"
-
-    # 2. Stage native libs + ASan runtime + wrap.sh for Gradle.
-    mkdir -p "$JNI" "$RES"
-    cp "$ROOT/target/$TRIPLE/debug/libcedinia.so" "$JNI/"
-    ASAN_RT=$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$HOSTTAG/lib/clang" \
-        -name "libclang_rt.asan-aarch64-android.so" | head -n1)
-    [ -n "$ASAN_RT" ] || { echo "ASan runtime not found in NDK"; exit 1; }
-    cp "$ASAN_RT" "$JNI/"
-    cp "$ROOT/cedinia/android/asan_wrap.sh" "$RES/wrap.sh"
-    if [ "{{smoke}}" = "smoke" ]; then
-        # Inject the smoke-test env so android_main triggers a heap-buffer-overflow.
-        sed -i 's|^exec "\$@"|export CEDINIA_ASAN_SMOKETEST=1\nexec "$@"|' "$RES/wrap.sh"
-        echo "Smoke test ENABLED: the app will deliberately heap-overflow at startup."
-    fi
-    chmod +x "$RES/wrap.sh"
-
-    # 3. Debuggable APK -> install -> launch -> auto-capture logcat.
-    cd "$ROOT/cedinia/android"
-    gradle assembleDebug
-    {{adb}} install -r app/build/outputs/apk/debug/app-debug.apk
-    {{adb}} logcat -c || true
-    {{adb}} shell am start -n {{apk_package}}/{{apk_activity}}
-    echo "ASan build launched - streaming logcat (Ctrl-C to stop)."
-    echo "Look for lines starting with '==... ERROR: AddressSanitizer:'."
-    # Symbolize backtraces to function + file:line via the unstripped local .so.
-    # The on-device ASan symbolizer only resolves names, not source lines; ndk-stack
-    # reads DWARF from target/.../debug/libcedinia.so (same code offsets as the APK).
-    # Raw stream is also teed to a file so nothing is lost if ndk-stack filters it.
-    # Not exec: keep the EXIT trap so the gradle staging is cleaned after Ctrl-C.
-    SYMDIR="$ROOT/target/$TRIPLE/debug"
-    NDK_STACK="$ANDROID_NDK_HOME/ndk-stack"
-    if [ -x "$NDK_STACK" ]; then
-        {{adb}} logcat -v threadtime | tee "$ROOT/target/cedinia-asan-logcat.txt" | "$NDK_STACK" -sym "$SYMDIR" || true
-    else
-        echo "ndk-stack not found at $NDK_STACK - raw logcat (offsets only); symbolize later with: just android_symbolize <dump>"
-        {{adb}} logcat -v threadtime | tee "$ROOT/target/cedinia-asan-logcat.txt" || true
-    fi
-
-# Symbolize a saved logcat / tombstone dump: offsets -> function + file:line, using
-# the unstripped local libcedinia.so (build it first with `just android_asan`).
-# Usage: just android_symbolize target/cedinia-asan-logcat.txt
 [group('android')]
-android_symbolize dump:
-    "$ANDROID_NDK_HOME/ndk-stack" -sym target/aarch64-linux-android/debug -dump {{dump}}
-
-# Build a signed release AAB suitable for Google Play Store upload.
-# Requires gradle 8.9+ in PATH (e.g. sdk install gradle 8.9 via sdkman).
-# The libcedinia.so is compiled by cargo-apk and the DEX is already embedded
-# in the .so via include_bytes! - no separate Java compilation is needed.
-[group('android')]
-android_build_aab:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    ROOT="$(pwd)"
-    PASS=$(cat keystore_pass)
-    CARGO_TOML="$ROOT/cedinia/Cargo.toml"
-    sed -i "s|TO_REPLACE_KEYSTORE_PASSWORD|$PASS|g" "$CARGO_TOML"
-    trap 'sed -i "s|$PASS|TO_REPLACE_KEYSTORE_PASSWORD|g" "$CARGO_TOML"' EXIT
-    export KEYSTORE_PASSWORD="$PASS"
-    export KEY_PASSWORD="$PASS"
-
-    rm -rf "$ROOT/cedinia/android/app/src/main/jniLibs"
-    rm -rf "$ROOT/cedinia/android/app/src/main/resources/lib"
-    rm -f "$ROOT/cedinia.aab"
-    rm -rf "$ROOT/cedinia/android/.gradle"
-    rm -rf "$ROOT/cedinia/android/app/build"
-    rm -rf "$ROOT/cedinia/android/build"
-
-    cargo apk build -p cedinia --lib --release
-    mkdir -p "$ROOT/cedinia/android/app/src/main/jniLibs/arm64-v8a"
-    cp "$ROOT/target/aarch64-linux-android/release/libcedinia.so" "$ROOT/cedinia/android/app/src/main/jniLibs/arm64-v8a/"
-    cd "$ROOT/cedinia/android" && gradle bundleRelease
-    cp "$ROOT/cedinia/android/app/build/outputs/bundle/release/app-release.aab" "$ROOT/cedinia.aab"
-    echo "AAB built: $ROOT/cedinia.aab"
+android_devices:
+    {{adb}} devices -l
 
 ##################### BENCHMARKS #####################
 

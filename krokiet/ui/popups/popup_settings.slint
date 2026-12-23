@@ -7,6 +7,9 @@ export component PopupSettings inherits Rectangle {
     private property <length> popup_height: min(860px, root.height - 20px);
     private property <length> chrome_height: 90px;
     callback show_popup();
+    public function close_popup() {
+        popup_window.close();
+    }
     callback show_clean_cache_popup();
 
     popup_window := PopupBase {

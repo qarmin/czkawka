@@ -1,0 +1,99 @@
+# Cedinia on zelazo: its own cargo workspace, not a member of the czkawka one. Same vocabulary as the other projects.
+
+set export := true
+
+default:
+    @just --list
+
+# the real application in a phone sized window (scans the disk), debug
+[group('run')]
+run *args:
+    cargo run -- {{args}}
+
+[group('run')]
+runr *args:
+    cargo run --profile fast_release -- {{args}}
+
+# the mock application: made-up results, nothing on disk is touched, safe to click everything
+[group('run')]
+run-mock *args:
+    cargo run -- --mock {{args}}
+
+# one picture of the mock into tmp/screens: just shot --screen selected --tool 0
+[group('run')]
+shot *args:
+    mkdir -p tmp/screens
+    cargo run -- --png tmp/screens/cedinia.png {{args}}
+
+# the APK on the connected phone (or the emulator): the log to the terminal and tmp/logs/android, Ctrl+C stops the app; --debug, --emulator
+[group('android')]
+android *args:
+    bash ../misc/android_run.sh zelazo {{args}}
+
+# the APK started and left running (screenshot in ../tmp/screens/android.png)
+[group('android')]
+androidd *args:
+    bash ../misc/android_run.sh zelazo --detach {{args}}
+
+# clippy with automatic fixes, no formatting: the check after every change
+[group('check')]
+lint-noformat:
+    bash scripts/timed.sh lint-noformat cargo clippy --fix --allow-dirty --all-targets --all-features -- -D warnings
+
+# formatting and clippy: before a commit
+[group('check')]
+lint:
+    cargo +nightly fmt --all
+    cargo fmt --all
+    just lint-noformat
+
+[group('check')]
+fix: lint
+
+# tests, the whole crate or one test: just test delete
+[group('check')]
+test *args:
+    bash scripts/timed.sh test cargo test {{args}}
+
+# the Android build compiles: cargo-apk for the debug profile (quick check of the cross build)
+[group('check')]
+check-android:
+    ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk-current}" cargo apk build -p cedinia --lib --target aarch64-linux-android --profile dev
+
+# where the time of a frame goes for the interactions that must stay smooth (stages in microseconds, release build)
+[group('check')]
+profile:
+    cargo test --release --test perf -- --nocapture
+
+# the mock with hundreds of thousands of results driven like a finger (flicks that glide, taps, selection sheet, delete, bottom bar) in every tool without a window, timed per step into tmp/perf/<time>/ with a summary and a samply profile; just perf, just perf --tool duplicates --results 100000, BASELINE=tmp/perf/<old> just perf to compare
+[group('check')]
+perf *args:
+    bash scripts/timed.sh perf bash scripts/perf.sh {{args}}
+
+# the same scenarios in the REAL window of the phone size (you see it, the GPU renderer and the event loop are measured): steps.tsv plus the capture of the app in tmp/perf/<time>/; just perf-window, just perf-window --tool duplicates
+[group('check')]
+perf-window *args:
+    WINDOW=1 bash scripts/timed.sh perf-window bash scripts/perf.sh {{args}}
+
+# the pressable nodes smaller than a finger on every screen (zelazo's design lints)
+[group('check')]
+touch-targets:
+    cargo test --test design -- --ignored --nocapture
+
+# the screens of the mock in the dark and light theme (tmp/screens/dark and tmp/screens/light)
+[group('check')]
+screens:
+    cargo build
+    bash scripts/screens.sh tmp/screens/dark dark
+    bash scripts/screens.sh tmp/screens/light light
+
+# move the zelazo path dependency's lock, then check that it still compiles
+[group('deps')]
+check-deps:
+    bash scripts/timed.sh check-deps cargo check --all-targets --all-features
+
+# regenerate THIRD_PARTY_LICENSES.txt, the text of the licenses popup, from the Android dependency tree
+[group('release')]
+gen-licenses:
+    cargo metadata --format-version 1 --filter-platform aarch64-linux-android \
+        | python3 ../misc/gen_cedinia_licenses.py cedinia > THIRD_PARTY_LICENSES.txt

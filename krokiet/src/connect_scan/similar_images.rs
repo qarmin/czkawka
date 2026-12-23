@@ -3,7 +3,7 @@ use std::thread;
 use czkawka_core::{
     common::{
         consts::DEFAULT_THREAD_SIZE,
-        format_time, split_path,
+        split_path,
         tool_data::CommonData,
         traits::{ResultEntry, Search},
     },
@@ -119,7 +119,7 @@ fn write_similar_images_results(
     items_found: usize,
     groups: usize,
 ) {
-    let scanning_time_str = format_time(info.scanning_time);
+    let scanning_time_str = crate::screenshots::scan_time(info.scanning_time);
 
     app.set_similar_images_model(rows_into_model(rows));
     if let Some(critical) = messages_data.critical {

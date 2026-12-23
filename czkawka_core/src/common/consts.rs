@@ -28,7 +28,7 @@ pub const AUDIO_FILES_TAGS_EXTENSIONS: &[&str] = &[
 pub const AUDIO_FILES_CONTENT_EXTENSIONS: &[&str] = &[
     "mp3", "mp2", "mp1", "mp2a", "mpga", "m3a", "flac", "wav", "wave", "pcm", "ogg",
     "oga", // Vorbis works; OGG Opus returns UnsupportedCodec which broken_files treats as not-broken
-    "aac", "m4a", "m4b", "m4p", "mp4a", "aiff", "aif", "aifc", "weba",
+    "aac", "m4a", "m4b", "m4p", "mp4a", "aiff", "aif", "aifc", "weba", "mka", "caf",
 ];
 pub const VIDEO_FILES_EXTENSIONS: &[&str] = &[
     "mp4", "m4v", "mkv", "avi", "mov", "webm", "flv", "wmv", // Popular

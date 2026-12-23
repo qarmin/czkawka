@@ -1,7 +1,7 @@
 use std::thread;
 
 use czkawka_core::{
-    common::{consts::DEFAULT_THREAD_SIZE, format_time, tool_data::CommonData, traits::Search},
+    common::{consts::DEFAULT_THREAD_SIZE, tool_data::CommonData, traits::Search},
     tools::file_search::{FileSearch, FileSearchParameters, Info},
 };
 use humansize::{BINARY, format_size};
@@ -61,7 +61,7 @@ fn write_file_search_results(
         let result_message = flk!(
             "rust_found_file_search",
             items_found = info.number_of_files,
-            time = format_time(info.scanning_time),
+            time = crate::screenshots::scan_time(info.scanning_time),
             size = format_size(info.total_size, BINARY)
         );
         if !stopped_search && sd.basic_settings.show_notification_on_scan_completion {

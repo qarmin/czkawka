@@ -1,116 +1,82 @@
+# Cedinia (the touch GUI of Czkawka) on zelazo.
 [package]
 name = "cedinia"
 version = "12.0.2"
 authors = ["Rafał Mikrut <mikrutrafal@protonmail.com>"]
 edition = "2024"
 rust-version = "1.99.0"
-description = "Android touch-friendly GUI for Czkawka Core - named after the Battle of Cedynia (972 AD)"
-license = "GPL-3.0-only"
+description = "Touch frontend of Czkawka Core (Android and desktop)"
+license = "MIT"
 repository = "https://github.com/qarmin/czkawka"
-build = "build.rs"
+publish = false
 
-# Android requires a cdylib crate type
+[lints]
+workspace = true
+
+[features]
+# the frame timing summary and the slow frames in the log of the phone (misc/android_run.sh turns it on)
+frame-log = []
+
 [lib]
 name = "cedinia"
 crate-type = ["cdylib", "rlib"]
 
+[[bin]]
+name = "cedinia"
+path = "src/main.rs"
 
 [dependencies]
 czkawka_core = { version = "12.0.2", path = "../czkawka_core" }
-crossbeam-channel = "0.5"
-log = "0.4"
-humansize = "2.1"
-chrono = "0.4"
-serde = "1.0"
-serde_json = "1.0"
-xxhash-rust = { version = "0.8", features = ["xxh3"] }
-
-# Translations
-i18n-embed = { version = "0.16", features = ["fluent-system", "desktop-requester"] }
-i18n-embed-fl = "0.10"
-rust-embed = { version = "8.13", features = ["debug-embed"] }
-
-
-[target.'cfg(target_os = "android")'.dependencies]
-#slint = { path = "../test/slint/api/rs/slint", default-features = false, features = [
-#slint = { git = "https://github.com/slint-ui/slint.git", rev = "fdde7a535305d2ab2d4072dee637bad186a49723", default-features = false, features = [
-slint = { version = "1.18.1", default-features = false, features = [
-    "std",
-    "compat-1-2",
-    "backend-android-activity-06",
-] }
-android-activity = { version = "0.6", features = ["native-activity"] }
-# jni-high replaces all raw JNI usage in cedinia (file_picker_android.rs, notifications.rs, lib.rs)
-jni-high = { version = "0.1.0", features = ["native-activity"] }
-# Log to Android logcat
-android_logger = "0.15.1"
-
-[target.'cfg(not(target_os = "android"))'.dependencies]
-rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
-trash = "5.3.0"
-notify-rust = "4"
-#slint = { path = "../test/slint/api/rs/slint", default-features = false, features = [
-#slint = { git = "https://github.com/slint-ui/slint.git", rev = "fdde7a535305d2ab2d4072dee637bad186a49723", default-features = false, features = [
-slint = { version = "1.18.1", default-features = false, features = [
-    "std",
-    "compat-1-2",
-    "backend-winit",
-    "renderer-winit-femtovg",
-    "renderer-winit-software",
-] }
+crossbeam-channel = "0.5.17"
+humansize = "2.1.3"
+log = "0.4.35"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+zelazo = { git = "https://github.com/qarmin/zelazo", branch = "master", default-features = false, features = ["svg", "protocol", "test", "i18n"] }
+i18n-embed = { version = "0.16", default-features = false, features = ["fluent-system"] }
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 
 [build-dependencies]
-#slint-build = { path = "../test/slint/api/rs/build" }
-#slint-build = { git = "https://github.com/slint-ui/slint.git", rev = "fdde7a535305d2ab2d4072dee637bad186a49723" }
-slint-build = "1.18.1"
+zelazo-i18n = { git = "https://github.com/qarmin/zelazo", branch = "master" }
 
-# Used by build.rs to compile Java helpers to DEX when cross-compiling for Android.
-# The build.rs itself guards on TARGET containing "android" so this is a no-op on desktop.
-android-build = "0.1.4"
+[target.'cfg(not(target_os = "android"))'.dependencies]
+trash = "5.4.2"
+zelazo = { git = "https://github.com/qarmin/zelazo", branch = "master", default-features = false, features = ["wgpu", "cpu", "x11", "wayland", "wayland-csd", "system-fonts", "clipboard", "svg", "protocol", "test", "i18n", "file-portal"] }
 
-[features]
-default = []
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.15.1"
+jni = "0.22.5"
+zelazo = { git = "https://github.com/qarmin/zelazo", branch = "master", default-features = false, features = ["android", "wgpu", "cpu", "system-fonts", "svg", "protocol", "test", "i18n"] }
 
-software = ["slint/renderer-software"]
-femtovg = ["slint/renderer-femtovg"]
-femtovg_wgpu = ["slint/renderer-femtovg-wgpu"]
-vello = ["slint/renderer-vello"]
-winit_femtovg = ["slint/renderer-winit-femtovg"]
-winit_software = ["slint/renderer-winit-software"]
-
-#  Android packaging metadata (used by cargo-apk)
 [package.metadata.android]
 package = "io.github.qarmin.cedinia"
-label = "Cedinia"
+apk_name = "cedinia"
 resources = "res"
+build_targets = ["aarch64-linux-android", "x86_64-linux-android"]
 
 [package.metadata.android.sdk]
-min_sdk_version = 21
-target_sdk_version = 34
+min_sdk_version = 26
+target_sdk_version = 35
 
 [package.metadata.android.application]
 label = "@string/app_name"
 icon = "@mipmap/ic_launcher"
+theme = "@style/CediniaTheme"
 
-# Plain NativeActivity is fine; onActivityResult is handled by a headless
-# CediniaPickerFragment (android.app.Fragment) attached at runtime from the
-# dynamically-loaded DEX - no manifest activity subclass needed.
 [package.metadata.android.application.activity]
-name = "android.app.NativeActivity"
-# Prevent Android from destroying and recreating the Activity on common
-# configuration changes (nav-bar inset, keyboard, rotation, locale, …).
-# Without this, setSystemUiVisibility(0) in setupNavBar() causes a
-# screenSize change which Android defers until foreground → causes the
-# "every-other-time restart" pattern.
-config_changes = "orientation|keyboardHidden|screenSize|smallestScreenSize|navigation|uiMode|screenLayout|locale|density|fontScale"
-# singleTop: prevent Android from creating a new Activity instance when the
-# launcher icon or a notification brings the existing task to the foreground.
-# With the default standard mode, each tap stacks a new NativeActivity on top
-# (which re-runs android_main and resets all state).  singleTop keeps the
-# existing instance and calls onNewIntent instead.
+config_changes = "orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|navigation|uiMode|locale|density|fontScale"
 launch_mode = "singleTop"
 
-# Full external storage access (needed to scan /sdcard root on Android 11+)
+# The key of the release build: the CI writes the keystore here and replaces the password placeholder (see .github/workflows/android.yml).
+[package.metadata.android.signing.release]
+path = "tmp/android/release.keystore"
+keystore_password = "TO_REPLACE_KEYSTORE_PASSWORD"
+
+# Throwaway key of a test build made by scripts/android_run.sh into tmp/ (the password is the public convention of Android's debug key).
+[package.metadata.android.signing.phone]
+path = "tmp/android/phone.keystore"
+keystore_password = "android"
+
 [[package.metadata.android.uses_permission]]
 name = "android.permission.MANAGE_EXTERNAL_STORAGE"
 
@@ -120,25 +86,11 @@ name = "android.permission.READ_EXTERNAL_STORAGE"
 [[package.metadata.android.uses_permission]]
 name = "android.permission.WRITE_EXTERNAL_STORAGE"
 
-# Required on Android 13+ (API 33) to post system notifications
+[[package.metadata.android.uses_permission]]
+name = "android.permission.VIBRATE"
+
 [[package.metadata.android.uses_permission]]
 name = "android.permission.POST_NOTIFICATIONS"
 
-# Keeps CPU alive during background scanning so Android does not throttle the app
 [[package.metadata.android.uses_permission]]
 name = "android.permission.WAKE_LOCK"
-
-[package.metadata.android.signing.dev]
-path = "android/keystore/debug.keystore"
-keystore_password = "TO_REPLACE_KEYSTORE_PASSWORD"
-
-[package.metadata.android.signing.rdebug]
-path = "android/keystore/rdebug.keystore"
-keystore_password = "TO_REPLACE_KEYSTORE_PASSWORD"
-
-[package.metadata.android.signing.release]
-path = "android/keystore/release.keystore"
-keystore_password = "TO_REPLACE_KEYSTORE_PASSWORD"
-
-[lints]
-workspace = true

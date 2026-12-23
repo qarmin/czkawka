@@ -1,0 +1,375 @@
+import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette, Slider, TextEdit } from "std-widgets.slint";
+import { ActiveTab, SortColumnMode, TabScan } from "globals/common.slint";
+import { ColorPalette } from "globals/color_palette.slint";
+import { FontSizes } from "globals/fonts.slint";
+import { GuiState } from "globals/gui_state.slint";
+import { HelpIcon } from "components/help_icon.slint";
+import { IconButton } from "components/icon_button.slint";
+import { ContextMenuDivider, ContextMenuFrame } from "components/context_menu_parts.slint";
+import { TabItem } from "screens/left_side_panel.slint";
+import { GalleryIcons } from "gallery_icons.slint";
+import { SelectableTableView } from "components/selectable_tree_view.slint";
+import { Translations } from "globals/translations.slint";
+
+// Widget gallery of the screenshot mode (see src/screenshots/gallery.rs): the base widgets of the application in every state, laid out
+// like the gallery of krokiet_zelazo so both can be compared picture to picture. Only built when GalleryState.page >= 0.
+
+export global GalleryState {
+    in-out property <int> page: -1;
+    // Reports the place of a matrix cell (row, look 0..4) so the screenshot code can point at it
+    callback cell(int, int, length, length, length, length, length, duration, bool, length);
+}
+
+global Metrics {
+    out property <length> name_width: 170px;
+    out property <length> cell_width: 150px;
+    out property <length> gap: 8px;
+}
+
+component Label inherits Text {
+    color: Palette.foreground.with-alpha(0.65);
+    font-size: FontSizes.normal;
+}
+
+// One look of one widget; focusable cells are clicked to show the focus
+component Cell inherits Rectangle {
+    in property <int> slot;
+    in property <int> look;
+    in property <bool> focusable: true;
+    // Distance of the pointer from the left edge of the cell when it is posed
+    in property <length> aim: 13px;
+    // Distance of the pointer from the top edge of the cell, the middle when 0
+    in property <length> aim-y: 0px;
+    // How long the pose is held before the photo (a tooltip appears when it is held for long)
+    in property <duration> hold: 750ms;
+    // A press on a slider is let go on the spot, as moving away would drag its value
+    in property <bool> release-in-place: false;
+    width: Metrics.cell_width;
+    clip: true;
+
+    function report() {
+        GalleryState.cell(root.slot * 2 + (root.focusable ? 1 : 0), root.look, self.absolute-position.x, self.absolute-position.y, self.width, self.height, root.aim, root.hold, root.release-in-place, root.aim-y);
+    }
+    init => { root.report(); }
+    changed absolute-position => { root.report(); }
+    changed height => { root.report(); }
+    VerticalLayout {
+        alignment: center;
+        @children
+    }
+}
+
+component Row inherits HorizontalLayout {
+    in property <string> name;
+    spacing: Metrics.gap;
+    Label { width: Metrics.name_width; text: root.name; vertical-alignment: center; }
+    @children
+}
+
+component Left inherits HorizontalLayout {
+    alignment: start;
+    @children
+}
+
+component Heads inherits HorizontalLayout {
+    spacing: Metrics.gap;
+    Label { width: Metrics.name_width; text: ""; }
+    for look in ["rest", "hovered", "pressed", "focused", "disabled"]: Label { width: Metrics.cell_width; text: look; }
+}
+
+component PageButtons inherits VerticalLayout {
+    spacing: Metrics.gap;
+    alignment: start;
+    Heads { }
+    Row { name: "text";
+        for look in 5: Cell { slot: 0; look: look; Left { Button { height: 30px; text: "Button"; enabled: look != 4; } } } }
+    Row { name: "icon and text";
+        for look in 5: Cell { slot: 1; look: look; Left { Button { height: 30px; text: "Scan"; icon: @image-url("../icons/krokiet_search.svg"); colorize-icon: true; enabled: look != 4; } } } }
+    Row { name: "icon only";
+        for look in 5: Cell { slot: 2; look: look; Left { Button { icon: @image-url("../icons/krokiet_settings.svg"); colorize-icon: true; width: 44px; height: 32px; enabled: look != 4; } } } }
+    Row { name: "long text";
+        for look in 5: Cell { slot: 3; look: look; Left { Button { height: 30px; text: "A rather long button label that does not fit"; icon: @image-url("../icons/krokiet_delete.svg"); colorize-icon: true; enabled: look != 4; } } } }
+    Row { name: "checked";
+        for look in 5: Cell { slot: 4; look: look; Left { Button { height: 30px; text: "Checked"; icon: @image-url("../icons/krokiet_select.svg"); colorize-icon: true; checkable: true; checked: true; enabled: look != 4; } } } }
+    Row { name: "unchecked";
+        for look in 5: Cell { slot: 5; look: look; Left { Button { height: 30px; text: "Unchecked"; icon: @image-url("../icons/krokiet_select.svg"); colorize-icon: true; checkable: true; checked: false; enabled: look != 4; } } } }
+    Row { name: "dialog button";
+        for look in 5: Cell { background: ColorPalette.popup_background_footer; slot: 6; look: look; Left { Button { height: 30px; text: "Cancel"; enabled: look != 4; } } } }
+    Row { name: "dialog, icon";
+        for look in 5: Cell { background: ColorPalette.popup_background_footer; slot: 7; look: look; Left { Button { height: 30px; text: "Save"; icon: @image-url("../icons/krokiet_save.svg"); colorize-icon: true; enabled: look != 4; } } } }
+    Row { name: "accent button";
+        for look in 5: Cell { slot: 8; look: look; Left { Button { text: "Primary"; primary: true; enabled: look != 4; } } } }
+    Row { name: "help icon";
+        for look in 5: Cell { slot: 9; look: look; focusable: false; hold: 250ms; Left { HelpIcon { width: 26px; height: 26px; } } } }
+    Row { name: "framed icon";
+        for look in 5: Cell { slot: 10; look: look; focusable: false; Left { IconButton { icon: @image-url("../icons/krokiet_subsettings.svg"); } } } }
+}
+
+component PageInputs inherits VerticalLayout {
+    spacing: Metrics.gap;
+    alignment: start;
+    Heads { }
+    Row { name: "checkbox";
+        for look in 5: Cell { slot: 0; look: look; Left { CheckBox { text: "Option"; checked: false; enabled: look != 4; } } } }
+    Row { name: "checkbox on";
+        for look in 5: Cell { slot: 1; look: look; Left { CheckBox { text: "Option"; checked: true; enabled: look != 4; } } } }
+    Row { name: "combo box";
+        for look in 5: Cell { background: ColorPalette.popup_background; slot: 2; look: look; ComboBox { height: 28px; width: 150px; model: ["First", "Second", "Third"]; current-index: 1; enabled: look != 4; } } }
+    Row { name: "slider";
+        for look in 5: Cell { background: ColorPalette.popup_background; slot: 3; look: look; aim: 62px; release-in-place: true; Slider { minimum: 0; maximum: 100; value: 40; enabled: look != 4; } } }
+    Row { name: "text field";
+        for look in 5: Cell { slot: 4; look: look; LineEdit { width: Metrics.cell_width; text: "Some text"; placeholder-text: "type here"; enabled: look != 4; } } }
+    Row { name: "text field empty";
+        for look in 5: Cell { slot: 5; look: look; LineEdit { width: Metrics.cell_width; text: ""; placeholder-text: "type here"; enabled: look != 4; } } }
+    Row { name: "text area";
+        for look in 5: Cell { slot: 6; look: look; TextEdit { width: Metrics.cell_width; text: "Two lines\nof text"; height: 70px; enabled: look != 4; } } }
+}
+
+component PageTabs inherits VerticalLayout {
+    spacing: Metrics.gap;
+    alignment: start;
+    in-out property <TabScan> scanning: { running: true, stage_idx: 1, stage_count: 3, stage_fraction: 0.4 };
+    in-out property <TabScan> done: { finished_unseen: true };
+    in-out property <TabScan> idle: { };
+    Heads { }
+    Row { name: "tool, plain";
+        for look in 5: Cell { slot: 0; look: look; focusable: false; TabItem { height: 30px; text: "Big Files"; curr_tab: ActiveTab.BigFiles; icon: @image-url("../icons/krokiet_tool_big_files.svg"); scan: root.idle; } } }
+    Row { name: "tool, chosen";
+        for look in 5: Cell { slot: 1; look: look; focusable: false; TabItem { height: 30px; text: "Big Files"; curr_tab: GuiState.active_tab; icon: @image-url("../icons/krokiet_tool_big_files.svg"); has_results: true; scan: root.idle; } } }
+    Row { name: "tool, results";
+        for look in 5: Cell { slot: 2; look: look; focusable: false; TabItem { height: 30px; text: "Big Files"; curr_tab: ActiveTab.BigFiles; icon: @image-url("../icons/krokiet_tool_big_files.svg"); has_results: true; scan: root.idle; } } }
+    Row { name: "tool, done unseen";
+        for look in 5: Cell { slot: 3; look: look; focusable: false; TabItem { height: 30px; text: "Big Files"; curr_tab: ActiveTab.BigFiles; icon: @image-url("../icons/krokiet_tool_big_files.svg"); has_results: true; scan: root.done; } } }
+    Row { name: "tool, scanning";
+        for look in 5: Cell { slot: 4; look: look; focusable: false; TabItem { height: 30px; text: "Big Files"; curr_tab: ActiveTab.BigFiles; icon: @image-url("../icons/krokiet_tool_big_files.svg"); scan: root.scanning; } } }
+    Row { name: "menu item";
+        for look in 5: Cell { background: ColorPalette.popup_background; slot: 5; look: look; focusable: false; Button { text: "Select all"; height: 28px; } } }
+    Row { name: "menu item long";
+        for look in 5: Cell { background: ColorPalette.popup_background; slot: 6; look: look; focusable: false; Button { text: "A rather long button label that does not fit"; height: 28px; } } }
+    Rectangle {
+        height: 150px;
+        Rectangle {
+            x: 0px; y: 0px; width: 180px; height: 3 * 28px + 2 * 2px;
+            border-radius: 5px;
+            background: ColorPalette.popup_background;
+            clip: true;
+            VerticalLayout {
+                spacing: 2px;
+                Button { text: "Select all"; height: 28px; }
+                Button { text: "Select none"; height: 28px; }
+                Button { text: "Invert selection"; height: 28px; }
+            }
+        }
+        ContextMenuFrame {
+            x: 220px; y: 0px; width: 230px; height: 3 * 28px + 5px;
+            VerticalLayout {
+                Button { text: "Open file"; height: 28px; }
+                ContextMenuDivider { }
+                Button { text: "Open folder"; height: 28px; }
+                Button { text: "Delete"; height: 28px; }
+            }
+        }
+    }
+}
+
+component PageText inherits VerticalLayout {
+    spacing: Metrics.gap;
+    alignment: start;
+    Text { text: "body"; font-size: FontSizes.normal; }
+    Text { text: "body muted"; font-size: FontSizes.normal; color: Palette.foreground.with-alpha(0.65); }
+    Text { text: "body hint (disabled label)"; font-size: FontSizes.normal; color: ColorPalette.hint_color; }
+    Text { text: "bold"; font-size: FontSizes.normal; font-weight: FontSizes.bold_weight; }
+    Text { text: "small"; font-size: FontSizes.small; }
+    Text { text: "header"; font-size: FontSizes.header; }
+    HorizontalLayout {
+        alignment: start;
+        Rectangle {
+            width: 320px; height: 220px;
+            background: ColorPalette.popup_background; border-radius: 6px; border-width: 1px; border-color: ColorPalette.popup_border_color;
+            ListView {
+                for index in 30: Rectangle {
+                    height: 24px;
+                    background: ColorPalette.get_listview_color(false, false, Math.mod(index, 2) == 1);
+                    Text { x: 8px; text: "Scrolled row \{index}"; font-size: FontSizes.normal; vertical-alignment: center; }
+                }
+            }
+        }
+    }
+}
+
+component PageTables inherits VerticalLayout {
+    spacing: Metrics.gap;
+    alignment: start;
+    Row { name: "table";
+        HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                width: 460px; height: 140px;
+                clip: true;
+                SelectableTableView {
+                    width: 100%; height: 100%;
+                    fill_mode: false;
+                    columns: ["Selection", "Size", "File Name", "Modified"];
+                    column_sizes: [35px, 80px, 150px, 160px];
+                    column_weights: [35px, 80px, 150px, 160px];
+                    sort_column_idx: 2;
+                    sort_column_mode: SortColumnMode.Ascending;
+                    values: [
+                        {checked: false, focused_row: false, header_row: true, filled_header_row: false, val_str: ["", "photo_set", "2026-12-01"], val_int: []},
+                        {checked: false, focused_row: false, header_row: false, filled_header_row: false, val_str: ["1.2 MiB", "IMG_0001.jpg", "2026-12-01"], val_int: []},
+                        {checked: true, focused_row: false, header_row: false, filled_header_row: false, val_str: ["1.2 MiB", "IMG_0002.jpg", "2026-12-02"], val_int: []},
+                        {checked: false, focused_row: true, header_row: false, filled_header_row: false, val_str: ["3.4 MiB", "IMG_0003.jpg", "2026-12-03"], val_int: []},
+                        {checked: false, focused_row: false, header_row: false, filled_header_row: false, val_str: ["3.4 MiB", "IMG_0004.jpg", "2026-12-04"], val_int: []}
+                    ];
+                }
+            }
+        }
+    }
+    Row { name: "table, locked, descending";
+        HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                width: 460px; height: 140px;
+                clip: true;
+                SelectableTableView {
+                    width: 100%; height: 100%;
+                    fill_mode: false;
+                    columns: ["Selection", "Size", "File Name", "Modified"];
+                    column_sizes: [35px, 80px, 150px, 160px];
+                    column_weights: [35px, 80px, 150px, 160px];
+                    sort_column_idx: 2;
+                    sort_column_mode: SortColumnMode.Descending;
+                    column_locked: [false, true, false, false];
+                    values: [
+                        {checked: false, focused_row: false, header_row: true, filled_header_row: false, val_str: ["", "photo_set", "2026-12-01"], val_int: []},
+                        {checked: false, focused_row: false, header_row: false, filled_header_row: false, val_str: ["1.2 MiB", "IMG_0001.jpg", "2026-12-01"], val_int: []},
+                        {checked: true, focused_row: false, header_row: false, filled_header_row: false, val_str: ["1.2 MiB", "IMG_0002.jpg", "2026-12-02"], val_int: []},
+                        {checked: false, focused_row: true, header_row: false, filled_header_row: false, val_str: ["3.4 MiB", "IMG_0003.jpg", "2026-12-03"], val_int: []},
+                        {checked: false, focused_row: false, header_row: false, filled_header_row: false, val_str: ["3.4 MiB", "IMG_0004.jpg", "2026-12-04"], val_int: []}
+                    ];
+                }
+            }
+        }
+    }
+    Row { name: "table, hovered row";
+        Cell {
+            slot: 11; look: 1; width: 460px; height: 140px; aim: 100px; aim-y: 64px;
+            SelectableTableView {
+                width: 100%; height: 140px;
+                fill_mode: false;
+                columns: ["Selection", "Size", "File Name", "Modified"];
+                column_sizes: [35px, 80px, 150px, 160px];
+                column_weights: [35px, 80px, 150px, 160px];
+                sort_column_idx: 2;
+                sort_column_mode: SortColumnMode.Ascending;
+                values: [
+                    {checked: false, focused_row: false, header_row: true, filled_header_row: false, val_str: ["", "photo_set", "2026-12-01"], val_int: []},
+                    {checked: false, focused_row: false, header_row: false, filled_header_row: false, val_str: ["1.2 MiB", "IMG_0001.jpg", "2026-12-01"], val_int: []},
+                    {checked: true, focused_row: false, header_row: false, filled_header_row: false, val_str: ["1.2 MiB", "IMG_0002.jpg", "2026-12-02"], val_int: []},
+                    {checked: false, focused_row: true, header_row: false, filled_header_row: false, val_str: ["3.4 MiB", "IMG_0003.jpg", "2026-12-03"], val_int: []},
+                    {checked: false, focused_row: false, header_row: false, filled_header_row: false, val_str: ["3.4 MiB", "IMG_0004.jpg", "2026-12-04"], val_int: []}
+                ];
+            }
+        }
+        Cell { slot: 11; look: 0; width: 0px; height: 0px; }
+    }
+    Row { name: "dialog frame";
+        HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                width: 460px; height: 150px;
+                border-radius: 10px;
+                border-color: ColorPalette.popup_border_color;
+                border-width: 2px;
+                background: ColorPalette.popup_background;
+                VerticalLayout {
+                    padding: 2px;
+                    Rectangle {
+                        height: 30px;
+                        background: ColorPalette.popup_background_title_line;
+                        border-top-left-radius: 8px;
+                        border-top-right-radius: 8px;
+                        Text { text: "Delete items"; vertical-alignment: center; horizontal-alignment: center; font-size: FontSizes.normal; }
+                    }
+                    Rectangle {
+                        Text { text: "Are you sure you want to delete the selected items?"; vertical-alignment: center; horizontal-alignment: center; font-size: FontSizes.normal; }
+                    }
+                    Rectangle {
+                        height: 52px;
+                        background: ColorPalette.popup_background_footer;
+                        border-bottom-left-radius: 8px;
+                        border-bottom-right-radius: 8px;
+                        HorizontalLayout {
+                            padding: 10px;
+                            Button { text: Translations.ok_button_text; primary: true; }
+                            Rectangle { }
+                            Button { text: Translations.cancel_button_text; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Row { name: "dialog frame, OK disabled";
+        HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                width: 460px; height: 150px;
+                border-radius: 10px;
+                border-color: ColorPalette.popup_border_color;
+                border-width: 2px;
+                background: ColorPalette.popup_background;
+                VerticalLayout {
+                    padding: 2px;
+                    Rectangle {
+                        height: 30px;
+                        background: ColorPalette.popup_background_title_line;
+                        border-top-left-radius: 8px;
+                        border-top-right-radius: 8px;
+                        Text { text: "Delete items"; vertical-alignment: center; horizontal-alignment: center; font-size: FontSizes.normal; }
+                    }
+                    Rectangle {
+                        Text { text: "Are you sure you want to delete the selected items?"; vertical-alignment: center; horizontal-alignment: center; font-size: FontSizes.normal; }
+                    }
+                    Rectangle {
+                        height: 52px;
+                        background: ColorPalette.popup_background_footer;
+                        border-bottom-left-radius: 8px;
+                        border-bottom-right-radius: 8px;
+                        HorizontalLayout {
+                            padding: 10px;
+                            Button { text: Translations.ok_button_text; primary: true; enabled: false; }
+                            Rectangle { }
+                            Button { text: Translations.cancel_button_text; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component GalleryView inherits Rectangle {
+    background: Palette.background;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 12px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: Metrics.gap;
+            alignment: start;
+            for name[index] in ["Buttons", "Inputs", "Tabs and menus", "Icons", "Text and scroll", "Tables"]: Button {
+                height: 30px;
+                text: name;
+                checkable: true;
+                checked: index == GalleryState.page;
+            }
+        }
+        if GalleryState.page == 0: PageButtons { }
+        if GalleryState.page == 1: PageInputs { }
+        if GalleryState.page == 2: PageTabs { }
+        if GalleryState.page == 3: GalleryIcons { }
+        if GalleryState.page == 4: PageText { }
+        if GalleryState.page == 5: PageTables { }
+    }
+}

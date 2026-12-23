@@ -105,6 +105,8 @@ mod model_operations;
 mod notification_manager;
 mod renderer_selection;
 mod save_on_exit;
+mod screenshots;
+mod screenshots_gallery;
 mod set_initial_gui_info;
 mod set_initial_scroll_list_data_indexes;
 mod settings;
@@ -295,6 +297,8 @@ fn main() {
         let active_tab = app.global::<GuiState>().get_active_tab();
         app.invoke_scan_starting(active_tab);
     }
+
+    let _screenshots_timer = screenshots::start(&app);
 
     let app_weak = app.as_weak();
     save_on_exit.set(move || {

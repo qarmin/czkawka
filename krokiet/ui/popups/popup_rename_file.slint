@@ -24,6 +24,12 @@ export component PopupRenameFile inherits Rectangle {
 
     callback show_popup(int, string); // (row_idx, current_name)
 
+    public function close_popup() {
+
+        popup_window.close();
+
+    }
+
     popup_window := PopupBase {
         width: popup_width;
         popup_min_height: popup_min_height;
