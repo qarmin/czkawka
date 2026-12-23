@@ -174,7 +174,8 @@ pub(crate) fn connect_select(app: &MainWindow, shared_models: &Arc<Mutex<SharedM
             let columns: Vec<CustomSelectColumnModel> =
                 app.global::<GuiState>().get_custom_select_columns().iter().collect();
 
-            let leave_one_in_group = leave_one_in_group
+            let requested_leave_one = leave_one_in_group;
+            let leave_one_in_group = requested_leave_one
                 && (active_tab.get_is_header_mode()
                     && !shared_models
                         .lock()
@@ -196,7 +197,7 @@ pub(crate) fn connect_select(app: &MainWindow, shared_models: &Arc<Mutex<SharedM
                     tab_key,
                     SavedCustomSelectTabState {
                         case_sensitive,
-                        leave_one_in_group,
+                        leave_one_in_group: requested_leave_one,
                         columns: saved_columns,
                     },
                 );

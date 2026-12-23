@@ -66,7 +66,14 @@ pub fn sort_indices(table: &EntryTable, indices: &mut [u32], order: SortOrder) {
             }
         }
         (SortKey::Path, descending) => {
-            indices.par_sort_by_cached_key(|&index| table.path(index).to_string_lossy().to_lowercase());
+            indices.par_sort_by_cached_key(|&index| {
+                let folder = table
+                    .parent_path(index)
+                    .components()
+                    .map(|component| component.as_os_str().to_string_lossy().to_lowercase())
+                    .collect::<Vec<_>>();
+                (folder, entry(index).name.to_lowercase())
+            });
             if descending {
                 indices.reverse();
             }

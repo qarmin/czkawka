@@ -124,6 +124,7 @@ pub fn sample_table() -> SharedTable {
         size,
         modified: 1_760_000_000 - age * DAY,
         removed: false,
+        repeated_hardlink: false,
     };
     let entries = vec![
         entry("/home/user", NO_PARENT, EntryKind::Directory, 31_457_280, 1),
@@ -158,6 +159,7 @@ pub fn many_table(count: usize) -> SharedTable {
         size,
         modified,
         removed: false,
+        repeated_hardlink: false,
     };
     let mut entries = Vec::with_capacity(count + count / FILES_PER_FOLDER + TOP_FOLDERS + 1);
     entries.push(entry("/home/user".to_owned(), NO_PARENT, EntryKind::Directory, 0, 0));

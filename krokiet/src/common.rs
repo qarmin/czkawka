@@ -465,9 +465,9 @@ impl ActiveTab {
                 | StrDataSimilarMusic::Title
                 | StrDataSimilarMusic::Artist
                 | StrDataSimilarMusic::Year
-                | StrDataSimilarMusic::Bitrate
-                | StrDataSimilarMusic::Length
                 | StrDataSimilarMusic::Genre => SortIdx::StrIdx(str_idx),
+                StrDataSimilarMusic::Bitrate => SortIdx::IntIdx(IntDataSimilarMusic::Bitrate as i32),
+                StrDataSimilarMusic::Length => SortIdx::IntIdx(IntDataSimilarMusic::Length as i32),
                 StrDataSimilarMusic::ModificationDate => SortIdx::IntIdxPair(
                     IntDataSimilarMusic::ModificationDatePart1 as i32,
                     IntDataSimilarMusic::ModificationDatePart2 as i32,
@@ -857,7 +857,24 @@ pub(crate) fn create_model_from_model_vec<T: Clone + 'static>(model_vec: &[T]) -
 
 #[cfg(test)]
 mod test {
-    use crate::common::split_u64_into_i32s;
+    use crate::{
+        ActiveTab,
+        common::{IntDataSimilarMusic, SortIdx, StrDataSimilarMusic, split_u64_into_i32s},
+    };
+
+    #[test]
+    fn similar_music_bitrate_and_length_sort_numerically() {
+        let sort_idx = |column: StrDataSimilarMusic| ActiveTab::SimilarMusic.get_str_int_sort_idx(column as i32 + 1);
+
+        assert!(matches!(
+            sort_idx(StrDataSimilarMusic::Bitrate),
+            SortIdx::IntIdx(idx) if idx == IntDataSimilarMusic::Bitrate as i32
+        ));
+        assert!(matches!(
+            sort_idx(StrDataSimilarMusic::Length),
+            SortIdx::IntIdx(idx) if idx == IntDataSimilarMusic::Length as i32
+        ));
+    }
 
     #[test]
     fn test_split_u64_into_i32s_small() {

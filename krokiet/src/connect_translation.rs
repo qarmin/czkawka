@@ -189,8 +189,6 @@ fn translate_items(app: &MainWindow) {
         flk!("subsettings_videos_audio_preset_clip").into(),
         flk!("subsettings_videos_audio_preset_similar").into(),
     ];
-    let idx = settings.get_similar_videos_audio_preset_index().clamp(0, 3) as usize;
-    settings.set_similar_videos_audio_preset_value(preset_names[idx].clone());
     settings.set_similar_videos_audio_preset_names(ModelRc::new(VecModel::from(preset_names.to_vec())));
 
     translation.set_subsettings_videos_visual_preset_text(flk!("subsettings_videos_visual_preset").into());
@@ -212,8 +210,6 @@ fn translate_items(app: &MainWindow) {
         flk!("subsettings_videos_visual_preset_similar").into(),
         flk!("subsettings_videos_visual_preset_movies").into(),
     ];
-    let v_idx = settings.get_similar_videos_visual_preset_index().clamp(0, 3) as usize;
-    settings.set_similar_videos_visual_preset_value(visual_preset_names[v_idx].clone());
     settings.set_similar_videos_visual_preset_names(ModelRc::new(VecModel::from(visual_preset_names.to_vec())));
     apply_similar_videos_visual_preset(app);
     translation.set_subsettings_videos_audio_similarity_percent_text(

@@ -313,7 +313,7 @@ let (messages, opt_cache) =
 - Serialized with `bincode` (binary). Optionally also as `.json`.
 - Cached entries validated by path + size + mtime on load.
 - 8 GB memory limit on serialization.
-- Each tool has its own version constant (`CACHE_DUPLICATE_VERSION`, ...).
+- Each tool has its own version constant (`CACHE_DUPLICATE_VERSION`, ...) in `common/cache.rs`. All of them always hold the same value (the current release line, e.g. 130): when a change makes old cache entries wrong, set every constant to the new shared value, never bump one alone.
 
 ---
 

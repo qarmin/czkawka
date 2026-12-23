@@ -157,3 +157,12 @@ fn test_lost_space_calculation() {
         "Should calculate 200 bytes lost space (2 duplicate files * 100 bytes)"
     );
 }
+
+#[test]
+fn case_fold_key_matches_german_and_greek_spellings() {
+    use super::core::case_fold_key;
+    assert_eq!(case_fold_key("Straße.txt"), case_fold_key("STRASSE.TXT"));
+    assert_eq!(case_fold_key("κόσμος.txt"), case_fold_key("ΚΌΣΜΟΣ.TXT"));
+    assert_eq!(case_fold_key("ſea.txt"), case_fold_key("SEA.txt"));
+    assert_ne!(case_fold_key("a.txt"), case_fold_key("b.txt"));
+}

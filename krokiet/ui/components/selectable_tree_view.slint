@@ -51,7 +51,10 @@ export component SelectableTableView inherits Rectangle {
             sort_column_mode = SortColumnMode.Descending;
         }
         sort_column_idx = idx;
-        Callabler.change_sort_column_mode(sort_column_mode, idx);
+        // Sorting moves the highlighted rows, so the keyboard anchors must follow them
+        let anchor = Callabler.change_sort_column_mode(sort_column_mode, idx);
+        start_shift_idx = anchor.start_idx;
+        last_selected_idx = anchor.last_idx;
     }
 
     VerticalBox {

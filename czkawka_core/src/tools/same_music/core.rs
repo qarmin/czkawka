@@ -15,6 +15,7 @@ use lofty::{
     file::{AudioFile, TaggedFileExt},
     prelude::*,
     read_from,
+    tag::Tag,
 };
 use log::{debug, error};
 use rayon::prelude::*;
@@ -324,7 +325,17 @@ impl SameMusic {
             (MusicSimilarity::TRACK_TITLE, |fe| fe.track_title.clone(), approximate),
             (MusicSimilarity::TRACK_ARTIST, |fe| fe.track_artist.clone(), approximate),
             (MusicSimilarity::YEAR, |fe| fe.year.clone(), false),
-            (MusicSimilarity::LENGTH, |fe| format_audio_duration(fe.length), false),
+            (
+                MusicSimilarity::LENGTH,
+                |fe| {
+                    if fe.length == 0 {
+                        String::new()
+                    } else {
+                        format_audio_duration(fe.length)
+                    }
+                },
+                false,
+            ),
             (MusicSimilarity::GENRE, |fe| fe.genre.clone(), false),
         ];
         for (flag, get_item, approximate_comparison) in tag_checks {
@@ -492,7 +503,7 @@ impl SameMusic {
                             }
                         };
                     segments.retain(|s| {
-                        s.duration(configuration) > minimum_segment_duration && s.score < maximum_difference
+                        s.duration(configuration) > minimum_segment_duration && s.score <= maximum_difference
                     });
                     if segments.is_empty() {
                         None
@@ -628,6 +639,25 @@ impl SameMusic {
     }
 }
 
+const YEAR_DIGITS: usize = 4;
+
+// FLAC DATE and ID3v2 TDRC/TYER land in RecordingDate and may hold a full date, so only the year is kept
+fn read_year(tag: &Tag) -> Option<String> {
+    let value = tag
+        .get_string(ItemKey::Year)
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| tag.get_string(ItemKey::RecordingDate))?
+        .trim();
+    Some(normalize_year(value))
+}
+
+fn normalize_year(value: &str) -> String {
+    match value.get(..YEAR_DIGITS) {
+        Some(prefix) if prefix.bytes().all(|b| b.is_ascii_digit()) => prefix.to_string(),
+        _ => value.to_string(),
+    }
+}
+
 fn read_single_file_tags(path: &str, mut music_entry: MusicEntry) -> Option<MusicEntry> {
     let Ok(mut file) = File::open(path) else {
         return None;
@@ -655,7 +685,7 @@ fn read_single_file_tags(path: &str, mut music_entry: MusicEntry) -> Option<Musi
     if let Some(tag) = tagged_file.primary_tag() {
         track_title = tag.get_string(ItemKey::TrackTitle).unwrap_or_default().to_string();
         track_artist = tag.get_string(ItemKey::TrackArtist).unwrap_or_default().to_string();
-        year = tag.get_string(ItemKey::Year).unwrap_or_default().to_string();
+        year = read_year(tag).unwrap_or_default();
         genre = tag.get_string(ItemKey::Genre).unwrap_or_default().to_string();
     }
 
@@ -671,9 +701,9 @@ fn read_single_file_tags(path: &str, mut music_entry: MusicEntry) -> Option<Musi
             track_artist = tag_value.to_string();
         }
         if year.is_empty()
-            && let Some(tag_value) = tag.get_string(ItemKey::Year)
+            && let Some(tag_value) = read_year(tag)
         {
-            year = tag_value.to_string();
+            year = tag_value;
         }
         if genre.is_empty()
             && let Some(tag_value) = tag.get_string(ItemKey::Genre)
@@ -795,6 +825,26 @@ pub fn get_similar_music_cache_file(checking_tags: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_normalize_year() {
+        assert_eq!(normalize_year("2019-05-03"), "2019");
+        assert_eq!(normalize_year("2019"), "2019");
+        assert_eq!(normalize_year("19"), "19");
+        assert_eq!(normalize_year("unknown"), "unknown");
+    }
+
+    #[test]
+    fn test_read_year_falls_back_to_recording_date() {
+        use lofty::tag::TagType;
+
+        let mut tag = Tag::new(TagType::VorbisComments);
+        assert_eq!(read_year(&tag), None);
+        tag.insert_text(ItemKey::RecordingDate, "2022-01-02".to_string());
+        assert_eq!(read_year(&tag).as_deref(), Some("2022"));
+        tag.insert_text(ItemKey::Year, "2020".to_string());
+        assert_eq!(read_year(&tag).as_deref(), Some("2020"));
+    }
     #[test]
     fn test_simplified_names() {
         let cases = [

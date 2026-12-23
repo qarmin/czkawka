@@ -349,11 +349,11 @@ Shows what takes space on disk as a Treemap (nested rectangles) or Rings (sunbur
 - Nine file type toggles above the chart hide or show a type; the borders icon toggles nested borders. In Rings mode the Levels slider (2-8, default 6) sets the number of rings and a folder list is shown on the left.
 - Options (popup, not saved in presets, reset on restart): Ignore excluded items (on by default: the excluded items patterns are not applied), Ignore excluded folders (off by default), File type detection (Extension only / Content of large files - default, files of at least 1 MiB / Content of all files; only for files with an unknown extension), and Detail sliders: Group entries smaller than (1/100 to 1/10000000 of the parent, default 1/1000000), Smallest entry shown (1-10 px, default 1) and Folders narrower than this are one block (0-60 px, 0 = off).
 - Symlinks are not followed and have size 0, hard links are counted once per name, sizes are file sizes (not allocated space), other filesystems stay excluded.
-- Known limitation: Move to trash currently only removes the item from the chart; the file is not yet moved to the trash.
+- Move to trash moves the file or folder to the system trash and removes it from the chart; if moving fails, an error is shown and the chart is unchanged.
 
 ### File Search
 
-Lists every file and folder from the Included Paths in one flat list, like a file search tool. Scan once, then filter, sort and delete without scanning again. The size of a folder is the sum of everything inside it.
+Lists every file and folder from the Included Paths in one flat list, like a file search tool. Scan once, then filter, sort and delete without scanning again. The size of a folder is the sum of everything inside it. A hard-linked file shows its real size under every name, but folder totals count its data once. With Recursive search turned off in Settings only the direct children of the Included Paths are listed.
 
 - The filter field narrows the list as you type. The text is searched in the name and letter case is ignored by default; the buttons next to the field turn on Regex, Match case and Full path (search the whole path, not only the name). An invalid regular expression is reported and leaves the list unchanged.
 - The icons below the field filter by type (folders, audio, video, images, archives, documents, code and data, disk images, programs and libraries, other); hover an icon to see its name and how many entries of that type match the text filter. Dimmed icons are hidden types; with no type chosen everything is shown.

@@ -191,6 +191,7 @@ mod tests {
             size: 0,
             modified: 1,
             removed: false,
+            repeated_hardlink: false,
         }];
         entries.extend((0..count).map(|i| Entry {
             name: format!("Alpha_{i}.txt").into(),
@@ -204,6 +205,7 @@ mod tests {
             size: (i as u64 * 7919) % 100_000,
             modified: 1_700_000_000 + i as u64,
             removed: false,
+            repeated_hardlink: false,
         }));
         SharedTable::new(EntryTable::new(entries))
     }

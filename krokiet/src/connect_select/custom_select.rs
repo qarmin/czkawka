@@ -1,4 +1,4 @@
-use chrono::{NaiveDate, Utc};
+use chrono::{Duration, Local, NaiveDate, TimeZone};
 use slint::{Model, ModelRc, SharedString, VecModel};
 
 use crate::{
@@ -13,6 +13,9 @@ use crate::{
     },
     flk,
 };
+/// Duration and FPS are stored in hundredths, the filter is written in whole units.
+const STORED_PER_UNIT: i32 = 100;
+
 pub(super) type SelectionResult = (u64, u64, ModelRc<SingleMainListModel>);
 macro_rules! col_str {
     ($name:expr, $idx:expr) => {
@@ -21,6 +24,7 @@ macro_rules! col_str {
             column_idx: $idx as i32,
             column_type: ColumnType::Str,
             is_pair: false,
+            scale: 1,
             enabled: false,
             filter_value: SharedString::default(),
         }
@@ -34,6 +38,21 @@ macro_rules! col_int {
             column_idx: $idx as i32,
             column_type: ColumnType::Int,
             is_pair: false,
+            scale: 1,
+            enabled: false,
+            filter_value: SharedString::default(),
+        }
+    };
+}
+
+macro_rules! col_int_scaled {
+    ($name:expr, $idx:expr, $scale:expr) => {
+        CustomSelectColumnModel {
+            column_name: SharedString::from($name),
+            column_idx: $idx as i32,
+            column_type: ColumnType::Int,
+            is_pair: false,
+            scale: $scale,
             enabled: false,
             filter_value: SharedString::default(),
         }
@@ -47,6 +66,7 @@ macro_rules! col_int_pair {
             column_idx: $idx as i32,
             column_type: ColumnType::Int,
             is_pair: true,
+            scale: 1,
             enabled: false,
             filter_value: SharedString::default(),
         }
@@ -60,6 +80,7 @@ macro_rules! col_date {
             column_idx: $idx as i32,
             column_type: ColumnType::Date,
             is_pair: false,
+            scale: 1,
             enabled: false,
             filter_value: SharedString::default(),
         }
@@ -73,6 +94,7 @@ macro_rules! col_full_path {
             column_idx: 0,
             column_type: ColumnType::FullPath,
             is_pair: false,
+            scale: 1,
             enabled: false,
             filter_value: SharedString::default(),
         }
@@ -153,9 +175,13 @@ pub(super) fn build_custom_select_columns(active_tab: ActiveTab) -> Vec<CustomSe
             col_str!(&path, StrDataSimilarVideos::Path),
             col_str!(&codec, StrDataSimilarVideos::Codec),
             col_int_pair!(format!("{} [KB]", size), IntDataSimilarVideos::SizePart1),
-            col_int!(format!("{} [s]", duration), IntDataSimilarVideos::Duration),
+            col_int_scaled!(
+                format!("{} [s]", duration),
+                IntDataSimilarVideos::Duration,
+                STORED_PER_UNIT
+            ),
             col_int_pair!(format!("{} [kbps]", bitrate), IntDataSimilarVideos::BitratePart1),
-            col_int!(&fps, IntDataSimilarVideos::Fps),
+            col_int_scaled!(&fps, IntDataSimilarVideos::Fps, STORED_PER_UNIT),
             col_date!(&mod_date, IntDataSimilarVideos::ModificationDatePart1),
         ],
         ActiveTab::SimilarMusic => vec![
@@ -215,7 +241,11 @@ pub(super) fn build_custom_select_columns(active_tab: ActiveTab) -> Vec<CustomSe
             col_str!(&path, StrDataVideoOptimizer::Path),
             col_str!(&codec, StrDataVideoOptimizer::Codec),
             col_int_pair!(format!("{} [KB]", size), IntDataVideoOptimizer::SizePart1),
-            col_int!(format!("{} [s]", duration), IntDataVideoOptimizer::DurationCentiseconds),
+            col_int_scaled!(
+                format!("{} [s]", duration),
+                IntDataVideoOptimizer::DurationCentiseconds,
+                STORED_PER_UNIT
+            ),
             col_int_pair!(format!("{} [kbps]", bitrate), IntDataVideoOptimizer::BitratePart1),
             col_date!(&mod_date, IntDataVideoOptimizer::ModificationDatePart1),
         ],
@@ -282,7 +312,7 @@ fn matches_int_filter(item: &SingleMainListModel, col: &CustomSelectColumnModel)
         let bytes = read_u64_pair(item, base_idx);
         bytes / 1024
     } else {
-        read_int_single(item, base_idx)
+        read_int_single(item, base_idx) / col.scale.max(1) as u64
     };
     eval_op(actual, op, threshold)
 }
@@ -309,14 +339,11 @@ fn parse_date(s: &str) -> Option<u64> {
     };
 
     let naive_dt = d.and_hms_opt(h, m, sec)?;
-    let dt = chrono::DateTime::<Utc>::from_naive_utc_and_offset(naive_dt, Utc);
-
-    let ts = dt.timestamp();
-    if ts >= 86400 {
-        Some((ts - 86400) as u64)
-    } else {
-        Some(ts as u64)
-    }
+    let local_dt = Local.from_local_datetime(&naive_dt).earliest().or_else(|| {
+        // The wall-clock time does not exist (DST gap), so use the first moment after the gap.
+        Local.from_local_datetime(&(naive_dt + Duration::hours(1))).earliest()
+    })?;
+    Some(local_dt.timestamp().max(0) as u64)
 }
 fn matches_date_filter(item: &SingleMainListModel, col: &CustomSelectColumnModel) -> bool {
     let base_idx = col.column_idx as usize;
@@ -580,11 +607,19 @@ mod tests {
 
     #[test]
     fn parse_dat() {
-        let ts = parse_date("15-01-2020").unwrap();
-        assert_eq!(ts, 1578960000);
-
-        let ts = parse_date("2020-01-15").unwrap();
-        assert_eq!(ts, 1578960000);
+        let local_timestamp = |year, month, day, hour, minute, second| {
+            Local
+                .with_ymd_and_hms(year, month, day, hour, minute, second)
+                .earliest()
+                .unwrap()
+                .timestamp() as u64
+        };
+        assert_eq!(parse_date("15-01-2020").unwrap(), local_timestamp(2020, 1, 15, 0, 0, 0));
+        assert_eq!(parse_date("2020-01-15").unwrap(), local_timestamp(2020, 1, 15, 0, 0, 0));
+        assert_eq!(
+            parse_date("2025-01-09 12:34:56").unwrap(),
+            local_timestamp(2025, 1, 9, 12, 34, 56)
+        );
 
         let ts1 = parse_date("15-01-2020").unwrap();
         let ts2 = parse_date("2020-01-15").unwrap();
@@ -625,6 +660,7 @@ mod tests {
             column_idx: idx as i32,
             column_type: ColumnType::Str,
             is_pair: false,
+            scale: 1,
             enabled: true,
             filter_value: SharedString::from(filter),
         }
@@ -848,6 +884,7 @@ mod tests {
                 column_idx: IntDataDuplicateFiles::SizePart1 as i32,
                 column_type: ColumnType::Int,
                 is_pair: true,
+                scale: 1,
                 enabled: false,
                 filter_value: SharedString::default(),
             },
@@ -886,6 +923,7 @@ mod tests {
             column_idx: 0,
             column_type: ColumnType::FullPath,
             is_pair: false,
+            scale: 1,
             enabled: true,
             filter_value: SharedString::from(filter),
         }
@@ -952,5 +990,17 @@ mod tests {
 
         let (checked, _, _) = select_custom_columns(&model, ActiveTab::BigFiles, true, &cols, true, false);
         assert_eq!(checked, 0);
+    }
+
+    #[test]
+    fn scaled_int_filter_compares_whole_units() {
+        let clip = make_item(&[], &[500]);
+        let col = |filter: &str| enabled_col(col_int_scaled!("Duration [s]", 0, STORED_PER_UNIT), filter);
+
+        assert!(matches_int_filter(&clip, &col("= 5")));
+        assert!(!matches_int_filter(&clip, &col("= 500")));
+        assert!(matches_int_filter(&clip, &col(">= 5")));
+        assert!(!matches_int_filter(&clip, &col("> 5")));
+        assert!(!matches_int_filter(&make_item(&[], &[200]), &col(">= 4")));
     }
 }

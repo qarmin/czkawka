@@ -378,6 +378,7 @@ mod tests {
             size,
             modified: 0,
             removed: false,
+            repeated_hardlink: false,
         }
     }
 
@@ -480,6 +481,7 @@ mod measure {
             size: 0,
             modified: 0,
             removed: false,
+            repeated_hardlink: false,
         }];
         for index in 0..1_000_000_u32 {
             entries.push(Entry {
@@ -490,6 +492,7 @@ mod measure {
                 size: u64::from(index),
                 modified: 0,
                 removed: false,
+                repeated_hardlink: false,
             });
         }
         let mut data = FileSearchData::new(EntryTable::new(entries));

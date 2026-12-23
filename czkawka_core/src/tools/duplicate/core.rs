@@ -30,6 +30,11 @@ use crate::{
     },
 };
 
+// Uppercasing first expands sharp s and long s, then lowercasing normalizes final sigma
+pub(super) fn case_fold_key(name: &str) -> String {
+    name.to_uppercase().to_lowercase()
+}
+
 impl DuplicateFinder {
     pub fn new(params: DuplicateFinderParameters) -> Self {
         Self {
@@ -68,16 +73,17 @@ impl DuplicateFinder {
             }
         } else {
             |fe: &FileEntry| {
-                fe.path
-                    .file_name()
-                    .unwrap_or_else(|| {
-                        panic!(
-                            "Found invalid file_name \"{}\" (cannot panic, because it is always normal file)",
-                            fe.path.to_string_lossy()
-                        )
-                    })
-                    .to_string_lossy()
-                    .to_lowercase()
+                case_fold_key(
+                    &fe.path
+                        .file_name()
+                        .unwrap_or_else(|| {
+                            panic!(
+                                "Found invalid file_name \"{}\" (cannot panic, because it is always normal file)",
+                                fe.path.to_string_lossy()
+                            )
+                        })
+                        .to_string_lossy(),
+                )
             }
         };
 
@@ -167,16 +173,17 @@ impl DuplicateFinder {
             |fe: &FileEntry| {
                 (
                     fe.size,
-                    fe.path
-                        .file_name()
-                        .unwrap_or_else(|| {
-                            panic!(
-                                "Found invalid file_name \"{}\" (cannot panic, because it is always normal file)",
-                                fe.path.to_string_lossy()
-                            )
-                        })
-                        .to_string_lossy()
-                        .to_lowercase(),
+                    case_fold_key(
+                        &fe.path
+                            .file_name()
+                            .unwrap_or_else(|| {
+                                panic!(
+                                    "Found invalid file_name \"{}\" (cannot panic, because it is always normal file)",
+                                    fe.path.to_string_lossy()
+                                )
+                            })
+                            .to_string_lossy(),
+                    ),
                 )
             }
         };

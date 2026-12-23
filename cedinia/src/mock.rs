@@ -190,6 +190,7 @@ fn search_table(count: usize) -> FileSearchData {
         size,
         modified: 0,
         removed: false,
+        repeated_hardlink: false,
     };
     let mut entries = vec![entry(
         "/mock/storage".to_owned(),
@@ -271,6 +272,7 @@ fn many_entries(count: usize) -> Vec<Entry> {
         size,
         modified: 0,
         removed: false,
+        repeated_hardlink: false,
     };
     let mut entries = Vec::with_capacity(count + count / FILES_PER_FOLDER + 2);
     entries.push(entry(

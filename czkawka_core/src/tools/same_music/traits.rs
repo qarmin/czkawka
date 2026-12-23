@@ -107,7 +107,7 @@ impl PrintResults for SameMusic {
         if !self.duplicated_music_entries.is_empty() {
             writeln!(
                 writer,
-                "{} music files which have similar friends\n\n.",
+                "{} groups of similar music files\n\n.",
                 self.duplicated_music_entries.len()
             )?;
 
@@ -125,7 +125,7 @@ impl PrintResults for SameMusic {
         } else if !self.duplicated_music_entries_referenced.is_empty() {
             writeln!(
                 writer,
-                "{} music files which have similar friends\n\n.",
+                "{} groups of similar music files\n\n.",
                 self.duplicated_music_entries_referenced.len()
             )?;
             for (file_entry, vec_file_entry) in &self.duplicated_music_entries_referenced {

@@ -65,7 +65,7 @@ impl ExcludedItems {
             }
 
             #[cfg(target_family = "windows")]
-            let expression = expression.replace("/", "\\");
+            let expression = expression.replace('/', "\\");
 
             if expression == "DEFAULT" {
                 push_preset_items(&mut checked_expressions, DEFAULT_EXCLUDED_ITEMS);

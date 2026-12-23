@@ -39,6 +39,7 @@ use crate::{
     helpers::audio_checker,
     tools::broken_files::{
         BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes, CheckedTypesSingle, Info, TypeOfFile,
+        xml_encoding::xml_bytes_as_utf8,
     },
 };
 
@@ -192,13 +193,18 @@ impl BrokenFiles {
     fn check_broken_xml(mut file_entry: BrokenEntry) -> Option<BrokenEntry> {
         match std::fs::read(&file_entry.path) {
             Ok(data) => {
-                let mut reader = quick_xml::Reader::from_reader(data.as_slice());
-                reader.config_mut().check_end_names = true;
-                let error = loop {
-                    match reader.read_event() {
-                        Err(e) => break Some(normalize_error_string(&e.to_string())),
-                        Ok(quick_xml::events::Event::Eof) => break None,
-                        Ok(_) => {}
+                let error = match xml_bytes_as_utf8(&data) {
+                    Err(e) => Some(normalize_error_string(&e)),
+                    Ok(utf8) => {
+                        let mut reader = quick_xml::Reader::from_reader(utf8.as_ref());
+                        reader.config_mut().check_end_names = true;
+                        loop {
+                            match reader.read_event() {
+                                Err(e) => break Some(normalize_error_string(&e.to_string())),
+                                Ok(quick_xml::events::Event::Eof) => break None,
+                                Ok(_) => {}
+                            }
+                        }
                     }
                 };
                 file_entry.errors.insert(CheckedTypesSingle::Markup, error);

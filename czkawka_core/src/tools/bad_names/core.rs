@@ -256,7 +256,7 @@ fn remove_duplicated_non_alphanumeric(s: &str) -> String {
     while let Some(c) = chars.next() {
         result.push(c);
 
-        if !c.is_ascii_alphanumeric() {
+        if !c.is_alphanumeric() {
             // Skip consecutive identical non-alphanumeric characters
             while let Some(&next_c) = chars.peek() {
                 if next_c == c {
@@ -330,4 +330,16 @@ fn is_emoji(c: char) -> bool {
         // Regional indicator symbols (flags)
         0x1F1E6..=0x1F1FF
     )
+}
+
+#[cfg(test)]
+mod duplicated_chars_tests {
+    use super::remove_duplicated_non_alphanumeric;
+
+    #[test]
+    fn keeps_repeated_unicode_letters_and_digits() {
+        assert_eq!(remove_duplicated_non_alphanumeric("mot-àà"), "mot-àà");
+        assert_eq!(remove_duplicated_non_alphanumeric("dec-٣٣"), "dec-٣٣");
+        assert_eq!(remove_duplicated_non_alphanumeric("trail--dash"), "trail-dash");
+    }
 }

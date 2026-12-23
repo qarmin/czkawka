@@ -159,11 +159,7 @@ impl PrintResults for SimilarVideos {
         }
 
         if !self.similar_vectors.is_empty() {
-            write!(
-                writer,
-                "{} videos which have similar friends\n\n",
-                self.similar_vectors.len()
-            )?;
+            write!(writer, "{} groups of similar videos\n\n", self.similar_vectors.len())?;
 
             for struct_similar in &self.similar_vectors {
                 writeln!(
@@ -179,7 +175,7 @@ impl PrintResults for SimilarVideos {
         } else if !self.similar_referenced_vectors.is_empty() {
             write!(
                 writer,
-                "{} videos which have similar friends (path, size, bitrate, fps, codec, dimensions, duration)\n\n",
+                "{} groups of similar videos (path, size, bitrate, fps, codec, dimensions, duration)\n\n",
                 self.similar_referenced_vectors.len()
             )?;
 
