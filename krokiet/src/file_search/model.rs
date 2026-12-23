@@ -170,7 +170,12 @@ impl FileSearchModel {
     }
 
     pub(super) fn uncheck_all(&self) {
-        self.change_all_checked(|data| data.checked.fill(false));
+        self.change_all_checked(|data| {
+            for position in 0..data.indices.len() {
+                let entry = data.indices[position];
+                data.set_checked(entry, false);
+            }
+        });
     }
 
     pub(super) fn invert_checked(&self) {
@@ -325,6 +330,7 @@ mod tests {
                 size: u64::from(index + 1),
                 modified: 0,
                 removed: false,
+                repeated_hardlink: false,
             })
             .collect();
         let model = FileSearchModel::default();
@@ -407,5 +413,18 @@ mod tests {
         assert_eq!(model.visible_checked(), [2, 3]);
         let summary = model.summary();
         assert_eq!((summary.count, summary.bytes), (2, 3 + 4));
+    }
+
+    #[test]
+    fn uncheck_all_keeps_the_checkboxes_of_hidden_entries() {
+        let model = model_with_files(4);
+
+        model.check_all();
+        model.set_indices(vec![2, 3]);
+        model.uncheck_all();
+        assert_eq!(model.summary().count, 0);
+
+        model.set_indices(vec![0, 1, 2, 3]);
+        assert_eq!(checked_rows(&model), [0, 1]);
     }
 }

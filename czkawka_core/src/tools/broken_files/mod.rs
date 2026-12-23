@@ -4,6 +4,7 @@ pub mod core;
 #[cfg(test)]
 mod tests;
 pub mod traits;
+mod xml_encoding;
 
 use std::{
     collections::BTreeMap,

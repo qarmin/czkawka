@@ -3,6 +3,7 @@ use std::thread;
 use czkawka_core::{
     common::{
         consts::DEFAULT_THREAD_SIZE,
+        model::CheckingMethod,
         split_path,
         tool_data::CommonData,
         traits::{ResultEntry, Search},
@@ -23,7 +24,18 @@ use crate::{
         grouped_rows, reset_selection_at_end, rows_into_model, set_common_settings, set_tab_info_text,
     },
     flk,
+    settings::model::{ComboBoxItems, SettingsCustom},
 };
+
+pub(crate) fn no_tags_selected(settings: &SettingsCustom, combo_box_items: &ComboBoxItems) -> bool {
+    combo_box_items.audio_check_type.value == CheckingMethod::AudioTags
+        && !(settings.similar_music_sub_title
+            || settings.similar_music_sub_artist
+            || settings.similar_music_sub_bitrate
+            || settings.similar_music_sub_length
+            || settings.similar_music_sub_year
+            || settings.similar_music_sub_genre)
+}
 
 pub(crate) fn scan_similar_music(a: Weak<MainWindow>, sd: ScanData) {
     thread::Builder::new()

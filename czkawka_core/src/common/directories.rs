@@ -4,6 +4,31 @@ use std::{fs, os::unix::fs::MetadataExt};
 
 use crate::{common::traits::ResultEntry, flc, helpers::messages::Messages};
 
+#[derive(Clone, Copy)]
+enum PathMatch {
+    Exact,
+    Prefix,
+}
+
+// Paths keep their on-disk case, but Windows file systems ignore case, so exclusions are compared without it.
+fn any_path_matches(excluded: &[PathBuf], path: &Path, mode: PathMatch) -> bool {
+    #[cfg(target_family = "windows")]
+    {
+        use crate::common::{path_starts_with_ignore_case, paths_equal_ignore_case};
+        excluded.iter().any(|excluded| match mode {
+            PathMatch::Exact => paths_equal_ignore_case(excluded, path),
+            PathMatch::Prefix => path_starts_with_ignore_case(path, excluded),
+        })
+    }
+    #[cfg(not(target_family = "windows"))]
+    {
+        excluded.iter().any(|excluded| match mode {
+            PathMatch::Exact => excluded == path,
+            PathMatch::Prefix => path.starts_with(excluded),
+        })
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Directories {
     pub(crate) included_directories: Vec<PathBuf>,
@@ -67,7 +92,7 @@ impl Directories {
 
             if let Some(dir) = dir {
                 #[cfg(target_family = "windows")]
-                let dir = crate::common::normalize_windows_path(&dir);
+                let dir = crate::common::normalize_windows_root(&dir);
 
                 match (dir.is_file(), is_reference, is_excluded) {
                     (false, true, false) => self.reference_directories.push(dir),
@@ -122,7 +147,7 @@ impl Directories {
         }
 
         #[cfg(target_family = "windows")]
-        let path = crate::common::normalize_windows_path(&path);
+        let path = crate::common::normalize_windows_root(&path);
 
         (Some(path), messages)
     }
@@ -184,7 +209,16 @@ impl Directories {
         // Remove included files inside included directories
         {
             let kk = &mut self.included_files;
-            kk.retain(|id| !self.included_directories.iter().any(|ed| id.starts_with(ed)));
+            // Without recursion a directory reaches only its direct children
+            kk.retain(|id| {
+                !self.included_directories.iter().any(|ed| {
+                    if recursive_search {
+                        id.starts_with(ed)
+                    } else {
+                        id.parent() == Some(ed.as_path())
+                    }
+                })
+            });
         }
 
         // Also check if files are not excluded directly
@@ -221,6 +255,14 @@ impl Directories {
                 self.included_directories.iter().any(|e| file.starts_with(e))
                     || self.included_files.iter().any(|f| file == f)
             });
+        }
+
+        if !self.original_reference_paths.is_empty()
+            && self.reference_directories.is_empty()
+            && self.reference_files.is_empty()
+        {
+            messages.critical = Some(flc!("core_reference_paths_unusable"));
+            return Err(messages);
         }
 
         // Not needed, but better is to have sorted everything
@@ -262,6 +304,11 @@ impl Directories {
         Ok(messages)
     }
 
+    pub(crate) fn clear_excluded_paths(&mut self) {
+        self.excluded_directories.clear();
+        self.excluded_files.clear();
+    }
+
     pub(crate) fn is_in_referenced_directory(&self, path: &Path) -> bool {
         #[cfg(target_family = "windows")]
         let path = crate::common::normalize_windows_path(path);
@@ -273,29 +320,17 @@ impl Directories {
     }
 
     pub(crate) fn is_excluded_dir(&self, path: &Path) -> bool {
-        #[cfg(target_family = "windows")]
-        let path = crate::common::normalize_windows_path(path);
-        // We're assuming that `excluded_directories` are already normalized
-        self.excluded_directories.iter().any(|p| p.as_path() == path)
+        any_path_matches(&self.excluded_directories, path, PathMatch::Exact)
     }
 
     pub(crate) fn is_excluded_file(&self, path: &Path) -> bool {
-        #[cfg(target_family = "windows")]
-        let path = crate::common::normalize_windows_path(path);
-        // We're assuming that `excluded_files` are already normalized
-        self.excluded_files.iter().any(|p| p.as_path() == path)
+        any_path_matches(&self.excluded_files, path, PathMatch::Exact)
     }
 
     // Usually it is not required, because if main directory is excluded, then we don't run check on
     // every single children, different situation is with excluded single file
     pub(crate) fn is_excluded_item_in_dir(&self, path: &Path) -> bool {
-        #[cfg(target_family = "windows")]
-        let path = crate::common::normalize_windows_path(path);
-        #[cfg(target_family = "windows")]
-        let path = &path;
-        // We're assuming that `excluded_directories` are already normalized
-
-        self.excluded_directories.iter().any(|p| path.starts_with(p))
+        any_path_matches(&self.excluded_directories, path, PathMatch::Prefix)
     }
 
     #[cfg(target_family = "unix")]
@@ -467,5 +502,77 @@ mod tests {
         // excluded_directories should be retained as it's inside included_directories
         assert_eq!(d.excluded_directories, vec![PathBuf::from("/base/file")]);
         assert_eq!(d.included_directories, vec![PathBuf::from("/base")]);
+    }
+
+    #[test]
+    fn test_missing_reference_paths_abort_scan() {
+        let mut d = Directories::new();
+        d.included_directories.push(PathBuf::from("/a"));
+        d.original_included_paths.push(PathBuf::from("/a"));
+        d.original_reference_paths.push(PathBuf::from("/a/missing_reference"));
+
+        let msgs = d.optimize_directories(true, true).unwrap_err();
+        assert!(msgs.critical.is_some());
+    }
+
+    #[test]
+    fn test_nonrecursive_keeps_included_file_deeper_than_included_directory() {
+        let mut d = Directories::new();
+        d.included_directories.push(PathBuf::from("/albums"));
+        d.original_included_paths.push(PathBuf::from("/albums"));
+        d.included_files.push(PathBuf::from("/albums/June/picked.bin"));
+        d.included_files.push(PathBuf::from("/albums/direct.bin"));
+
+        d.optimize_directories(false, true).unwrap();
+        assert_eq!(d.included_files, vec![PathBuf::from("/albums/June/picked.bin")]);
+
+        let mut d = Directories::new();
+        d.included_directories.push(PathBuf::from("/albums"));
+        d.original_included_paths.push(PathBuf::from("/albums"));
+        d.included_files.push(PathBuf::from("/albums/June/picked.bin"));
+        d.optimize_directories(true, true).unwrap();
+        assert!(d.included_files.is_empty());
+    }
+}
+
+#[cfg(all(test, target_family = "windows"))]
+mod case_tests {
+    use std::{fs, path::PathBuf};
+
+    use super::Directories;
+
+    #[test]
+    fn scan_roots_keep_the_case_they_have_on_disk() {
+        let temp = tempfile::TempDir::new().expect("Failed to create temp dir");
+        let nested = temp.path().join("Data").join("Video T");
+        fs::create_dir_all(&nested).expect("Failed to create dirs");
+
+        for typed in [
+            nested.clone(),
+            PathBuf::from(nested.to_string_lossy().to_lowercase()),
+            PathBuf::from(nested.to_string_lossy().to_uppercase()),
+        ] {
+            let mut directories = Directories::new();
+            directories.set_included_paths(vec![typed]);
+            let root = directories.included_directories[0].to_string_lossy().to_string();
+            assert!(root.ends_with("\\Data\\Video T"), "{root}");
+        }
+    }
+
+    #[test]
+    fn exclusion_typed_in_another_case_still_excludes() {
+        let temp = tempfile::TempDir::new().expect("Failed to create temp dir");
+        let skipped = temp.path().join("Data").join("Skip Me");
+        fs::create_dir_all(&skipped).expect("Failed to create dirs");
+
+        let mut directories = Directories::new();
+        directories.set_included_paths(vec![temp.path().to_path_buf()]);
+        directories.set_excluded_paths(vec![PathBuf::from(skipped.to_string_lossy().to_uppercase())]);
+        directories
+            .optimize_directories(true, false)
+            .expect("Paths should be accepted");
+
+        let walked = directories.included_directories[0].join("Data").join("Skip Me");
+        assert!(directories.is_excluded_dir(&walked), "{walked:?}");
     }
 }

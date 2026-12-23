@@ -1,5 +1,6 @@
 use std::{
-    fs::DirEntry,
+    fs::{self, DirEntry, Metadata},
+    io,
     path::PathBuf,
     sync::{
         Arc,
@@ -50,6 +51,24 @@ impl Temporary {
 
         let progress_handler =
             prepare_thread_handler_common(progress_sender, ToolStage::CollectingFiles(CheckingMethod::None), 0, 0);
+
+        let mut warnings = Vec::new();
+        let included_file_entries: Vec<_> = self
+            .common_data
+            .directories
+            .included_files
+            .iter()
+            .filter_map(|file| {
+                self.get_file_entry_from_path(
+                    progress_handler.items_counter(),
+                    file.clone(),
+                    || fs::metadata(file),
+                    &mut warnings,
+                )
+            })
+            .collect();
+        self.temporary_files.extend(included_file_entries);
+        self.common_data.text_messages.warnings.extend(warnings);
 
         while !folders_to_check.is_empty() {
             if check_if_stop_received(stop_flag) {
@@ -122,15 +141,23 @@ impl Temporary {
         entry_data: &DirEntry,
         warnings: &mut Vec<String>,
     ) -> Option<TemporaryFileEntry> {
+        self.get_file_entry_from_path(items_counter, entry_data.path(), || entry_data.metadata(), warnings)
+    }
+
+    fn get_file_entry_from_path(
+        &self,
+        items_counter: &Arc<AtomicUsize>,
+        path: PathBuf,
+        metadata: impl FnOnce() -> io::Result<Metadata>,
+        warnings: &mut Vec<String>,
+    ) -> Option<TemporaryFileEntry> {
         items_counter.fetch_add(1, Ordering::Relaxed);
 
-        let current_file_name = entry_data.path();
-        if self.common_data.excluded_items.is_excluded(&current_file_name) {
+        if self.common_data.excluded_items.is_excluded(&path) || self.common_data.directories.is_excluded_file(&path) {
             return None;
         }
 
-        let file_name = entry_data.file_name();
-        let file_name_ascii_lowercase = file_name.to_ascii_lowercase();
+        let file_name_ascii_lowercase = path.file_name()?.to_ascii_lowercase();
         let file_name_lowercase = file_name_ascii_lowercase.to_string_lossy();
         if !self
             .params
@@ -141,15 +168,14 @@ impl Temporary {
             return None;
         }
 
-        let Ok(metadata) = entry_data.metadata() else {
+        let Ok(metadata) = metadata() else {
             return None;
         };
 
-        // Creating new file entry
         Some(TemporaryFileEntry {
-            modified_date: get_modified_time(&metadata, warnings, &current_file_name, false),
+            modified_date: get_modified_time(&metadata, warnings, &path, false),
             size: metadata.len(),
-            path: current_file_name,
+            path,
         })
     }
 }

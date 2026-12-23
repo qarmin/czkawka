@@ -313,6 +313,30 @@ fn test_broken_xml_unclosed_tag() {
     assert!(results[0].has_errors());
 }
 
+#[test]
+fn test_valid_utf16_xml_is_not_broken() {
+    let dir = TempDir::new().unwrap();
+    let xml = r#"<?xml version="1.0" encoding="UTF-16"?><root><child>value</child></root>"#;
+    let mut le = vec![0xFF, 0xFE];
+    le.extend(xml.encode_utf16().flat_map(u16::to_le_bytes));
+    let mut be = vec![0xFE, 0xFF];
+    be.extend(xml.encode_utf16().flat_map(u16::to_be_bytes));
+    fs::write(dir.path().join("le.xml"), le).unwrap();
+    fs::write(dir.path().join("be.xml"), be).unwrap();
+    assert_eq!(run_check(&dir, CheckedTypes::MARKUP).len(), 0);
+}
+
+#[test]
+fn test_broken_utf16_xml_is_flagged() {
+    let dir = TempDir::new().unwrap();
+    let mut data = vec![0xFF, 0xFE];
+    data.extend("<root><child>value</root>".encode_utf16().flat_map(u16::to_le_bytes));
+    fs::write(dir.path().join("broken.xml"), data).unwrap();
+    let results = run_check(&dir, CheckedTypes::MARKUP);
+    assert_eq!(results.len(), 1);
+    assert!(results[0].has_errors());
+}
+
 //  SVG
 
 #[test]

@@ -73,6 +73,20 @@ pub fn regex_check(expression_item: &SingleExcludedItem, directory_name: &str) -
     true
 }
 
+/// Like `normalize_windows_path`, but keeps the case of names, for paths that end up in results and cache keys.
+#[expect(clippy::string_slice)] // Is in char boundary
+pub fn normalize_windows_root<P: AsRef<Path>>(path_to_change: P) -> PathBuf {
+    let path = path_to_change.as_ref();
+
+    match path.to_str() {
+        Some(text) if !text.starts_with('\\') && text.is_char_boundary(1) && text[1..].starts_with(':') => {
+            let replaced = text.replace('/', "\\");
+            PathBuf::from(format!("{}{}", replaced[..1].to_ascii_uppercase(), &replaced[1..]))
+        }
+        _ => path.to_path_buf(),
+    }
+}
+
 #[expect(clippy::string_slice)] // Is in char boundary
 pub fn normalize_windows_path<P: AsRef<Path>>(path_to_change: P) -> PathBuf {
     let path = path_to_change.as_ref();
@@ -95,5 +109,83 @@ pub fn normalize_windows_path<P: AsRef<Path>>(path_to_change: P) -> PathBuf {
             PathBuf::from(new_path)
         }
         _ => path.to_path_buf(),
+    }
+}
+
+#[cfg(any(test, target_family = "windows"))]
+fn components_equal_ignore_case(a: std::path::Component, b: std::path::Component) -> bool {
+    match (a.as_os_str().to_str(), b.as_os_str().to_str()) {
+        (Some(a), Some(b)) => a
+            .chars()
+            .flat_map(char::to_lowercase)
+            .eq(b.chars().flat_map(char::to_lowercase)),
+        _ => a == b,
+    }
+}
+
+/// Component-wise comparison without allocating, for exclusion checks on case-insensitive file systems.
+#[cfg(any(test, target_family = "windows"))]
+pub fn path_starts_with_ignore_case(path: &Path, prefix: &Path) -> bool {
+    let mut path_components = path.components();
+    prefix.components().all(|prefix_component| {
+        path_components
+            .next()
+            .is_some_and(|c| components_equal_ignore_case(c, prefix_component))
+    })
+}
+
+#[cfg(any(test, target_family = "windows"))]
+pub fn paths_equal_ignore_case(a: &Path, b: &Path) -> bool {
+    let (mut a, mut b) = (a.components(), b.components());
+    loop {
+        match (a.next(), b.next()) {
+            (None, None) => return true,
+            (Some(a), Some(b)) if components_equal_ignore_case(a, b) => {}
+            _ => return false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod normalize_root_tests {
+    use std::path::{Path, PathBuf};
+
+    use super::{normalize_windows_root, path_starts_with_ignore_case, paths_equal_ignore_case};
+
+    #[test]
+    fn ignore_case_comparison_works_per_component() {
+        assert!(paths_equal_ignore_case(
+            Path::new("/Data/Skip Me"),
+            Path::new("/data/SKIP ME")
+        ));
+        assert!(!paths_equal_ignore_case(Path::new("/data/a"), Path::new("/data/a/b")));
+        assert!(path_starts_with_ignore_case(
+            Path::new("/Data/Skip Me/x.bin"),
+            Path::new("/DATA/skip me")
+        ));
+        assert!(!path_starts_with_ignore_case(
+            Path::new("/data/skipper"),
+            Path::new("/data/skip")
+        ));
+        assert!(path_starts_with_ignore_case(Path::new("/ÄÖ/x"), Path::new("/äö")));
+    }
+
+    #[test]
+    fn root_keeps_name_case_and_unifies_drive_and_separators() {
+        assert_eq!(
+            PathBuf::from("C:\\Data\\Video T"),
+            normalize_windows_root("c:/Data/Video T")
+        );
+        assert_eq!(PathBuf::from("T:\\A"), normalize_windows_root("T:\\A"));
+    }
+
+    #[test]
+    fn paths_without_a_drive_letter_are_unchanged() {
+        assert_eq!(
+            PathBuf::from("\\\\Server\\Share"),
+            normalize_windows_root("\\\\Server\\Share")
+        );
+        assert_eq!(PathBuf::from("a/B"), normalize_windows_root("a/B"));
+        assert_eq!(PathBuf::from(""), normalize_windows_root(""));
     }
 }

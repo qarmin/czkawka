@@ -122,6 +122,61 @@ fn hardlinked_file_is_counted_once_in_directories() {
     assert_eq!(table.get(0).unwrap().size, 135);
 }
 
+#[cfg(target_family = "unix")]
+#[test]
+fn repeated_hardlink_keeps_its_real_size() {
+    let temp_dir = sample_tree();
+    fs::hard_link(temp_dir.path().join("top.bin"), temp_dir.path().join("docs/link.bin")).unwrap();
+    let tool = scan(temp_dir.path(), Vec::new());
+    let table = tool.get_table();
+
+    assert_eq!(table.get(index_of(table, "top.bin")).unwrap().size, 20);
+    assert_eq!(table.get(index_of(table, "link.bin")).unwrap().size, 20);
+    assert_eq!(table.get(index_of(table, "docs")).unwrap().size, 15);
+}
+
+#[test]
+fn non_recursive_scan_lists_only_direct_children() {
+    let temp_dir = sample_tree();
+    let mut tool = FileSearch::new(FileSearchParameters::new(ContentDetection::ExtensionOnly));
+    tool.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+    tool.set_recursive_search(false);
+    tool.search(&Arc::new(AtomicBool::new(false)), None);
+    let table = tool.get_table();
+
+    assert_eq!(table.len(), 4);
+    assert!(table.iter().all(|(_, entry)| &*entry.name != "song.mp3"));
+}
+
+#[test]
+fn path_sort_groups_files_by_their_folder() {
+    let temp_dir = TempDir::new().unwrap();
+    let root = temp_dir.path();
+    fs::create_dir_all(root.join("suite/middle")).unwrap();
+    for file in ["suite/a-leaf.txt", "suite/middle/m-leaf.txt", "suite/z-leaf.txt"] {
+        fs::write(root.join(file), b"x").unwrap();
+    }
+    let tool = scan(root, Vec::new());
+    let table = tool.get_table();
+    let mut indices = ["a-leaf.txt", "m-leaf.txt", "z-leaf.txt"]
+        .map(|name| index_of(table, name))
+        .to_vec();
+    sort_indices(
+        table,
+        &mut indices,
+        SortOrder {
+            key: SortKey::Path,
+            descending: false,
+        },
+    );
+    let sorted = indices
+        .iter()
+        .map(|&index| table.get(index).unwrap().name.to_string())
+        .collect::<Vec<_>>();
+
+    assert_eq!(sorted, ["a-leaf.txt", "z-leaf.txt", "m-leaf.txt"]);
+}
+
 #[test]
 fn text_filter_modes() {
     let temp_dir = sample_tree();

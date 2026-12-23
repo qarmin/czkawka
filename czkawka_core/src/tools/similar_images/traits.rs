@@ -74,11 +74,7 @@ impl PrintResults for SimilarImages {
     fn write_results<T: Write>(&self, writer: &mut T) -> std::io::Result<()> {
         self.write_base_search_paths(writer)?;
         if !self.similar_vectors.is_empty() {
-            write!(
-                writer,
-                "{} images which have similar friends\n\n",
-                self.similar_vectors.len()
-            )?;
+            write!(writer, "{} groups of similar images\n\n", self.similar_vectors.len())?;
 
             for struct_similar in &self.similar_vectors {
                 writeln!(
@@ -102,7 +98,7 @@ impl PrintResults for SimilarImages {
         } else if !self.similar_referenced_vectors.is_empty() {
             writeln!(
                 writer,
-                "{} images which have similar friends\n\n",
+                "{} groups of similar images\n\n",
                 self.similar_referenced_vectors.len()
             )?;
 

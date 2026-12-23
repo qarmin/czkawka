@@ -40,7 +40,7 @@ struct ScannedEntry {
 /// Device and inode of a file with more than one hard link.
 type LinkId = (u64, u64);
 
-pub(crate) fn scan(roots: &[PathBuf], context: &ScanContext) -> EntryTable {
+pub(crate) fn scan(roots: &[PathBuf], context: &ScanContext, recursive: bool) -> EntryTable {
     let mut entries = Vec::new();
     let mut hardlinks: Vec<(LinkId, u32)> = Vec::new();
     let mut level = Vec::new();
@@ -66,7 +66,7 @@ pub(crate) fn scan(roots: &[PathBuf], context: &ScanContext) -> EntryTable {
         for directory in scanned {
             for scanned_entry in directory.entries {
                 let index = entries.len() as u32;
-                if scanned_entry.entry.is_directory() {
+                if recursive && scanned_entry.entry.is_directory() {
                     level.push(PendingDirectory {
                         index,
                         path: scanned_entry.path,
@@ -153,13 +153,13 @@ fn read_entry(
     ScannedEntry { entry, path, link_id }
 }
 
-/// Only the first path of a hard-linked file keeps its size, so directory totals do not count the data twice.
+/// Only the first path of a hard-linked file contributes to directory totals, so the data is not counted twice; every path keeps its real size.
 fn exclude_repeated_hardlinks(hardlinks: &mut [(LinkId, u32)], entries: &mut [Entry]) {
     hardlinks.sort_unstable();
     let mut previous: Option<LinkId> = None;
     for &(link_id, index) in hardlinks.iter() {
         if previous == Some(link_id) {
-            entries[index as usize].size = 0;
+            entries[index as usize].repeated_hardlink = true;
         }
         previous = Some(link_id);
     }
@@ -169,7 +169,7 @@ fn sum_directory_sizes(entries: &mut [Entry]) {
     for index in (0..entries.len()).rev() {
         let parent = entries[index].parent;
         if parent != NO_PARENT {
-            let size = entries[index].size;
+            let size = entries[index].counted_size();
             entries[parent as usize].size += size;
         }
     }
@@ -184,6 +184,7 @@ fn directory_entry(name: &str, modified: u64) -> Entry {
         size: 0,
         modified,
         removed: false,
+        repeated_hardlink: false,
     }
 }
 
@@ -196,6 +197,7 @@ fn file_entry(name: &str, size: u64, modified: u64, category: FileCategory) -> E
         size,
         modified,
         removed: false,
+        repeated_hardlink: false,
     }
 }
 
@@ -208,6 +210,7 @@ fn leaf_entry(name: &str, kind: EntryKind, modified: u64) -> Entry {
         size: 0,
         modified,
         removed: false,
+        repeated_hardlink: false,
     }
 }
 

@@ -55,7 +55,7 @@ impl FileSearch {
             ignore_excluded_items: self.params.ignore_excluded_items,
             ignore_excluded_directories: self.params.ignore_excluded_directories,
         };
-        let table = scan(&roots, &context);
+        let table = scan(&roots, &context, self.common_data.recursive_search);
         progress_handler.join_thread();
 
         self.information = count_entries(&table);

@@ -263,7 +263,6 @@ export component ToolSettings inherits ScrollView {
                     ComboBox {
                         model <=> Settings.similar_videos_visual_preset_names;
                         current-index <=> Settings.similar_videos_visual_preset_index;
-                        current-value <=> Settings.similar_videos_visual_preset_value;
                         selected(value) => {
                             Callabler.similar_videos_visual_preset_changed();
                         }
@@ -381,7 +380,6 @@ export component ToolSettings inherits ScrollView {
                     ComboBox {
                         model <=> Settings.similar_videos_audio_preset_names;
                         current-index <=> Settings.similar_videos_audio_preset_index;
-                        current-value <=> Settings.similar_videos_audio_preset_value;
                         selected(value) => {
                             Callabler.similar_videos_audio_preset_changed();
                         }
