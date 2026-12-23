@@ -77,6 +77,9 @@ winit_software = ["slint/renderer-winit-software"]
 
 # Additional features
 
+# Compiles the Noto Sans CJK font into the binary (file from the CZKAWKA_CJK_FONT env variable) so CJK text shows on machines without such a system font; CI turns it on
+bundled_cjk_font = ["slint/unstable-fontique-012"]
+
 # Allows to use trash on Linux when using xdg-portal, needed by e.g. flatpak where normal trash access always fails
 # No-op on other OSes, it is slower and provides less helpful error messages
 xdg_portal_trash = ["czkawka_core/xdg_portal_trash"]

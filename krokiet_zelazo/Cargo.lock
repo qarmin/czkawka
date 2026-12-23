@@ -181,7 +181,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot 0.12.5",
  "percent-encoding",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
  "wl-clipboard-rs",
  "x11rb 0.13.2",
 ]
@@ -1127,7 +1127,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -3278,7 +3278,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54a351c59c9045dfd196da7bc84279dbe6d891c2fc0bb19b988de169dd60f1c9"
 dependencies = [
  "libc",
- "windows-sys 0.101.0",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -3984,7 +3984,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.101.0",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -4853,7 +4853,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.7",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -5178,7 +5178,7 @@ checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
 dependencies = [
  "memoffset",
  "tempfile",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -5780,7 +5780,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6373,7 +6373,7 @@ dependencies = [
 [[package]]
 name = "zelazo"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "zelazo-app",
  "zelazo-behavior",
@@ -6396,7 +6396,7 @@ dependencies = [
 [[package]]
 name = "zelazo-app"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "futures-lite",
  "jni-high",
@@ -6414,7 +6414,7 @@ dependencies = [
 [[package]]
 name = "zelazo-behavior"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "unicode-segmentation",
  "zelazo-ir",
@@ -6423,7 +6423,7 @@ dependencies = [
 [[package]]
 name = "zelazo-film"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "log",
  "serde",
@@ -6439,7 +6439,7 @@ dependencies = [
 [[package]]
 name = "zelazo-gpu"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "bytemuck",
  "etagere",
@@ -6460,7 +6460,7 @@ dependencies = [
 [[package]]
 name = "zelazo-ir"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "rustc-hash 2.1.5",
  "serde",
@@ -6471,7 +6471,7 @@ dependencies = [
 [[package]]
 name = "zelazo-layout"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "rustc-hash 2.1.5",
  "serde",
@@ -6482,7 +6482,7 @@ dependencies = [
 [[package]]
 name = "zelazo-protocol"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "base64",
  "serde",
@@ -6500,7 +6500,7 @@ dependencies = [
 [[package]]
 name = "zelazo-raster-cpu"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "fearless_simd",
  "imagia",
@@ -6518,7 +6518,7 @@ dependencies = [
 [[package]]
 name = "zelazo-scene"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "imagia",
  "rustc-hash 2.1.5",
@@ -6534,7 +6534,7 @@ dependencies = [
 [[package]]
 name = "zelazo-shell"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "android_logger",
  "arboard",
@@ -6572,7 +6572,7 @@ dependencies = [
 [[package]]
 name = "zelazo-svg"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "imagia",
  "thiserror 2.0.21",
@@ -6583,7 +6583,7 @@ dependencies = [
 [[package]]
 name = "zelazo-test"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "rustc-hash 2.1.5",
  "serde",
@@ -6604,7 +6604,7 @@ dependencies = [
 [[package]]
 name = "zelazo-text"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "fontique",
  "harfrust",
@@ -6623,7 +6623,7 @@ dependencies = [
 [[package]]
 name = "zelazo-text-core"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "ropey",
  "unicode-segmentation",
@@ -6632,7 +6632,7 @@ dependencies = [
 [[package]]
 name = "zelazo-theme"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "serde",
  "serde_json",
@@ -6645,7 +6645,7 @@ dependencies = [
 [[package]]
 name = "zelazo-video"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "imagia",
  "serde",
@@ -6656,7 +6656,7 @@ dependencies = [
 [[package]]
 name = "zelazo-widgets"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#ca96c379fac2c21d45229b6d3601d2f8ba49551c"
+source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
 dependencies = [
  "serde",
  "serde_json",
@@ -6787,7 +6787,7 @@ dependencies = [
  "sha1",
  "time",
  "typed-path",
- "windows-sys 0.101.0",
+ "windows-sys 0.60.2",
  "zeroize",
  "zopfli",
 ]

@@ -7,6 +7,7 @@ mod actions;
 pub mod backend;
 pub mod base_config;
 mod bottom;
+mod bundled_font;
 mod cache_info;
 pub mod capture;
 mod clean_cache;

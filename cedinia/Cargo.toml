@@ -16,6 +16,8 @@ workspace = true
 [features]
 # the frame timing summary and the slow frames in the log of the phone (misc/android_run.sh turns it on)
 frame-log = []
+# Compiles the Noto Sans CJK font (file from the CZKAWKA_CJK_FONT env variable) into the binary so CJK text shows without a system font; CI turns it on
+bundled_cjk_font = []
 
 [lib]
 name = "cedinia"

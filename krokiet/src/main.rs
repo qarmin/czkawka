@@ -72,6 +72,7 @@ use crate::{
 };
 
 mod audio_player;
+mod bundled_font;
 mod clear_outdated_video_thumbnails;
 mod common;
 mod connect_build_info;
@@ -175,6 +176,8 @@ fn main() {
         show_critical_error(e.to_string());
         return;
     }
+
+    bundled_font::register(&base_settings.language);
 
     let app = match MainWindow::new() {
         Ok(app) => app,

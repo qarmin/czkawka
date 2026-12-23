@@ -75,18 +75,21 @@ jobs:
           sed -i "s/min_sdk_version = .*/min_sdk_version = ${MIN_SDK_VERSION}/" cedinia/Cargo.toml
           sed -i "s/target_sdk_version = .*/target_sdk_version = ${TARGET_SDK_VERSION}/" cedinia/Cargo.toml
 
+      - name: Download CJK font
+        run: echo "CZKAWKA_CJK_FONT=$(bash misc/download_cjk_font.sh)" >> $GITHUB_ENV
+
       - name: Build APK (release)
         if: ${{ github.ref == 'refs/heads/master' }}
         run: |
           echo "VERS=release" >> $GITHUB_ENV
-          cargo apk build -p cedinia --lib --release --target aarch64-linux-android
+          cargo apk build -p cedinia --lib --release --target aarch64-linux-android --features bundled_cjk_font
           mv target/release/apk/cedinia.apk cedinia.apk
 
       - name: Build APK (debug)
         if: ${{ github.ref != 'refs/heads/master' }}
         run: |
           echo "VERS=debug" >> $GITHUB_ENV
-          cargo apk build -p cedinia --lib --target aarch64-linux-android
+          cargo apk build -p cedinia --lib --target aarch64-linux-android --features bundled_cjk_font
           mv target/debug/apk/cedinia.apk cedinia.apk
 
       - name: Upload artifact

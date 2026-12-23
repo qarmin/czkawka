@@ -7,7 +7,7 @@ use zelazo::{
     shell::{FrameRecord, Renderer, Shell, SlowFrame, WindowOptions, run_app_in},
 };
 
-use crate::{Cedinia, android_log, backend, look};
+use crate::{Cedinia, android_log, backend, bundled_font, look};
 
 const CACHE_DIR: &str = "cache";
 const CONFIG_DIR: &str = "config";
@@ -55,7 +55,7 @@ fn android_main(app: AndroidApp) {
         init_core_paths();
         android_log::attach_file();
         let emulator = android::device::is_emulator().unwrap_or(false);
-        let options = WindowOptions {
+        let options = bundled_font::apply(WindowOptions {
             renderer: if emulator { Renderer::Cpu } else { Renderer::Auto },
             frame_summary: cfg!(feature = "frame-log").then_some(FRAME_SUMMARY_EVERY),
             slow_frame: cfg!(feature = "frame-log").then_some(SlowFrame {
@@ -63,7 +63,7 @@ fn android_main(app: AndroidApp) {
                 report: report_slow_frame,
             }),
             ..WindowOptions::default()
-        };
+        });
         log::info!(
             "startup: window options ready after {} ms",
             started.elapsed().as_millis()

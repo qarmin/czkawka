@@ -25,6 +25,8 @@ path = "src/main.rs"
 default = []
 # Mock mode: made-up scan results and no access to the disk, safe to click everything (including delete).
 mock = ["zelazo/mock"]
+# Compiles the Noto Sans CJK font (file from the CZKAWKA_CJK_FONT env variable) into the binary so CJK text shows without a system font; CI turns it on
+bundled_cjk_font = []
 
 [dependencies]
 krokiet_zelazo_widgets = { path = "widgets" }
@@ -75,6 +77,13 @@ symphonia-format-ogg = { git = "https://github.com/qarmin/Symphonia", branch = "
 symphonia-format-riff = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
 symphonia-format-ts = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
 symphonia-metadata = { git = "https://github.com/qarmin/Symphonia", branch = "all_decoders" }
+
+[profile.release]
+# panic = "unwind" so a panic in a decoder can be caught, as in Krokiet
+panic = "unwind"
+# CI switches these on (sed on the commented lines); fat LTO and one codegen unit make the binary much smaller but compile slowly
+#lto = "fat"
+#codegen-units = 1
 
 [profile.dev]
 debug = 0
