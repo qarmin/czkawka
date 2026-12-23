@@ -320,10 +320,19 @@ export component ActionButtons inherits HorizontalLayout {
         Tooltip {
             text: @markdown("\{Translations.external_program_button_tooltip_text}");
         }
-        clicked => {
+        function open() {
             if (Callabler.open_in_external_program()) {
                 show_external_programs_popup(self.x + self.width / 2, self.y + parent.y);
             }
+        }
+        property <int> key_presses: GuiState.external_programs_key_presses;
+        changed key_presses => {
+            if (self.enabled) {
+                self.open();
+            }
+        }
+        clicked => {
+            self.open();
         }
     }
 

@@ -308,11 +308,23 @@ fn build_command(program: &ExternalProgram, first: &Path, second: &Path) -> Comm
     let arguments = split_arguments(&program.arguments);
     let uses_placeholders = arguments.iter().any(|a| a.contains("%1") || a.contains("%2"));
 
-    let mut command = Command::new(program_path(program));
+    let mut command = base_command(&program_path(program));
     command.args(arguments.iter().map(|a| fill_placeholders(a, &first, &second)));
     if !uses_placeholders {
         command.args([first.as_ref(), second.as_ref()]);
     }
+    command
+}
+
+// Windows starts .bat and .cmd files itself, but refuses .ps1 files, and by default PowerShell does not run them either
+fn base_command(path: &Path) -> Command {
+    if !(cfg!(windows) && has_extension_from(path, &["ps1"])) {
+        return Command::new(path);
+    }
+    let mut command = Command::new("powershell");
+    command
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(path);
     command
 }
 
@@ -421,6 +433,23 @@ mod tests {
         assert!(is_configured(&quoted));
         assert!(!is_configured(&program("  ", "%1", ExternalProgramFiles::Any)));
         assert!(!is_configured(&program("\"\"", "", ExternalProgramFiles::Any)));
+    }
+
+    #[test]
+    fn powershell_scripts_are_started_by_powershell_on_windows() {
+        let script = program(r"C:\my tools\swap.PS1", "-x", ExternalProgramFiles::Any);
+        let command = build_command(&script, Path::new("a b"), Path::new("c"));
+        let args = command.get_args().collect::<Vec<_>>();
+        if cfg!(windows) {
+            assert_eq!(command.get_program(), "powershell");
+            assert_eq!(
+                args[args.len() - 5..],
+                ["-File", r"C:\my tools\swap.PS1", "-x", "a b", "c"]
+            );
+        } else {
+            assert_eq!(command.get_program(), r"C:\my tools\swap.PS1");
+            assert_eq!(args, ["-x", "a b", "c"]);
+        }
     }
 
     #[test]

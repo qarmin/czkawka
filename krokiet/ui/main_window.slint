@@ -379,7 +379,8 @@ export component MainWindow inherits Window {
     external_programs_popup_window := PopupExternalPrograms {
         property <length> x_offset: 0;
         property <length> y_offset: 0;
-        x: max(parent.x, parent.x + x_offset - self.item_width / 2.0);
+        // In a narrow window the button may be cut off, but its key still opens the menu
+        x: max(0px, min(parent.width - self.item_width, x_offset - self.item_width / 2.0));
         y: parent.y + y_offset - self.all_items_height - 5px;
         height: root.height;
         width: root.width;

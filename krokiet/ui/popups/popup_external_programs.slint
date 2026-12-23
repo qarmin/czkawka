@@ -9,12 +9,17 @@ export component PopupExternalPrograms inherits Rectangle {
     property <length> item_height: 30px;
     out property <length> all_items_height: item_height * model.length;
 
+    // Programs are numbered by the key that starts them: 1 to 9, then 0
+    pure function numbered(idx: int, name: string) -> string {
+        return idx < 10 ? "\{mod(idx + 1, 10)}  \{name}" : name;
+    }
+
     m_names := VerticalLayout {
         x: -10000px;
         y: -10000px;
         height: 0;
-        for name in model: Button {
-            text: name;
+        for name[idx] in model: Button {
+            text: numbered(idx, name);
         }
     }
     out property <length> item_width: m_names.preferred-width;
@@ -24,19 +29,45 @@ export component PopupExternalPrograms inherits Rectangle {
         height: all_items_height;
 
         close-policy: PopupClosePolicy.close-on-click-outside;
-        Rectangle {
+
+        function choose(idx: int) {
+            popup_window.close();
+            Callabler.open_in_chosen_external_program(idx);
+        }
+
+        FocusScope {
             width: parent.width;
             height: parent.height;
-            border-radius: 5px;
-            background: ColorPalette.popup_background;
-            clip: true;
-            VerticalLayout {
-                for name[idx] in model: Button {
-                    text: name;
-                    height: item_height;
-                    clicked => {
-                        Callabler.open_in_chosen_external_program(idx);
-                        popup_window.close();
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    popup_window.close();
+                } else if (event.text.is-float() && !event.repeat) {
+                    // Only digits are left here, because one key never gives a longer number
+                    if (event.text == "0") {
+                        if (model.length >= 10) {
+                            popup_window.choose(9);
+                        }
+                    } else if (event.text.to-float() <= model.length) {
+                        popup_window.choose(event.text.to-float() - 1);
+                    }
+                }
+                return accept;
+            }
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: 5px;
+                background: ColorPalette.popup_background;
+                clip: true;
+                VerticalLayout {
+                    for name[idx] in model: Button {
+                        text: numbered(idx, name);
+                        height: item_height;
+                        clicked => {
+                            popup_window.choose(idx);
+                        }
                     }
                 }
             }

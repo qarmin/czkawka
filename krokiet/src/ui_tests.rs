@@ -1,6 +1,8 @@
+use std::{cell::RefCell, rc::Rc};
+
 use i_slint_backend_testing::ElementHandle;
 use slint::{
-    ComponentHandle, LogicalPosition, Model, ModelRc, PhysicalSize, VecModel,
+    ComponentHandle, LogicalPosition, Model, ModelRc, PhysicalSize, SharedString, VecModel,
     platform::{Key, PointerEventButton, WindowEvent},
 };
 
@@ -13,6 +15,7 @@ const WINDOW_SIZE: PhysicalSize = PhysicalSize::new(1400, 850);
 const SORT_AREA_ID: &str = "TableHeader::sort-area";
 const HANDLE_ID: &str = "TableHeader::resize-handle";
 const EXTERNAL_PROGRAM_BUTTON_ID: &str = "ActionButtons::external-program-button";
+const ROW_AREA_ID: &str = "SelectableTableView::touch-area";
 const DRAG_DISTANCE: f32 = 60.0;
 
 fn rows(count: usize) -> ModelRc<SingleMainListModel> {
@@ -202,10 +205,77 @@ fn grouped_rows(with_reference: bool) -> ModelRc<SingleMainListModel> {
     model
 }
 
+fn press_key(app: &MainWindow, key: impl Into<SharedString>) {
+    let text = key.into();
+    app.window()
+        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    app.window().dispatch_event(WindowEvent::KeyReleased { text });
+    // Runs the handlers of changed properties
+    slint::platform::update_timers_and_animations();
+}
+
 fn external_program_button_enabled(app: &MainWindow) -> Option<bool> {
     ElementHandle::find_by_element_id(app, EXTERNAL_PROGRAM_BUTTON_ID)
         .next()
         .map(|button| button.accessible_enabled().unwrap())
+}
+
+async fn f8_opens_numbered_menu_of_programs() {
+    let app = start_window();
+    crate::connect_row_selection::connect_row_selections(&app);
+    crate::connect_external_programs::connect_external_programs(&app);
+    app.global::<GuiState>().set_active_tab(ActiveTab::DuplicateFiles);
+    let chosen = Rc::new(RefCell::new(Vec::new()));
+    let chosen_in_callback = Rc::clone(&chosen);
+    // The programs do not exist, so the error message tells which one was started
+    app.on_show_error_popup(move |message| chosen_in_callback.borrow_mut().push(message));
+
+    let programs = (0..11).map(|i| ExternalProgram {
+        path: format!("missing-program-{i}-").into(),
+        arguments: "".into(),
+        files: ExternalProgramFiles::Any,
+    });
+    set_external_programs_model(&app, programs.collect());
+    app.set_duplicate_files_model(grouped_rows(false));
+    crate::connect_row_selection::reset_selection(&app, ActiveTab::DuplicateFiles, true);
+
+    let mut row_areas = ElementHandle::find_by_element_id(&app, ROW_AREA_ID)
+        .filter(|h| h.size().width > 0.0)
+        .collect::<Vec<_>>();
+    row_areas.sort_by(|a, b| a.absolute_position().y.total_cmp(&b.absolute_position().y));
+    row_areas[1].single_click(PointerEventButton::Left).await;
+
+    press_key(&app, Key::F8);
+    press_key(&app, "1");
+    assert!(
+        chosen.borrow().is_empty(),
+        "menu opened for one row without a reference"
+    );
+
+    app.global::<Callabler>().invoke_row_reverse_item_selection(2);
+    app.set_processing(true);
+    press_key(&app, Key::F8);
+    press_key(&app, "1");
+    assert!(chosen.borrow().is_empty(), "menu opened while files are processed");
+    app.set_processing(false);
+
+    for (key, idx) in [("1", 0), ("9", 8), ("0", 9)] {
+        press_key(&app, Key::F8);
+        press_key(&app, "x");
+        press_key(&app, key);
+        let messages = chosen.take();
+        assert!(
+            messages.len() == 1 && messages[0].contains(&format!("missing-program-{idx}-")),
+            "key {key}: {messages:?}"
+        );
+        press_key(&app, key);
+        assert!(chosen.borrow().is_empty(), "menu still open after key {key}");
+    }
+
+    press_key(&app, Key::F8);
+    press_key(&app, Key::Escape);
+    press_key(&app, "1");
+    assert!(chosen.borrow().is_empty(), "menu still open after Escape");
 }
 
 fn external_program_button_follows_highlighted_rows() {
@@ -261,6 +331,7 @@ fn table_view_scenarios() {
         middle_click_locks_column_width_in_fill_mode(&app).await;
         fixed_mode_drag_resizes_one_column(&app).await;
         external_program_button_follows_highlighted_rows();
+        f8_opens_numbered_menu_of_programs().await;
         slint::quit_event_loop().unwrap();
     })
     .unwrap();

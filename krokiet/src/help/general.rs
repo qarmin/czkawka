@@ -224,6 +224,7 @@ fn shortcuts_shortcuts() -> HelpTab {
             bullet(flk!("help_shortcuts_shortcuts_b6")),
             bullet(flk!("help_shortcuts_shortcuts_b7")),
             bullet(flk!("help_shortcuts_shortcuts_b8")),
+            bullet(flk!("help_shortcuts_shortcuts_b14")),
             heading(flk!("help_shortcuts_shortcuts_h9")),
             bullet(flk!("help_shortcuts_shortcuts_b10")),
             bullet(flk!("help_shortcuts_shortcuts_b11")),

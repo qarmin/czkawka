@@ -2,6 +2,7 @@ import { CheckBox, ListView, ScrollView, VerticalBox } from "std-widgets.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { LoadImagePreviewRequest, SingleMainListModel, SortColumnMode } from "../globals/common.slint";
 import { Callabler } from "../globals/callabler.slint";
+import { GuiState } from "../globals/gui_state.slint";
 import { FontSizes } from "../globals/fonts.slint";
 import { PopupContextMenu } from "popup_context_menu.slint";
 import { TableHeader } from "table_header.slint";
@@ -255,6 +256,8 @@ export component SelectableTableView inherits Rectangle {
 
         if ((event.text == "a" || event.text == "A") && event.modifiers.control && !event.modifiers.shift && !event.modifiers.alt && !event.modifiers.meta) {
             Callabler.row_select_all();
+        } else if (event.text == Key.F8 && !event.repeat) {
+            GuiState.external_programs_key_presses += 1;
         }
     }
 
