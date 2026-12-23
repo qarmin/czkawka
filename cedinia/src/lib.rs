@@ -8,6 +8,7 @@ mod android;
 mod android_log;
 mod back;
 pub mod backend;
+mod bundled_font;
 mod cache;
 pub mod capture;
 mod cli;

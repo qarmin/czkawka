@@ -803,7 +803,8 @@ mod tests {
         ];
         let model = create_model_from_model_vec(&items);
 
-        let (checked_items, unchecked_items, new_model) = select_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, true);
+        let (checked_items, unchecked_items, new_model) =
+            select_by_property(&model, ActiveTab::DuplicateFiles, Property::Size, true);
 
         assert_eq!(checked_items, 2);
         assert_eq!(unchecked_items, 0);

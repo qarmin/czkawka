@@ -201,7 +201,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
             .map_err(|error| CliError::Usage(format!("--capture {}: {error}", dir.display())))?;
     }
     if let Mode::Window { control, debug_overlay } = mode {
-        let window = WindowOptions {
+        let window = crate::bundled_font::apply(WindowOptions {
             title: format!("Krokiet (zelazo) {}", crate::VERSION),
             control,
             debug_overlay,
@@ -210,7 +210,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
                 report: crate::capture::frame,
             }),
             ..options.common.window_options()
-        };
+        });
         let app = if options.mock {
             let mut app = Krokiet::mock();
             app.set_mock_results(options.results.unwrap_or(GUI_RESULTS));

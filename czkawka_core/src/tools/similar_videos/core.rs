@@ -515,7 +515,11 @@ impl SimilarVideos {
                 progress_handler.increase_items(1);
 
                 match res {
-                    Err(e) => Some(Err(flc!("core_failed_to_calculate_audio_fingerprint", path = path, reason = e))),
+                    Err(e) => Some(Err(flc!(
+                        "core_failed_to_calculate_audio_fingerprint",
+                        path = path,
+                        reason = e
+                    ))),
                     Ok(None) => None,
                     Ok(Some((fingerprint, duration_seconds))) => {
                         audio_entry.fingerprint = fingerprint;

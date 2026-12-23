@@ -10,7 +10,7 @@ enum PathMatch {
     Prefix,
 }
 
-// Paths keep their on-disk case, but Windows file systems ignore case, so exclusions are compared without it.
+// Paths keep their on-disk case, but Windows file systems ignore case, so they are compared without it.
 fn any_path_matches(excluded: &[PathBuf], path: &Path, mode: PathMatch) -> bool {
     #[cfg(target_family = "windows")]
     {
@@ -310,13 +310,8 @@ impl Directories {
     }
 
     pub(crate) fn is_in_referenced_directory(&self, path: &Path) -> bool {
-        #[cfg(target_family = "windows")]
-        let path = crate::common::normalize_windows_path(path);
-        #[cfg(target_family = "windows")]
-        let path = &path;
-        // We're assuming that `reference_directories` and `reference_files` are already normalized
-        self.reference_directories.iter().any(|e| path.starts_with(e))
-            || self.reference_files.iter().any(|e| e.as_path() == path)
+        any_path_matches(&self.reference_directories, path, PathMatch::Prefix)
+            || any_path_matches(&self.reference_files, path, PathMatch::Exact)
     }
 
     pub(crate) fn is_excluded_dir(&self, path: &Path) -> bool {
@@ -574,5 +569,19 @@ mod case_tests {
 
         let walked = directories.included_directories[0].join("Data").join("Skip Me");
         assert!(directories.is_excluded_dir(&walked), "{walked:?}");
+    }
+
+    #[test]
+    fn test_is_in_referenced_directory() {
+        use std::path::Path;
+
+        let mut d = Directories::new();
+        d.reference_directories.push(PathBuf::from("/base/Ref"));
+        d.reference_files.push(PathBuf::from("/base/single.bin"));
+
+        assert!(d.is_in_referenced_directory(Path::new("/base/Ref/a.bin")));
+        assert!(d.is_in_referenced_directory(Path::new("/base/single.bin")));
+        assert!(!d.is_in_referenced_directory(Path::new("/base/Other/a.bin")));
+        assert!(!d.is_in_referenced_directory(Path::new("/base/Reference/a.bin")));
     }
 }

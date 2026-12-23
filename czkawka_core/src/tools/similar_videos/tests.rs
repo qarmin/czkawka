@@ -170,8 +170,7 @@ fn test_similar_videos_audio_mode_warns_about_undecodable_file() {
     setup_cache_path();
 
     let temp_dir = TempDir::new().unwrap();
-    let incompatible_path = temp_dir.path().join("undecodable.mp4");
-    std::fs::write(&incompatible_path, b"invalid media").unwrap();
+    std::fs::write(temp_dir.path().join("undecodable.mp4"), b"invalid media").unwrap();
 
     // Audio mode filters by video extension, but the decoder probes the file contents.
     let audio = get_audio_resources_path().join("base.mp3");
@@ -192,7 +191,7 @@ fn test_similar_videos_audio_mode_warns_about_undecodable_file() {
             .get_text_messages()
             .warnings
             .iter()
-            .any(|warning| warning.contains(incompatible_path.to_string_lossy().as_ref()) && warning.contains("unsupported format")),
+            .any(|warning| warning.contains("undecodable.mp4") && warning.contains("unsupported format")),
         "Expected a warning naming the undecodable file and the reason it was skipped"
     );
 }

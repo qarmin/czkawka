@@ -110,7 +110,12 @@ fn test_symlink_loop_reported_as_infinite_recursion() {
     let symlinks = finder.get_invalid_symlinks();
     assert_eq!(symlinks.len(), 2);
     for entry in symlinks {
-        assert_eq!(entry.symlink_info.type_of_error, ErrorType::InfiniteRecursion, "{}", entry.path.display());
+        assert_eq!(
+            entry.symlink_info.type_of_error,
+            ErrorType::InfiniteRecursion,
+            "{}",
+            entry.path.display()
+        );
     }
 }
 
@@ -139,5 +144,10 @@ fn test_long_valid_symlink_chain_is_not_invalid() {
     finder.search(&stop_flag, None);
 
     let info = finder.get_information();
-    assert_eq!(info.number_of_invalid_symlinks, 0, "{:?}", finder.get_invalid_symlinks());
+    assert_eq!(
+        info.number_of_invalid_symlinks,
+        0,
+        "{:?}",
+        finder.get_invalid_symlinks()
+    );
 }
