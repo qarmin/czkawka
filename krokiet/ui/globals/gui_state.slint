@@ -101,6 +101,10 @@ export global GuiState {
     // Result lists are far from the button in the element tree, so they only count presses of its key and the button reacts to the change
     in-out property <int> external_programs_key_presses: 0;
 
+    // Both remember an index of a row, so rows must not be removed while one of them is open
+    in-out property <bool> row_menu_open: false;
+    in-out property <bool> rename_popup_open: false;
+
     // Bad workaround for missing i64 support in Slint(2 i32 are used instead):
     in-out property <int> selected_results_duplicates: 0;
     in-out property <int> selected_results_duplicates2: 0;

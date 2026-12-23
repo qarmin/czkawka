@@ -1,5 +1,6 @@
 import { LineEdit } from "std-widgets.slint";
 import { Callabler } from "../globals/callabler.slint";
+import { GuiState } from "../globals/gui_state.slint";
 import { Translations } from "../globals/translations.slint";
 import { FontSizes } from "../globals/fonts.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
@@ -23,6 +24,9 @@ export component PopupRenameFile inherits Rectangle {
         : "";
 
     callback show_popup(int, string); // (row_idx, current_name)
+
+    property <bool> is_open: popup_window.is-open;
+    changed is_open => { GuiState.rename_popup_open = root.is_open; }
 
     popup_window := PopupBase {
         width: popup_width;

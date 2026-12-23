@@ -1,10 +1,11 @@
 use std::{
-    path::{Path, PathBuf},
+    path::{Path, PathBuf, is_separator},
     process::Command,
     thread,
 };
 
 use czkawka_core::common::{consts::VIDEO_FILES_EXTENSIONS, image_extensions::IMAGE_EXTENSIONS};
+use home::home_dir;
 use log::{error, info, warn};
 use rfd::FileDialog;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -13,6 +14,7 @@ use crate::{
     ActiveTab, Callabler, ExternalProgram, ExternalProgramFiles, GuiState, MainWindow, Settings, SingleMainListModel,
     connect_rfd::{hide_file_dialog_overlay, show_file_dialog_overlay},
     connect_row_selection::{get_highlighted_rows, get_number_of_highlighted_rows},
+    external_program_changes::{OpenedFile, OpenedFiles},
     flk,
     settings::external_programs::set_external_programs_model,
 };
@@ -84,10 +86,10 @@ fn connect_open_in_program(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_open_in_external_program(move || {
         let app = a.upgrade().expect("Failed to upgrade app :(");
-        let Some((first, second)) = get_files_to_open(&app) else {
+        let Some(files) = get_files_to_open(&app) else {
             return false;
         };
-        let programs = get_matching_programs(&app, &first, &second);
+        let programs = get_matching_programs(&app, &files);
 
         match programs.as_slice() {
             [] => {
@@ -95,7 +97,7 @@ fn connect_open_in_program(app: &MainWindow) {
                 false
             }
             [program] => {
-                start_program(&app, program, &first, &second);
+                start_program(&app, program, files);
                 false
             }
             _ => {
@@ -110,11 +112,11 @@ fn connect_open_in_program(app: &MainWindow) {
     app.global::<Callabler>()
         .on_open_in_chosen_external_program(move |menu_idx| {
             let app = a.upgrade().expect("Failed to upgrade app :(");
-            let Some((first, second)) = get_files_to_open(&app) else {
+            let Some(files) = get_files_to_open(&app) else {
                 return;
             };
-            let programs = get_matching_programs(&app, &first, &second);
-            start_program(&app, &programs[menu_idx as usize], &first, &second);
+            let programs = get_matching_programs(&app, &files);
+            start_program(&app, &programs[menu_idx as usize], files);
         });
 }
 
@@ -159,14 +161,12 @@ fn has_reference_files(model: &ModelRc<SingleMainListModel>) -> bool {
 // Files and programs
 //
 
-fn get_files_to_open(app: &MainWindow) -> Option<(PathBuf, PathBuf)> {
+fn get_files_to_open(app: &MainWindow) -> Option<[OpenedFile; 2]> {
     let active_tab = app.global::<GuiState>().get_active_tab();
     let model = active_tab.get_tool_model(app);
     let (first, second) = find_rows_to_open(&model, &get_highlighted_rows(active_tab, &model))?;
-    Some((
-        row_path(&model, active_tab, first),
-        row_path(&model, active_tab, second),
-    ))
+    let file = |idx: usize| OpenedFile::from_row(&get_row(&model, idx), active_tab);
+    Some([file(first), file(second)])
 }
 
 fn find_rows_to_open(model: &ModelRc<SingleMainListModel>, highlighted_rows: &[usize]) -> Option<(usize, usize)> {
@@ -191,16 +191,6 @@ fn get_row(model: &ModelRc<SingleMainListModel>, idx: usize) -> SingleMainListMo
         .unwrap_or_else(|| panic!("Row idx={idx} out of bounds (row_count={})", model.row_count()))
 }
 
-fn row_path(model: &ModelRc<SingleMainListModel>, active_tab: ActiveTab, idx: usize) -> PathBuf {
-    let row = get_row(model, idx);
-    let column = |column_idx: usize| {
-        row.val_str
-            .row_data(column_idx)
-            .unwrap_or_else(|| panic!("Row idx={idx} has no column {column_idx} in tab {active_tab:?}"))
-    };
-    Path::new(column(active_tab.get_str_path_idx()).as_str()).join(column(active_tab.get_str_name_idx()).as_str())
-}
-
 fn get_program(app: &MainWindow, idx: usize) -> ExternalProgram {
     let programs = app.global::<Settings>().get_external_programs();
     programs.row_data(idx).unwrap_or_else(|| {
@@ -223,11 +213,11 @@ fn set_program_path(app: &MainWindow, idx: usize, path: &Path) {
     update_configured_state(app);
 }
 
-fn get_matching_programs(app: &MainWindow, first: &Path, second: &Path) -> Vec<ExternalProgram> {
+fn get_matching_programs(app: &MainWindow, files: &[OpenedFile; 2]) -> Vec<ExternalProgram> {
     app.global::<Settings>()
         .get_external_programs()
         .iter()
-        .filter(|program| is_configured(program) && opens(program.files, first) && opens(program.files, second))
+        .filter(|program| is_configured(program) && files.iter().all(|file| opens(program.files, &file.path())))
         .collect()
 }
 
@@ -270,24 +260,29 @@ fn program_name(program: &ExternalProgram) -> String {
 
 // "Copy as path" in Windows Explorer adds quotes
 fn program_path(program: &ExternalProgram) -> PathBuf {
-    PathBuf::from(program.path.trim().trim_matches('"'))
+    PathBuf::from(expand_home(program.path.trim().trim_matches('"')))
+}
+
+// Usually a shell does it, but none is used here
+fn expand_home(text: &str) -> String {
+    match (text.strip_prefix('~'), home_dir()) {
+        (Some(rest), Some(home)) if rest.starts_with(is_separator) => format!("{}{rest}", home.to_string_lossy()),
+        _ => text.to_string(),
+    }
 }
 
 //
 // Starting
 //
 
-fn start_program(app: &MainWindow, program: &ExternalProgram, first: &Path, second: &Path) {
-    let mut command = build_command(program, first, second);
+fn start_program(app: &MainWindow, program: &ExternalProgram, files: [OpenedFile; 2]) {
+    let mut command = build_command(program, &files[0].path(), &files[1].path());
+    let active_tab = app.global::<GuiState>().get_active_tab();
+    let opened_files = OpenedFiles::new(active_tab, files, program_name(program));
     match command.spawn() {
-        Ok(mut child) => {
+        Ok(child) => {
             info!("Started external program: {command:?}");
-            // Without waiting, a closed program stays as a zombie process on Unix until Krokiet exits
-            thread::spawn(move || {
-                if let Err(e) = child.wait() {
-                    warn!("Failed to wait for external program: {e}");
-                }
-            });
+            opened_files.update_results_when_closed(app, child);
         }
         Err(e) => {
             error!("Failed to start external program {command:?}: {e}");
@@ -309,7 +304,11 @@ fn build_command(program: &ExternalProgram, first: &Path, second: &Path) -> Comm
     let uses_placeholders = arguments.iter().any(|a| a.contains("%1") || a.contains("%2"));
 
     let mut command = base_command(&program_path(program));
-    command.args(arguments.iter().map(|a| fill_placeholders(a, &first, &second)));
+    command.args(
+        arguments
+            .iter()
+            .map(|a| fill_placeholders(&expand_home(a), &first, &second)),
+    );
     if !uses_placeholders {
         command.args([first.as_ref(), second.as_ref()]);
     }
@@ -433,6 +432,17 @@ mod tests {
         assert!(is_configured(&quoted));
         assert!(!is_configured(&program("  ", "%1", ExternalProgramFiles::Any)));
         assert!(!is_configured(&program("\"\"", "", ExternalProgramFiles::Any)));
+    }
+
+    #[test]
+    fn home_folder_is_expanded_only_at_the_start() {
+        let home = home_dir().unwrap().to_string_lossy().to_string();
+        let script = program("~/tools/swap.sh", "", ExternalProgramFiles::Any);
+        assert_eq!(program_path(&script), PathBuf::from(format!("{home}/tools/swap.sh")));
+        assert_eq!(
+            command_line("~/swap.sh a~/b ~other/c ~ %1", "~/a", "b"),
+            [format!("{home}/swap.sh").as_str(), "a~/b", "~other/c", "~", "~/a"]
+        );
     }
 
     #[test]

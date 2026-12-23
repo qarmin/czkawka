@@ -96,6 +96,7 @@ mod connect_tab_changed;
 mod connect_translation;
 mod create_calculate_task_size;
 mod disk_usage;
+mod external_program_changes;
 mod file_actions;
 mod file_search;
 mod gpu_info;
