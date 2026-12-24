@@ -50,10 +50,11 @@ export component TextComponent inherits HorizontalLayout {
     in property <string> name;
     in property <bool> changed;
     in property <bool> show_reset;
+    in property <bool> show_dot: true;
     callback edited();
     callback reset();
     spacing: 5px;
-    ChangeDot {
+    if root.show_dot: ChangeDot {
         changed: root.changed;
     }
 

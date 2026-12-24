@@ -82,6 +82,8 @@ jobs:
         if: ${{ github.ref == 'refs/heads/master' }}
         run: |
           echo "VERS=release" >> $GITHUB_ENV
+          sed -i 's/#lto = /lto = /g' Cargo.toml
+          sed -i 's/#codegen-units /codegen-units /g' Cargo.toml
           cargo apk build -p cedinia --lib --release --target aarch64-linux-android --features bundled_cjk_font
           mv target/release/apk/cedinia.apk cedinia.apk
 

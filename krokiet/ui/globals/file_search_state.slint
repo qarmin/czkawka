@@ -49,7 +49,7 @@ export global FileSearchState {
     in-out property <int> content_detection_index: 0;
 
     callback filter_changed();
-    callback chip_toggled(int);
+    callback chip_toggled(int, bool);
     callback sort_clicked(FileSearchColumn);
     callback row_clicked(int, bool, bool);
     callback row_checked_toggled(int);

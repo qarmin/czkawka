@@ -295,6 +295,8 @@ export component MainWindow inherits Window {
         }
     }
 
+    in-out property <int> shot_compare_mode: 0;
+
     // Used by the screenshot mode (see src/screenshots.rs) to open every popup without clicking through the UI
     public function shot_open(name: string) {
         if name == "help" {
@@ -609,6 +611,7 @@ export component MainWindow inherits Window {
     }
 
     if GuiState.compare_visible: ImageCompareOverlay {
+        shot_mode: root.shot_compare_mode;
         x: 0;
         y: 0;
         width: root.width;

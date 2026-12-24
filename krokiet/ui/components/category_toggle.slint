@@ -6,7 +6,8 @@ export component CategoryToggle inherits Rectangle {
     in property <color> accent;
     in property <bool> active;
     in property <string> tip;
-    callback toggled();
+    // The argument tells whether Ctrl was held
+    callback toggled(bool);
 
     width: 26px;
     height: 26px;
@@ -23,8 +24,10 @@ export component CategoryToggle inherits Rectangle {
     }
 
     touch_area := TouchArea {
-        clicked => {
-            root.toggled();
+        pointer-event(event) => {
+            if event.button == PointerEventButton.left && event.kind == PointerEventKind.up && self.has-hover {
+                root.toggled(event.modifiers.control);
+            }
         }
     }
 

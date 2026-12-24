@@ -23,8 +23,6 @@ pub enum Item {
     LooseCheck(SubCheck),
     /// A grey explanation under the option above it.
     Hint(&'static str),
-    /// Empty vertical space in pixels.
-    Gap(f32),
     /// An edit field with its label.
     Number(&'static str, TextField),
     /// A field like [`Item::Number`] with a Reset button that puts the default back.
@@ -115,8 +113,6 @@ pub struct View {
     pub mock: bool,
 }
 
-const DETECTION_GAP: f32 = 7.0;
-
 const SCAN_OPTIONS: Item = Item::Group(
     "Scan options",
     "Changing these requires a new scan, because cached data cannot be reused.",
@@ -127,8 +123,6 @@ const FILTER_OPTIONS: Item = Item::Group(
 );
 
 /// The items of a tool's popup; `crop` is the Video Optimizer's mode, which has other options than Transcode.
-const DISK_EXCLUDED_HINT: &str = "When enabled, the excluded items patterns from the settings (hidden folders, caches, node_modules) are not applied, so the total matches the real disk usage. Excluded folders are the paths from the bottom panel.";
-const SEARCH_EXCLUDED_HINT: &str = "When enabled, the excluded items patterns from the settings (hidden folders, caches, node_modules) are not applied, so every file is listed. Excluded folders are the paths from the bottom panel.";
 const DETAIL_HINT: &str = "Applied to the chart immediately. Showing more entries takes longer to draw.";
 const DETECTION_HINT: &str = "Files with an unknown extension can be recognized by reading their beginning. Reading only large files is cheap and covers most of the used space; reading all of them is much slower.";
 
@@ -297,7 +291,7 @@ pub fn items(tool: Tool, view: View) -> Vec<Item> {
                     Check(SubCheck::Bitrate),
                     Check(SubCheck::Genre),
                     Check(SubCheck::Year),
-                    Check(SubCheck::Length),
+                    Item::LooseCheck(SubCheck::Length),
                 ]);
             }
             items
@@ -397,17 +391,12 @@ pub fn items(tool: Tool, view: View) -> Vec<Item> {
             ),
         ],
         Tool::DiskUsage | Tool::FileSearch => {
-            let (excluded_hint, detection) = if tool == Tool::DiskUsage {
-                (DISK_EXCLUDED_HINT, Combo::ContentDetection)
+            let detection = if tool == Tool::DiskUsage {
+                Combo::ContentDetection
             } else {
-                (SEARCH_EXCLUDED_HINT, Combo::FileSearchDetection)
+                Combo::FileSearchDetection
             };
-            let mut items = vec![
-                Hint(excluded_hint),
-                Item::Gap(DETECTION_GAP),
-                Item::Combo(detection),
-                Hint(DETECTION_HINT),
-            ];
+            let mut items = vec![Item::Combo(detection), Hint(DETECTION_HINT)];
             if tool == Tool::DiskUsage {
                 items.extend([
                     Item::Group("Detail", DETAIL_HINT),

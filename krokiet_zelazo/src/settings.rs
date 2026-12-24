@@ -63,6 +63,10 @@ pub struct SettingsState {
     pub scale: f32,
     pub disk_view: crate::disk_detail::DiskView,
     pub presets: crate::presets::Presets,
+    /// The scan scope sets shared by all presets and the overrides of single tools.
+    pub scope: crate::scope::ScopeStore,
+    /// The preset as it was last loaded or saved; what differs from it is unsaved.
+    pub clean: Option<crate::changes::Clean>,
     /// Sizes of the real cache folders; `None` in the mock, which shows fixed sample lines.
     pub cache_info: Option<crate::cache_info::CacheInfo>,
 }
@@ -80,18 +84,30 @@ impl Default for SettingsState {
             scale: 1.0,
             disk_view: crate::disk_detail::DiskView::default(),
             presets: crate::presets::Presets::default(),
+            scope: crate::scope::ScopeStore::default(),
+            clean: None,
             cache_info: None,
         }
     }
 }
 
 impl crate::Krokiet {
-    /// Takes the folders the preset file holds, when it has any.
-    pub(crate) fn load_paths(&mut self, preset: usize) {
-        if let Some((included, excluded)) = crate::krokiet_config::read_paths(preset) {
-            self.included = included;
-            self.excluded = excluded;
+    /// A preset was read: the scan scope comes from the sets, so the folders and fields show what the shown tool uses.
+    /// `legacy_preset` is the preset whose own folders and fields become the default set when no set exists yet.
+    pub(crate) fn scope_after_load(&mut self, legacy_preset: Option<usize>) {
+        if let Some(preset) = legacy_preset {
+            if let Some((included, excluded)) = crate::krokiet_config::read_paths(preset) {
+                self.included = included;
+                self.excluded = excluded;
+            }
+            let values = self.working_scope();
+            let scope = &mut self.settings.scope;
+            let default = scope.default_set.clone();
+            if let Some(slot) = scope.values_mut(&default) {
+                *slot = values;
+            }
         }
+        self.scope_apply();
     }
 
     /// How many duplicates a scan finds, and the Mock results combo box showing it when it is one of its values.
@@ -117,6 +133,11 @@ impl crate::Krokiet {
             Msg::SettingText(field, ref text) => drop(state.texts.insert(field, text.clone())),
             Msg::ToggleCombo(combo) => state.open = if state.open == Some(combo) { None } else { Some(combo) },
             Msg::Choose(combo, index) => {
+                if combo == Combo::Preset && state.is_dirty() {
+                    state.open = None;
+                    self.report_unsaved_preset();
+                    return Task::none();
+                }
                 state.choices.insert(combo, index);
                 state.open = None;
                 if combo == Combo::Preset && persist {
@@ -136,7 +157,7 @@ impl crate::Krokiet {
             }
             Msg::DiskDetail(slider, value) => slider.set(&mut state.disk_view.detail, value),
             Msg::DiskZoom(ref zoom) => self.disk.zoom_to(zoom.clone()),
-            Msg::DiskType(category) => self.disk.toggle_type(category),
+            Msg::DiskType(category, additive) => self.disk.click_type(category, additive),
             Msg::DiskHighlight(ref extension) => self.disk.toggle_highlight(extension.clone()),
             Msg::DiskToggle(DiskToggle::Extensions) => self.disk.extensions_open = !self.disk.extensions_open,
             Msg::DiskToggle(DiskToggle::Headers) => state.disk_view.headers = !state.disk_view.headers,
@@ -144,24 +165,28 @@ impl crate::Krokiet {
             Msg::EditPresetName | Msg::PresetNameDraft(_) | Msg::SavePresetName => crate::presets::update(state, msg),
             Msg::Preset(action) => {
                 if action == PresetAction::Save {
-                    state.tab_widths = self.columns.export();
-                    state.tab_locks = self.columns.export_locks();
+                    let edited = self.working_scope();
+                    self.settings.scope.flush(self.tool, &edited);
+                    self.settings.tab_widths = self.columns.export();
+                    self.settings.tab_locks = self.columns.export_locks();
                 }
-                let chosen = state.chosen_index(Combo::Preset);
-                let note = crate::presets::act(state, action, persist);
+                let chosen = self.settings.chosen_index(Combo::Preset);
+                let note = crate::presets::act(&mut self.settings, action, persist);
                 self.messages.push(note);
                 if persist {
                     match action {
                         PresetAction::Save => {
-                            if let Err(error) =
-                                crate::krokiet_config::write_paths(chosen, &self.included, &self.excluded)
-                            {
+                            let folders = self.settings.scope.default_values().folders;
+                            if let Err(error) = crate::krokiet_config::write_paths(chosen, &folders) {
                                 self.messages.push(error);
                             }
                         }
-                        PresetAction::Load => self.load_paths(chosen),
+                        PresetAction::Load => self.scope_after_load(None),
                         PresetAction::Reset => {}
                     }
+                }
+                if action == PresetAction::Reset {
+                    self.scope_apply();
                 }
                 if action == PresetAction::Load && self.settings.is_on(Switch::General(General::LoadTabSizes)) {
                     self.columns.import(&self.settings.tab_widths);
@@ -268,7 +293,90 @@ pub fn row(key: &str, children: Vec<Element<Msg>>) -> Element<Msg> {
         .with_children(children)
 }
 
+const DOT_CELL: f32 = 10.0;
+const DOT_SIZE: f32 = 8.0;
+const DOT_X: f32 = 1.0;
+const DOT_GAP: f32 = 5.0;
+/// The room the dot of a row takes, used or not.
+pub const DOT_GUTTER: f32 = DOT_CELL + DOT_GAP;
+const CATEGORY_DOT_FROM_RIGHT: f32 = 15.0;
+pub const LABEL_WIDTH: f32 = 108.0;
+
+/// The orange dot that says a setting differs from the saved preset.
+pub fn dot(key: &str) -> Element<Msg> {
+    Element::container(format!("{key}-dot"))
+        .layout(LayoutStyle {
+            size: Size {
+                width: Dimension::Px(DOT_SIZE),
+                height: Dimension::Px(DOT_SIZE),
+            },
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .style(style(Some(tokens::UNSAVED), None, Some(radius::FULL)))
+}
+
+/// The row with the cell of its change dot before it, empty when nothing changed, as Krokiet's `ChangeDot`.
+pub fn dotted(key: &str, changed: bool, content: Element<Msg>) -> Element<Msg> {
+    let cell = Element::container(format!("{key}-dot-cell"))
+        .layout(LayoutStyle {
+            size: Size {
+                width: Dimension::Px(DOT_CELL),
+                height: Dimension::Auto,
+            },
+            padding: Edges {
+                left: DOT_X,
+                ..Edges::all(0.0)
+            },
+            align_items: Align::Center,
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .with_children(changed.then(|| dot(key)));
+    Element::container(format!("{key}-dotted"))
+        .layout(LayoutStyle {
+            gap: DOT_GAP,
+            size: Size {
+                width: Dimension::Auto,
+                height: Dimension::Auto,
+            },
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .child(cell)
+        .child(
+            Element::container(format!("{key}-dotted-content"))
+                .layout(LayoutStyle {
+                    grow: 1.0,
+                    basis: Dimension::Px(0.0),
+                    direction: FlexDirection::Column,
+                    ..LayoutStyle::default()
+                })
+                .child(content),
+        )
+}
+
+/// A label that is at least as wide as Krokiet's label column.
+pub fn label_cell(key: &str, content: &str, width: f32) -> Element<Msg> {
+    Element::container(format!("{key}-cell"))
+        .layout(LayoutStyle {
+            min_size: Size {
+                width: Dimension::Px(width),
+                height: Dimension::Auto,
+            },
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .child(text(key.to_owned(), content, typography::BODY, color::ON_SURFACE))
+}
+
 pub fn toggle_row(state: &SettingsState, switch: Switch, enabled: bool) -> Element<Msg> {
+    let changed = state.switch_changed(switch);
+    let key = format!("setting-{}", slug(&switch.path()));
+    dotted(&key, changed, plain_toggle_row(state, switch, enabled))
+}
+
+fn plain_toggle_row(state: &SettingsState, switch: Switch, enabled: bool) -> Element<Msg> {
     let key = format!("setting-{}", slug(&switch.path()));
     let label_text = switch.label();
     let mut check = checkbox(
@@ -314,18 +422,21 @@ pub fn hint(key: &str, content: &str) -> Element<Msg> {
 }
 
 fn general(state: &SettingsState, cx: &ViewCx) -> Vec<Element<Msg>> {
-    vec![
-        settings_sections::header("settings-header", "Global Settings"),
-        crate::presets::view(state, cx),
+    let mut rows = vec![settings_sections::header("settings-header", "Global Settings")];
+    rows.extend(crate::presets::rows(state, cx));
+    rows.push(dotted(
+        "language",
+        false,
         row(
             "language-row",
             vec![
-                text("language-label", "Language", typography::BODY, color::ON_SURFACE),
+                label_cell("language-label", "Language", LABEL_WIDTH),
                 combo_box(state, "language", Combo::Language),
             ],
         ),
-        toggle_row(state, Switch::General(General::DarkTheme), true),
-    ]
+    ));
+    rows.push(toggle_row(state, Switch::General(General::DarkTheme), true));
+    rows
 }
 
 fn layout(state: &SettingsState) -> Vec<Element<Msg>> {
@@ -383,8 +494,26 @@ fn notifications(state: &SettingsState) -> Vec<Element<Msg>> {
     ]
 }
 
+const MARKER_LEFT: f32 = 12.0;
+
+fn unsaved_marker() -> Element<Msg> {
+    Element::container("settings-unsaved-slot")
+        .layout(LayoutStyle {
+            position: Position::Absolute,
+            inset: Edges {
+                top: Some(0.0),
+                bottom: Some(0.0),
+                left: Some(MARKER_LEFT),
+                right: None,
+            },
+            align_items: Align::Center,
+            ..LayoutStyle::default()
+        })
+        .child(dot("settings-unsaved"))
+}
+
 /// The settings in a dialog as large as the window allows: a title, the sections and an OK button.
-pub fn popup(cx: &ViewCx, state: &SettingsState) -> Element<Msg> {
+pub fn popup(app: &crate::Krokiet, cx: &ViewCx) -> Element<Msg> {
     let title_bar = Element::container("settings-title")
         .layout(LayoutStyle {
             size: Size {
@@ -397,12 +526,9 @@ pub fn popup(cx: &ViewCx, state: &SettingsState) -> Element<Msg> {
             ..LayoutStyle::default()
         })
         .style(style(Some(tokens::DIALOG_TITLE), None, None))
-        .child(text(
-            "settings-title-text",
-            "Settings",
-            typography::BODY,
-            color::ON_SURFACE,
-        ));
+        .with_children(app.settings.is_dirty().then(unsaved_marker))
+        .child(text("settings-title-text", "Settings", tokens::BOLD, color::ON_SURFACE))
+        .child(crate::confirm::close_in_title("settings-close"));
     let body = Element::container("settings-popup-body")
         .layout(LayoutStyle {
             direction: FlexDirection::Column,
@@ -420,7 +546,7 @@ pub fn popup(cx: &ViewCx, state: &SettingsState) -> Element<Msg> {
             ..LayoutStyle::default()
         })
         .style(style(Some(tokens::DIALOG_BODY), None, None))
-        .child(view(state, cx));
+        .child(view(app, cx));
     let footer = Element::container("settings-popup-footer")
         .layout(LayoutStyle {
             align_items: Align::Center,
@@ -478,15 +604,16 @@ pub fn popup(cx: &ViewCx, state: &SettingsState) -> Element<Msg> {
         .child(dialog)
 }
 
-fn view(state: &SettingsState, cx: &ViewCx) -> Element<Msg> {
+fn view(app: &crate::Krokiet, cx: &ViewCx) -> Element<Msg> {
+    let state = &app.settings;
     let tabs = Section::ALL
         .iter()
-        .map(|&section| category(section, section == state.section));
+        .map(|&section| category(section, section == state.section, state.section_changed(section)));
     let rows = match state.section {
         Section::General => general(state, cx),
         Section::Layout => layout(state),
         Section::Notifications => notifications(state),
-        Section::Search => settings_sections::search(cx, state),
+        Section::Search => crate::settings_search::search(app, cx),
         Section::Selection => settings_sections::selection(state),
         Section::Tools => settings_sections::tools(cx, state),
         Section::Thumbnails => settings_sections::thumbnails(cx, state),
@@ -587,7 +714,7 @@ fn view(state: &SettingsState, cx: &ViewCx) -> Element<Msg> {
         )
 }
 
-fn category(section: Section, selected: bool) -> Element<Msg> {
+fn category(section: Section, selected: bool, changed: bool) -> Element<Msg> {
     let name = section.as_str();
     let key = format!("section-{}", slug(name));
     Element::new(key.clone(), Role::Tab)
@@ -619,4 +746,19 @@ fn category(section: Section, selected: bool) -> Element<Msg> {
             if selected { tokens::BOLD } else { typography::BODY },
             color::ON_SURFACE,
         ))
+        .with_children(changed.then(|| {
+            Element::container(format!("{key}-dot-slot"))
+                .layout(LayoutStyle {
+                    position: Position::Absolute,
+                    inset: Edges {
+                        top: Some(0.0),
+                        bottom: Some(0.0),
+                        right: Some(CATEGORY_DOT_FROM_RIGHT - DOT_SIZE),
+                        left: None,
+                    },
+                    align_items: Align::Center,
+                    ..LayoutStyle::default()
+                })
+                .child(dot(&key))
+        }))
 }

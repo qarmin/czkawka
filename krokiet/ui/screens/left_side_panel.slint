@@ -170,7 +170,7 @@ export component LeftSidePanel {
         if (tab == ActiveTab.ExifRemover) { return root.exif_remover_model.length > 0; }
         if (tab == ActiveTab.VideoOptimizer) { return root.video_optimizer_model.length > 0; }
         if (tab == ActiveTab.DiskUsage) { return DiskUsageState.has_results; }
-        if (tab == ActiveTab.FileSearch) { return FileSearchState.rows.length > 0; }
+        if (tab == ActiveTab.FileSearch) { return FileSearchState.has_results; }
         return false;
     }
 

@@ -35,6 +35,18 @@ shot compare__split --screen compare_split --tool 2
 shot compare__overlay --screen compare_overlay --tool 2
 shot compare__diff --screen compare_diff --tool 2
 shot gallery__menu --screen menu --tool 2
+shot gallery__tiles --screen gallery --tool 2
+shot disk__folder --screen folder --tool 12
+shot disk__delete --screen disk_delete --tool 12
+shot tool__scanning --screen scanning --tool 0
+shot tool__scanning_indeterminate --screen scanning_indeterminate --tool 0
+shot tool__deleting --screen deleting --tool 0
+shot tool__stopping --screen stopping --tool 0
+shot tool__failures --screen failures --tool 0
+shot selected__similar_images --screen selected --tool 2
+shot selected__file_search --screen selected --tool 13
+shot delete__similar_images --screen delete --tool 2
+shot menu__file_search --screen menu --tool 13
 LAST_TOOL=(--tool 2)
 shot directories__main "${LAST_TOOL[@]}" --screen directories
 shot directories__volumes "${LAST_TOOL[@]}" --screen dirs_volumes
@@ -47,4 +59,11 @@ shot settings__tools "${LAST_TOOL[@]}" --screen settings_tools
 shot settings__info "${LAST_TOOL[@]}" --screen info
 shot settings__info_end "${LAST_TOOL[@]}" --screen info --scroll "$SETTINGS_SCROLL_END"
 shot settings__licenses "${LAST_TOOL[@]}" --screen licenses
+shot settings__notifications "${LAST_TOOL[@]}" --screen settings_notifications
+shot settings__light "${LAST_TOOL[@]}" --screen settings_light
+shot settings__polish "${LAST_TOOL[@]}" --screen polish
+shot settings__info_tested "${LAST_TOOL[@]}" --screen info_tested
+shot settings__clear_confirm "${LAST_TOOL[@]}" --screen clear_confirm
+shot settings__logs_saved "${LAST_TOOL[@]}" --screen logs_saved
+shot permission__main --screen permission
 echo "wrote $(ls "$OUT"/*.png | wc -l) screens to $OUT"

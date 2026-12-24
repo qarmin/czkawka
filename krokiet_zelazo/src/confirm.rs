@@ -3,7 +3,10 @@
 //! What OK does is in `confirm_actions`.
 
 use krokiet_zelazo_widgets::{
-    controls::{BUTTON_HEIGHT, accent_button, button_in, checkbox, dialog_button, focus_line, style, text},
+    controls::{
+        BUTTON_HEIGHT, accent_button, button_in, checkbox, close_button, destructive_button, dialog_button, focus_line,
+        style, text,
+    },
     tokens,
 };
 use zelazo::{
@@ -20,7 +23,8 @@ use crate::{
     options::{DialogOption, Switch},
 };
 
-const WIDTH: f32 = 350.0;
+pub const WIDTH: f32 = 350.0;
+pub const MIN_HEIGHT: f32 = 150.0;
 const TITLE_HEIGHT: f32 = 30.0;
 const FOOTER_PAD: f32 = 22.0;
 const TALL_FOOTER_EXTRA: f32 = 4.0;
@@ -43,7 +47,7 @@ const TRASH_TEXT_PADDING: Edges<f32> = Edges {
     left: 0.0,
 };
 /// The space Krokiet leaves between the question and the options of Move.
-const MOVE_GAP: f32 = 20.0;
+const MOVE_GAP: f32 = 23.0;
 const MOVE_OPTION_PITCH: f32 = 23.0;
 const OPTION_PITCH: f32 = 26.0;
 const TIGHT_OPTION_HEIGHT: f32 = 18.0;
@@ -184,20 +188,35 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Option<Element<Msg>> {
         Popup::Optimize => &DialogOption::OPTIMIZE,
         _ => &[],
     };
-    let option_justify = if popup == Popup::Move {
-        Justify::Center
+    let option_justify = Justify::Start;
+    if popup == Popup::Move {
+        lines.push(
+            Element::container("dialog-move-options")
+                .layout(LayoutStyle {
+                    direction: FlexDirection::Column,
+                    align_self: Some(Align::Center),
+                    shrink: 0.0,
+                    ..LayoutStyle::default()
+                })
+                .with_children(
+                    options
+                        .iter()
+                        .map(|option| option_row_pitched(app, *option, Justify::Start, MOVE_OPTION_PITCH)),
+                ),
+        );
     } else {
-        Justify::Start
-    };
-    lines.extend(
-        options
-            .iter()
-            .map(|option| option_row_aligned(app, *option, option_justify)),
-    );
-    let mut ok = accent_button("dialog-ok", "OK", Msg::Confirm);
-    if popup.changes_files() {
-        ok = ok.destructive();
+        lines.extend(
+            options
+                .iter()
+                .map(|option| option_row_aligned(app, *option, option_justify)),
+        );
     }
+    let ok = if matches!(popup, Popup::Delete | Popup::Trash) {
+        destructive_button("dialog-ok", "OK", Msg::Confirm).destructive()
+    } else {
+        let ok = accent_button("dialog-ok", "OK", Msg::Confirm);
+        if popup.changes_files() { ok.destructive() } else { ok }
+    };
     if popup == Popup::Clean {
         return Some(frame_sized(title, CLEAN_SIZE, lines, Some(ok)));
     }
@@ -306,6 +325,24 @@ fn manual_path(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
 }
 
 pub const DIALOG_BORDER_WIDTH: f32 = 2.0;
+const CLOSE_RIGHT: f32 = 6.0;
+
+/// The cross of a title bar, `CLOSE_RIGHT` px from its right edge and centred in its height.
+pub fn close_in_title(key: &str) -> Element<Msg> {
+    Element::container(format!("{key}-slot"))
+        .layout(LayoutStyle {
+            position: Position::Absolute,
+            inset: Edges {
+                top: Some(0.0),
+                bottom: Some(0.0),
+                right: Some(CLOSE_RIGHT),
+                left: None,
+            },
+            align_items: Align::Center,
+            ..LayoutStyle::default()
+        })
+        .child(close_button(key, Msg::ClosePopup))
+}
 
 /// Slint paints a popup's border over its content; a last child covering the dialog does the same here.
 pub fn border_overlay(key: &str) -> Element<Msg> {
@@ -353,7 +390,7 @@ pub fn dialog_box(
     ok: Option<Element<Msg>>,
     body_padding: Option<Edges<f32>>,
 ) -> Element<Msg> {
-    build_dialog(title, size, lines, ok, body_padding, Look::Banded, "", true)
+    build_dialog(title, size, lines, ok, body_padding, Look::Banded, "", Cancel::Enabled)
 }
 
 /// A banded dialog whose element keys carry a suffix, for pages that show several dialogs at once.
@@ -364,7 +401,7 @@ pub fn dialog_box_suffixed(
     ok: Option<Element<Msg>>,
     id_suffix: &str,
 ) -> Element<Msg> {
-    build_dialog(title, size, lines, ok, None, Look::Banded, id_suffix, true)
+    build_dialog(title, size, lines, ok, None, Look::Banded, id_suffix, Cancel::Enabled)
 }
 
 /// How the dialog's footer is drawn.
@@ -395,7 +432,11 @@ pub fn frame_plain_locked(
         Some(PLAIN_BODY_PADDING),
         Look::Plain,
         "",
-        cancel_enabled,
+        if cancel_enabled {
+            Cancel::Enabled
+        } else {
+            Cancel::Disabled
+        },
     ))
 }
 
@@ -414,8 +455,50 @@ fn frame_tall_footer(
         Some(Edges::symmetric(0.0, 10.0)),
         Look::TallFooter,
         "",
-        true,
+        Cancel::Enabled,
     ))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Cancel {
+    Enabled,
+    Disabled,
+    Hidden,
+}
+
+/// A dialog of the given size with its own body padding and an OK made by the caller.
+pub fn frame_sized_padded(
+    title: &str,
+    size: (f32, Option<f32>),
+    lines: Vec<Element<Msg>>,
+    ok: Element<Msg>,
+    padding: Edges<f32>,
+) -> Element<Msg> {
+    frame_with(title, size, lines, Some(ok), Some(padding))
+}
+
+/// A banded dialog with only an OK button, as Krokiet's popups without a Cancel.
+pub fn frame_ok_only(
+    title: &str,
+    size: (f32, Option<f32>),
+    lines: Vec<Element<Msg>>,
+    ok: Element<Msg>,
+    padding: Edges<f32>,
+    id_suffix: &str,
+) -> Element<Msg> {
+    scrim_suffixed(
+        build_dialog(
+            title,
+            size,
+            lines,
+            Some(ok),
+            Some(padding),
+            Look::Banded,
+            id_suffix,
+            Cancel::Hidden,
+        ),
+        id_suffix,
+    )
 }
 
 fn build_dialog(
@@ -426,7 +509,7 @@ fn build_dialog(
     body_padding: Option<Edges<f32>>,
     look: Look,
     id_suffix: &str,
-    cancel_enabled: bool,
+    cancel: Cancel,
 ) -> Element<Msg> {
     let id = |name: &str| format!("{name}{id_suffix}");
     let plain = look == Look::Plain;
@@ -442,12 +525,8 @@ fn build_dialog(
             ..LayoutStyle::default()
         })
         .style(style(Some(tokens::DIALOG_TITLE), None, None))
-        .child(text(
-            id("dialog-title-text"),
-            title,
-            typography::BODY,
-            color::ON_SURFACE,
-        ));
+        .child(text(id("dialog-title-text"), title, tokens::BOLD, color::ON_SURFACE))
+        .child(close_in_title(&id("dialog-close")));
     let body = Element::container(id("dialog-body"))
         .layout(LayoutStyle {
             direction: FlexDirection::Column,
@@ -492,13 +571,15 @@ fn build_dialog(
             None,
         ))
         .with_children(ok)
-        .child(dialog_button(
-            &id("dialog-cancel"),
-            None,
-            "Cancel",
-            cancel_enabled,
-            Msg::ClosePopup,
-        ));
+        .with_children((cancel != Cancel::Hidden).then(|| {
+            dialog_button(
+                &id("dialog-cancel"),
+                None,
+                "Cancel",
+                cancel == Cancel::Enabled,
+                Msg::ClosePopup,
+            )
+        }));
     Element::new(id("dialog"), Role::Dialog)
         .named(title)
         .layout(LayoutStyle {
@@ -528,7 +609,12 @@ fn build_dialog(
 
 /// The dim layer over the window with `dialog` in its middle.
 pub fn scrim(dialog: Element<Msg>) -> Element<Msg> {
-    Element::container("dialog-scrim")
+    scrim_suffixed(dialog, "")
+}
+
+/// [`scrim`] whose key carries a suffix, for a dialog shown under another one.
+pub fn scrim_suffixed(dialog: Element<Msg>, id_suffix: &str) -> Element<Msg> {
+    Element::container(format!("dialog-scrim{id_suffix}"))
         .layer(zelazo::ir::Layer::Modal)
         .layout(LayoutStyle {
             position: Position::Absolute,

@@ -66,6 +66,14 @@ pub enum Popup {
     Diagnostic,
     /// Typing a path to add to the included (true) or excluded (false) list.
     ManualPath(bool),
+    /// The scan scope window of the tool shown.
+    Scope,
+    /// Asking for the name of a scan scope set.
+    FolderSetName(crate::scope_ui::NameAction),
+    /// Asking whether to delete the scan scope set shown in the settings.
+    DeleteFolderSet,
+    /// Asking whether to delete the chosen preset.
+    DeletePreset,
     /// Typing the new name of the file of a result row (context menu Rename).
     RenameFile(usize),
     /// The context menu of a result row, where the pointer was in the row.
@@ -119,7 +127,8 @@ pub enum Msg {
     DiskWheel(bool),
     DiskToggle(crate::disk_usage::DiskToggle),
     /// A file type button of the Disk Usage toolbar: shows or hides the files of that type.
-    DiskType(crate::disk_tree::Category),
+    /// A click on a file type of Disk Usage, and whether Ctrl was held.
+    DiskType(crate::disk_tree::Category, bool),
     /// A row of the extensions list: fades the files of the other extensions, or clears it when picked again.
     DiskHighlight(String),
     DiskDetail(crate::disk_detail::DetailSlider, u32),
@@ -127,6 +136,8 @@ pub enum Msg {
     PresetNameDraft(String),
     SavePresetName,
     Preset(crate::presets::PresetAction),
+    Scope(crate::scope_ui::ScopeMsg),
+    PresetList(crate::preset_list::PresetListMsg),
     SortColumn(usize),
     ResizeColumn(ResizeStep),
     PreviewSplit(f32, f32),

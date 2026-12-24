@@ -142,7 +142,7 @@ impl Node {
         })
     }
 
-    fn file(name: &str, size: u64, category: Category) -> Self {
+    pub(crate) fn file(name: &str, size: u64, category: Category) -> Self {
         Self {
             name: name.to_owned(),
             size,
@@ -369,7 +369,7 @@ const TOP_FOLDERS: [&str; 10] = [
 ];
 
 /// The next value of a small deterministic generator.
-const fn next_random(seed: &mut u64) -> u64 {
+pub(crate) const fn next_random(seed: &mut u64) -> u64 {
     *seed = seed
         .wrapping_mul(6_364_136_223_846_793_005)
         .wrapping_add(1_442_695_040_888_963_407);

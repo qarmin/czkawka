@@ -83,7 +83,8 @@ fn tools_settings_about_and_the_bottom_panel_switch() {
     h.click("settings-ok").unwrap();
     assert_eq!(h.app().popup, None);
     h.send(Msg::Show(Screen::About));
-    assert!(h.rect("settings").is_err(), "the gear hides on the about screen");
+    assert!(h.rect("settings").is_ok(), "the gear stays on the about screen");
+    assert!(h.rect("logo").is_err(), "the small logo hides on the about screen");
     assert!(h.rect("actions").is_err(), "the about screen has no action buttons");
     h.click("left-toggle").unwrap();
     assert!(h.app().left_collapsed);
@@ -181,6 +182,32 @@ fn the_move_dialog_counts_the_selected_items() {
         .filter_map(|index| h.text(&format!("dialog-question-{index}")))
         .find(|line| line.contains(" items selected"));
     assert!(count.is_some(), "the move dialog lacks the selected items line");
+}
+
+#[test]
+fn the_options_of_the_move_dialog_line_up_on_one_left_edge() {
+    let mut h = harness(still(Tool::DuplicateFiles), (1100, 760));
+    h.click("select").unwrap();
+    h.click("select-menu-1").unwrap();
+    h.click("move").unwrap();
+    let lefts: Vec<f32> = ["copy", "preserve", "rename"]
+        .iter()
+        .filter_map(|word| {
+            let option = krokiet_zelazo::options::DialogOption::MOVE
+                .iter()
+                .find(|option| option.label().to_lowercase().contains(word))?;
+            let key = format!(
+                "dialog-option-{}-box",
+                krokiet_zelazo::settings::slug(&Switch::Dialog(*option).path())
+            );
+            h.rect(key.as_str()).ok().map(|rect| rect.x)
+        })
+        .collect();
+    assert_eq!(lefts.len(), 3, "all three options are shown");
+    assert!(
+        lefts.windows(2).all(|pair| (pair[0] - pair[1]).abs() < 0.5),
+        "{lefts:?}"
+    );
 }
 
 #[test]
@@ -994,5 +1021,111 @@ fn the_running_segment_of_an_unmeasured_stage_has_a_bar_that_slides_by_itself() 
     let id = h.app().scanning().unwrap().id;
     h.send(Msg::ScanProgress(Tool::DuplicateFiles, id, collecting()));
     h.node_json("tool-duplicate_files-slide-0").unwrap();
+    h.assert_clean();
+}
+
+#[test]
+fn the_search_settings_edit_the_viewed_scope_set_and_manage_sets() {
+    use krokiet_zelazo::settings::Section;
+    let mut h = harness(Krokiet::mock(), (1100, 900));
+    h.send(Msg::Open(Popup::Settings));
+    h.send(Msg::Section(Section::Search));
+    h.assert_clean();
+    for key in [
+        "set-new",
+        "set-duplicate",
+        "set-rename",
+        "set-included",
+        "set-excluded",
+        "set-minimum",
+        "set-maximum",
+    ] {
+        assert!(h.rect(key).is_ok(), "{key} in the Search settings");
+    }
+    assert!(h.rect("set-delete").is_ok() && h.rect("set-default").is_ok());
+    h.click("set-new").unwrap();
+    assert_eq!(
+        h.app().popup,
+        Some(Popup::FolderSetName(krokiet_zelazo::scope_ui::NameAction::New))
+    );
+    h.assert_clean();
+    h.send(Msg::ClosePopup);
+    assert_eq!(
+        h.app().popup,
+        Some(Popup::Settings),
+        "the name popup returns to the settings"
+    );
+    h.send(Msg::Scope(krokiet_zelazo::scope_ui::ScopeMsg::SetText(
+        krokiet_zelazo::scope::ScopeField::AllowedExtensions,
+        "jpg".to_owned(),
+    )));
+    assert_eq!(h.app().settings.scope.viewed_values().allowed_extensions, "jpg");
+    h.assert_clean();
+    assert!(
+        h.rect("set-allowed-extensions-reset").is_ok(),
+        "a changed value offers its reset"
+    );
+}
+
+#[test]
+fn presets_are_added_duplicated_and_deleted_from_the_general_settings() {
+    let mut h = harness(Krokiet::mock(), (1100, 900));
+    h.send(Msg::Open(Popup::Settings));
+    let regular = |h: &zelazo::test::Harness<Krokiet>| h.app().settings.presets.reserved();
+    let before = regular(&h);
+    h.click("preset-new").unwrap();
+    assert_eq!(regular(&h), before + 1);
+    h.click("preset-duplicate").unwrap();
+    assert_eq!(regular(&h), before + 2);
+    h.assert_clean();
+    h.click("preset-delete").unwrap();
+    assert_eq!(h.app().popup, Some(Popup::DeletePreset));
+    h.assert_clean();
+    h.click("dialog-ok").unwrap();
+    assert_eq!(h.app().popup, Some(Popup::Settings));
+    assert_eq!(regular(&h), before + 1);
+    assert_eq!(
+        h.app().settings.presets.names.last().map(String::as_str),
+        Some("CLI Folders")
+    );
+}
+
+#[test]
+fn a_changed_setting_shows_a_dot_and_blocks_switching_the_preset() {
+    use krokiet_zelazo::options::Search;
+    let mut h = harness(Krokiet::mock(), (1100, 900));
+    h.send(Msg::Open(Popup::Settings));
+    assert!(!h.app().settings.is_dirty());
+    h.send(Msg::Switch(Switch::Search(Search::Recursive)));
+    assert!(h.app().settings.is_dirty());
+    h.assert_clean();
+    h.send(Msg::Choose(krokiet_zelazo::options::Combo::Preset, 1));
+    assert_eq!(
+        h.app().settings.chosen_index(krokiet_zelazo::options::Combo::Preset),
+        0,
+        "the switch is refused"
+    );
+}
+
+#[test]
+fn a_file_type_icon_keeps_only_that_type_and_ctrl_flips_just_that_one() {
+    use czkawka_core::tools::disk_usage::category::FileCategory;
+    let mut h = harness(Krokiet::mock(), (1100, 760));
+    h.send(Msg::Show(Screen::Tool(Tool::FileSearch)));
+    let key = |category: FileCategory| format!("file-search-category-{}", category.index());
+    h.click(key(FileCategory::Audio).as_str()).unwrap();
+    let categories = h.app().file_search.params.categories;
+    assert!(categories.contains(FileCategory::Audio) && !categories.contains(FileCategory::Video));
+    h.click_with(
+        key(FileCategory::Video).as_str(),
+        zelazo::app::Modifiers {
+            ctrl: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let categories = h.app().file_search.params.categories;
+    assert!(categories.contains(FileCategory::Audio) && categories.contains(FileCategory::Video));
+    assert!(!categories.contains(FileCategory::Image));
     h.assert_clean();
 }

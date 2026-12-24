@@ -111,8 +111,8 @@ export component FileSearchView inherits Rectangle {
                 accent: chip.color;
                 active: chip.active;
                 tip: chip.name + " (" + chip.count_text + ")";
-                toggled => {
-                    FileSearchState.chip_toggled(index);
+                toggled(control) => {
+                    FileSearchState.chip_toggled(index, control);
                 }
             }
         }

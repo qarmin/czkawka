@@ -145,9 +145,13 @@ fn tools_header<Msg: Clone + 'static>(expanded: bool, msg: Msg) -> Element<Msg> 
         .child(text("help-tools-label", "Tools", tokens::BOLD, color::ON_SURFACE))
 }
 
+/// Where Krokiet's heading sits against its text, measured on its screenshot.
+const HEADING_TOP: f32 = 2.0;
+const HEADING_BOTTOM: f32 = 1.0;
+
 fn block<Msg>(key: &str, block: Block) -> Element<Msg> {
     let (content, typography, muted, indent, top, bar) = match block {
-        Block::Heading(content) => (content, tokens::HEADING, false, 0.0, 0.0, false),
+        Block::Heading(content) => (content, tokens::HEADING, false, 0.0, HEADING_TOP, false),
         Block::Paragraph(content) => (content, tokens::WRAPPED, false, 0.0, 0.0, false),
         Block::Bullet(content) => (content, tokens::WRAPPED, false, 10.0, 0.0, false),
         Block::Question(content) => (content, tokens::BOLD, false, 0.0, 8.0, false),
@@ -159,7 +163,11 @@ fn block<Msg>(key: &str, block: Block) -> Element<Msg> {
             left: indent,
             right: 0.0,
             top,
-            bottom: 0.0,
+            bottom: if matches!(block, Block::Heading(_)) {
+                HEADING_BOTTOM
+            } else {
+                0.0
+            },
         },
         shrink: 0.0,
         ..LayoutStyle::default()
@@ -276,7 +284,7 @@ pub fn view<Msg: Clone + Send + Sync + 'static>(
                     width: Dimension::Auto,
                     height: Dimension::Px(0.0),
                 },
-                overflow_y: Overflow::Scroll,
+                overflow_y: Overflow::ScrollHidden,
                 ..LayoutStyle::default()
             })
             .with_children(
@@ -307,7 +315,7 @@ pub fn view<Msg: Clone + Send + Sync + 'static>(
                         height: Dimension::Auto,
                     },
                     shrink: 0.0,
-                    overflow_y: Overflow::Scroll,
+                    overflow_y: Overflow::ScrollHidden,
                     ..LayoutStyle::default()
                 })
                 .with_children(list),
@@ -339,12 +347,8 @@ pub fn view<Msg: Clone + Send + Sync + 'static>(
             })
             .style(style(Some(fill), None, None))
     };
-    let title = bar("help-title", tokens::DIALOG_TITLE).child(text(
-        "help-title-text",
-        "Help",
-        typography::BODY,
-        color::ON_SURFACE,
-    ));
+    let title =
+        bar("help-title", tokens::DIALOG_TITLE).child(text("help-title-text", "Help", tokens::BOLD, color::ON_SURFACE));
     let footer = bar("help-footer", tokens::DIALOG_FOOTER)
         .layout(LayoutStyle {
             justify: Justify::End,

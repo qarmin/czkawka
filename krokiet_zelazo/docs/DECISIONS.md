@@ -18,7 +18,9 @@
 - The port reads and writes Krokiet's own files in the same layout, so both programs share the settings: the general file `config_general.json` (theme, language, scale, tool visibility, select popup choices, load flags, window size, default preset) and `config_preset_N.json` (the tool settings and paths). Why: a user can switch between the programs and keep what they set. Keys the port does not model are left alone when it writes, and every value is written with the type Krokiet reads.
 - What Krokiet has no place for goes to the port's own `krokiet_zelazo_preset_N.json` (every switch, column widths and locks, the preset name): the shared files must stay readable by Krokiet.
 - The general settings belong to no preset: loading or resetting a preset leaves them, as in Krokiet.
-- Closing the window saves the chosen preset and the general file; a start from the command line without `-p` uses the reserved preset (`CLI Folders`) and keeps `default_preset`, so a one-off folder never overwrites the user's preset.
+- Closing the window saves the chosen preset and the general file; a start from the command line without `-p` uses the reserved preset (`CLI Folders`, always the last entry of the list) and keeps `default_preset`, so a one-off folder never overwrites the user's preset.
+- The number of presets is variable as in Krokiet (3 regular ones by default, at most 50, then the reserved one); New, Duplicate and Delete shift the files `krokiet_zelazo_preset_N.json` and `config_preset_N.json`. A preset with unsaved changes (orange dots, as Krokiet's `ChangeDot`) cannot be switched away from until it is saved or loaded.
+- The scan scope (folders, excluded items, extensions, sizes) lives in named sets shared by all presets (`folder_sets`, `default_folder_set` of `config_general.json`), and a tool may have its own set or own values (`tool_scopes` of the preset file); the shown tool's folders and the text fields are its working copy and are flushed into the store on a tool change, on opening a popup, on save and on close (`scope_sync.rs`). Why: the same JSON as Krokiet, so both programs share the sets.
 
 ## Non-goals
 

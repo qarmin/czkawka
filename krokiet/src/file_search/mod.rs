@@ -27,7 +27,7 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::{
     FileSearchChip, FileSearchColumn, FileSearchState, MainWindow, PopupRequest, SelectMode,
-    disk_usage::{category_color, category_name},
+    disk_usage::category_name,
     file_search::{
         model::{ClickMode, FileSearchModel},
         worker::{Job, Outcome},
@@ -181,7 +181,10 @@ impl FileSearchView {
                     .unwrap_or_default()
                     .to_string()
                     .into(),
-                color: category_color(category),
+                color: {
+                    let [red, green, blue] = category.filter_color();
+                    slint::Color::from_rgb_u8(red, green, blue)
+                },
                 active: selected.contains(category),
             })
             .collect::<Vec<_>>();
@@ -229,14 +232,14 @@ fn connect_filter_callbacks(app: &MainWindow) {
     });
 
     let weak = app.as_weak();
-    state.on_chip_toggled(move |index| {
+    state.on_chip_toggled(move |index, control| {
         let app = weak.upgrade().expect("MainWindow dropped while callback is still live");
         with_view(|view| {
             if let Some(&category) = usize::try_from(index)
                 .ok()
                 .and_then(|index| FileCategory::ALL.get(index))
             {
-                view.categories.set(view.categories.get().toggled(category));
+                view.categories.set(view.categories.get().clicked(category, control));
                 view.rebuild_chips();
                 view.refilter(&app);
             }

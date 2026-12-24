@@ -540,12 +540,12 @@ fn a_saved_preset_comes_back_with_switches_choices_and_texts() {
     assert_eq!(fresh.tab_widths.get("big_files"), Some(&vec![35.0, 100.0]));
     assert_eq!(fresh.tab_locks.get("big_files"), Some(&vec![0, 2]));
     assert!(!persist::load(&mut fresh, 8).unwrap(), "an unsaved preset");
-    let referenced = PathEntry {
-        reference: true,
-        ..PathEntry::new("/photos")
+    let folders = krokiet_zelazo::scope::FolderScope {
+        included: vec!["/docs".into(), "/photos".into()],
+        referenced: vec!["/photos".into()],
+        excluded: vec!["/proc".into()],
     };
-    krokiet_zelazo::krokiet_config::write_paths(0, &[PathEntry::new("/docs"), referenced], &[PathEntry::new("/proc")])
-        .unwrap();
+    krokiet_zelazo::krokiet_config::write_paths(0, &folders).unwrap();
     let (included, excluded) = krokiet_zelazo::krokiet_config::read_paths(0).unwrap();
     assert_eq!(
         included
@@ -1063,7 +1063,10 @@ fn a_start_from_the_command_line_without_a_preset_uses_the_reserved_one_and_keep
     let _guard = GENERAL_FILE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let root = directory("reserved_preset");
     let mut app = Krokiet::real();
-    app.settings.choices.insert(Combo::Preset, 4);
+    app.settings.choices.insert(Combo::Preset, 2);
+    app.settings.presets.default = 2;
+    let reserved = app.settings.presets.reserved();
+    base_config::write(&app.settings).unwrap();
     app.apply_cli(&CliResult {
         included_items: vec![root.to_string_lossy().into_owned()],
         excluded_items: Vec::new(),
@@ -1073,11 +1076,13 @@ fn a_start_from_the_command_line_without_a_preset_uses_the_reserved_one_and_keep
         start_scan: false,
         exit_after_scan: false,
     });
-    assert_eq!(app.settings.chosen_index(Combo::Preset), 10);
+    assert_eq!(app.settings.chosen_index(Combo::Preset), reserved);
     app.window = Some((700, 500));
     app.on_close();
-    assert_eq!(base_config::startup_preset(), Some(4));
-    let (included, _) = krokiet_zelazo::krokiet_config::read_paths(10).unwrap();
+    let mut reloaded = krokiet_zelazo::settings::SettingsState::default();
+    base_config::load_preset_list(&mut reloaded);
+    assert_eq!(reloaded.presets.default, 2);
+    let (included, _) = krokiet_zelazo::krokiet_config::read_paths(reserved).unwrap();
     assert_eq!(included[0].path, root.to_string_lossy());
 }
 

@@ -94,3 +94,6 @@ zelazo rev d0e8133: `HarnessCore::hovered_at` and `hover` return no node over a 
 
 ### 5.20 A view cannot read the scale factor of its window
 zelazo rev d0e8133: `ViewCx` has no device pixel ratio (only the harness has `scale_factor`), so the Disk Usage treemap, a picture painted by the port for the size of its box, is made for 1x pixels and is soft on a hidpi window (`TODO.md`, Millions of items). Workaround: none. A `ViewCx::scale_factor()` would let the port paint the picture at the real resolution. Status: to report (missing API).
+
+### 5.21 A combo box changes only its border when pressed
+zelazo rev decabda (`zelazo-scene` `builder/states.rs`): for `Role::ComboBox` and `Role::TextInput` the `-hover` and `-pressed` variants apply to the border only, so the combo boxes of `krokiet.toml` never show `combo_fill-pressed` (Krokiet fills a pressed combo box with a darker grey). Workaround: none, the pressed fill stays as at rest (`widget_gallery_1`). Status: to report (a way for a widget to ask for the fill variant too).

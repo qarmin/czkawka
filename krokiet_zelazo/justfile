@@ -26,6 +26,13 @@ shot *args:
     mkdir -p tmp/screens
     cargo run -- --mock --png tmp/screens/krokiet_zelazo.png {{args}}
 
+# pictures of the newest features for release notes (tmp/release/krokiet_zelazo/<theme>)
+[group('run')]
+release-shots:
+    cargo build
+    bash scripts/release_shots.sh tmp/release/krokiet_zelazo/dark dark
+    bash scripts/release_shots.sh tmp/release/krokiet_zelazo/light light
+
 # one page (0 to 4) of the widget gallery into tmp/screens: every widget in every state
 [group('run')]
 gallery page="0":
@@ -122,3 +129,8 @@ setup:
     command -v samply >/dev/null || cargo install samply
     command -v cargo-upgrade >/dev/null || cargo install cargo-edit
     just doctor
+
+release-shots-all:
+    cargo build
+    cargo build -p cedinia --manifest-path ../Cargo.toml
+    bash scripts/release_shots_all.sh

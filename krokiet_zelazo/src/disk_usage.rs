@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use czkawka_core::tools::disk_usage::category::click_category;
 use krokiet_zelazo_widgets::{
     controls::{absolute, fixed, text},
     table::elide,
@@ -24,7 +25,7 @@ use crate::{
     disk_tree::{Area, Category, Node, TreemapOptions},
 };
 
-const SELECTION_LINE: f32 = 22.0;
+const SELECTION_LINE: f32 = 17.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -145,12 +146,19 @@ impl DiskState {
         self.tree.as_ref().map(|tree| tree.descend(&self.zoom).name.as_str())
     }
 
-    pub fn toggle_type(&mut self, category: Category) {
-        if let Some(at) = self.hidden_types.iter().position(|hidden| *hidden == category) {
-            self.hidden_types.remove(at);
-        } else {
-            self.hidden_types.push(category);
-        }
+    /// A click on a file type: without `additive` (Ctrl) only that type stays shown, with it that type alone flips, and a
+    /// result with no type shown shows every one.
+    pub fn click_type(&mut self, category: Category, additive: bool) {
+        let Some(index) = Category::TYPES.iter().position(|other| *other == category) else {
+            return;
+        };
+        let mut shown = Category::TYPES.map(|other| !self.hidden_types.contains(&other));
+        click_category(&mut shown, index, additive);
+        self.hidden_types = Category::TYPES
+            .into_iter()
+            .zip(shown)
+            .filter_map(|(other, on)| (!on).then_some(other))
+            .collect();
     }
 }
 
@@ -415,17 +423,27 @@ mod tests {
     }
 
     #[test]
-    fn a_type_button_hides_and_shows_the_files_of_that_type() {
+    fn ctrl_click_on_a_type_button_hides_and_shows_the_files_of_that_type() {
         let mut state = DiskState {
             tree: Some(disk_tree::sample()),
             ..DiskState::default()
         };
         let whole = state.shown().unwrap().size;
-        state.toggle_type(Category::Image);
+        state.click_type(Category::Image, true);
         assert!(state.shown().unwrap().size < whole);
         assert_eq!(state.tree.as_ref().unwrap().size, whole);
-        state.toggle_type(Category::Image);
+        state.click_type(Category::Image, true);
         assert_eq!(state.shown().unwrap().size, whole);
+    }
+
+    #[test]
+    fn a_plain_click_on_a_type_keeps_only_that_type() {
+        let mut state = DiskState::default();
+        state.click_type(Category::Image, false);
+        assert_eq!(state.hidden_types.len(), Category::TYPES.len() - 1);
+        assert!(!state.hidden_types.contains(&Category::Image));
+        state.click_type(Category::Image, false);
+        assert!(state.hidden_types.is_empty());
     }
 
     #[test]

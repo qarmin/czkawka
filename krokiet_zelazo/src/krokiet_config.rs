@@ -12,6 +12,7 @@ use crate::{
     data::Tool,
     disk_detail::{DetailSlider, DiskView},
     options::{Combo, Search, SubCheck, Switch, TextField, ToolOption},
+    scope::FolderScope,
     settings::SettingsState,
 };
 
@@ -107,12 +108,19 @@ const TEXTS: [(TextField, &str); 3] = [
     (TextField::ExcludedExtensions, "excluded_extensions"),
 ];
 
+const MINIMUM_SIZE_KEY: &str = "minimum_file_size";
+const MAXIMUM_SIZE_KEY: &str = "maximum_file_size";
+const EXCLUDED_ITEMS_KEY: &str = "excluded_items";
+const ALLOWED_EXTENSIONS_KEY: &str = "allowed_extensions";
+const EXCLUDED_EXTENSIONS_KEY: &str = "excluded_extensions";
+const TOOL_SCOPES_KEY: &str = "tool_scopes";
+
 const CHOICES: [(Combo, &str); 2] = [
     (Combo::VideoPreset, "similar_videos_visual_preset_index"),
     (Combo::AudioPreset, "similar_videos_audio_preset_index"),
 ];
 
-fn file(preset: usize) -> Option<PathBuf> {
+pub(crate) fn file(preset: usize) -> Option<PathBuf> {
     crate::backend::init_paths(None);
     get_config_cache_path().map(|paths| paths.config_folder.join(format!("config_preset_{preset}.json")))
 }
@@ -123,18 +131,49 @@ fn export(state: &SettingsState, object: &mut Map<String, Value>) {
         object.insert(key.to_owned(), Value::Bool(state.is_on(switch)));
     }
     for (field, key) in NUMBERS {
+        if SCOPE_FIELDS.contains(&field) {
+            continue;
+        }
         if let Some(number) = state.number::<i64>(field) {
             let clamped = number.clamp(i64::from(i32::MIN), i64::from(i32::MAX));
             object.insert(key.to_owned(), Value::from(clamped));
         }
     }
-    for (field, key) in TEXTS {
-        object.insert(key.to_owned(), Value::String(state.text(field)));
-    }
+    export_scope(state, object);
     for (combo, key) in CHOICES {
         object.insert(key.to_owned(), Value::from(state.chosen_index(combo)));
     }
     export_disk(&state.disk_view, object);
+}
+
+const SCOPE_FIELDS: [TextField; 5] = [
+    TextField::MinimumSize,
+    TextField::MaximumSize,
+    TextField::ExcludedItems,
+    TextField::AllowedExtensions,
+    TextField::ExcludedExtensions,
+];
+
+/// The scope values of the default set, as Krokiet's preset files keep them, and the overrides of the tools.
+fn export_scope(state: &SettingsState, object: &mut Map<String, Value>) {
+    let values = state.scope.default_values();
+    object.insert(MINIMUM_SIZE_KEY.to_owned(), Value::from(values.minimum_file_size));
+    object.insert(MAXIMUM_SIZE_KEY.to_owned(), Value::from(values.maximum_file_size));
+    object.insert(EXCLUDED_ITEMS_KEY.to_owned(), Value::String(values.excluded_items));
+    object.insert(
+        ALLOWED_EXTENSIONS_KEY.to_owned(),
+        Value::String(values.allowed_extensions),
+    );
+    object.insert(
+        EXCLUDED_EXTENSIONS_KEY.to_owned(),
+        Value::String(values.excluded_extensions),
+    );
+    let overrides = state.scope.persisted_overrides();
+    if overrides.is_empty() {
+        object.remove(TOOL_SCOPES_KEY);
+    } else if let Ok(value) = serde_json::to_value(overrides) {
+        object.insert(TOOL_SCOPES_KEY.to_owned(), value);
+    }
 }
 
 /// Krokiet keeps the Disk Usage view in one nested object next to settings this port does not have.
@@ -205,6 +244,13 @@ fn import(state: &mut SettingsState, object: &Map<String, Value>) {
             state.choices.insert(combo, index as usize);
         }
     }
+    if let Some(overrides) = object
+        .get(TOOL_SCOPES_KEY)
+        .and_then(|value| serde_json::from_value(value.clone()).ok())
+    {
+        state.scope.overrides = overrides;
+        state.scope.add_tool_defaults();
+    }
     import_disk(&mut state.disk_view, object);
 }
 
@@ -258,18 +304,21 @@ fn strings(object: &Map<String, Value>, key: &str) -> Option<Vec<String>> {
     )
 }
 
-/// Writes the included, referenced and excluded folders into the preset file next to the settings.
-pub fn write_paths(preset: usize, included: &[PathEntry], excluded: &[PathEntry]) -> Result<(), String> {
+/// Writes the included, referenced and excluded folders of the default set into the preset file next to the settings.
+pub fn write_paths(preset: usize, folders: &FolderScope) -> Result<(), String> {
     let path = file(preset).ok_or("No configuration folder")?;
     let mut object = read(preset).unwrap_or_default();
-    let paths =
-        |entries: Vec<&PathEntry>| Value::from(entries.iter().map(|entry| entry.path.clone()).collect::<Vec<_>>());
-    object.insert(INCLUDED_KEY.to_owned(), paths(included.iter().collect()));
-    object.insert(
-        REFERENCED_KEY.to_owned(),
-        paths(included.iter().filter(|entry| entry.reference).collect()),
-    );
-    object.insert(EXCLUDED_KEY.to_owned(), paths(excluded.iter().collect()));
+    let paths = |paths: &[PathBuf]| {
+        Value::from(
+            paths
+                .iter()
+                .map(|path| path.to_string_lossy().into_owned())
+                .collect::<Vec<_>>(),
+        )
+    };
+    object.insert(INCLUDED_KEY.to_owned(), paths(&folders.included));
+    object.insert(REFERENCED_KEY.to_owned(), paths(&folders.referenced));
+    object.insert(EXCLUDED_KEY.to_owned(), paths(&folders.excluded));
     let json = serde_json::to_string_pretty(&object).map_err(|error| error.to_string())?;
     std::fs::write(&path, json).map_err(|error| format!("Cannot write {}: {error}", path.display()))
 }
@@ -314,8 +363,16 @@ mod tests {
     fn what_is_exported_is_imported_and_other_keys_are_left_alone() {
         let mut state = SettingsState::default();
         state.flip(Switch::Search(Search::Recursive));
-        state.texts.insert(TextField::MinimumSize, "99".to_owned());
-        state.texts.insert(TextField::ExcludedItems, "*/x/*".to_owned());
+        let default = state.scope.default_set.clone();
+        let index = state.scope.set_index(&default).unwrap();
+        state.scope.sets[index].values.minimum_file_size = 99;
+        state.scope.sets[index].values.excluded_items = "*/x/*".to_owned();
+        state
+            .scope
+            .overrides
+            .entry("big_files".to_owned())
+            .or_default()
+            .allowed_extensions = Some("mp3".to_owned());
         let mut object = Map::new();
         object.insert("included_paths".to_owned(), Value::from(vec!["/home"]));
         export(&state, &mut object);
@@ -328,6 +385,11 @@ mod tests {
         );
         assert_eq!(fresh.text(TextField::MinimumSize), "99");
         assert_eq!(fresh.text(TextField::ExcludedItems), "*/x/*");
+        assert_eq!(object[TOOL_SCOPES_KEY]["big_files"]["allowed_extensions"], "mp3");
+        assert_eq!(
+            fresh.scope.overrides["big_files"].allowed_extensions.as_deref(),
+            Some("mp3")
+        );
     }
 
     #[test]

@@ -89,9 +89,9 @@ pub fn view(cx: &ViewCx) -> Element<Msg> {
         .layout(LayoutStyle {
             direction: FlexDirection::Column,
             padding: zelazo::ir::Edges {
-                top: 1.0,
+                top: 3.0,
                 right: 0.0,
-                bottom: 11.0,
+                bottom: 9.0,
                 left: 0.0,
             },
             shrink: 0.0,
@@ -111,7 +111,7 @@ pub fn view(cx: &ViewCx) -> Element<Msg> {
             13.0,
             text(
                 "about-motto",
-                "This program is free to use and will always be. See the MIT License for details.",
+                "This program is free to use and will always be. See the MIT/GPL License for details.",
                 typography::BODY,
                 color::ON_SURFACE,
             ),

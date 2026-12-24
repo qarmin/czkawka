@@ -112,8 +112,8 @@ export component DiskUsageView inherits Rectangle {
                     accent: category.color;
                     active: category.enabled;
                     tip: category.name;
-                    toggled => {
-                        DiskUsageState.category_toggled(index, !category.enabled);
+                    toggled(control) => {
+                        DiskUsageState.category_clicked(index, control);
                     }
                 }
             }

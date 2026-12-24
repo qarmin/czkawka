@@ -588,12 +588,16 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
                 .border_width(crate::confirm::DIALOG_BORDER_WIDTH),
         )
         .on_key(|key, _| (key == Key::Escape).then_some(Msg::ClosePopup))
-        .child(bar("custom-title", tokens::DIALOG_TITLE, 34.0).child(text(
-            "custom-title-text",
-            "Custom Select / Unselect",
-            typography::BODY,
-            color::ON_SURFACE,
-        )))
+        .child(
+            bar("custom-title", tokens::DIALOG_TITLE, 34.0)
+                .child(text(
+                    "custom-title-text",
+                    "Custom Select / Unselect",
+                    tokens::BOLD,
+                    color::ON_SURFACE,
+                ))
+                .child(crate::confirm::close_in_title("custom-close")),
+        )
         .child(header)
         .child(
             Element::container("custom-columns")

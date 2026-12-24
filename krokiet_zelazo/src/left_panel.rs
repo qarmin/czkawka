@@ -74,7 +74,7 @@ fn toggle(collapsed: bool) -> Element<Msg> {
         )
 }
 
-fn tool_icon(tool: Tool) -> Icon {
+pub(crate) fn tool_icon(tool: Tool) -> Icon {
     match tool {
         Tool::DuplicateFiles => Icon::ToolDuplicates,
         Tool::EmptyFolders => Icon::ToolEmptyFolders,
@@ -129,20 +129,28 @@ fn progress_line(key: &str, stage: &Stage, (width, height): (f32, f32)) -> Eleme
                     .style(style(Some(color::ACCENT), None, Some(tokens::PROGRESS_LINE_RADIUS))),
             );
         if at == stage.index && stage.indeterminate {
-            line = line.child(sliding_bar(&format!("{key}-slide-{at}"), left, segment));
+            line = line.child(
+                Element::container(format!("{key}-slide-box-{at}"))
+                    .layout(LayoutStyle {
+                        overflow_x: Overflow::Clip,
+                        ..absolute(left, 0.0, segment, 2.0)
+                    })
+                    .child(sliding_bar(&format!("{key}-slide-{at}"), segment)),
+            );
         }
     }
     line
 }
 
 /// A bar that slides through the box of the running segment, moved by the window's animator (no message, no view).
-fn sliding_bar(key: &str, left: f32, segment: f32) -> Element<Msg> {
+/// The pass starts and ends outside the box, so the box around it clips.
+fn sliding_bar(key: &str, segment: f32) -> Element<Msg> {
     let bar = Polyline::new(vec![[0.0, 0.5], [INDETERMINATE_SHARE, 0.5]], 2.0)
         .in_box()
         .butt()
         .spinning(Spin::sliding(SLIDE_PASS_MS, SLIDE_STEPS));
     Element::line(key.to_owned(), bar)
-        .layout(absolute(left, 0.0, segment, 2.0))
+        .layout(absolute(0.0, 0.0, segment, 2.0))
         .style(Style {
             foreground: Some(Token::new(color::ACCENT)),
             ..Style::default()
@@ -153,6 +161,12 @@ fn tool_item(app: &Krokiet, tool: Tool, chosen: bool, width: f32) -> Element<Msg
     let done = !chosen && app.unseen.contains(&tool);
     let has_results = match tool {
         Tool::DiskUsage => app.disk.tree.is_some(),
+        // The filter may hide every entry, the scan still found them
+        Tool::FileSearch => app
+            .file_search
+            .table
+            .as_ref()
+            .is_some_and(|table| table.0.len() > app.file_search.removed),
         _ => app.results.get(&tool).is_some_and(|rows| !rows.is_empty()),
     };
     tool_tab_sized(
@@ -258,50 +272,49 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
             ..LayoutStyle::default()
         })
         .child(toggle(false));
-    if app.screen != Screen::About {
-        header = header
-            .child(
-                with_tooltip(
-                    cx,
-                    "help",
-                    help_icon("help", TOGGLE, Msg::Open(crate::Popup::Help)).layout(LayoutStyle {
-                        align_items: Align::Center,
-                        justify: Justify::Center,
-                        size: fixed(TOGGLE, TOGGLE),
-                        ..LayoutStyle::default()
-                    }),
-                    tr(TIP_HELP),
-                )
-                .layout(LayoutStyle {
-                    direction: FlexDirection::Column,
-                    ..absolute(0.0, TOGGLE + SPACING, TOGGLE, TOGGLE)
+    header = header
+        .child(
+            with_tooltip(
+                cx,
+                "help",
+                help_icon("help", TOGGLE, Msg::Open(crate::Popup::Help)).layout(LayoutStyle {
+                    align_items: Align::Center,
+                    justify: Justify::Center,
+                    size: fixed(TOGGLE, TOGGLE),
+                    ..LayoutStyle::default()
                 }),
+                tr(TIP_HELP),
             )
-            .child(
-                Element::new("logo", Role::Button)
-                    .named("About Krokiet")
-                    .layout(absolute((width - LOGO) / 2.0, (LOGO_AREA - LOGO) / 2.0, LOGO, LOGO))
-                    .cursor(Cursor::Pointer)
-                    .on_press(Msg::Show(Screen::About))
-                    .child(
-                        Element::image("logo-image", source(Icon::LogoFlag, LOGO))
-                            .layout(absolute(0.0, 0.0, LOGO, LOGO)),
-                    ),
+            .layout(LayoutStyle {
+                direction: FlexDirection::Column,
+                ..absolute(0.0, TOGGLE + SPACING, TOGGLE, TOGGLE)
+            }),
+        )
+        .child(
+            framed_icon_button(
+                "settings",
+                Icon::Settings,
+                SETTINGS_BUTTON,
+                Msg::Open(crate::Popup::Settings),
             )
-            .child(
-                framed_icon_button(
-                    "settings",
-                    Icon::Settings,
-                    SETTINGS_BUTTON,
-                    Msg::Open(crate::Popup::Settings),
-                )
-                .layout(centered(absolute(
-                    width - SETTINGS_BUTTON,
-                    0.0,
-                    SETTINGS_BUTTON,
-                    SETTINGS_BUTTON,
-                ))),
-            );
+            .layout(centered(absolute(
+                width - SETTINGS_BUTTON,
+                0.0,
+                SETTINGS_BUTTON,
+                SETTINGS_BUTTON,
+            ))),
+        );
+    if app.screen != Screen::About {
+        header = header.child(
+            Element::new("logo", Role::Button)
+                .named("About Krokiet")
+                .layout(absolute((width - LOGO) / 2.0, (LOGO_AREA - LOGO) / 2.0, LOGO, LOGO))
+                .cursor(Cursor::Pointer)
+                .on_press(Msg::Show(Screen::About))
+                .child(
+                    Element::image("logo-image", source(Icon::LogoFlag, LOGO)).layout(absolute(0.0, 0.0, LOGO, LOGO)),
+                ),
+        );
     }
     if let Screen::Tool(tool) = app.screen
         && crate::tool_options::has_settings(tool)

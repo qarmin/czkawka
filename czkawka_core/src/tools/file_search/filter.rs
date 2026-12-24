@@ -2,7 +2,7 @@ use rayon::prelude::*;
 use regex::{Regex, RegexBuilder};
 
 use crate::tools::{
-    disk_usage::category::{CATEGORY_COUNT, FileCategory},
+    disk_usage::category::{CATEGORY_COUNT, FileCategory, click_category},
     file_search::entry::EntryTable,
 };
 
@@ -28,6 +28,19 @@ impl CategorySet {
 
     pub const fn toggled(self, category: FileCategory) -> Self {
         Self(self.0 ^ (1 << category as u16))
+    }
+
+    /// The set after a click on a category icon, see [`click_category`].
+    pub fn clicked(self, category: FileCategory, additive: bool) -> Self {
+        let mut enabled = FileCategory::ALL.map(|other| self.contains(other));
+        click_category(&mut enabled, category as usize, additive);
+        if enabled.iter().all(|on| *on) {
+            return Self::default();
+        }
+        FileCategory::ALL
+            .iter()
+            .zip(enabled)
+            .fold(Self::default(), |set, (other, on)| set.with(*other, on))
     }
 
     pub const fn with(self, category: FileCategory, enabled: bool) -> Self {

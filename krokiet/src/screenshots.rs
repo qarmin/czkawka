@@ -84,7 +84,20 @@ enum Action {
     About,
     LeftPanelCollapsed,
     Gallery(usize),
+    Compare(i32, usize),
 }
+
+/// The compare view: the screenshot name, the mode (`ImageCompareOverlay.shot_mode`) and how many groups forward from the first it opens.
+const COMPARES: [(&str, i32, usize); 8] = [
+    ("plain", 0, 0),
+    ("info", 1, 0),
+    ("diff", 2, 0),
+    ("split", 3, 0),
+    ("transparent", 4, 0),
+    ("diff_other_resolution", 2, 1),
+    ("info_other_resolution", 1, 1),
+    ("split_third_group", 3, 2),
+];
 
 struct Step {
     name: String,
@@ -101,6 +114,12 @@ fn steps() -> Vec<Step> {
         steps.push(Step {
             name: format!("tool_settings__{key}"),
             action: Action::ToolSettings(tab),
+        });
+    }
+    for (name, mode, groups_forward) in COMPARES {
+        steps.push(Step {
+            name: format!("compare__{name}"),
+            action: Action::Compare(mode, groups_forward),
         });
     }
     for (name, open, tab) in POPUPS {
@@ -132,6 +151,7 @@ fn select_tab(app: &MainWindow, tab: ActiveTab) {
 }
 
 fn run(app: &MainWindow, action: Action) -> Option<Gallery> {
+    app.global::<GuiState>().set_compare_visible(false);
     app.invoke_shot_close();
     Gallery::end(app);
     app.global::<GuiState>().set_left_panel_collapsed(false);
@@ -162,6 +182,11 @@ fn run(app: &MainWindow, action: Action) -> Option<Gallery> {
             app.global::<GuiState>().set_left_panel_collapsed(true);
         }
         Action::Gallery(page) => return Some(Gallery::begin(app, page)),
+        Action::Compare(mode, _) => {
+            select_tab(app, ActiveTab::SimilarImages);
+            app.set_shot_compare_mode(mode);
+            app.invoke_scan_starting(ActiveTab::SimilarImages);
+        }
     }
     None
 }
@@ -203,6 +228,8 @@ pub fn start(app: &MainWindow) -> Option<Timer> {
     }
     let mut at = 0;
     let mut started: Option<Instant> = None;
+    let mut compare_opened = false;
+    let mut forward_done = 0;
     let mut gallery: Option<Gallery> = None;
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, TICK, move || {
@@ -225,6 +252,24 @@ pub fn start(app: &MainWindow) -> Option<Timer> {
             return;
         }
         let scanning = matches!(step.action, Action::ScanTool(_));
+        if let (Action::Compare(..), false) = (step.action, compare_opened) {
+            if since.elapsed() >= MINIMUM_SCAN && !any_scan_running(&app) && since.elapsed() >= SETTLE {
+                app.global::<Callabler>().invoke_compare_open();
+                forward_done = 0;
+                compare_opened = true;
+                started = Some(Instant::now());
+            }
+            return;
+        }
+        if let Action::Compare(_, groups_forward) = step.action
+            && forward_done < groups_forward
+            && since.elapsed() >= SETTLE
+        {
+            app.global::<Callabler>().invoke_compare_next_group();
+            forward_done += 1;
+            started = Some(Instant::now());
+            return;
+        }
         let ready = if scanning {
             since.elapsed() >= MINIMUM_SCAN && !any_scan_running(&app) && since.elapsed() >= SETTLE
         } else {
@@ -234,6 +279,7 @@ pub fn start(app: &MainWindow) -> Option<Timer> {
             save(&app, &directory, &step.name);
             at += 1;
             started = None;
+            compare_opened = false;
         }
     });
     Some(timer)

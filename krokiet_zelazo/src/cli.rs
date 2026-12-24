@@ -26,10 +26,10 @@ pub const USAGE: &str = "usage:
     1 000 000, 0 for the small sample; also in the duplicates' tool settings: Mock results)
   --capture DIR    with a window: writes the messages handled (what was clicked or typed, with how long each took) and every frame with its stage times into DIR; `just capture` also profiles it
   --real    with --stdio, --mcp or --png: the real application instead of the mock (the explorer always uses the mock)
-  krokiet_zelazo --png FILE [--tool N | --state NAME] [--window WxH]
+  krokiet_zelazo --png FILE [--tool N | --state NAME] [--light] [--window WxH]
     one picture after a scan of tool N (0 to 15, default 0), or of a state named as the screenshots of the original:
     start, duplicates, row_selected, checked, select_popup, context_menu, delete_popup, sort_popup, info_panel,
-    empty_folders, big_files, empty_files, settings, settings_search, settings_tools, settings_cache, tool_settings, scanning, disk_usage, disk_usage_scanned, disk_rings, disk_zoomed, about, diagnostic, compare
+    empty_folders, big_files, empty_files, settings, settings_search, settings_tools, settings_cache, tool_settings, scanning, disk_usage, disk_usage_scanned, disk_rings, disk_zoomed, about, diagnostic, compare, scope, scope_overridden, settings_changed, folder_set_name
   krokiet_zelazo --stdio | --mcp [--window WxH]    control protocol on stdin and stdout
   krokiet_zelazo --png FILE --gallery PAGE
     the widget gallery, every widget in every state, one of its pages (0 to 4); also with --stdio, --explore
@@ -74,6 +74,7 @@ zelazo::ir::named_enum! {
         State => "--state",
         Results => "--results",
         Mock => "--mock",
+        Light => "--light",
         Real => "--real",
         ListStates => "--list-states",
         Gallery => "--gallery",
@@ -89,6 +90,7 @@ struct Options {
     results: Option<usize>,
     list_states: bool,
     mock: bool,
+    light: bool,
     real: bool,
     gallery: Option<usize>,
     capture: Option<std::path::PathBuf>,
@@ -128,6 +130,7 @@ fn parse(args: impl IntoIterator<Item = String>) -> Result<Options, CliError> {
             Flag::Results => options.results = Some(cli::parsed(&arg, &mut args)?),
             Flag::ListStates => options.list_states = true,
             Flag::Mock => options.mock = true,
+            Flag::Light => options.light = true,
             Flag::Real => options.real = true,
             Flag::Capture => options.capture = Some(std::path::PathBuf::from(cli::value(&arg, &mut args)?)),
             Flag::Gallery => {
@@ -252,6 +255,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
         ));
     }
     let real = options.real;
+    let light = options.light;
     let film = matches!(mode, Mode::Film(_));
     let start = || {
         let app = match state {
@@ -272,6 +276,14 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
             None if real => Krokiet::real(),
             None => still(tool),
         };
+        if light {
+            let mut app = app;
+            drop(app.update(Msg::Switch(Switch::General(General::DarkTheme))));
+            return Harness::new(app)
+                .size(size.0, size.1)
+                .theme(krokiet_zelazo_widgets::theme(false))
+                .assets(icons::assets().or(crate::compare_images::store().clone().or(crate::pictures::pictures())));
+        }
         harness(app, size)
     };
     match mode {

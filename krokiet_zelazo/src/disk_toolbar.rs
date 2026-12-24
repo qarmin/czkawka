@@ -84,9 +84,9 @@ pub(crate) fn toolbar(cx: &ViewCx, state: &DiskState, view: &DiskView) -> Elemen
             button(key, None, label, true, Msg::DiskMode(target))
         }
     };
-    let types = Category::TYPES.iter().map(|category| {
+    let types = Category::TYPES.into_iter().map(|category| {
         let icon = category.icon();
-        let enabled = !state.hidden_types.contains(category);
+        let enabled = !state.hidden_types.contains(&category);
         let key = format!("disk-type-{icon}");
         let button = Element::new(key.clone(), Role::Button)
             .named(icon.as_str())
@@ -99,7 +99,7 @@ pub(crate) fn toolbar(cx: &ViewCx, state: &DiskState, view: &DiskView) -> Elemen
             })
             .style(style(None, None, Some(radius::SM)))
             .cursor(Cursor::Pointer)
-            .on_press(Msg::DiskType(*category))
+            .on_pointer_down(move |press| Msg::DiskType(category, press.modifiers.ctrl))
             .child(colored_icon(
                 format!("{key}-icon"),
                 icon,

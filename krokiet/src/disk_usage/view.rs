@@ -10,7 +10,7 @@ use std::{
 };
 
 use czkawka_core::tools::disk_usage::{
-    category::{CATEGORY_COUNT, FileCategory},
+    category::{CATEGORY_COUNT, FileCategory, click_category as click_category_in},
     extensions::items_with_extension,
     layout::{Layout, LayoutKind, LayoutOptions},
 };
@@ -596,16 +596,21 @@ pub(super) fn after_category_change(app: &MainWindow, context: &Arc<ChartContext
     refresh_after_zoom(app, context);
 }
 
-pub(super) fn set_category_enabled(app: &MainWindow, index: i32, enabled: bool) {
+pub(super) fn click_category(app: &MainWindow, index: i32, additive: bool) {
     let categories = app.global::<DiskUsageState>().get_categories();
-    let Ok(row) = usize::try_from(index) else {
+    let Ok(index) = usize::try_from(index) else {
         return;
     };
-    let Some(mut category) = categories.row_data(row) else {
-        return;
-    };
-    category.enabled = enabled;
-    categories.set_row_data(row, category);
+    let mut enabled = categories.iter().map(|category| category.enabled).collect::<Vec<_>>();
+    click_category_in(&mut enabled, index, additive);
+    for (row, on) in enabled.into_iter().enumerate() {
+        if let Some(mut category) = categories.row_data(row)
+            && category.enabled != on
+        {
+            category.enabled = on;
+            categories.set_row_data(row, category);
+        }
+    }
 }
 
 pub(crate) fn ensure_categories(app: &MainWindow) {
