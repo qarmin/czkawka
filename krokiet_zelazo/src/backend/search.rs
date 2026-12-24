@@ -9,31 +9,23 @@ use czkawka_core::{
 };
 
 use super::{Context, ScanOutput, SharedTable, messages_of};
-use crate::{
-    data::Tool,
-    options::{Combo, SubCheck, Switch},
-};
+use crate::{data::Tool, options::Combo};
 
 pub fn file_search(context: &Context<'_>) -> ScanOutput {
     let request = context.request;
-    let on = |check| request.on(Switch::Sub(Tool::FileSearch, check));
-    let params = FileSearchParameters {
-        ignore_excluded_items: on(SubCheck::IgnoreExcludedItems),
-        ignore_excluded_directories: on(SubCheck::IgnoreExcludedFolders),
-        ..FileSearchParameters::new(
-            request
-                .settings
-                .pick(
-                    Combo::FileSearchDetection,
-                    [
-                        ContentDetection::ExtensionOnly,
-                        ContentDetection::LargeFiles,
-                        ContentDetection::AllFiles,
-                    ],
-                )
-                .unwrap_or_default(),
-        )
-    };
+    let params = FileSearchParameters::new(
+        request
+            .settings
+            .pick(
+                Combo::FileSearchDetection,
+                [
+                    ContentDetection::ExtensionOnly,
+                    ContentDetection::LargeFiles,
+                    ContentDetection::AllFiles,
+                ],
+            )
+            .unwrap_or_default(),
+    );
     let mut tool = FileSearch::new(params);
     request.configure(&mut tool);
     tool.search(context.stop, Some(&context.progress));

@@ -302,22 +302,6 @@ pub struct DiskUsageArgs {
         long_help = "Reads the beginning of files with an unknown extension to find out what they contain; `large-files` does it only for files of at least 1 MiB, `all` for every such file (much slower). Only changes how files are categorized"
     )]
     pub detect_by_content: ContentDetectionArg,
-    #[clap(
-        long,
-        action = clap::ArgAction::Set,
-        default_value_t = true,
-        help = "Ignores excluded items patterns (true by default)",
-        long_help = "Measures also what the excluded items patterns would skip, e.g. hidden folders, caches and node_modules; the default patterns hide a large part of the disk"
-    )]
-    pub ignore_excluded_items: bool,
-    #[clap(
-        long,
-        action = clap::ArgAction::Set,
-        default_value_t = false,
-        help = "Ignores excluded directories (false by default)",
-        long_help = "Measures also the directories and files given as excluded paths"
-    )]
-    pub ignore_excluded_directories: bool,
 }
 
 #[derive(Debug, Clone, Copy, clap::ValueEnum)]
@@ -1148,6 +1132,12 @@ pub struct CommonCliItems {
         long_help = "Disables the cache system. This will make scanning slower but ensures fresh results without cached data."
     )]
     pub disable_cache: bool,
+    #[clap(
+        long,
+        help = "Keep outdated cache entries",
+        long_help = "Does not remove cache entries of files that no longer exist or were modified, so the cache of other folders or disconnected drives is not cleaned up."
+    )]
+    pub keep_outdated_cache: bool,
 }
 
 #[derive(Debug, clap::Args, Clone, Copy)]

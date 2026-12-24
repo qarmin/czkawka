@@ -21,11 +21,7 @@ pub(crate) fn scan_file_search(a: Weak<MainWindow>, sd: ScanData) {
     thread::Builder::new()
         .stack_size(DEFAULT_THREAD_SIZE)
         .spawn(move || {
-            let params = FileSearchParameters {
-                ignore_excluded_items: sd.file_search_ignore_excluded_items,
-                ignore_excluded_directories: sd.file_search_ignore_excluded_directories,
-                ..FileSearchParameters::new(sd.file_search_content_detection)
-            };
+            let params = FileSearchParameters::new(sd.file_search_content_detection);
             let mut tool = FileSearch::new(params);
 
             set_common_settings(&mut tool, &sd.custom_settings);

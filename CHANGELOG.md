@@ -3,7 +3,7 @@
 ### Breaking changes
 
 #### Users
-- Cache files of Similar Images, Broken Files, Video Optimizer and EXIF Remover are incompatible with this version (new image decoding and cache versions), so they will be automatically regenerated
+- Cache files of Similar Images, Broken Files, Video Optimizer and EXIF Remover are incompatible with this version, so they will be automatically regenerated
 - The `heif`, `libraw` and `libavif` Cargo features were removed, because `imagia` library, supports all these formats in pure rust
 - Rework of binaries names, Krokiet Skia builds removed, unified Windows builds
 - The video optimizer settings `limit_video_size`/`max_width`/`max_height` of the core API were replaced by `max_dimensions` and `max_fps`
@@ -11,12 +11,12 @@
 ### Binaries
 - Added "default" binaries, which are recommended version of app - they may change features and backends in any time
 - Linux binaries are built with `cargo zigbuild` against glibc 2.17, so they work on much older distributions than before (previously Ubuntu 22.04+, glibc 2.35+) - [#2164](https://github.com/qarmin/czkawka/pull/2164)
-- macOS Krokiet is now distributed as `mac_krokiet_arm64.dmg` with `Krokiet.app` (Apple Silicon only, not signed) instead of a raw binary - [#2146](https://github.com/qarmin/czkawka/pull/2146)
+- macOS Krokiet is now distributed as `mac_krokiet_arm64.dmg` with `Krokiet.app` inside, instead of a raw binary - [#2146](https://github.com/qarmin/czkawka/pull/2146)
 
 ### Core
-- Added the Disk Usage tool, which shows which folders and files take the most space - [#2124](https://github.com/qarmin/czkawka/pull/2124), [#2136](https://github.com/qarmin/czkawka/pull/2136), [#2139](https://github.com/qarmin/czkawka/pull/2139)
-- Added the File Search tool, a flat fsearch-style list of all files and folders with filtering - [#2167](https://github.com/qarmin/czkawka/pull/2167)
-- Replaced libheif, libavif, libraw, `image-rs`, `fast_image_resize`, `jxl-oxide`, `rawler` and `little_exif` with `imagia` a pure Rust rust image library, with all these formats integratedd - [#2127](https://github.com/qarmin/czkawka/pull/2127), [#2156](https://github.com/qarmin/czkawka/pull/2156)
+- Added the Disk Usage tool, which shows which folders and files take the most space(Baobab/Windirstat/WizTree alternative) - [#2124](https://github.com/qarmin/czkawka/pull/2124), [#2136](https://github.com/qarmin/czkawka/pull/2136), [#2139](https://github.com/qarmin/czkawka/pull/2139)
+- Added the File Search tool, a flat list of all files and folders with filtering(Fsearch/Everything alternative) - [#2167](https://github.com/qarmin/czkawka/pull/2167)
+- Replaced `libheif`, `libavif`, `libraw`, `image-rs`, `jxl-oxide`, `rawler` and `little_exif` with `imagia` - [#2127](https://github.com/qarmin/czkawka/pull/2127), [#2156](https://github.com/qarmin/czkawka/pull/2156)
 - Vendored `bk-tree` and optimized it, which speeds up searching for similar images - [#2134](https://github.com/qarmin/czkawka/pull/2134)
 - Cache is saved to a temporary file and then atomically renamed, so a crash or a parallel scan cannot leave a half written cache - [#2166](https://github.com/qarmin/czkawka/pull/2166)
 - Ability to safely start a scan of different tools at the same time - [#2166](https://github.com/qarmin/czkawka/pull/2166)
@@ -25,36 +25,40 @@
 - Fixed Broken Files rechecking cached non-video files when video checks are enabled - [#2119](https://github.com/qarmin/czkawka/pull/2119)
 - Fixed the probe size used to detect hardware encoders, which fixes detection of some encoders (e.g. AMF) - [#2132](https://github.com/qarmin/czkawka/pull/2132)
 - Video tools now report exactly which of `ffmpeg` and `ffprobe` is missing - [#2146](https://github.com/qarmin/czkawka/pull/2146)
+- Fixed invalid symlink detection for loops and long chains of valid symlinks - [#2143](https://github.com/qarmin/czkawka/pull/2143)
+- Similar Videos warns when calculating the audio fingerprint of a video fails - [#2150](https://github.com/qarmin/czkawka/pull/2150)
+- Reference folders are matched regardless of path case on Windows - [#2154](https://github.com/qarmin/czkawka/pull/2154)
 
 ### CLI
-- Added the `disk-usage` subcommand (options `--depth`, `--top`, `--detect-by-content`, `--ignore-excluded-items`, `--ignore-excluded-directories`) - [#2124](https://github.com/qarmin/czkawka/pull/2124)
+- Added the `disk-usage` subcommand (options `--depth`, `--top`, `--detect-by-content`) - [#2124](https://github.com/qarmin/czkawka/pull/2124)
 - Added the hidden `completions` subcommand, which generates shell completions - [#2094](https://github.com/qarmin/czkawka/pull/2094)
+- Added the `--keep-outdated-cache` option, which stops removing cache entries of missing or modified files - [#2208](https://github.com/qarmin/czkawka/pull/2208)
 
 ### Krokiet
+- New look of the application: redesigned left panel with tool icons, collapsible panel, icon buttons, settings as a large popup with sections, popups with borders - [#2165](https://github.com/qarmin/czkawka/pull/2165), [#2129](https://github.com/qarmin/czkawka/pull/2129)
 - Added the Disk Usage tool with treemap and rings views, zooming, file type colors and filters, extension list, folder headers, context menu, moving to the trash and detail settings - [#2124](https://github.com/qarmin/czkawka/pull/2124), [#2136](https://github.com/qarmin/czkawka/pull/2136), [#2139](https://github.com/qarmin/czkawka/pull/2139)
 - Added the File Search tool with filter bar, type icons, sortable columns and deleting - [#2167](https://github.com/qarmin/czkawka/pull/2167)
-- Many tools can be scanned at the same time, each with own progress (shown in the left panel), stop button and results; finished tabs are highlighted - [#2166](https://github.com/qarmin/czkawka/pull/2166)
+- Many tools can be scanned at the same time, each with own progress, finished tabs are highlighted - [#2166](https://github.com/qarmin/czkawka/pull/2166)
 - Added the built-in Help window with descriptions, usage and limitations of tools - [#2125](https://github.com/qarmin/czkawka/pull/2125)
-- New look of the application: redesigned left panel with tool icons, collapsible panel, icon buttons, settings as a large popup with sections (General, Window and layout, Notifications, Search, Selection, Thumbnails, Cache, Tools), popups with borders - [#2165](https://github.com/qarmin/czkawka/pull/2165), [#2129](https://github.com/qarmin/czkawka/pull/2129)
 - Added the ability to hide tools that are not used - [#2129](https://github.com/qarmin/czkawka/pull/2129)
-- Columns fill the window by default (can be disabled in settings), width of columns is saved separately for both modes, dragging a divider changes only neighbour columns (Ctrl squeezes the whole side), and columns can be locked with a middle click - [#2165](https://github.com/qarmin/czkawka/pull/2165)
+- Columns fill the window by default, which can be disabled in settings - [#2165](https://github.com/qarmin/czkawka/pull/2165)
 - Added a splitter between the results list and the preview panel - [#2123](https://github.com/qarmin/czkawka/pull/2123)
 - `PopupContextMenu` stays within the main window bounds - [#2116](https://github.com/qarmin/czkawka/pull/2116)
-- Faster filling of result lists - [#2131](https://github.com/qarmin/czkawka/pull/2131)
-- Added optional limiting of the video FPS in the video optimizer popup - [#2119](https://github.com/qarmin/czkawka/pull/2119)
 - Krokiet automatically restarts with the next available renderer (femtovg, femtovg-wgpu, vello, software) if the current one fails to start - [#2122](https://github.com/qarmin/czkawka/pull/2122)
-- Added `Krokiet.app` DMG for macOS, with Homebrew paths added to `PATH` (so `ffmpeg` is found when started from Finder), settings saved when quitting from the menu and notifications fixed - [#2146](https://github.com/qarmin/czkawka/pull/2146)
-- Added a screenshot mode (`KROKIET_SCREENSHOTS`) and end-to-end tests that run the real application - [#2122](https://github.com/qarmin/czkawka/pull/2122)
+- Fixed macOS Krokiet: Homebrew paths are added to `PATH` (so `ffmpeg` is found when started from Finder), settings are saved when quitting from the menu and notifications work - [#2146](https://github.com/qarmin/czkawka/pull/2146)
+- Scan scope (folders, excluded items, extensions and size limits) is kept in named sets shared by all tools, which a tool can follow or override - [#2208](https://github.com/qarmin/czkawka/pull/2208)
+- Added duplicating and deleting of presets, with a warning which tools will move to the default scan scope set - [#2208](https://github.com/qarmin/czkawka/pull/2208)
+- Fixed biggest-size selection inside empty groups - [#2141](https://github.com/qarmin/czkawka/pull/2141)
+- CJK text works on systems without CJK fonts - release builds bundle Noto Sans CJK as a fallback font (feature `bundled_cjk_font`) - [#2207](https://github.com/qarmin/czkawka/pull/2207)
 
 ### Cedinia
 - Added the Disk Usage tool - [#2128](https://github.com/qarmin/czkawka/pull/2128)
 - Added the File Search tool - [#2167](https://github.com/qarmin/czkawka/pull/2167)
 - Added a setting to detect file types by content in Disk Usage and File Search - [#2167](https://github.com/qarmin/czkawka/pull/2167)
-- Removed the `libraw` feature, image decoding is built in - [#2126](https://github.com/qarmin/czkawka/pull/2126)
-- Updated Slint to 1.18.1 - [#2119](https://github.com/qarmin/czkawka/pull/2119)
+- Rewrote Cedinia from Slint to zelazo ui library and relicensed it to MIT
 
 ### Experimental
-- Added `krokiet_zelazo`, an experimental port of Krokiet to the [zelazo](https://github.com/qarmin/zelazo) UI library, built in a separate workflow and published to the Nightly release as `*_experimental_zelazo_krokiet_*` binaries
+- Added `krokiet_zelazo`, an experimental port of Krokiet to the [zelazo](https://github.com/qarmin/zelazo) UI library, which compiles faster and can be tested more easily, including the UI
 
 ## Version 12.0.2 - 09.09.2026r
 

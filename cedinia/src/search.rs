@@ -341,11 +341,7 @@ pub fn scan(
     stop: &Arc<AtomicBool>,
     progress: &crossbeam_channel::Sender<ProgressData>,
 ) -> ScanOutput {
-    let params = FileSearchParameters {
-        ignore_excluded_items: false,
-        ..FileSearchParameters::new(request.content_detection())
-    };
-    let mut tool = FileSearch::new(params);
+    let mut tool = FileSearch::new(FileSearchParameters::new(request.content_detection()));
     request.configure(&mut tool);
     tool.search(stop, Some(progress));
     let info = tool.get_information();

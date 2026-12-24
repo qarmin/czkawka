@@ -4,6 +4,7 @@ import { PopupCenteredText } from "../components/popup_centered_text.slint";
 export component PopupActionConfirm inherits Rectangle {
     in-out property <string> title_text;
     in-out property <string> confirmation_text;
+    in property <bool> destructive: false;
     callback action_confirmed();
 
     private property <length> popup_width: 350px;
@@ -19,6 +20,7 @@ export component PopupActionConfirm inherits Rectangle {
         x: round(((parent.width - popup_width) / 2.0) / 1px) * 1px;
         y: round(((parent.height - self.height) / 2.0) / 1px) * 1px;
         title_text <=> root.title_text;
+        destructive: root.destructive;
 
         VerticalLayout {
             PopupCenteredText {

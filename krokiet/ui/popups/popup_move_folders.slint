@@ -28,27 +28,20 @@ export component PopupMoveFolders inherits Rectangle {
 
             Rectangle {height: 5px;}
 
-            VerticalLayout {
-                HorizontalLayout {
-                    alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                VerticalLayout {
+                    spacing: 5px;
                     CheckBox {
                         text <=> Translations.popup_move_copy_checkbox_text;
                         checked <=> Settings.popup_move_copy_mode;
                     }
-                }
-                Rectangle {height: 5px;}
 
-                HorizontalLayout {
-                    alignment: center;
                     CheckBox {
                         text <=> Translations.popup_move_preserve_folder_checkbox_text;
                         checked <=> Settings.popup_move_preserve_folder_structure;
                     }
-                }
-                Rectangle {height: 5px;}
 
-                HorizontalLayout {
-                    alignment: center;
                     CheckBox {
                         text <=> Translations.popup_move_rename_on_conflict_checkbox_text;
                         checked <=> Settings.popup_move_rename_on_conflict;

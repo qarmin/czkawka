@@ -7,6 +7,8 @@
 - Krokiet parallel scans: code compiles and is only unit-tested by `cargo test`; run several tools at once in the GUI and check progress per tab, stopping one tab, the finished-tab highlight, summary and info text restored on tab switch, CPU and disk contention with big scans, settings changes during a scan, the Clean button of the cache popup disabled while a scan or action runs, cache saved through a `.tmp` file and rename
 
 - Bundled CJK font (`bundled_cjk_font`): checked only in Krokiet on Xvfb (zh-CN, zh-TW, ja, ko look right, no font installed); the zelazo apps (`krokiet_zelazo`, Cedinia) compile but were not run with it, and the Android build was not compiled at all. The zelazo `font_bytes` API has no per language Han variant order (the first family of the collection wins), so Japanese and Chinese may share shapes there. The Slint API is `unstable`, so a Slint update can break `krokiet/src/bundled_font.rs`.
+- Krokiet scan scope sets and presets: checked by hand in the GUI under Xvfb only (delete preset, new set, delete set warning, scope window with overrides); not checked: Duplicate and Rename of a set, folders text editing with `ref:`, Save as new set, Set as default changing tools that follow it, CLI folders (the `Imported` set), loading a preset file written before the sets existed, light theme, the narrow window
+- Krokiet help text for scan scope and presets was written, not reviewed in the Help window
 
 ## File Search
 

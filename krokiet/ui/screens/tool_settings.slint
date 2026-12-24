@@ -917,25 +917,6 @@ export component ToolSettings inherits ScrollView {
             spacing: 5px;
             padding: 10px;
 
-            CheckBoxWrapper {
-                text: Translations.disk_usage_ignore_excluded_items_text;
-                checked <=> DiskUsageState.ignore_excluded_items;
-            }
-
-            CheckBoxWrapper {
-                text: Translations.disk_usage_ignore_excluded_directories_text;
-                checked <=> DiskUsageState.ignore_excluded_directories;
-            }
-
-            HintText {
-                width: root.hint_width;
-                hint_text: Translations.disk_usage_ignore_excluded_hint_text;
-            }
-
-            Rectangle {
-                height: 6px;
-            }
-
             ComboBoxWrapper {
                 text: Translations.disk_usage_content_detection_text;
                 model: [
@@ -1002,25 +983,6 @@ export component ToolSettings inherits ScrollView {
         if GuiState.active_tab == ActiveTab.FileSearch: VerticalLayout {
             spacing: 5px;
             padding: 10px;
-
-            CheckBoxWrapper {
-                text: Translations.disk_usage_ignore_excluded_items_text;
-                checked <=> FileSearchState.ignore_excluded_items;
-            }
-
-            CheckBoxWrapper {
-                text: Translations.disk_usage_ignore_excluded_directories_text;
-                checked <=> FileSearchState.ignore_excluded_directories;
-            }
-
-            HintText {
-                width: root.hint_width;
-                hint_text: Translations.file_search_ignore_excluded_hint_text;
-            }
-
-            Rectangle {
-                height: 6px;
-            }
 
             ComboBoxWrapper {
                 text: Translations.disk_usage_content_detection_text;

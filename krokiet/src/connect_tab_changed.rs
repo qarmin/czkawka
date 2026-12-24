@@ -11,6 +11,7 @@ pub(crate) fn connect_tab_changed(
     app.global::<Callabler>().on_tab_changed(move || {
         let cache_task_sender = cache_task_sender.clone();
         let app = a.upgrade().expect("Failed to upgrade app :(");
+        crate::settings::scope::on_tab_changed(&app);
         crate::connect_select::set_select_buttons(&app);
         crate::connect_sort::set_sort_buttons(&app);
         crate::connect_scan::refresh_active_scan(&app);

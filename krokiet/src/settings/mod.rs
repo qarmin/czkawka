@@ -1,8 +1,15 @@
+pub(crate) mod changes;
 pub(crate) mod column_sizes;
 pub(crate) mod combo_box;
 pub(crate) mod disk_usage;
 pub(crate) mod file_search;
+pub(crate) mod folder_sets;
+pub(crate) mod folder_text;
 pub(crate) mod model;
+pub(crate) mod preset_list;
+pub(crate) mod preset_state;
+pub(crate) mod scope;
+pub(crate) mod scope_model;
 
 use std::{
     cmp::{max, min},
@@ -40,11 +47,13 @@ use crate::{
         model::{
             BasicSettings, ComboBoxItems, DEFAULT_BIGGEST_FILES, DEFAULT_MAX_VIDEO_THUMBNAIL_POSITION_PERCENT,
             DEFAULT_MAXIMUM_SIZE_KB, DEFAULT_MIN_VIDEO_THUMBNAIL_POSITION_PERCENT, DEFAULT_MINIMUM_CACHE_SIZE,
-            DEFAULT_MINIMUM_PREHASH_CACHE_SIZE, DEFAULT_MINIMUM_SIZE_KB, MAX_HASH_SIZE, PRESET_NAME_RESERVED,
-            PRESET_NUMBER, RESERVER_PRESET_IDX, SettingsCustom, default_video_optimizer_black_bar_min_percentage,
-            default_video_optimizer_black_pixel_threshold, default_video_optimizer_max_samples,
-            default_video_optimizer_min_crop_size,
+            DEFAULT_MINIMUM_PREHASH_CACHE_SIZE, DEFAULT_MINIMUM_SIZE_KB, MAX_HASH_SIZE, SettingsCustom,
+            default_video_optimizer_black_bar_min_percentage, default_video_optimizer_black_pixel_threshold,
+            default_video_optimizer_max_samples, default_video_optimizer_min_crop_size,
         },
+        preset_list::{normalize_preset_names, regular_count, reserved_idx},
+        preset_state::{mark_preset_clean, refresh_preset_dirty},
+        scope::{collect_preset_settings, load_after_gui_set},
     },
     tools_visibility::{apply_hidden_tools, collect_hidden_tools},
 };
@@ -53,15 +62,23 @@ pub(crate) fn connect_changing_settings_preset(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_changed_settings_preset(move || {
         let app = a.upgrade().expect("Failed to upgrade app :(");
-        let current_item = app.global::<Settings>().get_settings_preset_idx();
+        let settings = app.global::<Settings>();
+        let current_item = settings.get_settings_preset_idx();
+        let committed_item = settings.get_settings_preset_committed_idx();
+        if current_item != committed_item && refresh_preset_dirty(&app) {
+            settings.set_settings_preset_idx(committed_item);
+            return;
+        }
         let loaded_data = load_data_from_file::<SettingsCustom>(get_config_file(current_item));
         match loaded_data {
             Ok(loaded_data) => {
                 set_settings_to_gui(&app, &loaded_data, None);
+                mark_preset_clean(&app);
                 app.set_text_summary_text(flk!("rust_loaded_preset", preset_idx = (current_item + 1)).into());
             }
             Err(e) => {
                 set_settings_to_gui(&app, &SettingsCustom::default(), None);
+                mark_preset_clean(&app);
                 app.set_text_summary_text(
                     flk!(
                         "rust_cannot_load_preset",
@@ -75,13 +92,19 @@ pub(crate) fn connect_changing_settings_preset(app: &MainWindow) {
         }
     });
     let a = app.as_weak();
+    app.global::<Callabler>().on_refresh_preset_dirty(move || {
+        let app = a.upgrade().expect("Failed to upgrade app :(");
+        refresh_preset_dirty(&app);
+    });
+    let a = app.as_weak();
     app.global::<Callabler>().on_save_current_preset(move || {
         let app = a.upgrade().expect("Failed to upgrade app :(");
         let settings = app.global::<Settings>();
         let current_item = settings.get_settings_preset_idx();
-        let result = save_data_to_file(get_config_file(current_item), &collect_settings(&app));
+        let result = save_data_to_file(get_config_file(current_item), &collect_preset_settings(&app));
         match result {
             Ok(()) => {
+                mark_preset_clean(&app);
                 app.set_text_summary_text(flk!("rust_saved_preset", preset_idx = (current_item + 1)).into());
             }
             Err(e) => {
@@ -114,10 +137,12 @@ pub(crate) fn connect_changing_settings_preset(app: &MainWindow) {
         match custom_settings {
             Ok(loaded_data) => {
                 set_settings_to_gui(&app, &loaded_data, None);
+                mark_preset_clean(&app);
                 app.set_text_summary_text(flk!("rust_loaded_preset", preset_idx = (current_item + 1)).into());
             }
             Err(e) => {
                 set_settings_to_gui(&app, &SettingsCustom::default(), None);
+                mark_preset_clean(&app);
                 let err_message = flk!(
                     "rust_cannot_load_preset",
                     preset_idx = (current_item + 1),
@@ -138,7 +163,9 @@ pub(crate) fn create_default_settings_files() {
         let _ = save_data_to_file(Some(base_config_file), &BasicSettings::default());
     }
 
-    for i in 0..PRESET_NUMBER {
+    let preset_entries = load_data_from_file::<BasicSettings>(get_base_config_file())
+        .map_or_else(|_| BasicSettings::default().preset_names, |base| base.preset_names);
+    for i in 0..normalize_preset_names(preset_entries).len() {
         let config_file = get_config_file(i as i32);
         if let Some(config_file) = config_file
             && !config_file.is_file()
@@ -161,13 +188,19 @@ pub(crate) fn load_initial_settings_from_file(cli_result: Option<&CliResult>) ->
         BasicSettings::default()
     };
 
+    base_settings.preset_names = normalize_preset_names(std::mem::take(&mut base_settings.preset_names));
+    let reserved_preset = reserved_idx(base_settings.preset_names.len()) as i32;
+    let regular_presets = regular_count(base_settings.preset_names.len());
+
+    base_settings.default_preset = base_settings.default_preset.clamp(0, (reserved_preset - 1).max(0));
+
     let preset_to_load = match cli_result.and_then(|c| c.preset) {
-        Some(preset) if (1..=PRESET_NUMBER as i32).contains(&preset) => preset - 1,
+        Some(preset) if (1..=regular_presets as i32).contains(&preset) => preset - 1,
         Some(preset) => {
-            eprintln!("Invalid preset number: {preset}. Must be between 1 and {PRESET_NUMBER}.");
+            eprintln!("Invalid preset number: {preset}. Must be between 1 and {regular_presets}.");
             std::process::exit(1);
         }
-        None if cli_result.is_some() => RESERVER_PRESET_IDX,
+        None if cli_result.is_some() => reserved_preset,
         None => base_settings.default_preset,
     };
 
@@ -183,17 +216,7 @@ pub(crate) fn load_initial_settings_from_file(cli_result: Option<&CliResult>) ->
             .clone_from(&custom_settings.column_sizes);
     }
 
-    base_settings.preset_names.truncate(PRESET_NUMBER);
-
-    if base_settings.preset_names.len() < PRESET_NUMBER {
-        while base_settings.preset_names.len() < PRESET_NUMBER - 1 {
-            base_settings
-                .preset_names
-                .push(format!("Preset {}", base_settings.preset_names.len() + 1));
-        }
-        base_settings.preset_names.push(PRESET_NAME_RESERVED.to_string());
-    }
-    base_settings.default_preset = base_settings.default_preset.clamp(0, PRESET_NUMBER as i32 - 2);
+    base_settings.default_preset = base_settings.default_preset.clamp(0, reserved_preset - 1);
     custom_settings.thread_number = max(
         min(custom_settings.thread_number, get_all_available_threads() as i32),
         0,
@@ -209,9 +232,17 @@ pub(crate) fn set_initial_settings_to_gui(
     cli_result: Option<CliResult>,
     preset_to_load: i32,
 ) {
+    folder_sets::init(
+        base_settings.folder_sets.clone(),
+        base_settings.default_folder_set.clone(),
+    );
+    if base_settings.folder_sets.is_empty() {
+        folder_sets::seed_default_from_preset(custom_settings);
+    }
     set_settings_to_gui(app, custom_settings, cli_result);
     set_base_settings_to_gui(app, base_settings, preset_to_load);
     set_number_of_threads(custom_settings.thread_number as usize);
+    mark_preset_clean(app);
 }
 
 pub(crate) fn save_all_settings_to_file(app: &MainWindow, original_preset_idx: i32, explicit_cli_preset_used: bool) {
@@ -225,8 +256,9 @@ pub(crate) fn save_base_settings_to_file(app: &MainWindow, original_preset_idx: 
     let mut collected_config_from_file = collect_base_settings(app);
 
     // We cannot normally start app with disallowed preset, so we restore it to original value
-    if collected_config_from_file.default_preset == PRESET_NUMBER as i32 - 1 || explicit_cli_preset_used {
-        collected_config_from_file.default_preset = original_preset_idx;
+    let reserved_preset = reserved_idx(collected_config_from_file.preset_names.len()) as i32;
+    if collected_config_from_file.default_preset >= reserved_preset || explicit_cli_preset_used {
+        collected_config_from_file.default_preset = original_preset_idx.clamp(0, (reserved_preset - 1).max(0));
     }
 
     let result = save_data_to_file(get_base_config_file(), &collected_config_from_file);
@@ -238,7 +270,7 @@ pub(crate) fn save_base_settings_to_file(app: &MainWindow, original_preset_idx: 
 
 pub(crate) fn save_custom_settings_to_file(app: &MainWindow) {
     let current_item = app.global::<Settings>().get_settings_preset_idx();
-    let result = save_data_to_file(get_config_file(current_item), &collect_settings(app));
+    let result = save_data_to_file(get_config_file(current_item), &collect_preset_settings(app));
 
     if let Err(e) = result {
         error!("Failed to save custom settings - {e}");
@@ -327,9 +359,12 @@ pub(crate) fn get_base_config_file() -> Option<PathBuf> {
     let base_config_file = config_folder.join("config_general.json");
     Some(base_config_file)
 }
+pub(crate) fn preset_file_name(number: usize) -> String {
+    format!("config_preset_{number}.json")
+}
 pub(crate) fn get_config_file(number: i32) -> Option<PathBuf> {
     let config_folder = get_config_cache_path()?.config_folder;
-    let config_file = config_folder.join(format!("config_preset_{number}.json"));
+    let config_file = config_folder.join(preset_file_name(number as usize));
     Some(config_file)
 }
 pub(crate) fn get_custom_select_state_file() -> Option<PathBuf> {
@@ -342,6 +377,7 @@ pub(crate) fn set_base_settings_to_gui(app: &MainWindow, basic_settings: &BasicS
     change_language(app);
 
     settings.set_settings_preset_idx(preset_idx);
+    settings.set_default_preset_idx(basic_settings.default_preset);
     settings.set_settings_presets(ModelRc::new(create_vec_model_from_vec_string(
         basic_settings.preset_names.clone(),
     )));
@@ -756,6 +792,7 @@ pub(crate) fn set_settings_to_gui(app: &MainWindow, custom_settings: &SettingsCu
 
     // Clear text
     app.global::<GuiState>().set_info_text("".into());
+    load_after_gui_set(app, custom_settings, cli_args_has_paths);
 }
 
 pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
@@ -1073,6 +1110,8 @@ pub(crate) fn collect_settings(app: &MainWindow) -> SettingsCustom {
         popup_custom_select_save_restore: settings.get_popup_custom_select_save_restore(),
         disk_usage: collect_disk_usage_settings(app),
         file_search: collect_file_search_settings(app),
+        tool_scopes: BTreeMap::new(),
+        folder_set: None,
     }
 }
 
@@ -1120,7 +1159,7 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
     let settings = app.global::<Settings>();
     let combo_box_items = collect_combo_box_settings(app);
 
-    let default_preset = settings.get_settings_preset_idx();
+    let default_preset = settings.get_default_preset_idx();
     let preset_names = settings
         .get_settings_presets()
         .iter()
@@ -1129,7 +1168,6 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
     let window_width = (app.window().size().width as f32 / app.window().scale_factor()) as u32;
     let window_height = (app.window().size().height as f32 / app.window().scale_factor()) as u32;
 
-    assert_eq!(preset_names.len(), PRESET_NUMBER);
     let language = combo_box_items.language.config_name;
     // let language = LANGUAGE_LIST[lang_idx as usize].short_name.to_string();
     let dark_theme = settings.get_dark_theme();
@@ -1143,6 +1181,8 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
     let play_audio_on_scan_completion = settings.get_play_audio_on_scan_completion();
     let show_notification_on_scan_completion = settings.get_show_notification_on_scan_completion();
     BasicSettings {
+        folder_sets: folder_sets::all(),
+        default_folder_set: folder_sets::default_set_name(),
         language,
         default_preset,
         preset_names,

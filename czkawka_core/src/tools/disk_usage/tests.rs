@@ -275,30 +275,18 @@ fn content_detection_reads_headers_by_file_size() {
     assert_eq!(ContentDetection::default(), ContentDetection::LargeFiles);
 }
 
-fn scan_with_excluded_items(ignore_excluded_items: bool, ignore_excluded_directories: bool) -> u64 {
+#[test]
+fn excluded_items_and_paths_are_applied() {
     let temp_dir = sample_tree();
     fs::create_dir_all(temp_dir.path().join("node_modules")).unwrap();
     fs::write(temp_dir.path().join("node_modules/dep.js"), vec![0; 1000]).unwrap();
 
-    let params = DiskUsageParameters {
-        ignore_excluded_items,
-        ignore_excluded_directories,
-        ..DiskUsageParameters::new(ContentDetection::ExtensionOnly)
-    };
-    let mut tool = DiskUsage::new(params);
+    let mut tool = DiskUsage::new(DiskUsageParameters::new(ContentDetection::ExtensionOnly));
     tool.set_included_paths(vec![temp_dir.path().to_path_buf()]);
     tool.set_excluded_items(vec!["*/node_modules/*".to_string()]);
     tool.set_excluded_paths(vec![temp_dir.path().join("music")]);
     tool.search(&Arc::new(AtomicBool::new(false)), None);
-    tool.get_tree().total_size()
-}
-
-#[test]
-fn excluded_items_and_paths_can_be_ignored_independently() {
-    assert_eq!(scan_with_excluded_items(true, false), 10 + 5 + 20 + 1000);
-    assert_eq!(scan_with_excluded_items(false, false), 10 + 5 + 20);
-    assert_eq!(scan_with_excluded_items(true, true), 100 + 10 + 5 + 20 + 1000);
-    assert_eq!(scan_with_excluded_items(false, true), 100 + 10 + 5 + 20);
+    assert_eq!(tool.get_tree().total_size(), 10 + 5 + 20);
 }
 
 #[test]
@@ -312,19 +300,4 @@ fn address_of_path_is_the_inverse_of_path() {
     let address = tree.address_of_path(&path).unwrap();
     assert_eq!(tree.path(&address).unwrap(), path);
     assert_eq!(tree.address_of_path(&root.join("missing")), None);
-}
-
-#[test]
-fn included_root_under_excluded_path_is_scanned_when_exclusions_ignored() {
-    let temp_dir = sample_tree();
-    let excluded = temp_dir.path().join("music");
-    let params = DiskUsageParameters {
-        ignore_excluded_directories: true,
-        ..DiskUsageParameters::new(ContentDetection::ExtensionOnly)
-    };
-    let mut tool = DiskUsage::new(params);
-    tool.set_included_paths(vec![excluded.clone()]);
-    tool.set_excluded_paths(vec![excluded]);
-    tool.search(&Arc::new(AtomicBool::new(false)), None);
-    assert_eq!(tool.get_tree().total_size(), 100);
 }

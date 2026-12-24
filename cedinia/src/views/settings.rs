@@ -382,7 +382,10 @@ fn tools(app: &Cedinia, cx: &ViewCx) -> Element<Msg> {
                 ));
                 rows.extend(toggles(app, &BROKEN_TOGGLE_ORDER.map(Setting::Broken)));
             }
-            Tool::DiskUsage => rows.extend(toggles(app, &[Setting::AccurateCategories])),
+            Tool::DiskUsage => rows.extend(toggles(
+                app,
+                &[Setting::AccurateCategories, Setting::IgnoreExcludedItems],
+            )),
             Tool::BadNames => {
                 rows.push(category_label(
                     "settings-bad-names-checks",

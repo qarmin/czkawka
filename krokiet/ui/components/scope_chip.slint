@@ -1,0 +1,44 @@
+import { ColorPalette } from "../globals/color_palette.slint";
+import { ScopeState } from "../globals/common.slint";
+import { Translations } from "../globals/translations.slint";
+
+export component ScopeChip inherits Rectangle {
+    in property <ScopeState> state: ScopeState.Linked;
+    property <color> accent: ColorPalette.scope_color(state);
+    property <string> chip_text: state == ScopeState.Changed ? Translations.scope_chip_own_text : (state == ScopeState.ToolDefault ? Translations.scope_chip_tool_text : Translations.scope_chip_preset_text);
+    height: 16px;
+    // as wide as the longest of the texts, so switching between them does not move anything
+    width: max(measure_preset.preferred-width, max(measure_tool.preferred-width, measure_own.preferred-width)) + 12px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: accent;
+    background: state == ScopeState.Changed ? accent : accent.with-alpha(0.16);
+
+    measure_preset := Text {
+        visible: false;
+        text: Translations.scope_chip_preset_text;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    measure_tool := Text {
+        visible: false;
+        text: Translations.scope_chip_tool_text;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    measure_own := Text {
+        visible: false;
+        text: Translations.scope_chip_own_text;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    Text {
+        text: root.chip_text;
+        font-size: 10px;
+        font-weight: 700;
+        color: state == ScopeState.Changed ? #ffffff : accent;
+    }
+}

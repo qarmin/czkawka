@@ -44,8 +44,7 @@ fn settings() -> crate::HelpTab {
         vec![
             heading(flk!("help_disk_usage_settings_heading")),
             paragraph(flk!("help_disk_usage_settings_where")),
-            bullet(flk!("help_disk_usage_settings_excluded_items")),
-            bullet(flk!("help_disk_usage_settings_excluded_folders")),
+            bullet(flk!("help_disk_usage_settings_scope")),
             bullet(flk!("help_disk_usage_settings_detection")),
             bullet(flk!("help_disk_usage_settings_detail")),
             paragraph(flk!("help_disk_usage_settings_not_saved")),

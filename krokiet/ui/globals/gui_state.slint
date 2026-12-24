@@ -41,6 +41,9 @@ export global GuiState {
 
     in-out property <bool> available_subsettings: active_tab == ActiveTab.BadNames || active_tab == ActiveTab.SimilarImages || active_tab == ActiveTab.DuplicateFiles || active_tab == ActiveTab.SimilarVideos || active_tab == ActiveTab.SimilarMusic || active_tab == ActiveTab.BigFiles || active_tab == ActiveTab.BrokenFiles || active_tab == ActiveTab.VideoOptimizer || active_tab == ActiveTab.ExifRemover || active_tab == ActiveTab.TemporaryFiles || active_tab == ActiveTab.EmptyFiles || active_tab == ActiveTab.DiskUsage || active_tab == ActiveTab.FileSearch;
     out property <string> active_tool_name: active_tab == ActiveTab.DuplicateFiles ? Translations.tool_duplicate_files_text
+        : active_tab == ActiveTab.EmptyFolders ? Translations.tool_empty_folders_text
+        : active_tab == ActiveTab.InvalidSymlinks ? Translations.tool_invalid_symlinks_text
+        : active_tab == ActiveTab.BadExtensions ? Translations.tool_bad_extensions_text
         : active_tab == ActiveTab.BigFiles ? Translations.tool_big_files_text
         : active_tab == ActiveTab.EmptyFiles ? Translations.tool_empty_files_text
         : active_tab == ActiveTab.TemporaryFiles ? Translations.tool_temporary_files_text

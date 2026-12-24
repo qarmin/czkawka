@@ -135,8 +135,6 @@ zelazo::ir::named_enum! {
         NonAscii => "Non-ASCII chars",
         LimitedCharset => "Limited charset",
         DuplicatedChars => "Duplicated chars",
-        IgnoreExcludedItems => "Ignore excluded items",
-        IgnoreExcludedFolders => "Ignore excluded folders",
     }
 }
 
@@ -368,7 +366,6 @@ impl Switch {
             Self::Sub(Tool::SimilarVideos, SubCheck::CropDetect),
         ];
         on.extend(Tool::ALL.iter().map(|tool| Self::Visible(*tool)));
-        on.extend([Tool::DiskUsage, Tool::FileSearch].map(|tool| Self::Sub(tool, SubCheck::IgnoreExcludedItems)));
         on.extend([SubCheck::Title, SubCheck::Artist].map(|check| Self::Sub(Tool::MusicDuplicates, check)));
         on.extend(
             [

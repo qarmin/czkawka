@@ -15,7 +15,7 @@ use super::{Context, ScanOutput, SharedTree, messages_of};
 use crate::{
     data::Tool,
     disk_tree::{Category, Node},
-    options::{Combo, SubCheck, Switch},
+    options::Combo,
 };
 
 fn category(category: FileCategory) -> Category {
@@ -57,24 +57,19 @@ fn root_of(roots: &[DiskNode]) -> Option<Node> {
 
 pub fn disk_usage(context: &Context<'_>) -> ScanOutput {
     let request = context.request;
-    let on = |check| request.on(Switch::Sub(Tool::DiskUsage, check));
-    let params = DiskUsageParameters {
-        ignore_excluded_items: on(SubCheck::IgnoreExcludedItems),
-        ignore_excluded_directories: on(SubCheck::IgnoreExcludedFolders),
-        ..DiskUsageParameters::new(
-            request
-                .settings
-                .pick(
-                    Combo::ContentDetection,
-                    [
-                        ContentDetection::ExtensionOnly,
-                        ContentDetection::LargeFiles,
-                        ContentDetection::AllFiles,
-                    ],
-                )
-                .unwrap_or_default(),
-        )
-    };
+    let params = DiskUsageParameters::new(
+        request
+            .settings
+            .pick(
+                Combo::ContentDetection,
+                [
+                    ContentDetection::ExtensionOnly,
+                    ContentDetection::LargeFiles,
+                    ContentDetection::AllFiles,
+                ],
+            )
+            .unwrap_or_default(),
+    );
     let mut tool = DiskUsage::new(params);
     request.configure(&mut tool);
     tool.search(context.stop, Some(&context.progress));

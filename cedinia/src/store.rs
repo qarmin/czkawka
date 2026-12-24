@@ -56,6 +56,7 @@ pub struct Prefs {
     pub music_bitrate: bool,
     pub music_approximate: bool,
     pub accurate_categories: bool,
+    pub ignore_excluded_items: bool,
     pub gallery_cover: bool,
 }
 
@@ -181,6 +182,7 @@ impl Default for Prefs {
             music_bitrate: false,
             music_approximate: false,
             accurate_categories: false,
+            ignore_excluded_items: false,
             gallery_cover: false,
         }
     }

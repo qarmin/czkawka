@@ -1,0 +1,296 @@
+import { Button, ComboBox, LineEdit, TextEdit } from "std-widgets.slint";
+import { Callabler } from "../globals/callabler.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
+import { FontSizes } from "../globals/fonts.slint";
+import { GuiState } from "../globals/gui_state.slint";
+import { Settings } from "../globals/settings.slint";
+import { Translations } from "../globals/translations.slint";
+import { PopupBase } from "../components/popup_base.slint";
+import { ScopeState } from "../globals/common.slint";
+import { ScopeChip } from "../components/scope_chip.slint";
+
+component OverrideToggle inherits Rectangle {
+    in property <bool> own;
+    in property <bool> enabled: true;
+    callback toggled();
+    width: label.preferred-width + 26px;
+    height: 24px;
+
+    Rectangle {
+        x: 0px;
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: ColorPalette.popup_border_color;
+        background: root.own ? ColorPalette.scope_own_color : transparent;
+        if root.own: Image {
+            width: 12px;
+            height: 12px;
+            source: @image-url("../icons/check.svg");
+            colorize: #ffffff;
+        }
+    }
+
+    label := Text {
+        x: 22px;
+        text <=> Translations.scope_override_text;
+        font-size: FontSizes.normal;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            root.toggled();
+        }
+    }
+}
+
+component ScopeRow inherits Rectangle {
+    in property <string> label;
+    in property <int> field: -1;
+    in property <length> label_width;
+    property <ScopeState> state: field < 0 ? (Settings.scope_set_own ? ScopeState.Changed : ScopeState.Linked) : Settings.scope_states[field];
+    property <bool> own: state != ScopeState.Linked;
+    out property <bool> applicable: field < 0 ? true : Settings.scope_applicable[field];
+    out property <bool> editable: applicable && own;
+    property <color> accent: ColorPalette.scope_color(state);
+    in property <length> row_height: 38px;
+    height: row_height;
+    opacity: applicable ? 1.0 : 0.4;
+    background: accent.with-alpha(0.08);
+
+    Rectangle {
+        x: 0px;
+        width: 3px;
+        background: root.accent;
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 8px;
+        Text {
+            text: root.label;
+            width: root.label_width;
+            vertical-alignment: center;
+            font-size: FontSizes.normal;
+            overflow: elide;
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1.0;
+            alignment: root.row_height > 60px ? stretch : center;
+            @children
+        }
+
+
+        ScopeChip {
+            state: root.state;
+            y: (parent.height - self.height) / 2;
+        }
+
+        OverrideToggle {
+            own: root.own;
+            enabled: root.applicable;
+            y: (parent.height - self.height) / 2;
+            toggled => {
+                if root.field < 0 {
+                    Callabler.scope_set_override_changed(!root.own);
+                } else {
+                    Callabler.scope_override_changed(root.field, !root.own);
+                }
+            }
+        }
+    }
+}
+
+component ScopeEdit inherits LineEdit {
+    in property <bool> editable;
+    enabled: editable;
+    height: 28px;
+    font-size: FontSizes.normal;
+}
+
+export component PopupScanScope inherits Rectangle {
+    private property <length> popup_width: min(720px, root.width - 20px);
+    private property <length> label_width: max(120px, label_measure.preferred-width);
+    callback show_popup();
+    callback show_folder_set_name_popup();
+    public function close_popup() {
+        popup_window.close();
+    }
+
+    label_measure := VerticalLayout {
+        x: -10000px;
+        y: -10000px;
+        height: 0;
+        Text { text: Translations.scope_field_folders_text; font-size: FontSizes.normal; }
+        Text { text: Translations.scope_field_excluded_items_text; font-size: FontSizes.normal; }
+        Text { text: Translations.scope_field_allowed_extensions_text; font-size: FontSizes.normal; }
+        Text { text: Translations.scope_field_excluded_extensions_text; font-size: FontSizes.normal; }
+        Text { text: Translations.scope_field_minimum_size_text; font-size: FontSizes.normal; }
+        Text { text: Translations.scope_field_maximum_size_text; font-size: FontSizes.normal; }
+    }
+
+    popup_window := PopupBase {
+        width: popup_width;
+        x: round(((root.width - self.width) / 2.0) / 1px) * 1px;
+        y: round(((root.height - self.height) / 2.0) / 1px) * 1px;
+        title_text: Translations.scope_popup_title_text + " - " + GuiState.active_tool_name;
+        show_cancel_button: false;
+
+        VerticalLayout {
+            padding: 10px;
+            spacing: 4px;
+            row_set := ScopeRow {
+                label: Translations.scope_preset_row_text;
+                label_width: root.label_width;
+                HorizontalLayout {
+                    spacing: 6px;
+                    ComboBox {
+                        horizontal-stretch: 1.0;
+                        min-width: 100px;
+                        model: Settings.folder_set_names;
+                        current-index <=> Settings.scope_folder_set_idx;
+                        enabled: row_set.editable;
+                        selected(value) => {
+                            Callabler.scope_folder_set_selected(self.current-index);
+                        }
+                    }
+
+                    Button {
+                        text <=> Translations.scope_folder_set_save_text;
+                        clicked => {
+                            root.show_folder_set_name_popup();
+                        }
+                    }
+                }
+            }
+
+            row0 := ScopeRow {
+                label: Translations.scope_field_folders_text;
+                label_width: root.label_width;
+                row_height: 150px;
+                field: 0;
+                HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout {
+                        horizontal-stretch: 1.0;
+                        spacing: 2px;
+                        Text {
+                            text <=> Translations.scope_folders_included_short_text;
+                            font-size: FontSizes.small;
+                            color: ColorPalette.hint_color;
+                            overflow: elide;
+                        }
+
+                        TextEdit {
+                            enabled: row0.editable;
+                            font-size: FontSizes.normal;
+                            text <=> Settings.scope_included_text;
+                            edited(text) => {
+                                Callabler.scope_tool_folders_edited();
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1.0;
+                        spacing: 2px;
+                        Text {
+                            text <=> Translations.scope_folders_excluded_short_text;
+                            font-size: FontSizes.small;
+                            color: ColorPalette.hint_color;
+                            overflow: elide;
+                        }
+
+                        TextEdit {
+                            enabled: row0.editable;
+                            font-size: FontSizes.normal;
+                            text <=> Settings.scope_excluded_text;
+                            edited(text) => {
+                                Callabler.scope_tool_folders_edited();
+                            }
+                        }
+                    }
+                }
+            }
+
+            row1 := ScopeRow {
+                label: Translations.scope_field_excluded_items_text;
+                label_width: root.label_width;
+                field: 1;
+                ScopeEdit {
+                    editable: row1.editable;
+                    text <=> Settings.excluded_items;
+                }
+            }
+
+            row2 := ScopeRow {
+                label: Translations.scope_field_allowed_extensions_text;
+                label_width: root.label_width;
+                field: 2;
+                ScopeEdit {
+                    editable: row2.editable;
+                    text <=> Settings.allowed_extensions;
+                }
+            }
+
+            row3 := ScopeRow {
+                label: Translations.scope_field_excluded_extensions_text;
+                label_width: root.label_width;
+                field: 3;
+                ScopeEdit {
+                    editable: row3.editable;
+                    text <=> Settings.excluded_extensions;
+                }
+            }
+
+            row4 := ScopeRow {
+                label: Translations.scope_field_minimum_size_text;
+                label_width: root.label_width;
+                field: 4;
+                ScopeEdit {
+                    editable: row4.editable;
+                    text <=> Settings.minimum_file_size;
+                }
+            }
+
+            row5 := ScopeRow {
+                label: Translations.scope_field_maximum_size_text;
+                label_width: root.label_width;
+                field: 5;
+                ScopeEdit {
+                    editable: row5.editable;
+                    text <=> Settings.maximum_file_size;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text <=> Translations.scope_hint_text;
+                    font-size: FontSizes.small;
+                    color: ColorPalette.hint_color;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1.0;
+                }
+
+                Button {
+                    text <=> Translations.scope_reset_all_text;
+                    enabled: Settings.scope_differs_from_default;
+                    clicked => {
+                        Callabler.scope_reset_all();
+                    }
+                }
+            }
+        }
+    }
+
+    show_popup() => {
+        popup_window.show();
+    }
+}

@@ -1,7 +1,6 @@
 <div align="center"><img src="https://github.com/user-attachments/assets/f5e4b290-d001-4cf4-9f52-dab65a30e441" alt="krokiet_logo" width="600" /></div>
      
-**Krokiet** ((IPA: [ˈkrɔcɛt]), "croquette" in Polish) new generation GUI frontend, simple, multiplatform, fast and free app to remove unnecessary files from your computer.
-
+**Krokiet** ((IPA: [ˈkrɔcɛt]), "croquette" in Polish) new generation GUI frontend, a free, open source and multiplatform app that helps you take control of your disk space. It offers a set of tools, from finding duplicates, similar media and empty folders to a disk usage map and a fast file search, so you can see what fills your disk and clean it up.
 
 <div align="center"><img src="https://user-images.githubusercontent.com/41945903/102616149-66490400-4137-11eb-9cd6-813b2b070834.png" alt="czkawka_logo" width="600" /></div>
 
@@ -40,6 +39,8 @@
     - **Exif Remover** - Removes Exif metadata from various file types
     - **Video Optimizer** - Crops from static parts and converts videos to more efficient formats
     - **Bad Names** - Finds files with names that may be not wanted (e.g., containing special characters)
+    - **Disk Usage** - Shows what takes the most space as an interactive treemap or rings chart
+    - **File Search** - Lists every file and folder in one flat, filterable and sortable list, scan once and search many times
 
 ![Krokiet](https://github.com/user-attachments/assets/3cc7ec6a-3d6a-42cb-9d33-4b0f0c547af6)
 
@@ -90,6 +91,8 @@ options to choose than other).
 |       Exif cleaner        |      ✔      |             |    ✔    |        |                   |             |
 |      Video optimizer      |      ✔      |             |         |        |                   |             |
 |         Bad Names         |      ✔      |             |    ✔    |        |                   |             |
+|        Disk usage         |      ✔      |             |         |        |                   |             |
+|        File search        |      ✔      |             |         |        |                   |             |
 |      Names conflict       |             |             |         |   ✔    |                   |             |
 |    Installed packages     |             |             |         |   ✔    |                   |             |
 |          Bad ID           |             |             |         |   ✔    |                   |             |
