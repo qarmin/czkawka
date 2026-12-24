@@ -49,8 +49,13 @@ const TOOLS: [(ActiveTab, &str); 16] = [
 ];
 
 /// A popup of the main window: the name of its screenshot, the argument of `shot_open` and the tool it is shown over.
-const POPUPS: [(&str, &str, ActiveTab); 19] = [
+const POPUPS: [(&str, &str, ActiveTab); 24] = [
     ("settings", "settings", ActiveTab::DuplicateFiles),
+    ("settings_search", "settings_search", ActiveTab::DuplicateFiles),
+    ("scope", "scope", ActiveTab::DuplicateFiles),
+    ("scope_disk_usage", "scope", ActiveTab::DiskUsage),
+    ("scope_empty_folders", "scope", ActiveTab::EmptyFolders),
+    ("folder_set_name", "folder_set_name", ActiveTab::DuplicateFiles),
     ("help", "help", ActiveTab::DuplicateFiles),
     ("other_apps", "other_apps", ActiveTab::DuplicateFiles),
     ("clean_cache", "clean_cache", ActiveTab::DuplicateFiles),

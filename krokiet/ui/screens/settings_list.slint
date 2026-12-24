@@ -1,28 +1,66 @@
-import { Button, CheckBox, ComboBox, LineEdit, ScrollView, Slider } from "std-widgets.slint";
+import { Button, CheckBox, ComboBox, LineEdit, ScrollView, Slider, TextEdit } from "std-widgets.slint";
 import { Settings } from "../globals/settings.slint";
 import { Callabler } from "../globals/callabler.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { Translations } from "../globals/translations.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { FontSizes } from "../globals/fonts.slint";
-import { SettingsSection } from "../globals/common.slint";
+import { FolderSetAction, SettingsSection } from "../globals/common.slint";
+import { ToolIcons } from "../globals/tool_icons.slint";
 import { MaxTextMeasure } from "../globals/text_size.slint";
 import { HintText } from "../components/hint_text.slint";
+import { ChangeDot } from "../components/change_dot.slint";
+import { ScopeChip } from "../components/scope_chip.slint";
 
 // TODO use Spinbox instead LineEdit {} to be able to set only numbers
 
 global SettingsSize {
     out property <length> item_height: 30px;
     out property <length> scrollbar_gap: 15px;
+    out property <length> label_width: 108px;
+    out property <length> indent: 15px;
+    out property <length> field_label_width: 126px;
+}
+
+component SettingsHint inherits HorizontalLayout {
+    in-out property <string> hint_text;
+    padding-left: SettingsSize.indent;
+    HintText {
+        hint_text <=> root.hint_text;
+        horizontal-stretch: 1.0;
+    }
+}
+
+component SettingsNote inherits HorizontalLayout {
+    in-out property <string> text;
+    in property <color> color;
+    in property <length> font_size;
+    padding-left: SettingsSize.indent;
+    Text {
+        text: root.text;
+        color: root.color;
+        font-size: root.font_size;
+        wrap: word-wrap;
+        horizontal-stretch: 1.0;
+    }
 }
 
 export component TextComponent inherits HorizontalLayout {
     in-out property <string> model;
     in property <string> name;
+    in property <bool> changed;
+    in property <bool> show_reset;
+    callback edited();
+    callback reset();
     spacing: 5px;
+    ChangeDot {
+        changed: root.changed;
+    }
+
     Text {
         font-size: FontSizes.normal;
         horizontal-stretch: 0.0;
+        min-width: SettingsSize.field_label_width;
         vertical-alignment: TextVerticalAlignment.center;
         text: name;
     }
@@ -32,6 +70,16 @@ export component TextComponent inherits HorizontalLayout {
         height: SettingsSize.item_height;
         text <=> model;
         font-size: FontSizes.normal;
+        edited(text) => {
+            root.edited();
+        }
+    }
+
+    if root.show_reset: Button {
+        text <=> Translations.scope_reset_field_text;
+        clicked => {
+            root.reset();
+        }
     }
 }
 
@@ -39,8 +87,13 @@ component CheckBoxComponent inherits HorizontalLayout {
     in-out property <bool> model;
     in property <string> name;
     in-out property <bool> enabled: true;
+    in property <bool> changed;
     callback toggled();
     spacing: 5px;
+    ChangeDot {
+        changed: root.changed;
+    }
+
     CheckBox {
         horizontal-stretch: 1.0;
         height: SettingsSize.item_height;
@@ -212,9 +265,14 @@ component ThreadSliderComponent inherits HorizontalLayout {
     in-out property <float> minimum_number;
     in-out property <float> maximum_number;
     in-out property <string> name;
+    in property <bool> modified;
     spacing: 5px;
 
     callback changed();
+    ChangeDot {
+        changed: root.modified;
+    }
+
     Text {
         text <=> name;
         vertical-alignment: TextVerticalAlignment.center;
@@ -240,6 +298,7 @@ component ThreadSliderComponent inherits HorizontalLayout {
 }
 
 component ApplicationScaleComponent inherits HorizontalLayout {
+    padding-left: SettingsSize.indent;
     spacing: 5px;
     in-out property <string> name;
     callback changed();
@@ -265,56 +324,25 @@ component ApplicationScaleComponent inherits HorizontalLayout {
     }
 }
 
-component MinMaxSizeComponent inherits HorizontalLayout {
-    spacing: 20px;
-    Text {
-        horizontal-stretch: 0.0;
-        text <=> Translations.settings_file_size_text;
-        vertical-alignment: TextVerticalAlignment.center;
-        font-size: FontSizes.normal;
-    }
-
-    HorizontalLayout {
-        spacing: 5px;
-        horizontal-stretch: 1.0;
-        Text {
-            text <=> Translations.settings_minimum_file_size_text;
-            vertical-alignment: TextVerticalAlignment.center;
-            font-size: FontSizes.normal;
-        }
-
-        LineEdit {
-            height: SettingsSize.item_height;
-            text <=> Settings.minimum_file_size;
-            font-size: FontSizes.normal;
-        }
-
-        Text {
-            text <=> Translations.settings_maximum_file_size_text;
-            vertical-alignment: TextVerticalAlignment.center;
-            font-size: FontSizes.normal;
-        }
-
-        LineEdit {
-            height: SettingsSize.item_height;
-            text <=> Settings.maximum_file_size;
-            font-size: FontSizes.normal;
-        }
-    }
-}
-
 component Presets inherits Rectangle {
+    callback show_delete_preset_popup();
     property <bool> edit_name;
     property <string> current_index;
     if !edit_name: HorizontalLayout {
         spacing: 5px;
+        ChangeDot {
+            changed: Settings.preset_dirty;
+        }
+
         Text {
             text <=> Translations.settings_current_preset_text;
+            min-width: SettingsSize.label_width;
             vertical-alignment: TextVerticalAlignment.center;
             font-size: FontSizes.normal;
         }
 
         combo_box := ComboBox {
+            enabled: !Settings.preset_dirty;
             current-index <=> Settings.settings_preset_idx;
             model: Settings.settings_presets;
             selected(item) => {
@@ -329,9 +357,33 @@ component Presets inherits Rectangle {
                 root.edit_name = !root.edit_name;
             }
         }
+
+        Button {
+            text <=> Translations.settings_preset_new_text;
+            enabled: !Settings.preset_dirty;
+            clicked => {
+                Callabler.new_preset();
+            }
+        }
+
+        Button {
+            text <=> Translations.settings_preset_duplicate_text;
+            clicked => {
+                Callabler.duplicate_preset();
+            }
+        }
+
+        Button {
+            text <=> Translations.settings_preset_delete_text;
+            enabled: Settings.settings_preset_idx < Settings.settings_presets.length - 1 && Settings.settings_presets.length > 2;
+            clicked => {
+                root.show_delete_preset_popup();
+            }
+        }
     }
     if edit_name: HorizontalLayout {
         spacing: 5px;
+        padding-left: SettingsSize.indent;
         Text {
             text: Translations.settings_choose_name_for_prefix_text + (Settings.settings_preset_idx + 1);
             vertical-alignment: TextVerticalAlignment.center;
@@ -353,6 +405,85 @@ component Presets inherits Rectangle {
     }
 }
 
+component MinMaxSizeComponent inherits HorizontalLayout {
+    in property <bool> changed;
+    in property <bool> show_reset;
+    callback edited();
+    callback reset();
+    spacing: 5px;
+    ChangeDot {
+        changed: root.changed;
+    }
+
+    Text {
+        horizontal-stretch: 0.0;
+        min-width: SettingsSize.field_label_width;
+        text <=> Translations.settings_file_size_text;
+        vertical-alignment: TextVerticalAlignment.center;
+        font-size: FontSizes.normal;
+    }
+
+    HorizontalLayout {
+        spacing: 5px;
+        horizontal-stretch: 1.0;
+        Text {
+            text <=> Translations.settings_minimum_file_size_text;
+            vertical-alignment: TextVerticalAlignment.center;
+            font-size: FontSizes.normal;
+        }
+
+        LineEdit {
+            height: SettingsSize.item_height;
+            text <=> Settings.preset_minimum_file_size;
+            font-size: FontSizes.normal;
+            edited(text) => {
+                root.edited();
+            }
+        }
+
+        Text {
+            text <=> Translations.settings_maximum_file_size_text;
+            vertical-alignment: TextVerticalAlignment.center;
+            font-size: FontSizes.normal;
+        }
+
+        LineEdit {
+            height: SettingsSize.item_height;
+            text <=> Settings.preset_maximum_file_size;
+            font-size: FontSizes.normal;
+            edited(text) => {
+                root.edited();
+            }
+        }
+    }
+
+    if root.show_reset: Button {
+        text <=> Translations.scope_reset_field_text;
+        clicked => {
+            root.reset();
+        }
+    }
+}
+
+component GroupHeader inherits HorizontalLayout {
+    padding-left: SettingsSize.indent;
+    in property <string> text;
+    in property <bool> show_chip;
+    spacing: 8px;
+    height: 24px;
+    if root.show_chip: ScopeChip {
+        y: (parent.height - self.height) / 2;
+    }
+
+    Text {
+        text: root.text;
+        font-size: FontSizes.normal;
+        font-weight: FontSizes.bold_weight;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
 component HeaderText inherits Text {
     font-size: FontSizes.header;
     height: SettingsSize.item_height;
@@ -361,6 +492,7 @@ component HeaderText inherits Text {
 }
 
 component ConfigCacheButtons inherits HorizontalLayout {
+    padding-left: SettingsSize.indent;
     spacing: 20px;
     Button {
         text <=> Translations.settings_open_config_folder_text;
@@ -379,8 +511,11 @@ component ConfigCacheButtons inherits HorizontalLayout {
 
 component Languages inherits HorizontalLayout {
     spacing: 5px;
+    ChangeDot { }
+
     Text {
         text <=> Translations.settings_language_text;
+        min-width: SettingsSize.label_width;
         vertical-alignment: TextVerticalAlignment.center;
         font-size: FontSizes.normal;
     }
@@ -399,15 +534,21 @@ component Languages inherits HorizontalLayout {
 component SettingsCategoryItem inherits Rectangle {
     in property <string> text;
     in property <bool> selected;
+    in property <bool> modified;
     callback clicked();
 
     height: 30px;
     border-radius: 4px;
     background: root.selected ? ColorPalette.tab_selected_color : (touch_area.has-hover ? ColorPalette.tab_hovered_color : transparent);
 
+    ChangeDot {
+        x: parent.width - 16px;
+        changed: root.modified;
+    }
+
     Text {
         x: 10px;
-        width: parent.width - 20px;
+        width: parent.width - 30px;
         text: root.text;
         font-size: FontSizes.normal;
         font-weight: root.selected ? FontSizes.bold_weight : FontSizes.normal_weight;
@@ -422,12 +563,36 @@ component SettingsCategoryItem inherits Rectangle {
     }
 }
 
+global SectionChanges {
+    pure public function is_changed(section: SettingsSection) -> bool {
+        if (section == SettingsSection.Search) {
+            return Settings.changed.folders || Settings.changed.excluded_items || Settings.changed.allowed_extensions || Settings.changed.excluded_extensions || Settings.changed.file_size || Settings.changed.tool_scopes || Settings.changed.recursive_search || Settings.changed.ignore_other_filesystems || Settings.changed.hide_hard_links || Settings.changed.thread_number;
+        }
+        if (section == SettingsSection.Tools) {
+            return Settings.changed.duplicate_image_preview || Settings.changed.duplicate_hash_cache_size || Settings.changed.duplicate_use_prehash || Settings.changed.duplicate_prehash_cache_size || Settings.changed.similar_images_preview || Settings.changed.similar_videos_preview;
+        }
+        if (section == SettingsSection.Thumbnails) {
+            return Settings.changed.clear_unused_thumbnails;
+        }
+        if (section == SettingsSection.Cache) {
+            return Settings.changed.use_cache || Settings.changed.save_as_json || Settings.changed.delete_outdated_cache;
+        }
+        if (section == SettingsSection.General) {
+            return Settings.preset_dirty;
+        }
+        return false;
+    }
+}
+
 export component SettingsList inherits VerticalLayout {
     callback show_clean_cache_popup();
+    callback show_delete_preset_popup();
+    callback show_delete_folder_set_popup();
+    callback show_folder_set_name_popup(FolderSetAction, string);
 
     in-out property <bool> restart_required_global;
     in-out property <bool> restart_required;
-    in-out property <SettingsSection> section: SettingsSection.General;
+    in-out property <SettingsSection> section <=> Settings.settings_section;
 
     spacing: 8px;
 
@@ -449,6 +614,7 @@ export component SettingsList inherits VerticalLayout {
             ]: SettingsCategoryItem {
                 text: category.name;
                 selected: root.section == category.section;
+                modified: SectionChanges.is_changed(category.section);
                 clicked => {
                     root.section = category.section;
                 }
@@ -476,6 +642,43 @@ export component SettingsList inherits VerticalLayout {
 
                 Presets {
                     height: SettingsSize.item_height;
+                    show_delete_preset_popup() => {
+                        root.show_delete_preset_popup();
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 5px;
+                    height: SettingsSize.item_height;
+                    ChangeDot { }
+
+                    Text {
+                        text <=> Translations.settings_preset_default_label_text;
+                        min-width: SettingsSize.label_width;
+                        font-size: FontSizes.normal;
+                        vertical-alignment: TextVerticalAlignment.center;
+                    }
+
+                    Text {
+                        text: Settings.settings_presets[Settings.default_preset_idx];
+                        font-size: FontSizes.normal;
+                        vertical-alignment: TextVerticalAlignment.center;
+                    }
+
+                    Button {
+                        text <=> Translations.settings_preset_set_default_text;
+                        enabled: Settings.settings_preset_idx != Settings.default_preset_idx && Settings.settings_preset_idx < Settings.settings_presets.length - 1;
+                        clicked => {
+                            Callabler.set_default_preset();
+                        }
+                    }
+
+                    Rectangle { }
+                }
+
+                if Settings.preset_dirty: SettingsNote {
+                    text <=> Translations.settings_preset_unsaved_text;
+                    color: ColorPalette.popup_unsaved_color;
+                    font_size: FontSizes.small;
                 }
                 Languages {
                     height: SettingsSize.item_height;
@@ -525,7 +728,7 @@ export component SettingsList inherits VerticalLayout {
                     toggled => { restart_required_global = true; }
                 }
 
-                HintText {
+                SettingsHint {
                     hint_text <=> Translations.settings_application_scale_hint_text;
                 }
 
@@ -586,43 +789,281 @@ export component SettingsList inherits VerticalLayout {
                     text <=> Translations.settings_search_header_text;
                 }
 
+                HorizontalLayout {
+                    spacing: 6px;
+                    height: 26px;
+                    ChangeDot {
+                        changed: Settings.changed.tool_scopes;
+                    }
+
+                    Text {
+                        text: Settings.tools_with_own.length > 0 ? Translations.scope_tools_with_own_text : Translations.scope_tools_with_own_none_text;
+                        font-size: FontSizes.normal;
+                        vertical-alignment: TextVerticalAlignment.center;
+                    }
+
+                    for tool in Settings.tools_with_own: Rectangle {
+                        width: 24px;
+                        Image {
+                            width: 20px;
+                            height: 20px;
+                            source: ToolIcons.icon(tool.tab);
+                            colorize: ColorPalette.scope_own_color;
+                        }
+
+                        Tooltip {
+                            text: @markdown("\{tool.text}");
+                        }
+                    }
+
+                    Rectangle { }
+                }
+
+                Rectangle {
+                    height: 10px;
+                }
+
+                GroupHeader {
+                    text <=> Translations.scope_group_folder_sets_text;
+                    show_chip: false;
+                }
+
+                HorizontalLayout {
+                    spacing: 5px;
+                    height: SettingsSize.item_height;
+                    ChangeDot { }
+
+                    Text {
+                        text <=> Translations.scope_default_set_label_text;
+                        min-width: SettingsSize.label_width;
+                        font-size: FontSizes.normal;
+                        vertical-alignment: TextVerticalAlignment.center;
+                    }
+
+                    Text {
+                        text <=> Settings.default_folder_set_name;
+                        font-size: FontSizes.normal;
+                        vertical-alignment: TextVerticalAlignment.center;
+                    }
+
+                    Rectangle { }
+                }
+
+                HorizontalLayout {
+                    spacing: 5px;
+                    ChangeDot { }
+
+                    Text {
+                        text <=> Translations.scope_set_in_preset_text;
+                        min-width: SettingsSize.label_width;
+                        font-size: FontSizes.normal;
+                        vertical-alignment: TextVerticalAlignment.center;
+                    }
+
+                    ComboBox {
+                        horizontal-stretch: 1.0;
+                        model: Settings.folder_set_names;
+                        current-index <=> Settings.preset_folder_set_idx;
+                        selected(value) => {
+                            Callabler.scope_preset_folder_set_selected(self.current-index);
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 5px;
+                    ChangeDot { }
+
+                    Button {
+                        text <=> Translations.scope_folder_set_new_text;
+                        clicked => {
+                            root.show_folder_set_name_popup(FolderSetAction.New, "");
+                        }
+                    }
+
+                    Button {
+                        text <=> Translations.scope_folder_set_duplicate_text;
+                        clicked => {
+                            root.show_folder_set_name_popup(FolderSetAction.Duplicate, Settings.preset_folder_set_copy_name);
+                        }
+                    }
+
+                    Button {
+                        text <=> Translations.scope_folder_set_rename_text;
+                        clicked => {
+                            root.show_folder_set_name_popup(FolderSetAction.Rename, Settings.preset_folder_set_name);
+                        }
+                    }
+
+                    Button {
+                        text <=> Translations.scope_folder_set_delete_text;
+                        enabled: !Settings.preset_folder_set_is_default;
+                        clicked => {
+                            Callabler.scope_request_delete_folder_set();
+                            root.show_delete_folder_set_popup();
+                        }
+                    }
+
+                    Button {
+                        text <=> Translations.scope_folder_set_set_default_text;
+                        enabled: !Settings.preset_folder_set_is_default;
+                        clicked => {
+                            Callabler.scope_set_default_folder_set();
+                        }
+                    }
+
+                    Rectangle { }
+                }
+
+                SettingsHint {
+                    hint_text <=> Translations.scope_folder_sets_hint_text;
+                }
+
+                Rectangle {
+                    height: 10px;
+                }
+
+                GroupHeader {
+                    text <=> Translations.scope_group_overridable_text;
+                    show_chip: false;
+                }
+
+                HorizontalLayout {
+                    spacing: 5px;
+                    ChangeDot { }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1.0;
+                        spacing: 2px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text <=> Translations.scope_folders_included_short_text;
+                                font-size: FontSizes.small;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1.0;
+                                overflow: elide;
+                            }
+
+                            if Settings.preset_differs_from_factory[0]: Button {
+                                text <=> Translations.scope_reset_field_text;
+                                height: 26px;
+                                clicked => {
+                                    Callabler.scope_reset_preset_field(0);
+                                }
+                            }
+                        }
+
+                        TextEdit {
+                            height: 90px;
+                            text <=> Settings.preset_included_text;
+                            font-size: FontSizes.normal;
+                            edited(text) => {
+                                Callabler.scope_preset_folders_edited();
+                            }
+                        }
+
+                        Text {
+                            text <=> Translations.scope_folders_excluded_short_text;
+                            font-size: FontSizes.small;
+                            overflow: elide;
+                        }
+
+                        TextEdit {
+                            height: 90px;
+                            text <=> Settings.preset_excluded_text;
+                            font-size: FontSizes.normal;
+                            edited(text) => {
+                                Callabler.scope_preset_folders_edited();
+                            }
+                        }
+                    }
+                }
+
                 TextComponent {
                     name <=> Translations.settings_excluded_items_text;
-                    model <=> Settings.excluded_items;
+                    model <=> Settings.preset_excluded_items;
+                    changed: Settings.changed.excluded_items;
+                    show_reset: Settings.preset_differs_from_factory[1];
+                    reset => {
+                        Callabler.scope_reset_preset_field(1);
+                    }
+                    edited => {
+                        Callabler.scope_preset_edited();
+                    }
                 }
 
                 TextComponent {
                     name <=> Translations.settings_allowed_extensions_text;
-                    model <=> Settings.allowed_extensions;
+                    model <=> Settings.preset_allowed_extensions;
+                    changed: Settings.changed.allowed_extensions;
+                    show_reset: Settings.preset_differs_from_factory[2];
+                    reset => {
+                        Callabler.scope_reset_preset_field(2);
+                    }
+                    edited => {
+                        Callabler.scope_preset_edited();
+                    }
                 }
 
                 TextComponent {
                     name <=> Translations.settings_excluded_extensions_text;
-                    model <=> Settings.excluded_extensions;
+                    model <=> Settings.preset_excluded_extensions;
+                    changed: Settings.changed.excluded_extensions;
+                    show_reset: Settings.preset_differs_from_factory[3];
+                    reset => {
+                        Callabler.scope_reset_preset_field(3);
+                    }
+                    edited => {
+                        Callabler.scope_preset_edited();
+                    }
                 }
 
-                MinMaxSizeComponent { }
+                MinMaxSizeComponent {
+                    changed: Settings.changed.file_size;
+                    show_reset: Settings.preset_differs_from_factory[4] || Settings.preset_differs_from_factory[5];
+                    reset => {
+                        Callabler.scope_reset_preset_field(4);
+                        Callabler.scope_reset_preset_field(5);
+                    }
+                    edited => {
+                        Callabler.scope_preset_edited();
+                    }
+                }
+
+                Rectangle {
+                    height: 10px;
+                }
+
+                GroupHeader {
+                    text <=> Translations.scope_group_preset_only_text;
+                    show_chip: false;
+                }
 
                 CheckBoxComponent {
                     name <=> Translations.settings_recursive_search_text;
                     model <=> Settings.recursive_search;
+                    changed: Settings.changed.recursive_search;
                 }
 
                 CheckBoxComponent {
                     name <=> Translations.settings_ignore_other_filesystems_text;
                     model <=> Settings.ignore_other_filesystems;
+                    changed: Settings.changed.ignore_other_filesystems;
                 }
 
                 CheckBoxComponent {
                     name <=> Translations.settings_hide_hard_links_text;
                     model <=> Settings.hide_hard_links;
+                    changed: Settings.changed.hide_hard_links;
                 }
 
-                HintText {
+                SettingsHint {
                     hint_text <=> Translations.settings_hide_hard_links_hint_text;
                 }
 
                 ThreadSliderComponent {
+                    modified: Settings.changed.thread_number;
                     name <=> Translations.settings_thread_number_text;
                     maximum_number <=> GuiState.maximum_threads;
                     changed => {
@@ -644,7 +1085,10 @@ export component SettingsList inherits VerticalLayout {
                     text <=> Translations.settings_select_header_text;
                 }
 
-                SelectGridSection { }
+                HorizontalLayout {
+                    padding-left: SettingsSize.indent;
+                    SelectGridSection { }
+                }
                 }
 
                 if root.section == SettingsSection.Tools: VerticalLayout {
@@ -655,6 +1099,7 @@ export component SettingsList inherits VerticalLayout {
                 }
 
                 GridLayout {
+                    padding-left: SettingsSize.indent;
                     spacing: 2px;
                     for tool[idx] in Settings.tools_visibility: CheckBox {
                         row: floor(idx / 4);
@@ -676,22 +1121,26 @@ export component SettingsList inherits VerticalLayout {
                 CheckBoxComponent {
                     name <=> Translations.settings_duplicate_image_preview_text;
                     model <=> Settings.duplicate_image_preview;
+                    changed: Settings.changed.duplicate_image_preview;
                 }
 
 
                 TextComponent {
                     name <=> Translations.settings_duplicate_minimal_hash_cache_size_text;
                     model <=> Settings.duplicate_minimal_hash_cache_size;
+                    changed: Settings.changed.duplicate_hash_cache_size;
                 }
 
                 CheckBoxComponent {
                     name <=> Translations.settings_duplicate_use_prehash_text;
                     model <=> Settings.duplicate_use_prehash;
+                    changed: Settings.changed.duplicate_use_prehash;
                 }
 
                 TextComponent {
                     name <=> Translations.settings_duplicate_minimal_prehash_cache_size_text;
                     model <=> Settings.duplicate_minimal_prehash_cache_size;
+                    changed: Settings.changed.duplicate_prehash_cache_size;
                 }
 
 
@@ -702,6 +1151,7 @@ export component SettingsList inherits VerticalLayout {
                 CheckBoxComponent {
                     name <=> Translations.settings_similar_images_show_image_preview_text;
                     model <=> Settings.similar_images_show_image_preview;
+                    changed: Settings.changed.similar_images_preview;
                 }
 
 
@@ -713,9 +1163,10 @@ export component SettingsList inherits VerticalLayout {
                 CheckBoxComponent {
                     name <=> Translations.settings_similar_videos_preview_text;
                     model <=> Settings.video_thumbnails_preview;
+                    changed: Settings.changed.similar_videos_preview;
                 }
 
-                HintText {
+                SettingsHint {
                     hint_text <=> Translations.settings_similar_videos_preview_hint_text;
                 }
 
@@ -737,10 +1188,12 @@ export component SettingsList inherits VerticalLayout {
                 CheckBoxComponent {
                     name <=> Translations.settings_video_thumbnails_clear_unused_thumbnails_text;
                     model <=> Settings.clear_unused_video_thumbnails;
+                    changed: Settings.changed.clear_unused_thumbnails;
                 }
 
                 HorizontalLayout {
                     spacing: 5px;
+                    padding-left: SettingsSize.indent;
                     Text {
                         text <=> Translations.settings_video_thumbnails_position_text;
                         vertical-alignment: TextVerticalAlignment.center;
@@ -769,6 +1222,7 @@ export component SettingsList inherits VerticalLayout {
 
                 HorizontalLayout {
                     spacing: 5px;
+                    padding-left: SettingsSize.indent;
                     Text {
                         text <=> Translations.settings_video_thumbnails_generate_grid_hint_text;
                         vertical-alignment: TextVerticalAlignment.center;
@@ -780,6 +1234,7 @@ export component SettingsList inherits VerticalLayout {
 
                 HorizontalLayout {
                     spacing: 5px;
+                    padding-left: SettingsSize.indent;
                     Text {
                         text <=> Translations.settings_video_thumbnails_grid_tiles_per_side_text;
                         vertical-alignment: TextVerticalAlignment.center;
@@ -802,6 +1257,7 @@ export component SettingsList inherits VerticalLayout {
 
                 HorizontalLayout {
                     spacing: 5px;
+                    padding-left: SettingsSize.indent;
                     Text {
                         text <=> Translations.settings_video_thumbnails_grid_tiles_per_side_hint_text;
                         vertical-alignment: TextVerticalAlignment.center;
@@ -823,26 +1279,32 @@ export component SettingsList inherits VerticalLayout {
                 CheckBoxComponent {
                     name <=> Translations.settings_use_cache_text;
                     model <=> Settings.use_cache;
+                    changed: Settings.changed.use_cache;
                 }
 
                 CheckBoxComponent {
                     name <=> Translations.settings_save_as_json_text;
                     model <=> Settings.save_as_json;
+                    changed: Settings.changed.save_as_json;
                 }
 
                 CheckBoxComponent {
                     name <=> Translations.settings_delete_outdated_cache_entries_text;
                     model <=> Settings.delete_outdated_cache_entries;
+                    changed: Settings.changed.delete_outdated_cache;
                 }
 
-                HintText {
+                SettingsHint {
                     hint_text <=> Translations.settings_delete_outdated_cache_entries_hint_text;
                 }
 
-                Button {
-                    text <=> Translations.settings_clean_cache_button_text;
-                    clicked => {
-                        root.show_clean_cache_popup();
+                HorizontalLayout {
+                    padding-left: SettingsSize.indent;
+                    Button {
+                        text <=> Translations.settings_clean_cache_button_text;
+                        clicked => {
+                            root.show_clean_cache_popup();
+                        }
                     }
                 }
 

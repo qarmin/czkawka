@@ -42,8 +42,7 @@ fn settings() -> crate::HelpTab {
         vec![
             heading(flk!("help_file_search_settings_heading")),
             paragraph(flk!("help_file_search_settings_where")),
-            bullet(flk!("help_file_search_settings_excluded_items")),
-            bullet(flk!("help_file_search_settings_excluded_folders")),
+            bullet(flk!("help_file_search_settings_scope")),
             bullet(flk!("help_file_search_settings_detection")),
         ],
     )

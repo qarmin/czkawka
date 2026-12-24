@@ -17,6 +17,7 @@ export component PopupDelete inherits Rectangle {
         x: round(((parent.width - popup_width) / 2.0) / 1px) * 1px;
         y: round(((parent.height - self.height) / 2.0) / 1px) * 1px;
         title_text <=> Translations.delete_text;
+        destructive: true;
 
         VerticalLayout {
             PopupCenteredText {

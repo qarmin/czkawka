@@ -3,14 +3,16 @@ import { ColorPalette } from "../globals/color_palette.slint";
 
 export component IconButton inherits Rectangle {
     in property <image> icon;
+    in property <bool> highlighted: false;
+    in property <color> highlight_color: ColorPalette.scope_own_color;
     callback clicked();
 
     width: 26px;
     height: 26px;
     border-radius: 6px;
     border-width: 1px;
-    border-color: Palette.foreground.with-alpha(touch_area.has-hover ? 0.55 : 0.2);
-    background: touch_area.pressed ? ColorPalette.tab_selected_color : (touch_area.has-hover ? ColorPalette.tab_hovered_color : transparent);
+    border-color: highlighted ? highlight_color : Palette.foreground.with-alpha(touch_area.has-hover ? 0.55 : 0.2);
+    background: highlighted ? highlight_color.with-alpha(touch_area.has-hover ? 0.4 : 0.28) : touch_area.pressed ? ColorPalette.tab_selected_color : (touch_area.has-hover ? ColorPalette.tab_hovered_color : transparent);
 
     Image {
         x: round((parent.width - self.width) / 2 / 1px) * 1px;
@@ -18,7 +20,7 @@ export component IconButton inherits Rectangle {
         width: 16px;
         height: 16px;
         source: root.icon;
-        colorize: Palette.foreground.with-alpha(touch_area.has-hover ? 1.0 : 0.7);
+        colorize: highlighted ? highlight_color : Palette.foreground.with-alpha(touch_area.has-hover ? 1.0 : 0.7);
     }
 
     touch_area := TouchArea {

@@ -21,8 +21,8 @@ pub(crate) fn scan_disk_usage(a: Weak<MainWindow>, sd: ScanData) {
         .stack_size(DEFAULT_THREAD_SIZE)
         .spawn(move || {
             let params = DiskUsageParameters {
-                ignore_excluded_items: sd.disk_usage_ignore_excluded_items,
-                ignore_excluded_directories: sd.disk_usage_ignore_excluded_directories,
+                ignore_excluded_items: false,
+                ignore_excluded_directories: false,
                 ..DiskUsageParameters::new(sd.disk_usage_content_detection)
             };
             let mut tool = DiskUsage::new(params);

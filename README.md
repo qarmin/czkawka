@@ -40,6 +40,8 @@
     - **Exif Remover** - Removes Exif metadata from various file types
     - **Video Optimizer** - Crops from static parts and converts videos to more efficient formats
     - **Bad Names** - Finds files with names that may be not wanted (e.g., containing special characters)
+    - **Disk Usage** - Shows what takes the most space as an interactive treemap or rings chart (Krokiet)
+    - **File Search** - Lists every file and folder in one flat, filterable and sortable list, scan once and search many times (Krokiet)
 
 ![Krokiet](https://github.com/user-attachments/assets/3cc7ec6a-3d6a-42cb-9d33-4b0f0c547af6)
 
@@ -90,6 +92,8 @@ options to choose than other).
 |       Exif cleaner        |      ✔      |             |    ✔    |        |                   |             |
 |      Video optimizer      |      ✔      |             |         |        |                   |             |
 |         Bad Names         |      ✔      |             |    ✔    |        |                   |             |
+|        Disk usage         |      ✔      |             |         |        |                   |             |
+|        File search        |      ✔      |             |         |        |                   |             |
 |      Names conflict       |             |             |         |   ✔    |                   |             |
 |    Installed packages     |             |             |         |   ✔    |                   |             |
 |          Bad ID           |             |             |         |   ✔    |                   |             |

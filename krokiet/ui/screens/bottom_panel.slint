@@ -1,4 +1,7 @@
 import { Button, TextEdit } from "std-widgets.slint";
+import { IconButton } from "../components/icon_button.slint";
+import { Callabler } from "../globals/callabler.slint";
+import { Settings } from "../globals/settings.slint";
 import { BottomPanelVisibility } from "../globals/common.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { ExcludedPaths, IncludedPaths } from "included_paths.slint";
@@ -10,6 +13,7 @@ component DirectoriesPanel inherits HorizontalLayout {
     callback folder_choose_requested(bool);
     callback file_choose_requested(bool);
     callback show_manual_add_dialog(bool);
+    callback show_scope_popup();
 
     spacing: 5px;
     // Included directories 
@@ -74,10 +78,48 @@ component DirectoriesPanel inherits HorizontalLayout {
         included_list := IncludedPaths { }
     }
 
+    // Separator column with the scan scope buttons; the link button is orange when the tool overrides the preset
     Rectangle {
-        width: 3px;
+        width: 34px;
         horizontal-stretch: 0.0;
-        background: ColorPalette.line_item_color;
+
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            width: 3px;
+            background: ColorPalette.line_item_color;
+        }
+
+        VerticalLayout {
+            alignment: start;
+            padding-top: 5px;
+            spacing: 5px;
+            HorizontalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../../icons/krokiet_scope.svg");
+                    highlighted: Settings.scope_differs_from_default;
+                    Tooltip {
+                        text: @markdown("\{Translations.scope_button_tooltip_text}\n\n\{Settings.scope_status_text}");
+                    }
+                    clicked => {
+                        root.show_scope_popup();
+                    }
+                }
+            }
+
+            if Settings.scope_differs_from_default: HorizontalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../../icons/krokiet_reset.svg");
+                    Tooltip {
+                        text: @markdown("\{Translations.scope_reset_all_text}");
+                    }
+                    clicked => {
+                        Callabler.scope_reset_all();
+                    }
+                }
+            }
+        }
     }
 
     // Excluded directories 
@@ -156,6 +198,7 @@ export component BottomPanel {
     callback folder_choose_requested(bool);
     callback file_choose_requested(bool);
     callback show_manual_add_dialog(bool);
+    callback show_scope_popup();
     min-height: bottom_panel_visibility == BottomPanelVisibility.NotVisible ? 0px : 150px;
     min-width: bottom_panel_visibility == BottomPanelVisibility.NotVisible ? 0px : 400px;
     if bottom_panel_visibility == BottomPanelVisibility.Directories: DirectoriesPanel {
@@ -169,6 +212,9 @@ export component BottomPanel {
         }
         show_manual_add_dialog(included_paths) => {
             root.show_manual_add_dialog(included_paths)
+        }
+        show_scope_popup() => {
+            root.show_scope_popup();
         }
     }
 

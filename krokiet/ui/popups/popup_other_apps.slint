@@ -1,3 +1,4 @@
+import { PopupCloseButton } from "../components/popup_base.slint";
 import { Button, ScrollView } from "std-widgets.slint";
 import { PopupBackdrop } from "../components/popup_backdrop.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
@@ -97,6 +98,7 @@ export component PopupOtherApps inherits Rectangle {
                             vertical-alignment: center;
                             horizontal-alignment: center;
                             font-size: FontSizes.normal;
+                            font-weight: 700;
                         }
                         Text {
                             text <=> Translations.other_apps_open_source_note_text;
@@ -104,6 +106,14 @@ export component PopupOtherApps inherits Rectangle {
                             horizontal-alignment: center;
                             font-size: FontSizes.small;
                             wrap: word-wrap;
+                        }
+                    }
+
+                    PopupCloseButton {
+                        x: parent.width - self.width - 6px;
+                        y: 6px;
+                        clicked => {
+                            popup_window.close();
                         }
                     }
                 }

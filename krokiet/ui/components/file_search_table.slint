@@ -1,4 +1,4 @@
-import { Button, CheckBox, ListView, Palette } from "std-widgets.slint";
+import { CheckBox, ListView, Palette } from "std-widgets.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { SortColumnMode } from "../globals/common.slint";
 import { FileSearchIcons } from "../globals/file_search_icons.slint";
@@ -6,7 +6,7 @@ import { FileSearchColumn, FileSearchState } from "../globals/file_search_state.
 import { FontSizes } from "../globals/fonts.slint";
 import { Settings } from "../globals/settings.slint";
 import { Translations } from "../globals/translations.slint";
-import { ContextMenuDivider, ContextMenuFrame, ContextMenuMetrics } from "context_menu_parts.slint";
+import { ContextMenuDivider, ContextMenuFrame, ContextMenuItem, ContextMenuMetrics } from "context_menu_parts.slint";
 import { TableHeader } from "table_header.slint";
 
 // Same behaviour as SelectableTableView (resizing, locking, fill mode, sorting, keyboard, colors), but the rows come from the lazy FileSearchState model
@@ -155,7 +155,7 @@ export component FileSearchTable inherits Rectangle {
             height: parent.height;
 
             VerticalLayout {
-                Button {
+                ContextMenuItem {
                     text: Translations.disk_usage_open_file_text;
                     height: ContextMenuMetrics.item_height;
                     clicked => {
@@ -164,7 +164,7 @@ export component FileSearchTable inherits Rectangle {
                     }
                 }
 
-                Button {
+                ContextMenuItem {
                     text: Translations.disk_usage_open_parent_text;
                     height: ContextMenuMetrics.item_height;
                     clicked => {
@@ -175,7 +175,7 @@ export component FileSearchTable inherits Rectangle {
 
                 ContextMenuDivider { }
 
-                Button {
+                ContextMenuItem {
                     text: Translations.disk_usage_copy_path_text;
                     height: ContextMenuMetrics.item_height;
                     clicked => {

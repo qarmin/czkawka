@@ -25,7 +25,8 @@ Krokiet-specific or tool-focused terms:
 | **Prehash** | A fast partial hash of the beginning and end of a file. Used to quickly rule out non-duplicates before computing the full hash, speeding up large scans. |
 | **Hash group** | A set of files sharing the same hash (or visually similar within the chosen threshold) - candidate duplicates. |
 | **Similarity threshold** | For similar images/videos/music: the maximum allowed difference between two items for them to be considered similar. Lower = stricter. |
-| **Preset** | A saved configuration profile storing scan directories, filters, and tool parameters. Multiple presets can be created and switched between. |
+| **Preset** | A saved configuration profile storing tool parameters and the scan scope overrides of single tools. Any number of presets can be created and switched between. |
+| **Scan scope set** | A named, global collection of folders, excluded items, extensions and size limits. Every tool uses the default set unless it overrides it. |
 | **Backend / renderer** | The graphics API used to draw the Krokiet window. Options: femtovg (OpenGL, default), femtovg-wgpu, vello, software. Use `software` on unusual setups or when OpenGL is unavailable. |
 | **Hard link** | A filesystem feature where two filenames point to the same inode. Krokiet detects hard links and counts them only once by default to avoid false duplicates. |
 
@@ -84,7 +85,7 @@ The main window has six areas:
 | 2 | **Results area** | Scan results displayed as grouped rows; occupies the bulk of window height |
 | 3 | **Action bar** | Below the results area - Scan/Stop buttons plus selection helpers and action buttons (delete, move, rename, hardlink, ...). Right side has two toggle buttons: folder icon (show/hide directory panel) and info icon (show/hide error log). |
 | 4 | **Status bar** | Immediately below the action bar - read-only text line showing current scan state or result summary ("Found N items in Xms"). |
-| 5 | **Directory panel** | Togglable panel below the status bar (folder icon button). Shows Included Paths (left) and Excluded Paths (right). Extensions, size filters, and excluded items are in Settings, not here. |
+| 5 | **Directory panel** | Togglable panel below the status bar (folder icon button). Shows Included Paths (left) and Excluded Paths (right) of the active tool; the scan scope button between the two lists opens the scope window. Extensions, size filters and excluded items are in Settings (Search) or in the scope window. |
 | 6 | **Preview panel** | Optional preview of the highlighted row on the right (Similar Images and Duplicate Files when image preview is enabled, Similar Videos and Video Optimizer when video thumbnails are enabled). Hidden when several rows are highlighted. The splitter can be dragged. Tool options are not here, they open in a popup from the options button in the left panel. |
 
 ### Left panel - tool list
@@ -93,7 +94,7 @@ Available tools: Duplicate Files, Empty Folders, Big Files, Empty Files, Tempora
 
 Three separate markers show the state of a tool in the left panel: the selected tool has a highlighted background, a tool that is scanning shows a progress line (one segment per scan stage), and a tool whose scan finished while another tool was open gets a tinted background until you open it. Independently of these, the icon of every tool that currently has at least one result is colored, and it turns back to normal when the results are removed or cleared.
 
-The gear (top right of the left panel, below the logo area; the collapse arrow and the `?` Help button are at the top left) opens Settings in a large popup with a category list on the left (General, Window and layout, Notifications, Search, Selection, Tools, Thumbnails, Cache). The button with cogs next to it opens the options of the selected tool in a popup and is shown only for tools that have options. Clicking the logo opens About.
+The gear (top right of the left panel, below the logo area; the collapse arrow and the `?` Help button are at the top left) opens Settings in a large popup with a category list on the left (General, Window and layout, Notifications, Search, Selection, Tools, Thumbnails, Cache). The button with cogs next to it opens the options of the selected tool in a popup and is shown only for tools that have options. Clicking the logo opens About; the Help and Settings buttons stay visible there.
 
 ### Directory panel
 
@@ -102,7 +103,7 @@ Toggled by the folder icon button on the right side of the action bar. The info 
 - **Included paths** - directories that will be scanned. Each row has a "Ref" checkbox to mark it as a reference path (protected from deletion) and a button that removes it. Double click on a path opens it, right click opens its parent folder. Add paths with the folder/file/manual-entry buttons at the top. If every included path is a reference path the scan does not start.
 - **Excluded paths** - directories that will be ignored during scanning. Add with the same buttons.
 
-Extensions, size filters, excluded items, and recursive search are configured in **Settings**, not in this panel.
+The scan scope button (between the two lists) opens the **Scan scope** window of the active tool, see [Scan scope](#scan-scope). Extensions, size filters, excluded items and recursive search are configured in **Settings**, section Search.
 
 ### Results area
 
@@ -347,7 +348,7 @@ Shows what takes space on disk as a Treemap (nested rectangles) or Rings (sunbur
 
 - Left click selects an item, right click selects it and opens a menu (Open file/folder, Open parent folder, Copy path, Move to trash), double click opens the item with the system application. Hovering shows a card with name, size, share and type. Scroll up zooms one level into the selected folder, scroll down (or the Zoom out button) goes out one level.
 - Nine file type toggles above the chart hide or show a type; the borders icon toggles nested borders. In Rings mode the Levels slider (2-8, default 6) sets the number of rings and a folder list is shown on the left.
-- Options (popup, not saved in presets, reset on restart): Ignore excluded items (on by default: the excluded items patterns are not applied), Ignore excluded folders (off by default), File type detection (Extension only / Content of large files - default, files of at least 1 MiB / Content of all files; only for files with an unknown extension), and Detail sliders: Group entries smaller than (1/100 to 1/10000000 of the parent, default 1/1000000), Smallest entry shown (1-10 px, default 1) and Folders narrower than this are one block (0-60 px, 0 = off).
+- Options (popup, not saved in presets, reset on restart): File type detection (Extension only / Content of large files - default, files of at least 1 MiB / Content of all files; only for files with an unknown extension), and Detail sliders: Group entries smaller than (1/100 to 1/10000000 of the parent, default 1/1000000), Smallest entry shown (1-10 px, default 1) and Folders narrower than this are one block (0-60 px, 0 = off).
 - Symlinks are not followed and have size 0, hard links are counted once per name, sizes are file sizes (not allocated space), other filesystems stay excluded.
 - Move to trash moves the file or folder to the system trash and removes it from the chart; if moving fails, an error is shown and the chart is unchanged.
 
@@ -361,7 +362,7 @@ Lists every file and folder from the Included Paths in one flat list, like a fil
 - Click selects a row, Ctrl+click toggles it, Shift+click selects a range, the check box toggles one row. Select all, Deselect all and Invert selection work on the rows currently shown.
 - The Trash and Delete buttons act on the selected rows that are shown, after a confirmation with the number of files, folders and their size. A selected folder is removed with everything inside; rows selected inside a selected folder are not counted twice. Deleted entries disappear from the list and folder sizes are updated, no rescan is needed.
 - Double click or the right click menu: open the item, open the parent folder, copy the path.
-- Options (popup): Ignore excluded items (on by default, so hidden folders and caches are listed), Ignore excluded folders (off by default), File type detection (Extension only - default / Content of large files / Content of all files).
+- Options (popup): File type detection (Extension only - default / Content of large files / Content of all files).
 - Symlinks are listed but not followed, a hard-linked file is counted once in folder sizes, sizes are file sizes (not allocated space), other filesystems stay excluded.
 
 ---
@@ -370,7 +371,7 @@ Lists every file and folder from the Included Paths in one flat list, like a fil
 
 Open settings via the gear icon at the bottom of the left panel. Settings is a single scrollable list with section headers - not a tabbed view.
 
-**Scan filters** (these are here, not in the directory panel):
+**Scan scope** (section Search; these are here, not in the directory panel). The values belong to the chosen scan scope set, see [Scan scope](#scan-scope). Tools such as Disk Usage and File Search do not skip any excluded items by default (their own scope default).
 - **Allowed extensions** - leave empty to scan all types, or enter comma-separated values (e.g. `jpg,png`). Supports keywords: `image`, `video`, `music`, `text` (expanded to the relevant extension lists).
 - **Excluded extensions** - extensions to skip
 - **Excluded items** - comma-separated glob patterns matched against the whole path (e.g. `*/tmp*,*/.git/*`). Every pattern must contain `*`; `DEFAULT` expands to the default list (trash, `.git`, `node_modules`, caches, system folders; on Linux also hidden folders under `/home`). Default excluded paths are pre-filled in the directory panel (`/proc,/dev,/sys,/snap` or `C:\Windows`)
@@ -394,9 +395,18 @@ Open settings via the gear icon at the bottom of the left panel. Settings is a s
 
 ### Presets
 
-Each preset stores: included/excluded paths, extension and size filters, tool-specific parameters.
+Each preset stores the tool-specific parameters, the general options and the scan scope overrides of single tools (not the scan scope values themselves, those live in the sets).
 
-There are 10 user presets plus one reserved slot used for folders passed on the command line. Presets are saved at `~/.config/krokiet/config_preset_0.json` ... `config_preset_10.json` (Linux; the number is the UI number minus one). Language, theme, scale, window size and preset names are global and live in `config_general.json`. The preset Save/Load/Reset buttons act immediately; other settings are written when the application exits normally (not after a crash).
+Presets are created in Settings, General: **New**, **Duplicate**, **Delete** (the last user preset cannot be deleted) and **Edit name**. There is also one reserved slot used for folders passed on the command line. The default preset (**Set as default**) is loaded at startup. A preset with unsaved changes is marked with a dot and switching to another preset is blocked until it is saved or loaded again; an orange dot next to a setting shows that it differs from the saved preset. Presets are saved at `~/.config/krokiet/config_preset_0.json`, `config_preset_1.json`, ... (Linux; the number is the UI number minus one). Language, theme, scale, window size, preset names, the default preset and the scan scope sets are global and live in `config_general.json`. The preset Save/Load/Reset buttons act immediately; other settings are written when the application exits normally (not after a crash).
+
+### Scan scope
+
+The scan scope is the included and excluded folders, excluded items, allowed and excluded extensions and the minimum and maximum file size. The values are stored in named **scan scope sets** shared by all presets.
+
+- There is always a **default set** (marked "(default)"), created with your home folder, the system folders excluded and the default excluded items. Every tool uses it. It cannot be deleted, but you can make another set the default with **Set as default**.
+- In Settings, section Search, the combobox only chooses which set is shown and edited below; nothing changes in the running application until Set as default. **New** starts from the factory values, **Duplicate** copies the shown set, **Rename** and **Delete** work on it. Deleting a set lists the tools that use it; they return to the default set. Editing a value edits the set itself, so every tool that uses it. **Reset** next to a value restores the factory value. Folders are edited as text, one path per line, `ref:` before a path marks a reference folder.
+- The scan scope button between the folder lists opens the scope window of the active tool. A row without **Override** shows the value of the set and is read-only; with Override the tool has its own value. The **Scan scope set** row lets the tool use a fixed set that does not follow later changes of the default set. **Save as new set** stores what the tool uses now as a new set, points the tool to it and clears the overrides. **Reset to the defaults of the tool** removes the own values. The chip of a row is PRESET (follows the set), TOOL (built-in default of the tool) or OWN (changed for this tool).
+- The list of tools that have their own scan scope is at the top of the Search section.
 
 ---
 
