@@ -49,10 +49,6 @@ impl ContentDetection {
 #[derive(Debug, Clone, Copy)]
 pub struct DiskUsageParameters {
     pub content_detection: ContentDetection,
-    /// Skips the "excluded items" patterns, whose defaults hide hidden folders, caches and `node_modules`.
-    pub ignore_excluded_items: bool,
-    /// Skips the "excluded paths", so even folders like `/proc` are measured.
-    pub ignore_excluded_directories: bool,
     /// How many directory levels the text and JSON reports contain.
     pub report_depth: usize,
     /// How many of the biggest entries of every directory the reports contain.
@@ -66,8 +62,6 @@ impl DiskUsageParameters {
     pub fn new(content_detection: ContentDetection) -> Self {
         Self {
             content_detection,
-            ignore_excluded_items: true,
-            ignore_excluded_directories: false,
             report_depth: Self::DEFAULT_REPORT_DEPTH,
             report_entries_per_directory: Self::DEFAULT_REPORT_ENTRIES,
         }

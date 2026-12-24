@@ -32,11 +32,7 @@ pub fn scan(
     stop: &Arc<AtomicBool>,
     progress: &crossbeam_channel::Sender<ProgressData>,
 ) -> ScanOutput {
-    let params = DiskUsageParameters {
-        ignore_excluded_items: false,
-        ..DiskUsageParameters::new(request.content_detection())
-    };
-    let mut tool = DiskUsage::new(params);
+    let mut tool = DiskUsage::new(DiskUsageParameters::new(request.content_detection()));
     request.configure(&mut tool);
     tool.search(stop, Some(progress));
     let info = tool.get_information();

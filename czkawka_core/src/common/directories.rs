@@ -304,11 +304,6 @@ impl Directories {
         Ok(messages)
     }
 
-    pub(crate) fn clear_excluded_paths(&mut self) {
-        self.excluded_directories.clear();
-        self.excluded_files.clear();
-    }
-
     pub(crate) fn is_in_referenced_directory(&self, path: &Path) -> bool {
         any_path_matches(&self.reference_directories, path, PathMatch::Prefix)
             || any_path_matches(&self.reference_files, path, PathMatch::Exact)

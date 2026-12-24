@@ -210,10 +210,12 @@ fn the_filters_and_the_notification_switches_are_saved() {
     drop(app.update(Msg::Flip(Setting::IgnoreHidden)));
     drop(app.update(Msg::Flip(Setting::Notify)));
     drop(app.update(Msg::Flip(Setting::AccurateCategories)));
+    drop(app.update(Msg::Flip(Setting::IgnoreExcludedItems)));
     drop(app.update(Msg::Flip(Setting::GalleryCover)));
     let again = Cedinia::mock().with_store(Some(file.clone()));
     assert_eq!(again.prefs.allowed_extensions, "jpg, png");
     assert!(!again.prefs.ignore_hidden && again.prefs.notify && again.prefs.accurate_categories);
+    assert!(again.prefs.ignore_excluded_items);
     assert!(again.prefs.gallery_cover);
     std::fs::remove_file(file).unwrap();
 }

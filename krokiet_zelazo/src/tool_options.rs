@@ -403,8 +403,6 @@ pub fn items(tool: Tool, view: View) -> Vec<Item> {
                 (SEARCH_EXCLUDED_HINT, Combo::FileSearchDetection)
             };
             let mut items = vec![
-                Check(SubCheck::IgnoreExcludedItems),
-                Check(SubCheck::IgnoreExcludedFolders),
                 Hint(excluded_hint),
                 Item::Gap(DETECTION_GAP),
                 Item::Combo(detection),

@@ -86,10 +86,6 @@ impl Search for DiskUsage {
         let start_time = Instant::now();
 
         let () = (|| {
-            // Roots inside excluded paths are pruned by prepare_items, so exclusions must be dropped before it
-            if self.params.ignore_excluded_directories {
-                self.common_data.directories.clear_excluded_paths();
-            }
             if self.prepare_items(None).is_err() {
                 return;
             }

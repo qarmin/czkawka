@@ -114,6 +114,7 @@ These flags are available for every tool:
 | `-M` | `--do-not-print-messages` | false | Suppress all messages, warnings, errors |
 | `-W` | `--ignore-error-code-on-found` | false | Return exit code 0 even when files found |
 | `-H` | `--disable-cache` | false | Disable the hash/metadata cache entirely |
+| | `--keep-outdated-cache` | false | Do not remove cache entries of missing or modified files |
 
 ### Grouped delete flags
 

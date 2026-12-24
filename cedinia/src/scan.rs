@@ -70,7 +70,11 @@ impl Cedinia {
             music_fields: self.music_fields(),
             music_approximate: self.prefs.music_approximate,
             accurate_categories: self.prefs.accurate_categories,
-            excluded_items: self.excluded_items(),
+            excluded_items: if self.prefs.ignore_excluded_items && matches!(tool, Tool::DiskUsage | Tool::FileSearch) {
+                Vec::new()
+            } else {
+                self.excluded_items()
+            },
             allowed_extensions: split_list(&self.prefs.allowed_extensions),
             excluded_extensions: split_list(&self.prefs.excluded_extensions),
             broken_types: self.prefs.broken.checked(),

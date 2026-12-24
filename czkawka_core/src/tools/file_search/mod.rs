@@ -32,19 +32,11 @@ pub struct Info {
 #[derive(Debug, Clone, Copy)]
 pub struct FileSearchParameters {
     pub content_detection: ContentDetection,
-    /// Skips the "excluded items" patterns, whose defaults hide hidden folders, caches and `node_modules`.
-    pub ignore_excluded_items: bool,
-    /// Skips the "excluded paths", so even folders like `/proc` are listed.
-    pub ignore_excluded_directories: bool,
 }
 
 impl FileSearchParameters {
     pub const fn new(content_detection: ContentDetection) -> Self {
-        Self {
-            content_detection,
-            ignore_excluded_items: true,
-            ignore_excluded_directories: false,
-        }
+        Self { content_detection }
     }
 }
 

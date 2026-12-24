@@ -49,8 +49,6 @@ impl DiskUsage {
             entries_counter: progress_handler.items_counter(),
             content_detection: self.params.content_detection,
             excluded_items: &self.common_data.excluded_items,
-            ignore_excluded_items: self.params.ignore_excluded_items,
-            ignore_excluded_directories: self.params.ignore_excluded_directories,
         };
         let tree = PortableSource.scan(&roots, &context);
         progress_handler.join_thread();

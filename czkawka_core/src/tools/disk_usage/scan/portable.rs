@@ -78,14 +78,13 @@ fn scan_directory(path: &Path, name: &str, context: &ScanContext) -> DiskNode {
 }
 
 pub(crate) fn is_excluded(path: &Path, is_directory: bool, context: &ScanContext) -> bool {
-    if !context.ignore_excluded_items && context.excluded_items.is_excluded(path) {
+    if context.excluded_items.is_excluded(path) {
         return true;
     }
     if is_directory {
-        (!context.ignore_excluded_directories && context.directories.is_excluded_dir(path))
-            || is_on_other_filesystem(path, context)
+        context.directories.is_excluded_dir(path) || is_on_other_filesystem(path, context)
     } else {
-        !context.ignore_excluded_directories && context.directories.is_excluded_file(path)
+        context.directories.is_excluded_file(path)
     }
 }
 
