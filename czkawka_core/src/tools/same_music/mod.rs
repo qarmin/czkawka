@@ -111,7 +111,10 @@ impl SameMusicParameters {
         maximum_difference: f64,
         compare_fingerprints_only_with_similar_titles: bool,
     ) -> Self {
-        assert!(!music_similarity.is_empty());
+        assert!(
+            check_type != CheckingMethod::AudioTags || !music_similarity.is_empty(),
+            "At least one tag must be selected for tag comparison"
+        );
         assert!([CheckingMethod::AudioTags, CheckingMethod::AudioContent].contains(&check_type));
         Self {
             music_similarity,

@@ -147,6 +147,8 @@ export struct CustomSelectColumnModel {
     // For ColumnType.Int: true means the value is stored as a (Part1, Part2) u64 pair
     // in val_int (e.g. Size, Bitrate); false means it is a plain i32.
     is_pair: bool,
+    // For plain Int columns: the stored value is the displayed one multiplied by this (1 = as is).
+    scale: int,
     enabled: bool,
     filter_value: string,
 }
@@ -211,6 +213,11 @@ export struct LoadImagePreviewRequest {
 export struct RowSelectItemsWithShiftRequest {
     start_idx: int,
     end_idx: int,
+}
+
+export struct SelectionAnchor {
+    start_idx: int,
+    last_idx: int,
 }
 
 export struct RenameFileRequest {

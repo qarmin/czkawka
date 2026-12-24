@@ -41,8 +41,9 @@ import { PopupToolSettings } from "popups/popup_tool_settings.slint";
 import { Translations } from "globals/translations.slint";
 import { ImageCompareOverlay } from "screens/image_compare.slint";
 import { ColorPalette } from "globals/color_palette.slint";
+import { GalleryState, GalleryView } from "gallery.slint";
 
-export {Settings, Callabler, GuiState, Translations, Palette, DiskUsageState, FileSearchState, HelpState}
+export {GalleryState, Settings, Callabler, GuiState, Translations, Palette, DiskUsageState, FileSearchState, HelpState}
 
 export component MainWindow inherits Window {
     default-font-size: FontSizes.normal;
@@ -293,6 +294,80 @@ export component MainWindow inherits Window {
                 new_directory_popup_window.show_popup()
             }
         }
+    }
+
+    // Used by the screenshot mode (see src/screenshots.rs) to open every popup without clicking through the UI
+    public function shot_open(name: string) {
+        if name == "help" {
+            Callabler.prepare_help();
+            help_popup_window.show_popup();
+        } else if name == "settings" {
+            settings_popup_window.show_popup();
+        } else if name == "tool_settings" {
+            tool_settings_popup_window.show_popup();
+        } else if name == "other_apps" {
+            other_apps_popup_window.show_popup();
+        } else if name == "clean_cache" {
+            settings_popup_window.show_popup();
+            clean_cache_popup_window.show_popup();
+        } else if name == "new_directory" {
+            new_directory_popup_window.show_popup();
+        } else if name == "select" {
+            select_popup_window.x_offset = 140px;
+            select_popup_window.y_offset = 660px;
+            select_popup_window.show_popup();
+        } else if name == "sort" {
+            sort_popup_window.x_offset = 569px;
+            sort_popup_window.y_offset = 660px;
+            sort_popup_window.show_popup();
+        } else if name == "custom_select" {
+            custom_select_popup_window.show_popup();
+        } else if name == "delete" {
+            delete_popup_window.show_popup();
+        } else if name == "trash" {
+            trash_popup_window.show_popup();
+        } else if name == "move" {
+            move_popup_window.show_popup();
+        } else if name == "rename_extension" {
+            rename_extension_popup_window.show_popup();
+        } else if name == "rename_bad_name" {
+            rename_bad_file_name_popup_window.show_popup();
+        } else if name == "save" {
+            save_popup_window.show_popup();
+        } else if name == "clean" {
+            clean_popup_window.show_popup();
+        } else if name == "reencode" {
+            reencode_video_popup_window.show_popup();
+        } else if name == "crop" {
+            crop_video_popup_window.show_popup();
+        } else if name == "hardlink" {
+            hardlink_popup_window.show_popup();
+        } else if name == "softlink" {
+            softlink_popup_window.show_popup();
+        }
+    }
+
+    public function shot_close() {
+        help_popup_window.close_popup();
+        settings_popup_window.close_popup();
+        tool_settings_popup_window.close_popup();
+        other_apps_popup_window.close_popup();
+        clean_cache_popup_window.close_popup();
+        new_directory_popup_window.close_popup();
+        select_popup_window.close_popup();
+        sort_popup_window.close_popup();
+        custom_select_popup_window.close_popup();
+        delete_popup_window.close_popup();
+        trash_popup_window.close_popup();
+        move_popup_window.close_popup();
+        rename_extension_popup_window.close_popup();
+        rename_bad_file_name_popup_window.close_popup();
+        save_popup_window.close_popup();
+        clean_popup_window.close_popup();
+        reencode_video_popup_window.close_popup();
+        crop_video_popup_window.close_popup();
+        hardlink_popup_window.close_popup();
+        softlink_popup_window.close_popup();
     }
 
     new_directory_popup_window := PopupNewDirectories {
@@ -586,5 +661,10 @@ export component MainWindow inherits Window {
 
     show_error_popup(message) => {
         error_popup_window.show_popup(message);
+    }
+
+    if GalleryState.page >= 0: GalleryView {
+        width: parent.width;
+        height: parent.height;
     }
 }

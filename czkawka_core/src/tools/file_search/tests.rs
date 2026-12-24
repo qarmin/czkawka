@@ -86,8 +86,9 @@ fn parents_precede_children_and_paths_are_rebuilt() {
             .all(|(index, entry)| entry.parent == u32::MAX || entry.parent < index)
     );
     let notes = index_of(table, "notes.md");
-    assert_eq!(table.path(notes), temp_dir.path().join("docs/nested/notes.md"));
-    assert_eq!(table.parent_path(notes), temp_dir.path().join("docs/nested"));
+    let root = table.path(0);
+    assert_eq!(table.path(notes), root.join("docs").join("nested").join("notes.md"));
+    assert_eq!(table.parent_path(notes), root.join("docs").join("nested"));
 }
 
 #[test]
@@ -119,6 +120,61 @@ fn hardlinked_file_is_counted_once_in_directories() {
     let table = tool.get_table();
 
     assert_eq!(table.get(0).unwrap().size, 135);
+}
+
+#[cfg(target_family = "unix")]
+#[test]
+fn repeated_hardlink_keeps_its_real_size() {
+    let temp_dir = sample_tree();
+    fs::hard_link(temp_dir.path().join("top.bin"), temp_dir.path().join("docs/link.bin")).unwrap();
+    let tool = scan(temp_dir.path(), Vec::new());
+    let table = tool.get_table();
+
+    assert_eq!(table.get(index_of(table, "top.bin")).unwrap().size, 20);
+    assert_eq!(table.get(index_of(table, "link.bin")).unwrap().size, 20);
+    assert_eq!(table.get(index_of(table, "docs")).unwrap().size, 15);
+}
+
+#[test]
+fn non_recursive_scan_lists_only_direct_children() {
+    let temp_dir = sample_tree();
+    let mut tool = FileSearch::new(FileSearchParameters::new(ContentDetection::ExtensionOnly));
+    tool.set_included_paths(vec![temp_dir.path().to_path_buf()]);
+    tool.set_recursive_search(false);
+    tool.search(&Arc::new(AtomicBool::new(false)), None);
+    let table = tool.get_table();
+
+    assert_eq!(table.len(), 4);
+    assert!(table.iter().all(|(_, entry)| &*entry.name != "song.mp3"));
+}
+
+#[test]
+fn path_sort_groups_files_by_their_folder() {
+    let temp_dir = TempDir::new().unwrap();
+    let root = temp_dir.path();
+    fs::create_dir_all(root.join("suite/middle")).unwrap();
+    for file in ["suite/a-leaf.txt", "suite/middle/m-leaf.txt", "suite/z-leaf.txt"] {
+        fs::write(root.join(file), b"x").unwrap();
+    }
+    let tool = scan(root, Vec::new());
+    let table = tool.get_table();
+    let mut indices = ["a-leaf.txt", "m-leaf.txt", "z-leaf.txt"]
+        .map(|name| index_of(table, name))
+        .to_vec();
+    sort_indices(
+        table,
+        &mut indices,
+        SortOrder {
+            key: SortKey::Path,
+            descending: false,
+        },
+    );
+    let sorted = indices
+        .iter()
+        .map(|&index| table.get(index).unwrap().name.to_string())
+        .collect::<Vec<_>>();
+
+    assert_eq!(sorted, ["a-leaf.txt", "z-leaf.txt", "m-leaf.txt"]);
 }
 
 #[test]
@@ -163,7 +219,7 @@ fn full_path_filter_matches_parent_folders() {
     let tool = scan(temp_dir.path(), Vec::new());
     let table = tool.get_table();
     let params = FilterParams {
-        text: "docs/nested".to_owned(),
+        text: format!("docs{}nested", std::path::MAIN_SEPARATOR),
         match_full_path: true,
         ..FilterParams::default()
     };
@@ -315,4 +371,51 @@ fn removal_shrinks_ancestors_and_hides_entries() {
     let visible = filter(table, &FilterParams::default());
     assert!(!visible.contains(&docs) && !visible.contains(&notes));
     assert!(!visible.contains(&index_of(table, "readme.txt")));
+}
+
+#[test]
+fn apply_among_keeps_the_order_of_its_candidates_and_skips_the_rest() {
+    let temp_dir = sample_tree();
+    let tool = scan(temp_dir.path(), Vec::new());
+    let table = tool.get_table();
+    let filter = Filter::new(&FilterParams::default()).unwrap();
+
+    let everything = filter.apply(table);
+    let candidates: Vec<u32> = everything.indices.iter().rev().copied().take(3).collect();
+    let among = filter.apply_among(table, &candidates);
+    assert_eq!(among.indices, candidates);
+    assert_eq!(among.category_counts.iter().sum::<usize>(), 3);
+    assert!(filter.apply_among(table, &[u32::MAX]).indices.is_empty());
+}
+
+#[test]
+fn files_of_the_same_size_sort_by_name_whatever_the_order_of_the_walk() {
+    let temp_dir = TempDir::new().unwrap();
+    for name in ["delta", "alpha", "charlie", "bravo"] {
+        fs::write(temp_dir.path().join(name), vec![0; 7]).unwrap();
+    }
+    let tool = scan(temp_dir.path(), Vec::new());
+    let table = tool.get_table();
+    let mut files: Vec<u32> = table
+        .iter()
+        .filter(|(_, entry)| matches!(entry.kind, crate::tools::file_search::entry::EntryKind::File))
+        .map(|(index, _)| index)
+        .collect();
+    files.reverse();
+    for descending in [true, false] {
+        let mut sorted = files.clone();
+        sort_indices(
+            table,
+            &mut sorted,
+            SortOrder {
+                key: SortKey::Size,
+                descending,
+            },
+        );
+        let in_order: Vec<_> = sorted
+            .iter()
+            .map(|&index| table.get(index).unwrap().name.to_string())
+            .collect();
+        assert_eq!(in_order, ["alpha", "bravo", "charlie", "delta"]);
+    }
 }

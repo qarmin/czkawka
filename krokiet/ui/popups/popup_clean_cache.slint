@@ -7,6 +7,9 @@ import { GuiState } from "../globals/gui_state.slint";
 
 export component PopupCleanCache inherits Rectangle {
     callback show_popup();
+    public function close_popup() {
+        popup_window.close();
+    }
     callback start_cleaning();
     callback stop_cleaning();
 

@@ -15,6 +15,7 @@ use crate::{
 pub struct Extensions {
     allowed_extensions_hashset: IndexSet<String>,
     excluded_extensions_hashset: IndexSet<String>,
+    allowed_extensions_all_invalid: bool,
 }
 
 impl Extensions {
@@ -69,8 +70,11 @@ impl Extensions {
     }
 
     pub(crate) fn set_allowed_extensions(&mut self, allowed_extensions: Vec<String>) -> Messages {
+        let any_input = allowed_extensions.iter().any(|e| !e.trim().is_empty());
         let (extensions, messages) = Self::filter_extensions(allowed_extensions);
 
+        // Otherwise a list with only invalid tokens is indistinguishable from an empty list, which allows every file
+        self.allowed_extensions_all_invalid = any_input && extensions.is_empty();
         self.allowed_extensions_hashset = extensions;
         messages
     }
@@ -93,7 +97,8 @@ impl Extensions {
             return false;
         };
         let Some(extension_idx) = file_name_str.rfind('.') else {
-            return false;
+            // A file without extension cannot match an allow list, but it is not excluded either
+            return self.allowed_extensions_hashset.is_empty();
         };
         let extension = &file_name_str[extension_idx + 1..];
 
@@ -119,6 +124,10 @@ impl Extensions {
 
     // Tool extensions may be set by the tool itself, e.g. similar images may only use image extensions
     pub(crate) fn set_and_validate_extensions(&mut self, tool_extensions: Option<&[&str]>) -> Result<(), String> {
+        if self.allowed_extensions_all_invalid {
+            return Err(flc!("core_allowed_extensions_all_invalid"));
+        }
+
         let user_set_any_allowed_extensions = !self.allowed_extensions_hashset.is_empty();
         let tool_have_any_extensions = tool_extensions.is_some();
 
@@ -295,5 +304,32 @@ mod tests {
                     .file_name()
             )
         );
+    }
+
+    #[test]
+    fn test_extensionless_file_passes_exclude_only_filter() {
+        let mut ext = Extensions::new();
+        ext.set_excluded_extensions(vec!["tmp".to_string()]);
+        assert!(ext.check_if_entry_have_valid_extension(OsStr::new("README")));
+        assert!(!ext.check_if_entry_have_valid_extension(OsStr::new("a.tmp")));
+
+        let mut ext = Extensions::new();
+        ext.set_allowed_extensions(vec!["txt".to_string()]);
+        assert!(!ext.check_if_entry_have_valid_extension(OsStr::new("README")));
+    }
+
+    #[test]
+    fn test_only_invalid_allowed_extensions_are_rejected() {
+        let mut ext = Extensions::new();
+        ext.set_allowed_extensions(vec!["*.txt".to_string()]);
+        assert!(ext.set_and_validate_extensions(None).is_err());
+
+        let mut ext = Extensions::new();
+        ext.set_allowed_extensions(vec!["*.txt".to_string(), "md".to_string()]);
+        ext.set_and_validate_extensions(None).unwrap();
+
+        let mut ext = Extensions::new();
+        ext.set_allowed_extensions(vec![" ".to_string()]);
+        ext.set_and_validate_extensions(None).unwrap();
     }
 }

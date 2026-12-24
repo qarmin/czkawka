@@ -1,0 +1,99 @@
+import { Palette } from "std-widgets.slint";
+import { ColorPalette } from "globals/color_palette.slint";
+import { FontSizes } from "globals/fonts.slint";
+
+// Icon page of the widget gallery (see gallery.slint): one row per icon, one column per tint.
+
+component IconRow inherits HorizontalLayout {
+    in property <string> name;
+    in property <image> icon;
+    spacing: 4px;
+    height: 32px;
+    Text { width: 150px; text: root.name; color: Palette.foreground.with-alpha(0.65); font-size: FontSizes.normal; vertical-alignment: center; }
+    for tint in 5: Rectangle {
+        width: 90px;
+        Rectangle {
+            x: 0px; width: 32px; height: 32px; border-radius: 6px;
+            background: tint == 3 ? Palette.accent-background : ColorPalette.popup_background;
+            Image {
+                width: 20px; height: 20px; source: root.icon;
+                colorize: tint == 0 ? Palette.foreground : (tint == 1 ? Palette.foreground.with-alpha(0.65) : (tint == 2 ? Palette.foreground.with-alpha(0.4) : (tint == 3 ? Palette.accent-foreground : ColorPalette.tab_done_icon_color)));
+            }
+        }
+    }
+}
+
+export component GalleryIcons inherits VerticalLayout {
+    spacing: 4px;
+    alignment: start;
+    HorizontalLayout {
+        spacing: 4px;
+        Text { width: 150px; text: ""; }
+        Text { width: 90px; text: "plain"; color: Palette.foreground.with-alpha(0.65); font-size: FontSizes.normal; }
+        Text { width: 90px; text: "muted"; color: Palette.foreground.with-alpha(0.65); font-size: FontSizes.normal; }
+        Text { width: 90px; text: "dim"; color: Palette.foreground.with-alpha(0.65); font-size: FontSizes.normal; }
+        Text { width: 90px; text: "on accent"; color: Palette.foreground.with-alpha(0.65); font-size: FontSizes.normal; }
+        Text { width: 90px; text: "done"; color: Palette.foreground.with-alpha(0.65); font-size: FontSizes.normal; }
+    }
+    IconRow { name: "search"; icon: @image-url("../icons/krokiet_search.svg"); }
+    IconRow { name: "stop"; icon: @image-url("../icons/krokiet_stop.svg"); }
+    IconRow { name: "select"; icon: @image-url("../icons/krokiet_select.svg"); }
+    IconRow { name: "move"; icon: @image-url("../icons/krokiet_move.svg"); }
+    IconRow { name: "delete"; icon: @image-url("../icons/krokiet_delete.svg"); }
+    IconRow { name: "trash"; icon: @image-url("../icons/krokiet_trash.svg"); }
+    IconRow { name: "save"; icon: @image-url("../icons/krokiet_save.svg"); }
+    IconRow { name: "sort"; icon: @image-url("../icons/krokiet_sort.svg"); }
+    IconRow { name: "dir"; icon: @image-url("../icons/krokiet_dir.svg"); }
+    IconRow { name: "info"; icon: @image-url("../icons/krokiet_info.svg"); }
+    IconRow { name: "folder_add"; icon: @image-url("../icons/krokiet_folder_add.svg"); }
+    IconRow { name: "file_add"; icon: @image-url("../icons/krokiet_file_add.svg"); }
+    IconRow { name: "manual_add"; icon: @image-url("../icons/krokiet_manual_add.svg"); }
+    IconRow { name: "settings"; icon: @image-url("../icons/krokiet_settings.svg"); }
+    IconRow { name: "subsettings"; icon: @image-url("../icons/krokiet_subsettings.svg"); }
+    IconRow { name: "help"; icon: @image-url("../icons/krokiet_help.svg"); }
+    IconRow { name: "rename"; icon: @image-url("../icons/krokiet_rename.svg"); }
+    IconRow { name: "optimize"; icon: @image-url("../icons/krokiet_optimize.svg"); }
+    IconRow { name: "clean"; icon: @image-url("../icons/krokiet_clean.svg"); }
+    IconRow { name: "compare"; icon: @image-url("../icons/krokiet_compare.svg"); }
+    IconRow { name: "hardlink"; icon: @image-url("../icons/krokiet_hardlink.svg"); }
+    IconRow { name: "symlink"; icon: @image-url("../icons/krokiet_symlink.svg"); }
+    IconRow { name: "folder_header"; icon: @image-url("../icons/krokiet_folder_header.svg"); }
+    IconRow { name: "borders"; icon: @image-url("../icons/krokiet_borders.svg"); }
+    IconRow { name: "extensions"; icon: @image-url("../icons/krokiet_extensions.svg"); }
+    IconRow { name: "zoom_up"; icon: @image-url("../icons/krokiet_zoom_up.svg"); }
+    IconRow { name: "zoom_reset"; icon: @image-url("../icons/krokiet_zoom_reset.svg"); }
+    IconRow { name: "compare_prev"; icon: @image-url("../icons/krokiet_compare_prev.svg"); }
+    IconRow { name: "compare_next"; icon: @image-url("../icons/krokiet_compare_next.svg"); }
+    IconRow { name: "compare_swap"; icon: @image-url("../icons/krokiet_compare_swap.svg"); }
+    IconRow { name: "compare_diff"; icon: @image-url("../icons/krokiet_compare_diff.svg"); }
+    IconRow { name: "compare_split"; icon: @image-url("../icons/krokiet_compare_split.svg"); }
+    IconRow { name: "compare_overlay"; icon: @image-url("../icons/krokiet_compare_overlay.svg"); }
+    IconRow { name: "compare_back"; icon: @image-url("../icons/krokiet_compare_back.svg"); }
+    IconRow { name: "tool_duplicates"; icon: @image-url("../icons/krokiet_tool_duplicates.svg"); }
+    IconRow { name: "tool_empty_folders"; icon: @image-url("../icons/krokiet_tool_empty_folders.svg"); }
+    IconRow { name: "tool_big_files"; icon: @image-url("../icons/krokiet_tool_big_files.svg"); }
+    IconRow { name: "tool_empty_files"; icon: @image-url("../icons/krokiet_tool_empty_files.svg"); }
+    IconRow { name: "tool_temporary_files"; icon: @image-url("../icons/krokiet_tool_temporary_files.svg"); }
+    IconRow { name: "tool_invalid_symlinks"; icon: @image-url("../icons/krokiet_tool_invalid_symlinks.svg"); }
+    IconRow { name: "tool_broken_files"; icon: @image-url("../icons/krokiet_tool_broken_files.svg"); }
+    IconRow { name: "tool_exif_remover"; icon: @image-url("../icons/krokiet_tool_exif_remover.svg"); }
+    IconRow { name: "tool_video_optimizer"; icon: @image-url("../icons/krokiet_tool_video_optimizer.svg"); }
+    IconRow { name: "tool_disk_usage"; icon: @image-url("../icons/krokiet_tool_disk_usage.svg"); }
+    IconRow { name: "tool_bad_names"; icon: @image-url("../icons/krokiet_tool_bad_names.svg"); }
+    IconRow { name: "remove"; icon: @image-url("../icons/krokiet_remove.svg"); }
+    IconRow { name: "lock"; icon: @image-url("../icons/krokiet_lock.svg"); }
+    HorizontalLayout {
+        spacing: 8px;
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_type_audio.svg"); }
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_type_video.svg"); }
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_type_image.svg"); }
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_type_archive.svg"); }
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_type_document.svg"); }
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_type_code.svg"); }
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_type_disk_image.svg"); }
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_type_binary.svg"); }
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_type_other.svg"); }
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_logo_flag.svg"); }
+        Image { width: 28px; height: 28px; source: @image-url("../icons/krokiet_logo_flag_name_vertical.svg"); }
+    }
+}

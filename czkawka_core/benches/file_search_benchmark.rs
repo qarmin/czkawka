@@ -96,6 +96,7 @@ fn entry(name: String, parent: u32, kind: EntryKind, category: FileCategory, siz
         size,
         modified: size,
         removed: false,
+        repeated_hardlink: false,
     }
 }
 

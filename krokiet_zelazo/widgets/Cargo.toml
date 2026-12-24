@@ -1,0 +1,15 @@
+[package]
+name = "krokiet_zelazo_widgets"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+zelazo = { git = "https://github.com/qarmin/zelazo", branch = "master", default-features = false, features = ["svg"] }
+
+[dev-dependencies]
+zelazo = { git = "https://github.com/qarmin/zelazo", branch = "master", default-features = false, features = ["svg", "test"] }

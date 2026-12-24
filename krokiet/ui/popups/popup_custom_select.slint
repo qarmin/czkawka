@@ -12,6 +12,9 @@ export component PopupCustomSelect inherits Rectangle {
     private property <length> popup_width: 620px;
     private property <length> popup_height: 540px;
     callback show_popup();
+    public function close_popup() {
+        popup_window.close();
+    }
     private property <bool> case_sensitive: false;
     private property <bool> leave_one_in_group: true;
 
@@ -175,39 +178,42 @@ export component PopupCustomSelect inherits Rectangle {
                     }
                 }
                 // Buttons
-                HorizontalLayout {
+                Rectangle {
                     height: 46px;
-                    padding: 8px;
-                    spacing: 8px;
-                    Button {
-                        text: Translations.popup_custom_select_button_text;
-                        primary: true;
-                        clicked => {
-                            Callabler.select_items_custom_columns({
-                                select_mode: true,
-                                case_sensitive: case_sensitive,
-                                leave_one_in_group: leave_one_in_group,
-                                save_restore: Settings.popup_custom_select_save_restore,
-                            });
-                            popup_window.close();
+                    background: ColorPalette.popup_background_footer;
+                    HorizontalLayout {
+                        padding: 8px;
+                        spacing: 8px;
+                        Button {
+                            text: Translations.popup_custom_select_button_text;
+                            primary: true;
+                            clicked => {
+                                Callabler.select_items_custom_columns({
+                                    select_mode: true,
+                                    case_sensitive: case_sensitive,
+                                    leave_one_in_group: leave_one_in_group,
+                                    save_restore: Settings.popup_custom_select_save_restore,
+                                });
+                                popup_window.close();
+                            }
                         }
-                    }
-                    Button {
-                        text: Translations.popup_custom_unselect_button_text;
-                        clicked => {
-                            Callabler.select_items_custom_columns({
-                                select_mode: false,
-                                case_sensitive: case_sensitive,
-                                leave_one_in_group: leave_one_in_group,
-                                save_restore: Settings.popup_custom_select_save_restore,
-                            });
-                            popup_window.close();
+                        Button {
+                            text: Translations.popup_custom_unselect_button_text;
+                            clicked => {
+                                Callabler.select_items_custom_columns({
+                                    select_mode: false,
+                                    case_sensitive: case_sensitive,
+                                    leave_one_in_group: leave_one_in_group,
+                                    save_restore: Settings.popup_custom_select_save_restore,
+                                });
+                                popup_window.close();
+                            }
                         }
-                    }
-                    Rectangle { horizontal-stretch: 1.0; }
-                    Button {
-                        text: Translations.cancel_button_text;
-                        clicked => { popup_window.close(); }
+                        Rectangle { horizontal-stretch: 1.0; }
+                        Button {
+                            text: Translations.cancel_button_text;
+                            clicked => { popup_window.close(); }
+                        }
                     }
                 }
             }

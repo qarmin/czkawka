@@ -22,7 +22,7 @@ impl EntryTable {
                 plan.directories += 1;
             } else {
                 plan.files += 1;
-                plan.bytes += entry.size;
+                plan.bytes += entry.counted_size();
             }
             if !self.has_covered_ancestor(&covered, index) {
                 plan.top_level.push(index);
@@ -35,7 +35,7 @@ impl EntryTable {
     pub fn remove(&mut self, indices: &[u32]) {
         let plan = self.removal_plan(indices);
         for &index in &plan.top_level {
-            let size = self.entries[index as usize].size;
+            let size = self.entries[index as usize].counted_size();
             let mut ancestor = self.entries[index as usize].parent;
             while ancestor != NO_PARENT {
                 let entry = &mut self.entries[ancestor as usize];

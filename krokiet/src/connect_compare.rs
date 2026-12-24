@@ -611,6 +611,17 @@ fn load_full_image(path: &str) -> Option<slint::Image> {
     load_raw_full_image(path).map(RawPixels::into_slint_image)
 }
 
+/// Colours are compared as shown over black, so hidden colour of fully transparent pixels does not count; alpha differences count on their own.
+fn pixel_difference(left: [u8; 4], right: [u8; 4]) -> u8 {
+    let shown = |pixel: [u8; 4], channel: usize| f32::from(pixel[channel]) * f32::from(pixel[3]) / 255.0;
+    let squared = |channel: usize| (shown(left, channel) - shown(right, channel)).powi(2);
+    let max_squared = 255.0_f32 * 255.0;
+
+    let color = ((squared(0) + squared(1) + squared(2)) / (3.0 * max_squared)).sqrt() * 255.0;
+    let alpha = (f32::from(left[3]) - f32::from(right[3])).abs();
+    color.max(alpha).clamp(0.0, 255.0) as u8
+}
+
 fn compute_diff_image(left_path: &str, right_path: &str) -> Option<RawPixels> {
     let resize_opts = Some(ImgResizeOptions {
         max_width: 1200,
@@ -636,12 +647,7 @@ fn compute_diff_image(left_path: &str, right_path: &str) -> Option<RawPixels> {
     let mut data: Vec<u8> = Vec::with_capacity(left_rgba.len());
 
     for (lp, rp) in left_rgba.as_chunks::<4>().0.iter().zip(right_rgba.as_chunks::<4>().0) {
-        let dr = (lp[0] as f32 - rp[0] as f32).powi(2);
-        let dg = (lp[1] as f32 - rp[1] as f32).powi(2);
-        let db = (lp[2] as f32 - rp[2] as f32).powi(2);
-
-        let val = ((dr + dg + db) / (3.0 * 255.0_f32 * 255.0_f32)).sqrt() * 255.0;
-        let val = val.clamp(0.0, 255.0) as u8;
+        let val = pixel_difference(*lp, *rp);
 
         data.extend_from_slice(&[val, val, val, 255]);
     }
@@ -659,8 +665,19 @@ mod tests {
 
     use slint::{ModelRc, VecModel};
 
-    use super::{collect_group_data_indices, find_adjacent_group_header, find_group_header_for_current_selection};
+    use super::{
+        collect_group_data_indices, find_adjacent_group_header, find_group_header_for_current_selection,
+        pixel_difference,
+    };
     use crate::SingleMainListModel;
+
+    #[test]
+    fn diff_sees_alpha_only_changes() {
+        assert_eq!(pixel_difference([10, 20, 30, 255], [10, 20, 30, 255]), 0);
+        assert!(pixel_difference([10, 20, 30, 255], [10, 20, 30, 128]) > 0);
+        assert_eq!(pixel_difference([10, 20, 30, 0], [200, 100, 50, 0]), 0);
+        assert!(pixel_difference([0, 0, 0, 255], [255, 255, 255, 255]) > 200);
+    }
 
     fn row(header: bool, filled: bool, selected: bool) -> SingleMainListModel {
         SingleMainListModel {

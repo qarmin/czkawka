@@ -3,7 +3,6 @@ use std::thread;
 use czkawka_core::{
     common::{
         consts::DEFAULT_THREAD_SIZE,
-        format_time,
         model::CheckingMethod,
         split_path, split_path_compare,
         tool_data::CommonData,
@@ -178,7 +177,7 @@ fn write_duplicate_results(
     groups: usize,
     lost_space: u64,
 ) {
-    let scanning_time_str = format_time(info.scanning_time);
+    let scanning_time_str = crate::screenshots::scan_time(info.scanning_time);
 
     app.set_duplicate_files_model(rows_into_model(rows));
     if let Some(critical) = messages_data.critical {

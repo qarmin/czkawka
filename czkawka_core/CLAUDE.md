@@ -6,6 +6,7 @@ Shared scanning engine used by every frontend and by external consumers; no UI d
 - Public API (`pub fn`/`pub struct`) gets short doc comments; internals stay terse.
 - Progress goes over a crossbeam channel, cancellation via a shared `AtomicBool`.
 - Adding a tool: new module under `src/tools/`, `ToolType` variant, `TOOLS_NUMBER` in `src/lib.rs`, frontends in cli/krokiet/cedinia.
+- Cache versions (`CACHE_*_VERSION` in `src/common/cache.rs`) always share one value; when cached data changes meaning, set all of them to the same new value.
 - Fluent strings: edit only `i18n/en/czkawka_core.ftl`.
 
 Read `docs/ARCHITECTURE.md` (tool layout, traits, `CommonToolData`, `DirTraversal`, cache, rayon patterns) before changing shared code. Workspace rules: `../CLAUDE.md`.

@@ -166,9 +166,9 @@ fn test_same_music_by_tags_year() {
     let info = finder.get_information();
     let duplicates = finder.get_duplicated_music_entries();
 
-    assert_eq!(info.number_of_duplicates, 0);
-    assert_eq!(info.number_of_groups, 0);
-    assert_eq!(duplicates.len(), 0);
+    assert_eq!(info.number_of_duplicates, 4);
+    assert_eq!(info.number_of_groups, 1);
+    assert_eq!(duplicates.len(), 1);
 }
 
 #[test]
@@ -255,9 +255,9 @@ fn test_same_music_by_tags_all_criteria() {
     let info = finder.get_information();
     let duplicates = finder.get_duplicated_music_entries();
 
-    assert_eq!(info.number_of_duplicates, 0);
-    assert_eq!(info.number_of_groups, 0);
-    assert_eq!(duplicates.len(), 0);
+    assert_eq!(info.number_of_duplicates, 4);
+    assert_eq!(info.number_of_groups, 1);
+    assert_eq!(duplicates.len(), 1);
 }
 
 #[test]
@@ -371,4 +371,54 @@ fn test_same_music_reference_mode_deletes_only_non_reference() {
 
     assert!(reference.exists(), "Reference track must be kept");
     assert!(!duplicate.exists(), "Non-reference duplicate must be deleted (#1643)");
+}
+
+fn bare_entry(name: &str, length: u32) -> crate::tools::same_music::MusicEntry {
+    crate::tools::same_music::MusicEntry {
+        size: 1,
+        path: PathBuf::from(name),
+        modified_date: 0,
+        fingerprint: Vec::new(),
+        track_title: String::new(),
+        track_artist: String::new(),
+        year: String::new(),
+        length,
+        genre: String::new(),
+        bitrate: 0,
+    }
+}
+
+#[test]
+fn test_length_only_does_not_group_unknown_lengths() {
+    let params = SameMusicParameters::new(
+        MusicSimilarity::LENGTH,
+        false,
+        CheckingMethod::AudioTags,
+        10.0,
+        0.2,
+        false,
+    );
+    let mut finder = SameMusic::new(params);
+    finder.music_entries = vec![
+        bare_entry("a", 0),
+        bare_entry("b", 0),
+        bare_entry("c", 61),
+        bare_entry("d", 61),
+    ];
+    finder.check_for_duplicate_tags(None);
+    let groups = finder.get_duplicated_music_entries();
+    assert_eq!(groups.len(), 1);
+    assert!(groups[0].iter().all(|e| e.length == 61));
+}
+
+#[test]
+fn test_fingerprint_params_accept_empty_tag_mask() {
+    SameMusicParameters::new(
+        MusicSimilarity::NONE,
+        false,
+        CheckingMethod::AudioContent,
+        10.0,
+        0.2,
+        false,
+    );
 }

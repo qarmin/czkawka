@@ -313,3 +313,18 @@ fn address_of_path_is_the_inverse_of_path() {
     assert_eq!(tree.path(&address).unwrap(), path);
     assert_eq!(tree.address_of_path(&root.join("missing")), None);
 }
+
+#[test]
+fn included_root_under_excluded_path_is_scanned_when_exclusions_ignored() {
+    let temp_dir = sample_tree();
+    let excluded = temp_dir.path().join("music");
+    let params = DiskUsageParameters {
+        ignore_excluded_directories: true,
+        ..DiskUsageParameters::new(ContentDetection::ExtensionOnly)
+    };
+    let mut tool = DiskUsage::new(params);
+    tool.set_included_paths(vec![excluded.clone()]);
+    tool.set_excluded_paths(vec![excluded]);
+    tool.search(&Arc::new(AtomicBool::new(false)), None);
+    assert_eq!(tool.get_tree().total_size(), 100);
+}

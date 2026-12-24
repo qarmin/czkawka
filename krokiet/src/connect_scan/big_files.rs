@@ -3,7 +3,6 @@ use std::thread;
 use czkawka_core::{
     common::{
         consts::DEFAULT_THREAD_SIZE,
-        format_time,
         model::FileEntry,
         split_path,
         tool_data::CommonData,
@@ -74,7 +73,7 @@ fn write_big_files_results(
     stopped_search: bool,
     files_size: u64,
 ) {
-    let scanning_time_str = format_time(info.scanning_time);
+    let scanning_time_str = crate::screenshots::scan_time(info.scanning_time);
     let items_found = info.number_of_real_files;
 
     app.set_big_files_model(rows_into_model(rows));

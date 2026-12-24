@@ -3,7 +3,8 @@ use std::mem;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use crate::{
-    ActiveTab, Callabler, GuiState, MainWindow, SingleMainListModel, SortColumnMode, SortMode, SortModel,
+    ActiveTab, Callabler, GuiState, MainWindow, SelectionAnchor, SingleMainListModel, SortColumnMode, SortMode,
+    SortModel,
     common::{SortIdx, connect_i32_into_u64},
     connect_row_selection::recalculate_small_selection_if_needed,
     connect_translation::translate_sort_mode,
@@ -77,8 +78,23 @@ pub(crate) fn connect_sort_column(app: &MainWindow) {
                 }
             };
 
-            active_tab.set_tool_model(&app, new_model);
+            active_tab.set_tool_model(&app, new_model.clone());
+            highlight_edges(&new_model)
         });
+}
+
+fn highlight_edges(model: &ModelRc<SingleMainListModel>) -> SelectionAnchor {
+    let mut highlighted = model
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| row.focused_row && !row.header_row)
+        .map(|(idx, _)| idx as i32);
+    let first = highlighted.next().unwrap_or(-1);
+    let last = highlighted.last().unwrap_or(first);
+    SelectionAnchor {
+        start_idx: first,
+        last_idx: last,
+    }
 }
 
 pub(crate) fn connect_sort(app: &MainWindow) {
@@ -249,11 +265,29 @@ mod tests {
         common::create_model_from_model_vec,
         connect_row_selection::initialize_selection_struct,
         connect_sort::{
-            convert_group_header_into_rc_model, group_by_header,
+            convert_group_header_into_rc_model, group_by_header, highlight_edges,
             sorts::{reverse_sort, sort_by_full_name, sort_focus},
         },
         test_common::get_model_vec,
     };
+
+    #[test]
+    fn highlight_edges_point_at_first_and_last_highlighted_rows() {
+        let mut rows = get_model_vec(5);
+        rows[0].header_row = true;
+        rows[2].focused_row = true;
+        rows[4].focused_row = true;
+        let anchor = highlight_edges(&create_model_from_model_vec(&rows));
+        assert_eq!((anchor.start_idx, anchor.last_idx), (2, 4));
+
+        rows[4].focused_row = false;
+        let anchor = highlight_edges(&create_model_from_model_vec(&rows));
+        assert_eq!((anchor.start_idx, anchor.last_idx), (2, 2));
+
+        rows[2].focused_row = false;
+        let anchor = highlight_edges(&create_model_from_model_vec(&rows));
+        assert_eq!((anchor.start_idx, anchor.last_idx), (-1, -1));
+    }
 
     #[test]
     fn group_by_header_splits_items_into_groups_correctly() {

@@ -1,7 +1,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     mem, panic,
-    path::{Path, PathBuf},
     sync::{Arc, atomic::AtomicBool},
 };
 
@@ -290,7 +289,7 @@ impl SimilarImages {
         &mut self,
         all_hashed_images: &IndexMap<ImHash, Vec<ImagesEntry>>,
     ) -> (Vec<ImHash>, IndexSet<ImHash>) {
-        let hashes_with_multiple_images: IndexSet<ImHash> = all_hashed_images
+        let mut hashes_with_multiple_images: IndexSet<ImHash> = all_hashed_images
             .iter()
             .filter_map(|(hash, vec_file_entry)| {
                 if vec_file_entry.len() >= 2 {
@@ -306,13 +305,20 @@ impl SimilarImages {
 
             all_hashed_images.iter().for_each(|(hash, vec_file_entry)| {
                 for file_entry in vec_file_entry {
-                    if is_in_reference_folder(&self.common_data.directories.reference_directories, &file_entry.path) {
+                    if self
+                        .common_data
+                        .directories
+                        .is_in_referenced_directory(&file_entry.path)
+                    {
                         files_from_referenced_folders.entry(hash.clone()).or_default();
                     } else {
                         normal_files.entry(hash.clone()).or_default();
                     }
                 }
             });
+
+            // A group master must contain a reference file, so working-only copies have to stay matchable as children
+            hashes_with_multiple_images.retain(|hash| files_from_referenced_folders.contains_key(hash));
 
             for hash in normal_files.into_keys() {
                 self.bktree.add(hash);
@@ -831,10 +837,6 @@ impl DisjointSet {
     }
 }
 
-fn is_in_reference_folder(reference_directories: &[PathBuf], path: &Path) -> bool {
-    reference_directories.iter().any(|e| path.starts_with(e))
-}
-
 #[expect(clippy::indexing_slicing)] // Because hash size is validated before
 pub fn get_string_from_similarity(similarity: u32, hash_size: u8) -> String {
     let index_preset = match hash_size {
@@ -995,7 +997,10 @@ pub fn get_similar_images_cache_file(
 
 #[cfg(test)]
 mod tests {
-    use std::{path::PathBuf, sync::Arc};
+    use std::{
+        path::{Path, PathBuf},
+        sync::Arc,
+    };
 
     use image_hasher::{FilterType, HashAlg};
     use indexmap::IndexMap;
@@ -1618,6 +1623,26 @@ mod tests {
             assert_eq!(res.len(), 1);
             assert_eq!(res[0].1.len(), 1);
         }
+    }
+
+    #[test]
+    fn test_reference_matches_near_hash_held_by_two_working_files() {
+        let mut parameters = get_default_parameters();
+        parameters.max_difference = 3;
+        let mut similar_images = SimilarImages::new(parameters);
+        similar_images.set_use_reference_folders(true);
+        similar_images.common_data.directories.reference_directories = vec![PathBuf::from("/home/rr/")];
+
+        let reference = create_random_file_entry(vec![1, 1, 1, 1, 1, 1, 1, 0b0001], "/home/rr/master.txt");
+        let edit = create_random_file_entry(vec![1, 1, 1, 1, 1, 1, 1, 0b0011], "/home/kk/edit.txt");
+        let edit_copy = create_random_file_entry(vec![1, 1, 1, 1, 1, 1, 1, 0b0011], "/home/kk/edit_copy.txt");
+        add_hashes(&mut similar_images.image_hashes, vec![reference, edit, edit_copy]);
+
+        similar_images.find_similar_hashes(&Arc::default(), None);
+        let res = similar_images.get_similar_images_referenced();
+        assert_eq!(res.len(), 1);
+        assert_eq!(res[0].0.path, PathBuf::from("/home/rr/master.txt"));
+        assert_eq!(res[0].1.len(), 2);
     }
 
     #[test]

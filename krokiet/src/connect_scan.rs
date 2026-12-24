@@ -110,14 +110,20 @@ pub(crate) fn connect_scan_button(
             return;
         }
 
+        let custom_settings = collect_settings(&app);
+        let combo_box_items = collect_combo_box_settings(&app);
+
+        if active_tab == ActiveTab::SimilarMusic && same_music::no_tags_selected(&custom_settings, &combo_box_items) {
+            finish_scan(&app, active_tab, flk!("rust_no_music_tags_selected").into());
+            return;
+        }
+
         let (progress_sender, progress_receiver) = unbounded();
         let (stop_flag, scan_id) = sessions.register(active_tab);
         start_scan(&app, active_tab, scan_id);
         spawn_progress_forwarder(app.as_weak(), active_tab, scan_id, progress_receiver);
 
-        let custom_settings = collect_settings(&app);
         let basic_settings = collect_base_settings(&app);
-        let combo_box_items = collect_combo_box_settings(&app);
 
         let cloned_model = Arc::clone(&shared_models);
 

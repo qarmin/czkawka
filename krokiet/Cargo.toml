@@ -46,6 +46,7 @@ notify-rust = { version = "4" }
 # Easier cross-compilation of app to e.g. 32 bit os, by using dlopen instead of linking libraries at compile time
 # Must match version used in slint
 fontique = { version = "=0.12.0", default-features = false, features = ["fontconfig-dlopen", "std"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 slint = { version = "1.18.1", default-features = false, features = ["unstable-winit-030"] }
@@ -75,6 +76,9 @@ winit_femtovg = ["slint/renderer-winit-femtovg"]
 winit_software = ["slint/renderer-winit-software"]
 
 # Additional features
+
+# Compiles the Noto Sans CJK font into the binary (file from the CZKAWKA_CJK_FONT env variable) so CJK text shows on machines without such a system font; CI turns it on
+bundled_cjk_font = ["slint/unstable-fontique-012"]
 
 # Allows to use trash on Linux when using xdg-portal, needed by e.g. flatpak where normal trash access always fails
 # No-op on other OSes, it is slower and provides less helpful error messages

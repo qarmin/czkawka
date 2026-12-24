@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-26.04
     env:
       # NDK releases: https://developer.android.com/ndk/downloads/revision_history
-      # Latest stable NDK r27 (27.2.12479018)
-      NDK_VERSION: 27.2.12479018
+      # r30 or newer: the prebuilt Skia of Slint needs its libc++, slint-ui/slint#14824
+      NDK_VERSION: 30.0.16138531
       # API levels & cumulative device share: https://apilevels.com/
       # 21=Android 5.0 (99.8%), 26=Android 8.0 (94.8%), 28=Android 9.0 (91.8%)
       # Google Play min target SDK policy: https://developer.android.com/google/play/requirements/target-sdk
@@ -55,23 +55,19 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
           set -euo pipefail
-          mkdir -p cedinia/android/keystore
+          mkdir -p cedinia/tmp/android
+          KEYSTORE=cedinia/tmp/android/release.keystore
 
           if [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEYSTORE_B64" ]; then
-            printf '%s' "$KEYSTORE_PASSWORD" > keystore_pass
-            # Same key for every signing profile (dev/rdebug/release) so all APKs share one signature.
-            printf '%s' "$KEYSTORE_B64" | base64 -d > cedinia/android/keystore/release.keystore
-            cp cedinia/android/keystore/release.keystore cedinia/android/keystore/rdebug.keystore
-            cp cedinia/android/keystore/release.keystore cedinia/android/keystore/debug.keystore
+            PASS="$KEYSTORE_PASSWORD"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE"
           else
             echo "::warning::Android signing secrets (ANDROID_KEYSTORE_PASSWORD / ANDROID_KEYSTORE_B64) not set - generating a fresh throwaway keystore. The resulting APK will NOT be upgrade-compatible with official releases; set the secrets in this repo to get stable signing."
-            sudo apt update || true
-            sudo apt install -y just
-            echo "123456" > keystore_pass
-            just gen_keystores
+            PASS=123456
+            keytool -genkeypair -keystore "$KEYSTORE" -storepass "$PASS" -keypass "$PASS" -alias cedinia -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Cedinia throwaway build"
           fi
 
-          PASS=$(cat keystore_pass)
           sed -i "s|TO_REPLACE_KEYSTORE_PASSWORD|$PASS|g" cedinia/Cargo.toml
 
       - name: Patch Cargo.toml - set min/target SDK versions
@@ -79,39 +75,22 @@ jobs:
           sed -i "s/min_sdk_version = .*/min_sdk_version = ${MIN_SDK_VERSION}/" cedinia/Cargo.toml
           sed -i "s/target_sdk_version = .*/target_sdk_version = ${TARGET_SDK_VERSION}/" cedinia/Cargo.toml
 
-      - name: Patch Cargo.toml - enable LTO and codegen-units for release
-        if: ${{ github.ref == 'refs/heads/master' }}
-        run: |
-          sed -i 's/#lto = /lto = /g' Cargo.toml
-          sed -i 's/#codegen-units /codegen-units /g' Cargo.toml
+      - name: Download CJK font
+        run: echo "CZKAWKA_CJK_FONT=$(bash misc/download_cjk_font.sh)" >> $GITHUB_ENV
 
       - name: Build APK (release)
         if: ${{ github.ref == 'refs/heads/master' }}
         run: |
           echo "VERS=release" >> $GITHUB_ENV
-          cargo apk build -p cedinia --lib --release --target aarch64-linux-android
+          cargo apk build -p cedinia --lib --release --target aarch64-linux-android --features bundled_cjk_font
           mv target/release/apk/cedinia.apk cedinia.apk
 
       - name: Build APK (debug)
         if: ${{ github.ref != 'refs/heads/master' }}
         run: |
           echo "VERS=debug" >> $GITHUB_ENV
-          cargo apk build -p cedinia --lib --target aarch64-linux-android
+          cargo apk build -p cedinia --lib --target aarch64-linux-android --features bundled_cjk_font
           mv target/debug/apk/cedinia.apk cedinia.apk
-
-      # - name: Set up Gradle for AAB build
-      #   uses: gradle/actions/setup-gradle@v3
-      #   with:
-      #     gradle-version: '8.9'
-
-      # - name: Build AAB
-      #   run: |
-      #     mkdir -p cedinia/android/app/src/main/jniLibs/arm64-v8a
-      #     cp target/aarch64-linux-android/${{ env.VERS }}/libcedinia.so \
-      #        cedinia/android/app/src/main/jniLibs/arm64-v8a/
-      #     cd cedinia/android
-      #     gradle bundleRelease
-      #     mv app/build/outputs/bundle/release/app-release.aab ../../cedinia.aab
 
       - name: Upload artifact
         uses: actions/upload-artifact@v6

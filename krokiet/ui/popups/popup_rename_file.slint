@@ -28,6 +28,12 @@ export component PopupRenameFile inherits Rectangle {
     property <bool> is_open: popup_window.is-open;
     changed is_open => { GuiState.rename_popup_open = root.is_open; }
 
+    public function close_popup() {
+
+        popup_window.close();
+
+    }
+
     popup_window := PopupBase {
         width: popup_width;
         popup_min_height: popup_min_height;

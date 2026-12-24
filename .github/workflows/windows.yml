@@ -34,43 +34,56 @@ jobs:
         run: |
           curl -L https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe -o rcedit-x64.exe
 
+      - name: Download CJK font
+        run: echo "CZKAWKA_CJK_FONT=$(bash misc/download_cjk_font.sh)" >> $GITHUB_ENV
+
       - name: Compile Krokiet Release
         if: ${{ github.ref == 'refs/heads/master' }}
         run: |
           sed -i 's/#lto = /lto = /g' Cargo.toml
           sed -i 's/#codegen-units /codegen-units /g' Cargo.toml
-          cargo build --release --target x86_64-pc-windows-gnu --bin krokiet --bin czkawka_cli
+          sed -i 's/#lto = /lto = /g' krokiet_zelazo/Cargo.toml
+          sed -i 's/#codegen-units /codegen-units /g' krokiet_zelazo/Cargo.toml
+          cargo build --release --target x86_64-pc-windows-gnu --bin krokiet --bin czkawka_cli --features krokiet/bundled_cjk_font
           mv target/x86_64-pc-windows-gnu/release/krokiet.exe windows_krokiet_femtovg_opengl.exe
           mv target/x86_64-pc-windows-gnu/release/czkawka_cli.exe windows_czkawka_cli.exe
-          cargo build --release --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "femtovg_wgpu"
+          cargo build --release --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "femtovg_wgpu,bundled_cjk_font"
           mv target/x86_64-pc-windows-gnu/release/krokiet.exe windows_krokiet_femtovg_wgpu.exe
-          cargo build --release --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "vello"
+          cargo build --release --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "vello,bundled_cjk_font"
           mv target/x86_64-pc-windows-gnu/release/krokiet.exe windows_krokiet_vello.exe
-          cargo build --release --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello"
+          cargo build --release --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello,bundled_cjk_font"
           mv target/x86_64-pc-windows-gnu/release/krokiet.exe windows_krokiet_all_backends.exe
           
           export WINEPREFIX=$(mktemp -d)
           for exe in windows_krokiet*.exe; do wine rcedit-x64.exe "$exe" --set-icon krokiet/icons/krokiet_logo_flag.ico; done
           bash misc/pack_all_backends.sh windows_krokiet_all_backends.exe windows_krokiet_all_backends.zip windows
 
+          cd krokiet_zelazo
+          cargo build --release --target x86_64-pc-windows-gnu --features bundled_cjk_font
+          mv target/x86_64-pc-windows-gnu/release/krokiet_zelazo.exe ../experimental_zelazo_windows_krokiet.exe
+
       - name: Compile Krokiet Debug
         if: ${{ github.ref != 'refs/heads/master' }}
         run: |
           sed -i 's/^\(\[profile\.dev\.package.*\)/#\1/' Cargo.toml
           sed -i 's|^opt-level = 3 # OPT PACKAGES|#opt-level = 3 # OPT PACKAGES|' Cargo.toml
-          cargo build --target x86_64-pc-windows-gnu --bin krokiet --bin czkawka_cli
+          cargo build --target x86_64-pc-windows-gnu --bin krokiet --bin czkawka_cli --features krokiet/bundled_cjk_font
           mv target/x86_64-pc-windows-gnu/debug/krokiet.exe windows_krokiet_femtovg_opengl.exe
           mv target/x86_64-pc-windows-gnu/debug/czkawka_cli.exe windows_czkawka_cli.exe
-          cargo build --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "femtovg_wgpu"
+          cargo build --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "femtovg_wgpu,bundled_cjk_font"
           mv target/x86_64-pc-windows-gnu/debug/krokiet.exe windows_krokiet_femtovg_wgpu.exe
-          cargo build --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "vello"
+          cargo build --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "vello,bundled_cjk_font"
           mv target/x86_64-pc-windows-gnu/debug/krokiet.exe windows_krokiet_vello.exe
-          cargo build --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello"
+          cargo build --target x86_64-pc-windows-gnu --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello,bundled_cjk_font"
           mv target/x86_64-pc-windows-gnu/debug/krokiet.exe windows_krokiet_all_backends.exe
           
           export WINEPREFIX=$(mktemp -d)
           for exe in windows_krokiet*.exe; do wine rcedit-x64.exe "$exe" --set-icon krokiet/icons/krokiet_logo_flag.ico; done
           bash misc/pack_all_backends.sh windows_krokiet_all_backends.exe windows_krokiet_all_backends.zip windows
+
+          cd krokiet_zelazo
+          cargo build --profile fastci --target x86_64-pc-windows-gnu --features bundled_cjk_font
+          mv target/x86_64-pc-windows-gnu/fastci/krokiet_zelazo.exe ../experimental_zelazo_windows_krokiet.exe
 
       - name: Set default Krokiet backend
         run: cp windows_krokiet_femtovg_opengl.exe windows_krokiet.exe
@@ -91,6 +104,7 @@ jobs:
           name: krokiet-windows-${{ github.sha }}
           path: |
             czkawka_all.7z
+            experimental_zelazo_windows_krokiet.exe
           if-no-files-found: error
 
       - name: Release
@@ -105,6 +119,7 @@ jobs:
             windows_krokiet_vello.exe
             windows_krokiet_all_backends.zip
             windows_czkawka_cli.exe
+            experimental_zelazo_windows_krokiet.exe
           token: ${{ secrets.PAT_REPOSITORY }}
 
   windows-tests:

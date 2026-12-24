@@ -1,0 +1,124 @@
+# Experimental Krokiet on zelazo: its own cargo workspace, not a member of the czkawka one. Same vocabulary as the other projects.
+
+set export := true
+
+default:
+    @just --list
+
+# the real application (scans the disk), debug
+[group('run')]
+run *args:
+    cargo run -- {{args}}
+
+# the real application, release
+[group('run')]
+runr *args:
+    cargo run --profile fast_release -- {{args}}
+
+# the mock application: made-up results, nothing on disk is touched, safe to click everything
+[group('run')]
+run-mock *args:
+    cargo run -- --mock {{args}}
+
+# one picture of the mock into tmp/screens: just shot --state duplicates
+[group('run')]
+shot *args:
+    mkdir -p tmp/screens
+    cargo run -- --mock --png tmp/screens/krokiet_zelazo.png {{args}}
+
+# one page (0 to 4) of the widget gallery into tmp/screens: every widget in every state
+[group('run')]
+gallery page="0":
+    mkdir -p tmp/screens
+    cargo run -- --png tmp/screens/gallery{{page}}.png --gallery {{page}} --window 1100x900
+
+# a film (MP4) from a script in films/, into tmp/films: just film scan_and_clean
+[group('run')]
+film script="scan_and_clean" *args:
+    cargo run -- --film films/{{script}}.toml --results 20000 {{args}}
+
+# clippy with automatic fixes, no formatting: the check after every change
+[group('check')]
+lint-noformat:
+    bash scripts/timed.sh lint-noformat cargo clippy --fix --allow-dirty --workspace --all-targets --all-features -- -D warnings
+
+# formatting and clippy: before a commit
+[group('check')]
+lint:
+    cargo +nightly fmt --all
+    cargo fmt --all
+    just lint-noformat
+
+[group('check')]
+fix: lint
+
+# tests, the whole crate or one test: just test every_tool
+[group('check')]
+test *args:
+    bash scripts/timed.sh test cargo test {{args}}
+
+# profile the debug build with samply (needs perf_event_paranoid <= 1): just samply --mock
+[group('profiling')]
+samply *args:
+    cargo build --profile debugfull
+    mkdir -p tmp/profiles
+    samply record --unstable-presymbolicate -o tmp/profiles/profile.json.gz target/debugfull/krokiet_zelazo {{args}}
+
+# profile the release build with full debug info (the usual one): just samplyrd --mock
+[group('profiling')]
+samplyrd *args:
+    cargo build --profile rdebug
+    mkdir -p tmp/profiles
+    samply record --unstable-presymbolicate -o tmp/profiles/profile.json.gz target/rdebug/krokiet_zelazo {{args}}
+
+# run the real application and record the session into tmp/capture/<time>: the messages you cause (clicks, typing, scans) with their timing, every frame with its stage times and a samply profile. just capture, or just capture --mock
+[group('profiling')]
+capture *args:
+    bash scripts/capture.sh {{args}}
+
+# (without a window: harness, CPU renderer; for the real window see perf-window) the mock with millions of results driven like a user (wheel, pointer walk, clicks, menus, popups, delete) in every tool without a window, timed per step into tmp/perf/<time>/ with a summary and a samply profile; just perf, just perf --tool duplicate_files --results 500000, BASELINE=tmp/perf/<old> just perf to compare
+[group('profiling')]
+perf *args:
+    bash scripts/timed.sh perf bash scripts/perf.sh {{args}}
+
+# the same scenarios in the REAL window (you see it, the GPU renderer and the event loop are measured): steps.tsv plus the capture of the app in tmp/perf/<time>/; just perf-window, just perf-window --tool duplicate_files --results 500000
+[group('profiling')]
+perf-window *args:
+    WINDOW=1 bash scripts/timed.sh perf-window bash scripts/perf.sh {{args}}
+
+# bump every dependency to the newest version (Cargo.toml and Cargo.lock), then check that it still compiles
+[group('deps')]
+upgrade:
+    cargo upgrade --incompatible
+    cargo update
+    just check-deps
+
+# move only the zelazo git revision in Cargo.lock, then check that it still compiles
+[group('deps')]
+update-zelazo:
+    cargo update -p zelazo
+    just check-deps
+
+# everything compiles: all workspace members, targets and features
+[group('deps')]
+check-deps:
+    bash scripts/timed.sh check-deps cargo check --workspace --all-targets --all-features
+
+# report which of the needed tools are missing
+[group('setup')]
+doctor:
+    #!/usr/bin/env bash
+    missing=0
+    for tool in cargo rustup just samply cargo-upgrade; do
+        if command -v "$tool" >/dev/null; then echo "ok       $tool"; else echo "MISSING  $tool"; missing=1; fi
+    done
+    if rustup toolchain list | grep -q '^nightly'; then echo "ok       nightly toolchain"; else echo "MISSING  nightly toolchain"; missing=1; fi
+    exit $missing
+
+# install the missing tools
+[group('setup')]
+setup:
+    rustup toolchain list | grep -q '^nightly' || rustup toolchain install nightly --component rustfmt
+    command -v samply >/dev/null || cargo install samply
+    command -v cargo-upgrade >/dev/null || cargo install cargo-edit
+    just doctor

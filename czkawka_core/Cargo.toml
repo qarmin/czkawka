@@ -21,7 +21,7 @@ indexmap = "2.14"
 directories-next = "2.0"
 
 # Needed by similar images
-image_hasher = { version = "4.0.0", default-features = false, features = ["imagia"] }
+image_hasher = { version = "4.0.2", default-features = false, features = ["unstable_imagia"] }
 hamming-bitwise-fast = "1.1"
 
 # Needed by same music
@@ -31,12 +31,12 @@ lofty = "0.26"
 # Needed by broken files
 zip = { version = "9.4", features = ["aes-crypto", "bzip2", "deflate", "time"], default-features = false }
 lopdf = "0.48.0"
-sevenz-rust2 = "0.28.0"
+sevenz-rust2 = "0.30.0"
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 tar = { version = "0.4", default-features = false }
 ruzstd = "0.9"
 ttf-parser = "0.25"
-quick-xml = "0.42"
+quick-xml = "0.43"
 toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 yaml-rust2 = "0.13"
 usvg = { version = "0.51", default-features = false }
@@ -51,8 +51,6 @@ symphonia = { version = "0.6", features = ["all"] }
 blake3 = "1.8"
 crc32fast = "1.5"
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
-
-tempfile = "3.27"
 
 # Video Duplicates
 similario_core = "0.2.1"
@@ -77,7 +75,7 @@ mime_guess = "2.0"
 infer = "0.22"
 
 # Image decoding, resizing and EXIF editing (pure Rust)
-imagia = { version = "0.2.0", default-features = false, features = ["common", "farbfeld", "raw", "resize", "metadata"] }
+imagia = { version = "0.4.1", default-features = false, features = ["common", "raw", "resize", "metadata"] }
 
 dunce = "1.0.5"
 
@@ -85,7 +83,7 @@ os_info = { version = "3", default-features = false }
 log = "0.4.35"
 handsome_logger = "0.10"
 fun_time = { version = "0.3", features = ["log"] }
-itertools = "0.15"
+itertools = "0.16"
 static_assertions = "1.1.0"
 
 open = "5.4"
@@ -111,6 +109,7 @@ rustc_version = "0.4"
 glibc_musl_version = "0.1.0"
 
 [dev-dependencies]
+tempfile = "3.27"
 criterion =  { version = "0.8", default-features = false, features = [] }
 rand = "0.10.3"
 

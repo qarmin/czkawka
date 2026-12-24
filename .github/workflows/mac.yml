@@ -32,25 +32,33 @@ jobs:
       - name: Setup rust version
         run: rustup default 1.99.0
 
+      - name: Download CJK font
+        run: echo "CZKAWKA_CJK_FONT=$(bash misc/download_cjk_font.sh)" >> $GITHUB_ENV
+
       - name: Build Release
         if: ${{ github.ref == 'refs/heads/master' }}
         run: |
           set -e
-          sed -i '' 's/#lto = "thin"/lto = "thin"/g' Cargo.toml
+          sed -i '' 's/#lto = "fat"/lto = "thin"/g' Cargo.toml
           sed -i '' 's/#codegen-units /codegen-units /g' Cargo.toml
+          sed -i '' 's/#lto = "fat"/lto = "thin"/g' krokiet_zelazo/Cargo.toml
+          sed -i '' 's/#codegen-units /codegen-units /g' krokiet_zelazo/Cargo.toml
           
           echo "VERS=release" >> $GITHUB_ENV
           
-          cargo build --bin czkawka_cli --bin krokiet --release
+          cargo build --bin czkawka_cli --bin krokiet --release --features krokiet/bundled_cjk_font
           mv target/release/czkawka_cli mac_czkawka_cli_${{ env.ARCHNAME }}
           mv target/release/krokiet mac_krokiet_femtovg_opengl_${{ env.ARCHNAME }}
-          cargo build --release --bin krokiet --no-default-features --features "vello"
+          cargo build --release --bin krokiet --no-default-features --features "vello,bundled_cjk_font"
           mv target/release/krokiet mac_krokiet_vello_${{ env.ARCHNAME }}
-          cargo build --release --bin krokiet --no-default-features --features "femtovg_wgpu"
+          cargo build --release --bin krokiet --no-default-features --features "femtovg_wgpu,bundled_cjk_font"
           mv target/release/krokiet mac_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
-          cargo build --release --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello"
+          cargo build --release --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello,bundled_cjk_font"
           mv target/release/krokiet mac_krokiet_all_backends_${{ env.ARCHNAME }}
-          
+
+          cd krokiet_zelazo
+          cargo build --release --features bundled_cjk_font
+          mv target/release/krokiet_zelazo ../experimental_zelazo_mac_krokiet_${{ env.ARCHNAME }}
 
       - name: Build Debug
         if: ${{ github.ref != 'refs/heads/master' }}
@@ -61,16 +69,19 @@ jobs:
           
           echo "VERS=debug" >> $GITHUB_ENV
           
-          cargo build --bin czkawka_cli --bin krokiet --profile fastci
+          cargo build --bin czkawka_cli --bin krokiet --profile fastci --features krokiet/bundled_cjk_font
           mv target/fastci/czkawka_cli mac_czkawka_cli_${{ env.ARCHNAME }}
           mv target/fastci/krokiet mac_krokiet_femtovg_opengl_${{ env.ARCHNAME }}
-          cargo build --profile fastci --bin krokiet --no-default-features --features "vello"
+          cargo build --profile fastci --bin krokiet --no-default-features --features "vello,bundled_cjk_font"
           mv target/fastci/krokiet mac_krokiet_vello_${{ env.ARCHNAME }}
-          cargo build --profile fastci --bin krokiet --no-default-features --features "femtovg_wgpu"
+          cargo build --profile fastci --bin krokiet --no-default-features --features "femtovg_wgpu,bundled_cjk_font"
           mv target/fastci/krokiet mac_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
-          cargo build --profile fastci --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello"
+          cargo build --profile fastci --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello,bundled_cjk_font"
           mv target/fastci/krokiet mac_krokiet_all_backends_${{ env.ARCHNAME }}
-          
+
+          cd krokiet_zelazo
+          cargo build --profile fastci --features bundled_cjk_font
+          mv target/fastci/krokiet_zelazo ../experimental_zelazo_mac_krokiet_${{ env.ARCHNAME }}
 
       - name: Set default Krokiet backend
         run: cp mac_krokiet_femtovg_opengl_${{ env.ARCHNAME }} mac_krokiet_${{ env.ARCHNAME }}
@@ -95,6 +106,7 @@ jobs:
             mac_krokiet_femtovg_opengl_${{ env.ARCHNAME }}
             mac_krokiet_vello_${{ env.ARCHNAME }}
             mac_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
+            experimental_zelazo_mac_krokiet_${{ env.ARCHNAME }}
 
       - name: Release
         if: ${{ github.ref == 'refs/heads/master' && vars.HAVE_PAT_REPOSITORY_TOKEN == '1' }}
@@ -109,4 +121,5 @@ jobs:
             mac_krokiet_femtovg_opengl_${{ env.ARCHNAME }}
             mac_krokiet_vello_${{ env.ARCHNAME }}
             mac_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
+            experimental_zelazo_mac_krokiet_${{ env.ARCHNAME }}
           token: ${{ secrets.PAT_REPOSITORY }}

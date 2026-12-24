@@ -28,11 +28,18 @@ pub struct Entry {
     /// Seconds since the Unix epoch, 0 when unknown.
     pub modified: u64,
     pub removed: bool,
+    /// A further path of a hard-linked file; its size is not added to directory totals.
+    pub repeated_hardlink: bool,
 }
 
 impl Entry {
     pub const fn is_directory(&self) -> bool {
         matches!(self.kind, EntryKind::Directory)
+    }
+
+    /// Size that this entry adds to its ancestors.
+    pub const fn counted_size(&self) -> u64 {
+        if self.repeated_hardlink { 0 } else { self.size }
     }
 }
 

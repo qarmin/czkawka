@@ -52,6 +52,9 @@ component AppRow inherits Rectangle {
 
 export component PopupOtherApps inherits Rectangle {
     callback show_popup();
+    public function close_popup() {
+        popup_window.close();
+    }
 
     private property <length> popup_width: 520px;
     private property <length> popup_height: 420px;

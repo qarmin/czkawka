@@ -16,6 +16,9 @@ export component PopupReencodeVideo inherits Rectangle {
     private property <length> popup_width: 460px;
     private property <length> popup_min_height: 600px;
     callback show_popup();
+    public function close_popup() {
+        popup_window.close();
+    }
 
     popup_window := PopupBase {
         width: popup_width;

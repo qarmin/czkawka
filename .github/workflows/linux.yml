@@ -45,23 +45,32 @@ jobs:
           curl -fsSL https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.24.0/cargo-zigbuild-x86_64-unknown-linux-musl.tar.xz \
             | tar -xJ -C ~/.cargo/bin --strip-components=1 --wildcards '*/cargo-zigbuild'
 
+      - name: Download CJK font
+        run: echo "CZKAWKA_CJK_FONT=$(bash misc/download_cjk_font.sh)" >> $GITHUB_ENV
+
       - name: Build Release
         if: ${{ github.ref == 'refs/heads/master' }}
         run: |
           sed -i 's/#lto = /lto = /g' Cargo.toml
           sed -i 's/#codegen-units /codegen-units /g' Cargo.toml
+          sed -i 's/#lto = /lto = /g' krokiet_zelazo/Cargo.toml
+          sed -i 's/#codegen-units /codegen-units /g' krokiet_zelazo/Cargo.toml
           
           echo "VERS=release" >> $GITHUB_ENV
           
-          cargo zigbuild --target ${{ matrix.target }} --bin czkawka_cli --bin krokiet --release
+          cargo zigbuild --target ${{ matrix.target }} --bin czkawka_cli --bin krokiet --release --features krokiet/bundled_cjk_font
           mv $TARGET_DIR/release/czkawka_cli linux_czkawka_cli_${{ env.ARCHNAME }}
           mv $TARGET_DIR/release/krokiet linux_krokiet_femtovg_opengl_${{ env.ARCHNAME }}
-          cargo zigbuild --target ${{ matrix.target }} --release --bin krokiet --no-default-features --features "vello"
+          cargo zigbuild --target ${{ matrix.target }} --release --bin krokiet --no-default-features --features "vello,bundled_cjk_font"
           mv $TARGET_DIR/release/krokiet linux_krokiet_vello_${{ env.ARCHNAME }}
-          cargo zigbuild --target ${{ matrix.target }} --release --bin krokiet --no-default-features --features "femtovg_wgpu"
+          cargo zigbuild --target ${{ matrix.target }} --release --bin krokiet --no-default-features --features "femtovg_wgpu,bundled_cjk_font"
           mv $TARGET_DIR/release/krokiet linux_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
-          cargo zigbuild --target ${{ matrix.target }} --release --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello"
+          cargo zigbuild --target ${{ matrix.target }} --release --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello,bundled_cjk_font"
           mv $TARGET_DIR/release/krokiet linux_krokiet_all_backends_${{ env.ARCHNAME }}
+
+          cd krokiet_zelazo
+          cargo zigbuild --target ${{ matrix.target }} --release --features bundled_cjk_font
+          mv target/${TARGET_DIR#target/}/release/krokiet_zelazo ../experimental_zelazo_linux_krokiet_${{ env.ARCHNAME }}
 
       # Fast CI profile, to avoid out of disk space errors
       # I doubt that anyone would use debug builds from here, because they are slow and contains not final changes
@@ -73,15 +82,19 @@ jobs:
           
           echo "VERS=debug" >> $GITHUB_ENV
           
-          cargo zigbuild --target ${{ matrix.target }} --bin czkawka_cli --bin krokiet --profile fastci
+          cargo zigbuild --target ${{ matrix.target }} --bin czkawka_cli --bin krokiet --profile fastci --features krokiet/bundled_cjk_font
           mv $TARGET_DIR/fastci/czkawka_cli linux_czkawka_cli_${{ env.ARCHNAME }}
           mv $TARGET_DIR/fastci/krokiet linux_krokiet_femtovg_opengl_${{ env.ARCHNAME }}
-          cargo zigbuild --target ${{ matrix.target }} --bin krokiet --no-default-features --features "vello" --profile fastci
+          cargo zigbuild --target ${{ matrix.target }} --bin krokiet --no-default-features --features "vello,bundled_cjk_font" --profile fastci
           mv $TARGET_DIR/fastci/krokiet linux_krokiet_vello_${{ env.ARCHNAME }}
-          cargo zigbuild --target ${{ matrix.target }} --bin krokiet --no-default-features --features "femtovg_wgpu" --profile fastci
+          cargo zigbuild --target ${{ matrix.target }} --bin krokiet --no-default-features --features "femtovg_wgpu,bundled_cjk_font" --profile fastci
           mv $TARGET_DIR/fastci/krokiet linux_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
-          cargo zigbuild --target ${{ matrix.target }} --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello" --profile fastci
+          cargo zigbuild --target ${{ matrix.target }} --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello,bundled_cjk_font" --profile fastci
           mv $TARGET_DIR/fastci/krokiet linux_krokiet_all_backends_${{ env.ARCHNAME }}
+
+          cd krokiet_zelazo
+          cargo zigbuild --target ${{ matrix.target }} --profile fastci --features bundled_cjk_font
+          mv target/${TARGET_DIR#target/}/fastci/krokiet_zelazo ../experimental_zelazo_linux_krokiet_${{ env.ARCHNAME }}
 
       - name: Set default Krokiet backend
         run: cp linux_krokiet_femtovg_opengl_${{ env.ARCHNAME }} linux_krokiet_${{ env.ARCHNAME }}
@@ -108,6 +121,7 @@ jobs:
           name: all-${{ runner.os }}-${{ matrix.runner_arch }}-${{ env.VERS }}
           path: |
             czkawka_all.7z
+            experimental_zelazo_linux_krokiet_${{ env.ARCHNAME }}
 
       - name: Release
         if: ${{ github.ref == 'refs/heads/master' && vars.HAVE_PAT_REPOSITORY_TOKEN == '1' }}
@@ -121,6 +135,7 @@ jobs:
             linux_krokiet_vello_${{ env.ARCHNAME }}
             linux_krokiet_femtovg_wgpu_${{ env.ARCHNAME }}
             linux_krokiet_all_backends_${{ env.ARCHNAME }}.zip
+            experimental_zelazo_linux_krokiet_${{ env.ARCHNAME }}
           token: ${{ secrets.PAT_REPOSITORY }}
 
   ### MUSL CLI and Krokiet Release and Debug
@@ -283,6 +298,11 @@ jobs:
 
       - name: E2E tests
         run: cd e2e && cargo run --release -- ../target/debug/krokiet
+
+      - name: Test Krokiet zelazo
+        run: |
+          sudo apt install ffmpeg -y
+          (cd krokiet_zelazo && xvfb-run cargo test --profile fastci)
 
       - name: Upload screenshots of failed checks
         if: ${{ failure() }}

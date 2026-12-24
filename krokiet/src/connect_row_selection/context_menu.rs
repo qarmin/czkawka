@@ -22,6 +22,28 @@ pub(crate) fn connect_context_menu_actions(app: &MainWindow) {
     connect_rename_item(app);
 }
 
+struct FolderTarget {
+    path: String,
+    prefix: String,
+}
+
+impl FolderTarget {
+    fn new(path: String) -> Self {
+        let prefix = format!("{path}{MAIN_SEPARATOR}");
+        Self { path, prefix }
+    }
+
+    fn contains(&self, path: &str, recursive: bool) -> bool {
+        path == self.path || (recursive && path.starts_with(&self.prefix))
+    }
+}
+
+/// Rebuilt models start with a zeroed selection counter, so no row may stay highlighted.
+fn clear_focus(mut row: SingleMainListModel) -> SingleMainListModel {
+    row.focused_row = false;
+    row
+}
+
 fn connect_remove_from_results(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_row_remove_from_results(move |idx| {
@@ -79,30 +101,18 @@ fn remove_all_from_folder_impl(app: &MainWindow, idx: usize, recursive: bool) {
         .iter()
         .nth(path_idx)
         .map_or_default(|s| s.to_string());
-    let target_prefix = format!("{target_path}{}", std::path::MAIN_SEPARATOR);
+    let target = FolderTarget::new(target_path);
 
-    let mut in_reference_group = false;
     let new_items: Vec<SingleMainListModel> = model
         .iter()
         .filter(|row| {
-            if row.header_row {
-                in_reference_group = row.filled_header_row;
-                true
-            } else if in_reference_group {
-                true // never remove items from a reference-folder group
-            } else {
-                let p = row
-                    .val_str
-                    .iter()
-                    .nth(path_idx)
-                    .map_or_default(|s| s.as_str().to_owned());
-                if recursive {
-                    p != target_path && !p.starts_with(&target_prefix)
-                } else {
-                    p != target_path
-                }
-            }
+            row.header_row
+                || !target.contains(
+                    &row.val_str.iter().nth(path_idx).map_or_default(|s| s.to_string()),
+                    recursive,
+                )
         })
+        .map(clear_focus)
         .collect();
     let cleaned = remove_single_items_in_groups(new_items, active_tab.get_is_header_mode());
     active_tab.set_tool_model(app, ModelRc::new(VecModel::from(cleaned)));
@@ -274,6 +284,7 @@ fn connect_exclude_parent_folder(app: &MainWindow) {
         add_excluded_paths(&app.global::<Settings>(), std::slice::from_ref(&path));
 
         // Also remove matching rows from results, keeping reference-group items.
+        let target = FolderTarget::new(path);
         let mut in_reference_group = false;
         let new_items: Vec<SingleMainListModel> = model
             .iter()
@@ -284,9 +295,13 @@ fn connect_exclude_parent_folder(app: &MainWindow) {
                 } else if in_reference_group {
                     true
                 } else {
-                    r.val_str.iter().nth(path_idx).is_none_or(|p| p.as_str() != path)
+                    r.val_str
+                        .iter()
+                        .nth(path_idx)
+                        .is_none_or(|p| !target.contains(p.as_str(), true))
                 }
             })
+            .map(clear_focus)
             .collect();
         let cleaned = remove_single_items_in_groups(new_items, active_tab.get_is_header_mode());
         active_tab.set_tool_model(&app, ModelRc::new(VecModel::from(cleaned)));
@@ -471,4 +486,20 @@ fn connect_rename_item(app: &MainWindow) {
         let name = row.val_str.iter().nth(name_idx).map_or_default(|s| s.to_string());
         app.invoke_show_rename_single_file_popup(idx, name.into());
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FolderTarget;
+
+    #[test]
+    fn folder_target_matches_exact_and_nested_paths_only() {
+        let sep = std::path::MAIN_SEPARATOR;
+        let target = FolderTarget::new(format!("{sep}data{sep}blue"));
+
+        assert!(target.contains(&format!("{sep}data{sep}blue"), false));
+        assert!(!target.contains(&format!("{sep}data{sep}blue{sep}deep"), false));
+        assert!(target.contains(&format!("{sep}data{sep}blue{sep}deep"), true));
+        assert!(!target.contains(&format!("{sep}data{sep}bluebird"), true));
+    }
 }

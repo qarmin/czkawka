@@ -8,6 +8,9 @@ export component PopupNewDirectories inherits Rectangle {
     private property <length> popup_width: 350px;
     private property <length> popup_min_height: 200px;
     callback show_popup();
+    public function close_popup() {
+        popup_window.close();
+    }
 
     property <bool> included_paths;
     private property <string> text_data;

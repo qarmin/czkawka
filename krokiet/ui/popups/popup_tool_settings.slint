@@ -7,6 +7,9 @@ export component PopupToolSettings inherits Rectangle {
     private property <length> popup_width: min(520px, root.width - 20px);
     private property <length> chrome_height: 110px;
     callback show_popup();
+    public function close_popup() {
+        popup_window.close();
+    }
 
     popup_window := PopupBase {
         width: popup_width;

@@ -7,8 +7,9 @@ Cargo workspace (edition 2024) of a file cleaner with many scanning tools: dupli
 | `czkawka_core` | scanning engine shared by all frontends, no UI |
 | `czkawka_cli` | command-line frontend |
 | `krokiet` | primary desktop GUI (Slint) |
-| `cedinia` | Android / mobile GUI (Slint) |
+| `cedinia` | Android / mobile GUI (zelazo) |
 | `czkawka_gui` | old GTK4 GUI, maintenance mode only |
+| `krokiet_zelazo` | experimental Krokiet on zelazo, own cargo workspace (see its `CLAUDE.md`) |
 | `misc/` | Python helper scripts (translations, checks), managed with `uv` |
 
 Each crate has its own `CLAUDE.md` (short) and `docs/ARCHITECTURE.md` (details).
@@ -32,7 +33,7 @@ Code style (formatting, lints, error handling, performance hints): `docs/CODE_ST
 
 ## i18n
 
-Fluent `.ftl` files, English is the source. Edit only `i18n/en/*.ftl` (`krokiet.ftl`, `cedinia.ftl`, `czkawka_core.ftl`); other languages are managed in Crowdin and overwritten on `just unpack_translations`. Macros: `flk!` (krokiet), `flc!` (cedinia and core).
+Fluent `.ftl` files, English is the source. Edit only `i18n/en/*.ftl` (`krokiet.ftl`, `cedinia.ftl`, `czkawka_core.ftl`); other languages are managed in Crowdin and overwritten on `just unpack_translations`. Macros: `flk!` (krokiet), `flc!` (core); cedinia (zelazo) embeds `i18n/*/cedinia.ftl` itself.
 
 ## Slint conventions
 
@@ -40,7 +41,7 @@ Enums instead of strings for fixed UI states; application state in `global` bloc
 
 ## Useful commands
 
-`just run krokiet`, `just runr krokiet` (fast_release), `just fix`, `just e2e`, `just screens` (dark and light screenshots to `tmp/screens`), `just translate`, `just android` / `just androidr`. Build profiles: `release`, `fast_release` (quick iteration), `rdebug` (profiling), `fastest` (benchmarks), `fastci`.
+`just run krokiet`, `just runr krokiet` (fast_release), `just fix`, `just e2e`, `just screens` (dark and light screenshots to `tmp/screens`), `just translate`, `just android`. Build profiles: `release`, `fast_release` (quick iteration), `rdebug` (profiling), `fastest` (benchmarks), `fastci`.
 
 ## Docs
 

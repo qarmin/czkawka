@@ -40,6 +40,8 @@ pub(crate) fn set_file_search_settings_to_gui(app: &MainWindow, settings: &FileS
     state.set_case_sensitive(settings.case_sensitive);
     state.set_full_path(settings.full_path);
     state.set_exact_match(settings.exact_match);
+    // Setting properties from Rust does not fire the toggles, so the shown list must be refreshed by hand.
+    state.invoke_filter_changed();
 }
 
 pub(crate) fn collect_file_search_settings(app: &MainWindow) -> FileSearchSettings {

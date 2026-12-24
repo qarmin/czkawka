@@ -25,9 +25,13 @@ for file_path in collected_files:
     non_import_lines: list[str] = []
     imports_to_check = []
     updated_lines = []
+    resource_imports: list[str] = []
 
     for line in lines:
-        if line.startswith("import"):
+        if line.startswith("import") and "{" not in line:
+            # fonts and other resources: `import "fonts/x.ttf";` has no names to check
+            resource_imports.append(line)
+        elif line.startswith("import"):
             imports_to_check.append(line)
         else:
             if len(non_import_lines) == 0 and len(line.strip()) == 0:
@@ -54,6 +58,7 @@ for file_path in collected_files:
         if used_items:
             imports.setdefault(from_file, set()).update(used_items)
 
+    updated_lines.extend(resource_imports)
     for from_file2, used_items2 in imports.items():
         items = list(used_items2)
         items.sort()

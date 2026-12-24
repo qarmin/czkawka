@@ -1,4 +1,4 @@
-import { ColumnLayout, LoadImagePreviewRequest, RenameFileRequest, RowSelectItemsWithShiftRequest, SelectItemsCustomColumnsRequest, SelectMode, SortColumnMode, SortMode, UpdateCustomSelectColumnRequest } from "common.slint";
+import { ColumnLayout, LoadImagePreviewRequest, RenameFileRequest, RowSelectItemsWithShiftRequest, SelectItemsCustomColumnsRequest, SelectMode, SelectionAnchor, SortColumnMode, SortMode, UpdateCustomSelectColumnRequest } from "common.slint";
 import { Palette } from "std-widgets.slint";
 import { Settings } from "settings.slint";
 
@@ -95,7 +95,8 @@ export global Callabler {
         Palette.color-scheme = Settings.dark_theme ? ColorScheme.dark : ColorScheme.light;
     }
 
-    callback change_sort_column_mode(SortColumnMode, int);
+    // Returns the rows of the highlight edges after sorting, or -1 when nothing is highlighted
+    callback change_sort_column_mode(SortColumnMode, int) -> SelectionAnchor;
 
     // Image Compare mode
     callback compare_open();

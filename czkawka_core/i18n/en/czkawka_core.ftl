@@ -21,6 +21,7 @@ core_cannot_start_scan_no_included_paths = Cannot start scan, because there are 
 core_skip_exist_check_all_included_paths_nonexistent = Cannot start scan, because all included paths do not exist
 core_missing_no_chosen_included_path = No valid included path was chosen(excluded paths could have excluded all included paths)
 core_reference_included_paths_same = Cannot start scan where all valid included paths are also referenced paths, try to validate or disable referenced paths
+core_reference_paths_unusable = Cannot start scan because none of the reference paths exists or lies inside the included paths, fix the reference paths or remove them
 core_path_must_exists = Provided path must exist, ignoring { $path }
 core_must_be_directory_or_file = Provided path must point to a vaild directory or file, ignoring { $path }
 core_excluded_paths_pointless_slash = Excluding / is pointless, because it means no files will be scanned
@@ -29,6 +30,7 @@ core_excluded_items_wildcard_required = Excluded Items Warning: Wildcard * is re
 
 core_needs_allowed_extensions_limited_by_tool = Cannot start scan, when all extensions available in this tool ({ $extensions }) were excluded from scan
 core_needs_allowed_extensions = Cannot start scan, when all extensions were excluded from scan
+core_allowed_extensions_all_invalid = Cannot start scan, because none of the allowed extensions is valid (use e.g. txt instead of *.txt)
 core_needs_to_set_at_least_one_broken_option = Cannot start scan, when there is no broken option set to scan for
 core_needs_to_set_at_least_one_bad_name_option = Cannot start scan, when there is no bad name option set to scan for
 
@@ -81,6 +83,7 @@ core_folder_does_not_exist = Folder does not exist: { $folder }
 core_path_not_directory = Path is not a directory: { $folder }
 core_test_error_for_folder = Test error for folder: { $folder }
 core_error_comparing_fingerprints = Error while comparing fingerprints: { $reason }
+core_failed_to_calculate_audio_fingerprint = Skipping { $path }: failed to calculate audio fingerprint: { $reason }
 core_failed_to_generate_thumbnail_frames_different_dimensions = Failed to generate thumbnail for "{ $file }": extracted frames have different dimensions
 core_failed_to_generate_thumbnail = Failed to generate thumbnail for "{ $file }": { $reason }
 core_failed_to_extract_frame_at_seek_time = Failed to extract frame at { $time } seconds from "{ $file }": { $reason }
