@@ -216,6 +216,37 @@ fn press_key(app: &MainWindow, key: impl Into<SharedString>) {
     slint::platform::update_timers_and_animations();
 }
 
+// An external program can close on a key press, and then only the release of that key reaches the window
+async fn keys_pressed_in_other_window_do_not_change_results() {
+    let app = start_window();
+    crate::connect_row_selection::connect_row_selections(&app);
+    app.global::<GuiState>().set_active_tab(ActiveTab::DuplicateFiles);
+    app.set_duplicate_files_model(grouped_rows(false));
+    crate::connect_row_selection::reset_selection(&app, ActiveTab::DuplicateFiles, true);
+    let rows_where = |is_set: fn(&SingleMainListModel) -> bool| {
+        let model = app.get_duplicate_files_model();
+        (0..model.row_count())
+            .filter(|idx| is_set(&model.row_data(*idx).unwrap()))
+            .collect::<Vec<_>>()
+    };
+    let checked = || rows_where(|row| row.checked);
+    let highlighted = || rows_where(|row| row.focused_row);
+
+    visible_row_areas(&app)[1].single_click(PointerEventButton::Left).await;
+    assert_eq!((highlighted(), checked()), (vec![1], vec![]));
+
+    for key in [" ".into(), SharedString::from(Key::DownArrow)] {
+        app.window()
+            .dispatch_event(WindowEvent::KeyPressRepeated { text: key.clone() });
+        app.window().dispatch_event(WindowEvent::KeyReleased { text: key });
+        assert_eq!((highlighted(), checked()), (vec![1], vec![]));
+    }
+
+    press_key(&app, Key::DownArrow);
+    press_key(&app, " ");
+    assert_eq!((highlighted(), checked()), (vec![2], vec![2]));
+}
+
 fn external_program_button_enabled(app: &MainWindow) -> Option<bool> {
     ElementHandle::find_by_element_id(app, EXTERNAL_PROGRAM_BUTTON_ID)
         .next()
@@ -390,6 +421,7 @@ fn table_view_scenarios() {
         fixed_mode_drag_resizes_one_column(&app).await;
         external_program_button_follows_highlighted_rows();
         f8_opens_numbered_menu_of_programs().await;
+        keys_pressed_in_other_window_do_not_change_results().await;
         files_changed_by_program_leave_results_when_rows_are_not_in_use().await;
         slint::quit_event_loop().unwrap();
     })
