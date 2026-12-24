@@ -12,7 +12,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU64},
 };
 
-pub(crate) use describe::{category_color, category_name};
+pub(crate) use describe::category_name;
 use slint::ComponentHandle;
 pub(crate) use view::{ensure_categories, refresh_category_names};
 
@@ -134,9 +134,9 @@ fn connect_view_callbacks(app: &MainWindow, context: &Arc<ChartContext>) {
     state.on_tree_row_activated(move |row| tree_view::activate_row(&ctx, row));
 
     let (weak, ctx) = (app.as_weak(), Arc::clone(context));
-    state.on_category_toggled(move |index, enabled| {
+    state.on_category_clicked(move |index, control| {
         let app = weak.upgrade().expect("MainWindow dropped while callback is still live");
-        view::set_category_enabled(&app, index, enabled);
+        view::click_category(&app, index, control);
         view::after_category_change(&app, &ctx);
     });
 

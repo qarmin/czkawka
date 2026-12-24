@@ -418,10 +418,14 @@ pub enum Combo {
     FileSearchDetection,
     HardwareEncoder,
     NoiseReduction,
+    /// The scan scope set a tool uses; the list is the sets, so it has no fixed values.
+    ToolSet,
+    /// The set shown in the Search section.
+    ViewedSet,
 }
 
 impl Combo {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 22] = [
         Self::CheckMethod,
         Self::DuplicateHash,
         Self::BigFilesMethod,
@@ -442,6 +446,8 @@ impl Combo {
         Self::FileSearchDetection,
         Self::HardwareEncoder,
         Self::NoiseReduction,
+        Self::ToolSet,
+        Self::ViewedSet,
     ];
     pub fn label(self) -> &'static str {
         match self {
@@ -462,6 +468,7 @@ impl Combo {
             Self::NoiseReduction => "Noise Reduction",
             Self::CropType => "Crop Type",
             Self::Language => "Language",
+            Self::ToolSet | Self::ViewedSet => "Scan scope set",
         }
     }
 
@@ -501,6 +508,7 @@ impl Combo {
             Self::HardwareEncoder => &["None", "NVENC", "VAAPI", "QSV", "VideoToolbox", "AMF"],
             Self::NoiseReduction => &["None", "hqdn3d (fast)"],
             Self::CropType => &["Black Bars", "Static Content"],
+            Self::ToolSet | Self::ViewedSet => &[],
             Self::Preset => &[
                 "Preset 1",
                 "Preset 2",

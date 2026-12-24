@@ -59,3 +59,8 @@ Open differences found by comparing both code bases; items already described abo
 - The scroller on the "Text and scroll" page shows no visible scroll bar (same difference as in the Other apps popup).
 - Preview: the previous picture stays until the next one is decoded (the panel no longer blinks and moves the table), and the panel is a node that can scroll (`ScrollHidden`) only because zelazo reports a node's size to the view for those; not looked at with a real big picture and a slow disk.
 - Disk Usage: each zoom step lays the treemap out again on the window's thread; the top folders are laid out on all cores (`disk_tree::PARALLEL_DEPTH`, 275 thousand boxes of a 3 million entry tree in 35 ms, was 150 ms); a worker thread with the old picture kept meanwhile is not done. The stalled frames of a capture (`paint` 100 to 180 ms with a view built in 1 ms) were this layout: the profile samples inside the stall windows are in `place_inside`, not in the renderer.
+
+## Verify
+
+- Scan scope sets, tool overrides, the variable preset list and the change dots were ported from Krokiet's "Folder presets" change and checked in the harness and by comparing screenshots (`scripts/compare`), not against files written by Krokiet itself; the dots of the Tools, Thumbnails and Cache rows and of the set values in the Search section are not drawn yet (only the section and General dots, the switches and the Search text fields).
+- `scripts/release_shots.sh` (Krokiet) and `cedinia/scripts/release_shots.sh` make the pictures for release notes from the mock; Disk Usage and File Search use `disk_realistic.rs` (about 80 000 files, 3 TiB), the other pictures the small mock sample.

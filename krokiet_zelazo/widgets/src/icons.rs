@@ -96,6 +96,10 @@ icons! {
     Extensions => "extensions" mono,
     ZoomUp => "zoom_up" mono,
     ZoomReset => "zoom_reset" mono,
+    Square => "square" mono,
+    Check => "check" mono,
+    ArrowLeft => "arrow_left" mono,
+    ArrowRight => "arrow_right" mono,
     ComparePrev => "compare_prev" mono,
     CompareNext => "compare_next" mono,
     CompareSwap => "compare_swap" mono,
@@ -132,6 +136,9 @@ icons! {
     Lock => "lock" mono,
     SortAscending => "sort_ascending" mono,
     SortDescending => "sort_descending" mono,
+    Scope => "scope" mono,
+    Reset => "reset" mono,
+    Close => "close" mono,
 }
 
 /// The source an image node uses for an icon drawn `size` pixels square: `search@20x20`.

@@ -87,6 +87,13 @@ screens:
     bash scripts/screens.sh tmp/screens/dark dark
     bash scripts/screens.sh tmp/screens/light light
 
+# four portrait screens of the newest features in one 1920x1080 picture for release notes (tmp/release/cedinia/<theme>)
+[group('check')]
+release-shots:
+    cargo build
+    bash scripts/release_shots.sh tmp/release/cedinia/dark dark
+    bash scripts/release_shots.sh tmp/release/cedinia/light light
+
 # move the zelazo path dependency's lock, then check that it still compiles
 [group('deps')]
 check-deps:

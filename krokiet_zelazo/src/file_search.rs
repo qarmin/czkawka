@@ -69,7 +69,8 @@ impl Toggle {
 pub enum FileSearchMsg {
     Query(String),
     Toggle(Toggle),
-    Category(FileCategory),
+    /// A click on a file type, and whether Ctrl was held.
+    Category(FileCategory, bool),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -296,7 +297,9 @@ impl Krokiet {
                     params.match_full_path = false;
                 }
             }
-            FileSearchMsg::Category(category) => params.categories = params.categories.toggled(category),
+            FileSearchMsg::Category(category, additive) => {
+                params.categories = params.categories.clicked(category, additive);
+            }
         }
         self.refilter()
     }
@@ -411,7 +414,8 @@ fn category_toggle(cx: &ViewCx, category: FileCategory, active: bool, count: usi
     let key = format!("file-search-category-{}", category.index());
     let icon = Category::from_file_category(category).icon();
     let tint = if active {
-        Category::from_file_category(category).color().to_hex()
+        let [red, green, blue] = category.filter_color();
+        zelazo::theme::Color::rgb(red, green, blue).to_hex()
     } else {
         INACTIVE_CATEGORY.to_owned()
     };
@@ -431,7 +435,7 @@ fn category_toggle(cx: &ViewCx, category: FileCategory, active: bool, count: usi
         })
         .style(style(None, None, Some(radius::SM)))
         .cursor(Cursor::Pointer)
-        .on_press(Msg::FileSearch(FileSearchMsg::Category(category)))
+        .on_pointer_down(move |press| Msg::FileSearch(FileSearchMsg::Category(category, press.modifiers.ctrl)))
         .child(colored_icon(format!("{key}-icon"), icon, tint, CATEGORY_ICON));
     zelazo::widgets::with_tooltip(cx, &key, button, tip).layout(LayoutStyle {
         direction: FlexDirection::Column,

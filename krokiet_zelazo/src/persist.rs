@@ -12,6 +12,7 @@ use crate::{
     disk_detail::DiskView,
     krokiet_config::{DISK_MAX_LEVELS, DISK_MIN_LEVELS},
     options::{Combo, Switch, TextField},
+    scope::ToolScopeOverride,
     settings::SettingsState,
 };
 
@@ -29,9 +30,11 @@ struct Stored {
     name: Option<String>,
     #[serde(default)]
     disk_view: Option<DiskView>,
+    #[serde(default)]
+    tool_scopes: BTreeMap<String, ToolScopeOverride>,
 }
 
-fn file(preset: usize) -> Option<PathBuf> {
+pub(crate) fn file(preset: usize) -> Option<PathBuf> {
     crate::backend::init_paths(None);
     get_config_cache_path().map(|paths| {
         paths
@@ -61,6 +64,7 @@ pub fn save(state: &SettingsState, preset: usize) -> Result<PathBuf, String> {
         tab_locks: state.tab_locks.clone(),
         name: state.presets.names.get(preset).cloned(),
         disk_view: Some(state.disk_view),
+        tool_scopes: state.scope.persisted_overrides(),
     };
     let json = serde_json::to_string_pretty(&stored).map_err(|error| error.to_string())?;
     if let Some(folder) = path.parent() {
@@ -68,7 +72,7 @@ pub fn save(state: &SettingsState, preset: usize) -> Result<PathBuf, String> {
     }
     std::fs::write(&path, json).map_err(|error| format!("Cannot write {}: {error}", path.display()))?;
     crate::krokiet_config::write(state, preset)?;
-    crate::base_config::write(state, preset)?;
+    crate::base_config::write(state)?;
     Ok(path)
 }
 
@@ -155,6 +159,9 @@ pub fn load(state: &mut SettingsState, preset: usize) -> Result<bool, String> {
     state.scale = scale;
     state.tab_widths = stored.tab_widths;
     state.tab_locks = stored.tab_locks;
+    state.scope.overrides = stored.tool_scopes;
+    state.scope.add_tool_defaults();
+    state.scope.normalize();
     if let Some(view) = stored.disk_view {
         let mut view = view;
         view.levels = view.levels.clamp(DISK_MIN_LEVELS, DISK_MAX_LEVELS);

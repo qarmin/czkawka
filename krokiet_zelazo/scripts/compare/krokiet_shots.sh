@@ -53,6 +53,8 @@ XVFB_PID=$!
 trap 'kill $XVFB_PID 2>/dev/null || true' EXIT
 sleep 1
 
+# Krokiet saves its state (column widths, toggled options) on exit, so every run starts from the defaults
+rm -rf "$HOME_DIR/.config/krokiet"
 # The first start writes the default configuration, which is then given the theme and the fixture
 if [ ! -d "$HOME_DIR/.config/krokiet" ]; then
     mkdir -p "$HOME_DIR"
@@ -76,6 +78,7 @@ with open(f"{config}/config_preset_0.json") as file:
 preset["included_paths"] = [fixture]
 preset["included_paths_referenced"] = []
 preset["excluded_paths"] = []
+preset["recursive_search"] = True
 with open(f"{config}/config_preset_0.json", "w") as file:
     json.dump(preset, file, indent=2)
 PY

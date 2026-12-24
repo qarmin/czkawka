@@ -91,8 +91,8 @@ options to choose than other).
 |       Exif cleaner        |      ✔      |             |    ✔    |        |                   |             |
 |      Video optimizer      |      ✔      |             |         |        |                   |             |
 |         Bad Names         |      ✔      |             |    ✔    |        |                   |             |
-|        Disk usage         |      ✔      |             |         |        |                   |             |
-|        File search        |      ✔      |             |         |        |                   |             |
+|        Disk usage         |      ✔      |             |    ✔    |        |                   |             |
+|        File search        |      ✔      |             |    ✔    |        |                   |             |
 |      Names conflict       |             |             |         |   ✔    |                   |             |
 |    Installed packages     |             |             |         |   ✔    |                   |             |
 |          Bad ID           |             |             |         |   ✔    |                   |             |

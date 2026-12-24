@@ -3,10 +3,10 @@
 
 use std::borrow::Cow;
 
-pub const SIZE: f32 = 75.0;
+pub const SIZE: f32 = 95.0;
 pub const NAME: f32 = 100.0;
 pub const PATH: f32 = 350.0;
-pub const MODIFIED: f32 = 125.0;
+pub const MODIFIED: f32 = 160.0;
 pub use krokiet_zelazo_widgets::table::CHECK;
 
 zelazo::ir::named_enum! {

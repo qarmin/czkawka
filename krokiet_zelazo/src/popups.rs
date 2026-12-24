@@ -1,7 +1,7 @@
 //! Krokiet's popups: the menus of the Select and Sort buttons (a column of grey buttons above the button), the
 //! confirmation dialog of Delete and Trash, and the context menu of a result row.
 
-use krokiet_zelazo_widgets::menu::{self, item, menu};
+use krokiet_zelazo_widgets::menu::{self, context_item, item, menu};
 use zelazo::{
     app::{Element, Task, ViewCx},
     ir::tokens::typography,
@@ -153,10 +153,11 @@ pub fn context_menu(tool: crate::data::Tool, row: usize, at: (f32, f32)) -> Elem
                 .iter()
                 .enumerate()
                 .map(|(index, (label, action))| {
-                    item(
+                    context_item(
                         format!("context-{group_index}-{index}"),
                         label,
                         CONTEXT_WIDTH,
+                        false,
                         Msg::Context(row, *action),
                     )
                 })

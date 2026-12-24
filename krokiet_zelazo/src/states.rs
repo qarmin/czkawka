@@ -35,6 +35,9 @@ zelazo::ir::named_enum! {
         DiskUsage => "disk_usage",
         DiskUsageScanned => "disk_usage_scanned",
         DiskRings => "disk_rings",
+        DiskRealistic => "disk_realistic",
+        DiskRealisticRings => "disk_realistic_rings",
+        FileSearchRealistic => "file_search_realistic",
         DiskZoomed => "disk_zoomed",
         DiskMenu => "disk_menu",
         DiskExtensions => "disk_extensions",
@@ -44,6 +47,10 @@ zelazo::ir::named_enum! {
         CleanCacheDone => "clean_cache_done",
         Compare => "compare",
         Preview => "preview",
+        Scope => "scope",
+        ScopeOverridden => "scope_overridden",
+        SettingsChanged => "settings_changed",
+        FolderSetName => "folder_set_name",
     }
 }
 
@@ -137,16 +144,19 @@ impl State {
             Self::DiskUsage
             | Self::DiskUsageScanned
             | Self::DiskRings
+            | Self::DiskRealistic
+            | Self::DiskRealisticRings
             | Self::DiskZoomed
             | Self::DiskMenu
             | Self::DiskExtensions => {
+                steps.0.mock_realistic = matches!(self, Self::DiskRealistic | Self::DiskRealisticRings);
                 steps
                     .send(Msg::Bottom(Bottom::Hidden))
                     .send(Msg::Show(Screen::Tool(Tool::DiskUsage)));
                 if self != Self::DiskUsage {
                     steps.send(Msg::Scan);
                 }
-                if self == Self::DiskRings {
+                if matches!(self, Self::DiskRings | Self::DiskRealisticRings) {
                     steps.send(Msg::DiskMode(Mode::Rings));
                 }
                 if self == Self::DiskMenu {
@@ -160,6 +170,13 @@ impl State {
                 if self == Self::DiskZoomed {
                     steps.send(Msg::DiskZoom(DiskZoom::Into(vec!["Projects".to_owned()])));
                 }
+            }
+            Self::FileSearchRealistic => {
+                steps.0.mock_realistic = true;
+                steps
+                    .send(Msg::Bottom(Bottom::Hidden))
+                    .send(Msg::Show(Screen::Tool(Tool::FileSearch)))
+                    .send(Msg::Scan);
             }
             Self::Settings => {
                 steps.send(Msg::Open(Popup::Settings));
@@ -210,6 +227,33 @@ impl State {
                     .send(Msg::Show(Screen::Tool(Tool::SimilarImages)))
                     .send(Msg::Scan)
                     .send(Msg::Focus(2));
+            }
+            Self::Scope | Self::ScopeOverridden | Self::FolderSetName => {
+                use crate::{
+                    scope::ScopeField,
+                    scope_ui::{NameAction, ScopeMsg},
+                };
+                steps.checked().send(Msg::Bottom(Bottom::Hidden));
+                if self == Self::ScopeOverridden {
+                    steps
+                        .send(Msg::Scope(ScopeMsg::Open))
+                        .send(Msg::Scope(ScopeMsg::Override(ScopeField::MinimumSize, true)))
+                        .send(Msg::Scope(ScopeMsg::Override(ScopeField::ExcludedItems, true)));
+                } else {
+                    steps.send(Msg::Scope(ScopeMsg::Open));
+                }
+                if self == Self::FolderSetName {
+                    steps.send(Msg::Scope(ScopeMsg::NameOpen(NameAction::SaveForTool)));
+                }
+            }
+            Self::SettingsChanged => {
+                steps
+                    .send(Msg::Open(Popup::Settings))
+                    .send(Msg::Section(Section::Search))
+                    .send(Msg::Switch(crate::options::Switch::Search(
+                        crate::options::Search::Recursive,
+                    )))
+                    .send(Msg::Bottom(Bottom::Hidden));
             }
             Self::Compare => {
                 steps

@@ -2,6 +2,28 @@ use std::path::Path;
 
 pub const CATEGORY_COUNT: usize = 10;
 
+/// A click on the icon of one type among `enabled`: without `additive` (Ctrl) only that type stays on (a click on the
+/// only one that is on turns every type on), with it that type alone flips; a result with every type off turns every
+/// type on.
+pub fn click_category(enabled: &mut [bool], index: usize, additive: bool) {
+    let Some(&clicked) = enabled.get(index) else {
+        return;
+    };
+    if additive {
+        if let Some(slot) = enabled.get_mut(index) {
+            *slot = !clicked;
+        }
+    } else {
+        let alone = clicked && enabled.iter().filter(|on| **on).count() == 1;
+        for (at, slot) in enabled.iter_mut().enumerate() {
+            *slot = alone || at == index;
+        }
+    }
+    if !enabled.contains(&true) {
+        enabled.fill(true);
+    }
+}
+
 /// Coarse file type used to colour disk usage charts and to filter them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]
@@ -73,6 +95,15 @@ impl FileCategory {
         }
     }
 
+    /// The colour of the icon in the type filters of File Search: folders get a colour of their own there, because the
+    /// grey of the charts hardly differs from the dimmed icon of a type that is off.
+    pub const fn filter_color(self) -> [u8; 3] {
+        match self {
+            Self::Folder => [150, 214, 92],
+            other => other.color(),
+        }
+    }
+
     pub fn from_path(path: &Path) -> Self {
         path.extension()
             .and_then(|extension| extension.to_str())
@@ -132,5 +163,49 @@ impl FileCategory {
         } else {
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod click_tests {
+    use super::click_category;
+
+    #[test]
+    fn a_plain_click_keeps_only_that_type() {
+        let mut enabled = [true, true, true];
+        click_category(&mut enabled, 1, false);
+        assert_eq!(enabled, [false, true, false]);
+        click_category(&mut enabled, 2, false);
+        assert_eq!(enabled, [false, false, true]);
+    }
+
+    #[test]
+    fn a_plain_click_on_the_only_type_turns_everything_on() {
+        let mut enabled = [false, true, false];
+        click_category(&mut enabled, 1, false);
+        assert_eq!(enabled, [true, true, true]);
+    }
+
+    #[test]
+    fn ctrl_flips_only_that_type() {
+        let mut enabled = [true, true, true];
+        click_category(&mut enabled, 0, true);
+        assert_eq!(enabled, [false, true, true]);
+        click_category(&mut enabled, 0, true);
+        assert_eq!(enabled, [true, true, true]);
+    }
+
+    #[test]
+    fn turning_off_the_last_type_turns_everything_on() {
+        let mut enabled = [false, true, false];
+        click_category(&mut enabled, 1, true);
+        assert_eq!(enabled, [true, true, true]);
+    }
+
+    #[test]
+    fn a_click_outside_the_list_changes_nothing() {
+        let mut enabled = [true, false];
+        click_category(&mut enabled, 5, false);
+        assert_eq!(enabled, [true, false]);
     }
 }

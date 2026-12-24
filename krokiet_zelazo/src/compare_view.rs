@@ -33,6 +33,8 @@ const DIFF_BACKGROUND: &str = "#000000";
 const LOADING_WIDTH: f32 = 300.0;
 const LOADING_HEIGHT: f32 = 180.0;
 const THUMB_WIDTH: f32 = 125.0;
+const CHECK_BUTTON_WIDTH: f32 = 38.0;
+const NAME_HEIGHT: f32 = 28.0;
 const THUMB_HEIGHT: f32 = 90.0;
 
 /// `width` by `height` at `left`, `top` of the parent.
@@ -366,12 +368,12 @@ fn thumbnail(cx: &ViewCx, state: CompareState, index: usize, shown: &Picture) ->
         None
     };
     let (x, y, width, height) = contain(THUMB_WIDTH - 4.0, THUMB_HEIGHT - 4.0, shown.size);
-    let side = |which: &str, label: &str, tip: &str, on: bool, enabled: bool, msg: CompareMsg| {
+    let side = |which: &str, icon: Icon, tip: &str, on: bool, enabled: bool, msg: CompareMsg| {
         let button_key = format!("{key}-{which}");
         let element = if on {
-            checked_button(&button_key, None, label, true, compare(msg))
+            checked_button(&button_key, Some(icon), "", true, compare(msg))
         } else {
-            button(&button_key, None, label, enabled, compare(msg))
+            button(&button_key, Some(icon), "", enabled, compare(msg))
         };
         let element = element.layout(LayoutStyle {
             size: Size {
@@ -428,7 +430,7 @@ fn thumbnail(cx: &ViewCx, state: CompareState, index: usize, shown: &Picture) ->
                 })
                 .child(side(
                     "left",
-                    "<",
+                    Icon::ArrowLeft,
                     TIP_SET_LEFT,
                     index == state.left,
                     index != state.right,
@@ -437,29 +439,53 @@ fn thumbnail(cx: &ViewCx, state: CompareState, index: usize, shown: &Picture) ->
                 .child(with_tooltip(
                     cx,
                     &format!("{key}-check"),
-                    checkbox(
+                    checked_button(
                         &format!("{key}-check"),
-                        &format!("Check {}", shown.name),
+                        Some(if shown.values.checked {
+                            Icon::Check
+                        } else {
+                            Icon::Square
+                        }),
+                        "",
                         shown.values.checked,
                         compare(CompareMsg::Check(index)),
-                    ),
+                    )
+                    .layout(LayoutStyle {
+                        size: Size {
+                            width: Dimension::Px(CHECK_BUTTON_WIDTH),
+                            height: Dimension::Px(26.0),
+                        },
+                        align_items: Align::Center,
+                        justify: Justify::Center,
+                        ..LayoutStyle::default()
+                    }),
                     tr(TIP_TOGGLE),
                 ))
                 .child(side(
                     "right",
-                    ">",
+                    Icon::ArrowRight,
                     TIP_SET_RIGHT,
                     index == state.right,
                     index != state.left,
                     CompareMsg::Right(index),
                 )),
         )
-        .child(text(
-            format!("{key}-name"),
-            elide(cx, &shown.name, THUMB_WIDTH, tokens::SMALL),
-            tokens::SMALL,
-            color::ON_SURFACE,
-        ))
+        .child(
+            Element::container(format!("{key}-name-box"))
+                .layout(LayoutStyle {
+                    size: fixed(THUMB_WIDTH, NAME_HEIGHT),
+                    align_items: Align::Center,
+                    justify: Justify::Center,
+                    shrink: 0.0,
+                    ..LayoutStyle::default()
+                })
+                .child(text(
+                    format!("{key}-name"),
+                    elide(cx, &shown.name, THUMB_WIDTH, tokens::SMALL),
+                    tokens::SMALL,
+                    color::ON_SURFACE,
+                )),
+        )
 }
 
 pub fn view(app: &Krokiet, cx: &ViewCx, state: CompareState) -> Element<Msg> {

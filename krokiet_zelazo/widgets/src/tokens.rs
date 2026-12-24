@@ -26,6 +26,10 @@ pub const FIELD_BORDER_DISABLED: &str = "color.field_border_disabled";
 pub const SLIDER_TRACK: &str = "color.slider_track";
 pub const FIELD: &str = "color.field";
 pub const TEXT_EDIT: &str = "color.text_edit";
+/// The multi-line field of a scope that is not overridden: Krokiet greys it against the row.
+pub const TEXT_EDIT_DISABLED: &str = "color.text_edit_disabled";
+/// The thin frame Krokiet draws around its multi-line fields.
+pub const TEXT_EDIT_BORDER: &str = "color.text_edit_border";
 pub const COMBO_BORDER: &str = "color.combo_border";
 pub const COMBO_CHEVRON: &str = "color.combo_chevron";
 pub const COMBO_TEXT_DISABLED: &str = "color.combo_text_disabled";
@@ -77,6 +81,8 @@ pub const POPUP_ITEM: &str = "color.popup_item";
 pub const DIALOG_BUTTON_DISABLED: &str = "color.dialog_button_disabled";
 /// Slint's std-widgets `Button` as the Other Apps popup uses it: a 32 px frame with a lighter border than Krokiet's own buttons.
 pub const MENU_ITEM: &str = "color.menu_item";
+/// A row of the right-click menu: clear until the pointer is over it.
+pub const MENU_ROW: &str = "color.menu_row";
 pub const MENU_ITEM_BORDER: &str = "color.menu_item_border";
 pub const STD_BUTTON: &str = "color.std_button";
 pub const STD_BUTTON_BORDER: &str = "color.std_button_border";
@@ -114,12 +120,24 @@ pub const FEATURE_OK: &str = "color.feature_ok";
 pub const FEATURE_FAIL: &str = "color.feature_fail";
 pub const BOLD: &str = "type.bold";
 pub const SMALL: &str = "type.small";
+pub const CHIP: &str = "type.chip";
 pub const HEADER: &str = "type.header";
 /// The body text where it wraps: Slint spaces its lines 17.7 px apart, one-line texts sit in fixed rows.
 pub const WRAPPED: &str = "type.wrapped";
 pub const AREA_TEXT: &str = "type.area";
 pub const HEADING: &str = "type.heading";
 pub const TAB: &str = "type.tab";
+
+/// The scan scope: the colour of a value that follows the set, of a tool default and of a value the tool owns.
+pub const SCOPE_PRESET: &str = "color.scope_preset";
+pub const SCOPE_TOOL: &str = "color.scope_tool";
+pub const SCOPE_OWN: &str = "color.scope_own";
+pub const SCOPE_BORDER: &str = "color.scope_border";
+/// The dot of a setting that differs from the saved preset.
+pub const UNSAVED: &str = "color.unsaved";
+pub const DESTRUCTIVE: &str = "color.destructive";
+pub const CLOSE: &str = "color.close";
+pub const ON_DESTRUCTIVE: &str = "color.white";
 
 #[cfg(test)]
 mod tests {
@@ -159,6 +177,8 @@ mod tests {
             FIELD_BORDER_DISABLED,
             FIELD,
             TEXT_EDIT,
+            TEXT_EDIT_DISABLED,
+            TEXT_EDIT_BORDER,
             COMBO_CHEVRON,
             COMBO_BORDER,
             COMBO_CHEVRON_DISABLED,
@@ -206,6 +226,7 @@ mod tests {
             DIALOG_BUTTON_DISABLED,
             STD_BUTTON,
             MENU_ITEM,
+            MENU_ROW,
             MENU_ITEM_BORDER,
             STD_BUTTON_BORDER,
             POPUP,

@@ -91,6 +91,14 @@ impl Krokiet {
         if self.popup == Some(Popup::CleanCache) {
             return self.clean_cache_confirm();
         }
+        match self.popup {
+            Some(Popup::FolderSetName(_)) => return self.scope_msg(crate::scope_ui::ScopeMsg::NameConfirm),
+            Some(Popup::DeleteFolderSet) => return self.scope_msg(crate::scope_ui::ScopeMsg::DeleteConfirm),
+            Some(Popup::DeletePreset) => {
+                return self.preset_list_msg(crate::preset_list::PresetListMsg::DeleteConfirm);
+            }
+            _ => {}
+        }
         let Some(popup) = self.popup.take() else {
             return Task::none();
         };
