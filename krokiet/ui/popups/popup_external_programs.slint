@@ -1,4 +1,4 @@
-import { Button } from "std-widgets.slint";
+import { Button, Palette } from "std-widgets.slint";
 import { Callabler } from "../globals/callabler.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { GuiState } from "../globals/gui_state.slint";
@@ -62,11 +62,26 @@ export component PopupExternalPrograms inherits Rectangle {
                 background: ColorPalette.popup_background;
                 clip: true;
                 VerticalLayout {
-                    for name[idx] in model: Button {
-                        text: numbered(idx, name);
+                    for name[idx] in model: Rectangle {
                         height: item_height;
-                        clicked => {
-                            popup_window.choose(idx);
+
+                        Button {
+                            width: parent.width;
+                            height: parent.height;
+                            accessible-label: label.text;
+                            clicked => {
+                                popup_window.choose(idx);
+                            }
+                        }
+
+                        // Button can only center its own text
+                        label := Text {
+                            x: 12px; // Same as the padding in Button, which item_width includes
+                            height: parent.height;
+                            text: numbered(idx, name);
+                            color: Palette.control-foreground;
+                            vertical-alignment: center;
+                            accessible-role: none;
                         }
                     }
                 }
