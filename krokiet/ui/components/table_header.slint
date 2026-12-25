@@ -29,6 +29,8 @@ export component TableHeader inherits Rectangle {
     property <float> scale: root.fill_mode && root.unlocked_weights > 0px ? root.flexible_pool / root.unlocked_weights : 1;
     out property <[length]> xs: [0px, root.cw(0), root.cw(0) + root.cw(1), root.cw(0) + root.cw(1) + root.cw(2), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6) + root.cw(7), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6) + root.cw(7) + root.cw(8), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6) + root.cw(7) + root.cw(8) + root.cw(9), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6) + root.cw(7) + root.cw(8) + root.cw(9) + root.cw(10), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6) + root.cw(7) + root.cw(8) + root.cw(9) + root.cw(10) + root.cw(11)];
     property <length> dd;
+    // Arrays are shared, not copied, so writing to `column_sizes` would change also `drag_base_sizes`
+    property <length> drag_base_size;
     property <[length]> drag_base_sizes;
     property <[length]> drag_base_weights;
     property <float> drag_scale: 1;
@@ -45,7 +47,7 @@ export component TableHeader inherits Rectangle {
     function apply_drag(ci: int, mouse_x: length, ctrl: bool) {
         root.dd = mouse_x - root.drag_start_x;
         if (!root.fill_mode) {
-            root.column_sizes[ci] = max(root.min_column, root.drag_base_sizes[ci] + root.dd);
+            root.column_sizes[ci] = max(root.min_column, root.drag_base_size + root.dd);
         } else {
             root.layout_result = Callabler.drag_table_columns(root.drag_base_sizes, root.drag_base_weights, root.column_locked, root.drag_scale, root.columns.length, ci, root.dd, ctrl, root.min_column);
             root.column_sizes = root.layout_result.sizes;
@@ -117,6 +119,7 @@ export component TableHeader inherits Rectangle {
                 mouse-cursor: ew-resize;
                 pointer-event(event) => {
                     if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        root.drag_base_size = root.column_sizes[idx];
                         root.drag_base_sizes = root.column_sizes;
                         root.drag_base_weights = root.column_weights;
                         root.drag_scale = root.scale;

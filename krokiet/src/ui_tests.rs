@@ -166,7 +166,7 @@ async fn middle_click_locks_column_width_in_fill_mode(app: &MainWindow) {
     app.window().set_size(WINDOW_SIZE);
 }
 
-async fn fixed_mode_drag_resizes_one_column(app: &MainWindow) {
+fn fixed_mode_drag_follows_the_mouse(app: &MainWindow) {
     let settings = app.global::<Settings>();
     settings.set_fill_column_widths(false);
     let before = settings.get_duplicates_column_size().iter().collect::<Vec<_>>();
@@ -174,16 +174,27 @@ async fn fixed_mode_drag_resizes_one_column(app: &MainWindow) {
     let handles = visible_handles(app);
     assert!(!handles.is_empty(), "no resize handles found");
     let start = center(&handles[0]);
-    handles[0]
-        .drag(
-            LogicalPosition::new(start.x + DRAG_DISTANCE, start.y),
-            PointerEventButton::Left,
-        )
-        .await;
-
-    let after = settings.get_duplicates_column_size().iter().collect::<Vec<_>>();
-    assert!(after[1] > before[1], "column did not grow: {before:?} -> {after:?}");
-    assert_eq!(after[2..], before[2..], "other columns changed");
+    let button = PointerEventButton::Left;
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position: start,
+        button,
+    });
+    // Many moves in both directions, because the width must depend only on the last position
+    let mut position = start;
+    for distance in [5.0, 20.0, 60.0, 35.0, DRAG_DISTANCE] {
+        position = LogicalPosition::new(start.x + distance, start.y);
+        app.window().dispatch_event(WindowEvent::PointerMoved { position });
+        let after = settings.get_duplicates_column_size().iter().collect::<Vec<_>>();
+        assert!(
+            (after[1] - before[1] - distance).abs() < 0.5,
+            "mouse moved by {distance}, but column changed from {} to {}",
+            before[1],
+            after[1]
+        );
+        assert_eq!(after[2..], before[2..], "other columns changed");
+    }
+    app.window()
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
 }
 
 #[test]
@@ -195,7 +206,7 @@ fn table_view_scenarios() {
         fill_mode_drag_resizes_only_two_neighbours(&app).await;
         ctrl_drag_squeezes_columns_proportionally(&app).await;
         middle_click_locks_column_width_in_fill_mode(&app).await;
-        fixed_mode_drag_resizes_one_column(&app).await;
+        fixed_mode_drag_follows_the_mouse(&app);
         slint::quit_event_loop().unwrap();
     })
     .unwrap();
