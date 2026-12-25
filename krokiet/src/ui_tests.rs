@@ -1,14 +1,23 @@
+use std::{cell::RefCell, rc::Rc, thread, time::Duration};
+
 use i_slint_backend_testing::ElementHandle;
 use slint::{
-    ComponentHandle, LogicalPosition, Model, ModelRc, PhysicalSize, VecModel,
+    ComponentHandle, LogicalPosition, Model, ModelRc, PhysicalSize, SharedString, VecModel,
     platform::{Key, PointerEventButton, WindowEvent},
 };
 
-use crate::{MainWindow, Settings, SingleMainListModel, test_common::get_main_list_model};
+use crate::{
+    ActiveTab, Callabler, ExternalProgram, ExternalProgramFiles, GuiState, MainWindow, Settings, SingleMainListModel,
+    external_program_changes::tests::{describe, groups, opened, update_as_after_program},
+    settings::external_programs::set_external_programs_model,
+    test_common::get_main_list_model,
+};
 
 const WINDOW_SIZE: PhysicalSize = PhysicalSize::new(1400, 850);
 const SORT_AREA_ID: &str = "TableHeader::sort-area";
 const HANDLE_ID: &str = "TableHeader::resize-handle";
+const EXTERNAL_PROGRAM_BUTTON_ID: &str = "ActionButtons::external-program-button";
+const ROW_AREA_ID: &str = "SelectableTableView::touch-area";
 const DRAG_DISTANCE: f32 = 60.0;
 
 fn rows(count: usize) -> ModelRc<SingleMainListModel> {
@@ -186,6 +195,220 @@ async fn fixed_mode_drag_resizes_one_column(app: &MainWindow) {
     assert_eq!(after[2..], before[2..], "other columns changed");
 }
 
+// Rows of `rows()` split into groups of a header and two files
+fn grouped_rows(with_reference: bool) -> ModelRc<SingleMainListModel> {
+    let model = rows(6);
+    for header in [0, 3] {
+        let mut row = model.row_data(header).unwrap();
+        row.header_row = true;
+        row.filled_header_row = with_reference;
+        model.set_row_data(header, row);
+    }
+    model
+}
+
+fn press_key(app: &MainWindow, key: impl Into<SharedString>) {
+    let text = key.into();
+    app.window()
+        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    app.window().dispatch_event(WindowEvent::KeyReleased { text });
+    // Runs the handlers of changed properties
+    slint::platform::update_timers_and_animations();
+}
+
+// An external program can close on a key press, and then only the release of that key reaches the window
+async fn keys_pressed_in_other_window_do_not_change_results() {
+    let app = start_window();
+    crate::connect_row_selection::connect_row_selections(&app);
+    app.global::<GuiState>().set_active_tab(ActiveTab::DuplicateFiles);
+    app.set_duplicate_files_model(grouped_rows(false));
+    crate::connect_row_selection::reset_selection(&app, ActiveTab::DuplicateFiles, true);
+    let rows_where = |is_set: fn(&SingleMainListModel) -> bool| {
+        let model = app.get_duplicate_files_model();
+        (0..model.row_count())
+            .filter(|idx| is_set(&model.row_data(*idx).unwrap()))
+            .collect::<Vec<_>>()
+    };
+    let checked = || rows_where(|row| row.checked);
+    let highlighted = || rows_where(|row| row.focused_row);
+
+    visible_row_areas(&app)[1].single_click(PointerEventButton::Left).await;
+    assert_eq!((highlighted(), checked()), (vec![1], vec![]));
+
+    for key in [" ".into(), SharedString::from(Key::DownArrow)] {
+        app.window()
+            .dispatch_event(WindowEvent::KeyPressRepeated { text: key.clone() });
+        app.window().dispatch_event(WindowEvent::KeyReleased { text: key });
+        assert_eq!((highlighted(), checked()), (vec![1], vec![]));
+    }
+
+    press_key(&app, Key::DownArrow);
+    press_key(&app, " ");
+    assert_eq!((highlighted(), checked()), (vec![2], vec![2]));
+}
+
+fn external_program_button_enabled(app: &MainWindow) -> Option<bool> {
+    ElementHandle::find_by_element_id(app, EXTERNAL_PROGRAM_BUTTON_ID)
+        .next()
+        .map(|button| button.accessible_enabled().unwrap())
+}
+
+async fn f8_opens_numbered_menu_of_programs() {
+    let app = start_window();
+    crate::connect_row_selection::connect_row_selections(&app);
+    crate::connect_external_programs::connect_external_programs(&app);
+    app.global::<GuiState>().set_active_tab(ActiveTab::DuplicateFiles);
+    let chosen = Rc::new(RefCell::new(Vec::new()));
+    let chosen_in_callback = Rc::clone(&chosen);
+    // The programs do not exist, so the error message tells which one was started
+    app.on_show_error_popup(move |message| chosen_in_callback.borrow_mut().push(message));
+
+    let programs = (0..11).map(|i| ExternalProgram {
+        path: format!("missing-program-{i}-").into(),
+        arguments: "".into(),
+        files: ExternalProgramFiles::Any,
+    });
+    set_external_programs_model(&app, programs.collect());
+    app.set_duplicate_files_model(grouped_rows(false));
+    crate::connect_row_selection::reset_selection(&app, ActiveTab::DuplicateFiles, true);
+
+    visible_row_areas(&app)[1].single_click(PointerEventButton::Left).await;
+
+    press_key(&app, Key::F8);
+    press_key(&app, "1");
+    assert!(
+        chosen.borrow().is_empty(),
+        "menu opened for one row without a reference"
+    );
+
+    app.global::<Callabler>().invoke_row_reverse_item_selection(2);
+    app.set_processing(true);
+    press_key(&app, Key::F8);
+    press_key(&app, "1");
+    assert!(chosen.borrow().is_empty(), "menu opened while files are processed");
+    app.set_processing(false);
+
+    for (key, idx) in [("1", 0), ("9", 8), ("0", 9)] {
+        press_key(&app, Key::F8);
+        press_key(&app, "x");
+        press_key(&app, key);
+        let messages = chosen.take();
+        assert!(
+            messages.len() == 1 && messages[0].contains(&format!("missing-program-{idx}-")),
+            "key {key}: {messages:?}"
+        );
+        press_key(&app, key);
+        assert!(chosen.borrow().is_empty(), "menu still open after key {key}");
+    }
+
+    press_key(&app, Key::F8);
+    press_key(&app, Key::Escape);
+    press_key(&app, "1");
+    assert!(chosen.borrow().is_empty(), "menu still open after Escape");
+}
+
+fn visible_row_areas(app: &MainWindow) -> Vec<ElementHandle> {
+    let mut row_areas = ElementHandle::find_by_element_id(app, ROW_AREA_ID)
+        .filter(|h| h.size().width > 0.0)
+        .collect::<Vec<_>>();
+    row_areas.sort_by(|a, b| a.absolute_position().y.total_cmp(&b.absolute_position().y));
+    row_areas
+}
+
+async fn files_changed_by_program_leave_results_when_rows_are_not_in_use() {
+    let app = start_window();
+    crate::connect_row_selection::connect_row_selections(&app);
+    let gui_state = app.global::<GuiState>();
+    gui_state.set_active_tab(ActiveTab::DuplicateFiles);
+    let shown_files = || describe(&app.get_duplicate_files_model().iter().collect::<Vec<_>>());
+    let wait_for_retry = || {
+        thread::sleep(Duration::from_millis(250));
+        slint::platform::update_timers_and_animations();
+    };
+    let all_files = ["-", "a1", "b2", "c3", "-", "d4", "e5"];
+
+    for in_use in ["processing", "row menu", "rename popup", "compare"] {
+        app.set_duplicate_files_model(groups(false));
+        crate::connect_row_selection::reset_selection(&app, ActiveTab::DuplicateFiles, true);
+        slint::platform::update_timers_and_animations();
+        let mut checked = app.get_duplicate_files_model().row_data(3).unwrap();
+        checked.checked = true;
+        app.get_duplicate_files_model().set_row_data(3, checked);
+        gui_state.set_selected_results_duplicates2(1);
+
+        match in_use {
+            "processing" => app.set_processing(true),
+            "row menu" => visible_row_areas(&app)[1].single_click(PointerEventButton::Right).await,
+            "rename popup" => app.invoke_show_rename_single_file_popup(1, "a".into()),
+            _ => gui_state.set_compare_visible(true),
+        }
+        slint::platform::update_timers_and_animations();
+        update_as_after_program(&app, [opened("c", 3), opened("e", 5)], [true, true]);
+        wait_for_retry();
+        assert_eq!(shown_files(), all_files, "rows removed under open {in_use}");
+
+        match in_use {
+            "processing" => app.set_processing(false),
+            // The menu covers rows, so the click that closes it goes to the table header
+            "row menu" => visible_sort_areas(&app)[0].single_click(PointerEventButton::Left).await,
+            "rename popup" => {
+                let cancel = ElementHandle::find_by_accessible_label(&app, "Cancel").next().unwrap();
+                cancel.single_click(PointerEventButton::Left).await;
+            }
+            _ => gui_state.set_compare_visible(false),
+        }
+        slint::platform::update_timers_and_animations();
+        wait_for_retry();
+        assert_eq!(shown_files(), ["-", "a1", "b2"], "rows still there after {in_use}");
+        assert_eq!(gui_state.get_selected_results_duplicates2(), 0, "{in_use}");
+        assert!(app.get_text_summary_text().contains("c, e"), "{in_use}");
+        // Panics when the remembered highlighted rows do not match the new list
+        app.global::<Callabler>().invoke_row_reverse_single_unique_item(1);
+    }
+}
+
+fn external_program_button_follows_highlighted_rows() {
+    let app = start_window();
+    crate::connect_row_selection::connect_row_selections(&app);
+    crate::connect_external_programs::connect_external_programs(&app);
+    app.global::<GuiState>().set_active_tab(ActiveTab::DuplicateFiles);
+    let callabler = app.global::<Callabler>();
+
+    set_external_programs_model(&app, Vec::new());
+    assert_eq!(app.global::<Settings>().get_external_programs().row_count(), 1);
+    assert_eq!(external_program_button_enabled(&app), None, "shown without any program");
+
+    let program = ExternalProgram {
+        path: "meld".into(),
+        arguments: "".into(),
+        files: ExternalProgramFiles::Any,
+    };
+    set_external_programs_model(&app, vec![program]);
+
+    for (with_reference, one_is_enough) in [(true, true), (false, false)] {
+        app.set_duplicate_files_model(grouped_rows(with_reference));
+        crate::connect_row_selection::reset_selection(&app, ActiveTab::DuplicateFiles, true);
+        assert_eq!(
+            external_program_button_enabled(&app),
+            Some(false),
+            "nothing highlighted"
+        );
+        callabler.invoke_row_reverse_single_unique_item(1);
+        assert_eq!(external_program_button_enabled(&app), Some(one_is_enough), "one row");
+        callabler.invoke_row_reverse_item_selection(2);
+        assert_eq!(external_program_button_enabled(&app), Some(true), "two rows");
+        callabler.invoke_row_reverse_item_selection(4);
+        assert_eq!(external_program_button_enabled(&app), Some(false), "three rows");
+        callabler.invoke_row_select_items_with_shift(crate::RowSelectItemsWithShiftRequest {
+            start_idx: 4,
+            end_idx: 5,
+        });
+        assert_eq!(external_program_button_enabled(&app), Some(true), "range of two rows");
+        callabler.invoke_row_select_all();
+        assert_eq!(external_program_button_enabled(&app), Some(false), "all rows");
+    }
+}
+
 #[test]
 fn table_view_scenarios() {
     i_slint_backend_testing::init_integration_test_with_system_time();
@@ -196,6 +419,10 @@ fn table_view_scenarios() {
         ctrl_drag_squeezes_columns_proportionally(&app).await;
         middle_click_locks_column_width_in_fill_mode(&app).await;
         fixed_mode_drag_resizes_one_column(&app).await;
+        external_program_button_follows_highlighted_rows();
+        f8_opens_numbered_menu_of_programs().await;
+        keys_pressed_in_other_window_do_not_change_results().await;
+        files_changed_by_program_leave_results_when_rows_are_not_in_use().await;
         slint::quit_event_loop().unwrap();
     })
     .unwrap();

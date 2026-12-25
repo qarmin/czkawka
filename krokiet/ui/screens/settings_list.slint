@@ -9,6 +9,7 @@ import { FolderSetAction, SettingsSection } from "../globals/common.slint";
 import { ToolIcons } from "../globals/tool_icons.slint";
 import { MaxTextMeasure } from "../globals/text_size.slint";
 import { HintText } from "../components/hint_text.slint";
+import { ExternalProgramsSettings } from "external_programs_settings.slint";
 import { ChangeDot } from "../components/change_dot.slint";
 import { ScopeChip } from "../components/scope_chip.slint";
 
@@ -611,7 +612,8 @@ export component SettingsList inherits VerticalLayout {
                 { name: Translations.settings_section_selection_text, section: SettingsSection.Selection },
                 { name: Translations.settings_section_tools_text, section: SettingsSection.Tools },
                 { name: Translations.settings_section_thumbnails_text, section: SettingsSection.Thumbnails },
-                { name: Translations.settings_section_cache_text, section: SettingsSection.Cache }
+                { name: Translations.settings_section_cache_text, section: SettingsSection.Cache },
+                { name: Translations.settings_section_external_programs_text, section: SettingsSection.ExternalPrograms }
             ]: SettingsCategoryItem {
                 text: category.name;
                 selected: root.section == category.section;
@@ -1320,6 +1322,16 @@ export component SettingsList inherits VerticalLayout {
                 }
 
                 ConfigCacheButtons { }
+                }
+
+                if root.section == SettingsSection.ExternalPrograms: VerticalLayout {
+                    alignment: start;
+                    spacing: 5px;
+                HeaderText {
+                    text <=> Translations.settings_section_external_programs_text;
+                }
+
+                ExternalProgramsSettings { }
                 }
 
             }

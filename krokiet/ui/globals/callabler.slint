@@ -127,6 +127,15 @@ export global Callabler {
     callback compare_cancel_load();
     callback compare_compute_diff();
 
+    // External programs
+    callback add_external_program();
+    callback remove_external_program(int);
+    callback browse_external_program(int);
+    callback external_programs_changed();
+    // Returns true when several programs match, then the menu has to be shown
+    callback open_in_external_program() -> bool;
+    callback open_in_chosen_external_program(int);
+
     // Video optimizer
     callback generate_video_optimizer_template();
 }

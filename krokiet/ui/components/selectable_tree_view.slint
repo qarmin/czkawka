@@ -2,6 +2,7 @@ import { CheckBox, ListView, ScrollView, VerticalBox } from "std-widgets.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { LoadImagePreviewRequest, SingleMainListModel, SortColumnMode } from "../globals/common.slint";
 import { Callabler } from "../globals/callabler.slint";
+import { GuiState } from "../globals/gui_state.slint";
 import { FontSizes } from "../globals/fonts.slint";
 import { PopupContextMenu } from "popup_context_menu.slint";
 import { TableHeader } from "table_header.slint";
@@ -230,8 +231,8 @@ export component SelectableTableView inherits Rectangle {
         }
     }
 
-    public function released_key(event: KeyEvent) {
-        // debug("Key released: " + event.text + "  CTRL - " + (event.modifiers.control ? "true" : "false") + "  SHIFT - " + (event.modifiers.shift ? "true" : "false") + " ALT - " + (event.modifiers.alt ? "true" : "false"));
+    public function pressed_key(event: KeyEvent) {
+        // debug("Key pressed: " + event.text + "  CTRL - " + (event.modifiers.control ? "true" : "false") + "  SHIFT - " + (event.modifiers.shift ? "true" : "false") + " ALT - " + (event.modifiers.alt ? "true" : "false"));
 
         if (event.text == " ") {
             Callabler.row_reverse_checked_selection();
@@ -251,13 +252,10 @@ export component SelectableTableView inherits Rectangle {
             jump_up(event.modifiers, root.values.length);
         } else if (event.text == Key.End) {
             jump_down(event.modifiers, root.values.length);
-        }
-    }
-    public function pressed_key(event: KeyEvent) {
-        // debug("Key pressed: " + event.text + "  CTRL - " + (event.modifiers.control ? "true" : "false") + "  SHIFT - " + (event.modifiers.shift ? "true" : "false") + " ALT - " + (event.modifiers.alt ? "true" : "false"));
-
-        if ((event.text == "a" || event.text == "A") && event.modifiers.control && !event.modifiers.shift && !event.modifiers.alt && !event.modifiers.meta) {
+        } else if ((event.text == "a" || event.text == "A") && event.modifiers.control && !event.modifiers.shift && !event.modifiers.alt && !event.modifiers.meta) {
             Callabler.row_select_all();
+        } else if (event.text == Key.F8) {
+            GuiState.external_programs_key_presses += 1;
         }
     }
 
@@ -375,16 +373,11 @@ export component SelectableTableView inherits Rectangle {
         // Hack not works https://github.com/slint-ui/slint/issues/3503#issuecomment-1817809834 because disables key-released event
 
 
-        key-released(event) => {
-            if (!self.visible || !self.has-focus) {
-                return accept;
-            }
-            released_key(event);
-            accept
-        }
+        key-released(event) => { accept }
 
         key-pressed(event) => {
-            if (!self.visible || !self.has-focus) {
+            // Releases and repeats are ignored, because they also come from a key that was pressed in another window, which closed on it
+            if (!self.visible || !self.has-focus || event.repeat) {
                 return accept;
             }
             pressed_key(event);

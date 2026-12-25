@@ -4,7 +4,10 @@ mod context_menu;
 mod opener;
 mod selection;
 
-pub(crate) use selection::{initialize_selection_struct, recalculate_small_selection_if_needed, reset_selection};
+pub(crate) use selection::{
+    get_highlighted_rows, get_number_of_highlighted_rows, initialize_selection_struct,
+    recalculate_small_selection_if_needed, reset_selection,
+};
 
 use crate::MainWindow;
 

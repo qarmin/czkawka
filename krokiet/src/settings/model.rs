@@ -28,6 +28,7 @@ use crate::{
     settings::{
         combo_box::StringComboBoxItem,
         disk_usage::DiskUsageSettings,
+        external_programs::ExternalProgramSettings,
         file_search::FileSearchSettings,
         scope_model::{FolderSet, ToolScopeOverride},
     },
@@ -361,6 +362,8 @@ pub struct BasicSettings {
     pub show_only_icons: bool,
     #[serde(default)]
     pub hidden_tools: Vec<String>,
+    #[serde(default)]
+    pub external_programs: Vec<ExternalProgramSettings>,
     #[serde(default = "ttrue")]
     pub settings_load_windows_size_at_startup: bool,
     #[serde(default = "ttrue")]
