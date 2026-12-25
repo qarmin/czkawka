@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-
 use std::path::PathBuf;
 
 use czkawka_core::common::model::ToolType;
@@ -656,22 +654,6 @@ impl ActiveTab {
         self.get_int_size_opt_idx()
             .unwrap_or_else(|| panic!("Unable to get size index for tab: {self:?}"))
     }
-    pub(crate) fn get_int_width_idx(self) -> usize {
-        match self {
-            Self::SimilarImages => IntDataSimilarImages::Width as usize,
-            Self::Settings | Self::About | Self::DiskUsage | Self::FileSearch => panic!("Button should be disabled"),
-            _ => panic!("Unable to get height from this tab"),
-        }
-    }
-
-    pub(crate) fn get_int_height_idx(self) -> usize {
-        match self {
-            Self::SimilarImages => IntDataSimilarImages::Height as usize,
-            Self::Settings | Self::About | Self::DiskUsage | Self::FileSearch => panic!("Button should be disabled"),
-            _ => panic!("Unable to get height from this tab"),
-        }
-    }
-
     pub(crate) fn get_int_pixel_count_idx(self) -> usize {
         match self {
             Self::SimilarImages => IntDataSimilarImages::PixelCount as usize,
@@ -686,14 +668,6 @@ impl ActiveTab {
             Self::VideoOptimizer => StrDataVideoOptimizer::Codec as usize,
             Self::Settings | Self::About | Self::DiskUsage | Self::FileSearch => panic!("Button should be disabled"),
             _ => panic!("Unable to get video codec from this tab"),
-        }
-    }
-
-    pub(crate) fn get_exif_tag_names_idx(self) -> usize {
-        match self {
-            Self::ExifRemover => StrDataExifRemover::ExifTags as usize,
-            Self::Settings | Self::About | Self::DiskUsage | Self::FileSearch => panic!("Button should be disabled"),
-            _ => panic!("Unable to get exif tag names from this tab"),
         }
     }
 

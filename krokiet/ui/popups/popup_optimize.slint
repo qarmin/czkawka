@@ -23,6 +23,7 @@ export component PopupReencodeVideo inherits Rectangle {
     popup_window := PopupBase {
         width: popup_width;
         popup_min_height: popup_min_height;
+        popup_max_height: max(200px, root.height - 20px);
         x: round(((parent.width - popup_width) / 2.0) / 1px) * 1px;
         y: round(((parent.height - self.height) / 2.0) / 1px) * 1px;
         title_text <=> root.title_text;

@@ -1,4 +1,6 @@
+import { Palette } from "std-widgets.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
+import { FontSizes } from "../globals/fonts.slint";
 
 export global ContextMenuMetrics {
     out property <length> item_height: 28px;
@@ -7,7 +9,7 @@ export global ContextMenuMetrics {
 
 // Frame of a right-click menu; the items go inside it
 export component ContextMenuFrame inherits Rectangle {
-    border-radius: 5px;
+    border-radius: 6px;
     background: ColorPalette.popup_background;
     border-color: ColorPalette.popup_border_color;
     border-width: 1px;
@@ -19,4 +21,36 @@ export component ContextMenuFrame inherits Rectangle {
 export component ContextMenuDivider inherits Rectangle {
     height: ContextMenuMetrics.divider_height;
     background: ColorPalette.popup_border_color.with_alpha(0.25);
+}
+
+export component ContextMenuItem inherits Rectangle {
+    in property <string> text;
+    in property <bool> destructive: false;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: ContextMenuMetrics.item_height;
+    opacity: enabled ? 1.0 : 0.5;
+
+    Rectangle {
+        x: 2px;
+        width: parent.width - 4px;
+        border-radius: 4px;
+        background: area.has-hover && root.enabled ? ColorPalette.popup_close_hover_color : transparent;
+        Text {
+            x: 8px;
+            width: parent.width - 16px;
+            text: root.text;
+            vertical-alignment: center;
+            overflow: elide;
+            font-size: FontSizes.normal;
+            color: root.destructive ? ColorPalette.popup_destructive_color : Palette.foreground;
+        }
+    }
+
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
 }

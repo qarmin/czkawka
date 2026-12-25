@@ -231,16 +231,6 @@ pub fn view(cx: &ViewCx, state: &SettingsState, (tool, source): (Tool, DataSourc
                         .child(text(key, label, typography::BODY, color::ON_SURFACE)),
                 );
             }
-            Item::Gap(height) => {
-                rows.push(Element::container(format!("gap-{}", rows.len())).layout(LayoutStyle {
-                    size: Size {
-                        width: Dimension::Auto,
-                        height: Dimension::Px(height),
-                    },
-                    shrink: 0.0,
-                    ..LayoutStyle::default()
-                }));
-            }
             Item::Hint(note) => {
                 let key = format!("subsetting-hint-{}", rows.len());
                 let shift = if after_check { HINT_AFTER_CHECK_SHIFT } else { 0.0 };
@@ -380,9 +370,10 @@ pub fn view(cx: &ViewCx, state: &SettingsState, (tool, source): (Tool, DataSourc
         .child(text(
             "subsettings-title-text",
             title.clone(),
-            typography::BODY,
+            tokens::BOLD,
             color::ON_SURFACE,
-        ));
+        ))
+        .child(crate::confirm::close_in_title("subsettings-close"));
     let body = Element::container("subsettings-body")
         .layout(LayoutStyle {
             direction: FlexDirection::Column,

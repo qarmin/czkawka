@@ -26,8 +26,11 @@ use serde::{Deserialize, Serialize};
 use crate::{
     connect_translation::find_the_closest_language_idx_to_system,
     settings::{
-        combo_box::StringComboBoxItem, disk_usage::DiskUsageSettings, external_programs::ExternalProgramSettings,
+        combo_box::StringComboBoxItem,
+        disk_usage::DiskUsageSettings,
+        external_programs::ExternalProgramSettings,
         file_search::FileSearchSettings,
+        scope_model::{FolderSet, ToolScopeOverride},
     },
 };
 
@@ -47,11 +50,11 @@ pub const DEFAULT_WINDOW_HEIGHT: u32 = 600;
 pub const DEFAULT_MIN_VIDEO_THUMBNAIL_POSITION_PERCENT: u8 = 1;
 pub const DEFAULT_MAX_VIDEO_THUMBNAIL_POSITION_PERCENT: u8 = 99;
 
-pub const PRESET_NUMBER: usize = 11; // 10 normal presets + 1 reserved preset for custom settings
-pub const RESERVER_PRESET_IDX: i32 = PRESET_NUMBER as i32 - 1; // 10 normal presets + 1 reserved preset for custom settings
+pub const DEFAULT_REGULAR_PRESETS: usize = 3;
+pub const MAX_REGULAR_PRESETS: usize = 50;
 pub const PRESET_NAME_RESERVED: &str = "CLI Folders";
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SettingsCustom {
     #[serde(default = "default_included_paths")]
     pub included_paths: Vec<PathBuf>,
@@ -308,6 +311,11 @@ pub struct SettingsCustom {
     pub disk_usage: DiskUsageSettings,
     #[serde(default)]
     pub file_search: FileSearchSettings,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tool_scopes: BTreeMap<String, ToolScopeOverride>,
+    /// Name of the folder set the folders of the preset come from
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder_set: Option<String>,
 }
 
 impl Default for SettingsCustom {
@@ -338,6 +346,10 @@ pub struct BasicSettings {
     pub default_preset: i32,
     #[serde(default = "default_preset_names")]
     pub preset_names: Vec<String>,
+    #[serde(default)]
+    pub folder_sets: Vec<FolderSet>,
+    #[serde(default)]
+    pub default_folder_set: Option<String>,
     #[serde(default = "default_window_width")]
     pub window_width: u32,
     #[serde(default = "default_window_height")]
@@ -420,23 +432,15 @@ fn detect_language() -> String {
     LANGUAGE_LIST[lang_idx].short_name.to_string()
 }
 
-fn default_included_paths() -> Vec<PathBuf> {
-    let mut included_paths = Vec::new();
-    if let Ok(current_dir) = env::current_dir() {
-        included_paths.push(current_dir.to_string_lossy().to_string());
-    } else if let Some(home_dir) = home_dir() {
-        included_paths.push(home_dir.to_string_lossy().to_string());
-    } else if cfg!(target_family = "unix") {
-        included_paths.push("/".to_string());
-    } else {
-        // This could be set to default
-        included_paths.push("C:\\".to_string());
-    }
-    included_paths.sort();
-    included_paths.iter().map(PathBuf::from).collect::<Vec<_>>()
+pub(super) fn default_included_paths() -> Vec<PathBuf> {
+    let root = if cfg!(target_family = "unix") { "/" } else { "C:\\" };
+    let path = home_dir()
+        .or_else(|| env::current_dir().ok())
+        .unwrap_or_else(|| PathBuf::from(root));
+    vec![path]
 }
 
-fn default_excluded_paths() -> Vec<PathBuf> {
+pub(super) fn default_excluded_paths() -> Vec<PathBuf> {
     let mut excluded_paths = DEFAULT_EXCLUDED_DIRECTORIES
         .iter()
         .map(PathBuf::from)
@@ -532,7 +536,7 @@ fn default_biggest_files() -> i32 {
 pub(crate) fn default_image_similarity() -> i32 {
     DEFAULT_IMAGE_SIMILARITY
 }
-fn default_excluded_items() -> String {
+pub(super) fn default_excluded_items() -> String {
     DEFAULT_EXCLUDED_ITEMS.to_string()
 }
 
@@ -541,17 +545,13 @@ fn default_bad_names_restricted_charset() -> Vec<char> {
 }
 
 fn default_preset_names() -> Vec<String> {
-    let mut v = (0..(PRESET_NUMBER - 1))
-        .map(|x| format!("Preset {}", x + 1))
-        .collect::<Vec<_>>();
-    v.push(PRESET_NAME_RESERVED.to_string());
-    v
+    crate::settings::preset_list::default_preset_names()
 }
 
-fn minimum_file_size() -> i32 {
+pub(super) fn minimum_file_size() -> i32 {
     DEFAULT_MINIMUM_SIZE_KB
 }
-fn maximum_file_size() -> i32 {
+pub(super) fn maximum_file_size() -> i32 {
     DEFAULT_MAXIMUM_SIZE_KB
 }
 fn ttrue() -> bool {

@@ -46,12 +46,10 @@ export global FileSearchState {
     in-out property <string> status_text;
     in-out property <string> selected_text;
     in-out property <bool> has_selected: false;
-    in-out property <bool> ignore_excluded_items: true;
-    in-out property <bool> ignore_excluded_directories: false;
     in-out property <int> content_detection_index: 0;
 
     callback filter_changed();
-    callback chip_toggled(int);
+    callback chip_toggled(int, bool);
     callback sort_clicked(FileSearchColumn);
     callback row_clicked(int, bool, bool);
     callback row_checked_toggled(int);

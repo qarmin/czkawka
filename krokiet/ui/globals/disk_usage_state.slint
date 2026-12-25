@@ -58,8 +58,6 @@ export global DiskUsageState {
     in-out property <DiskUsageMode> mode: DiskUsageMode.Treemap;
     in-out property <float> depth: 6;
     in-out property <int> content_detection_index: 1;
-    in-out property <bool> ignore_excluded_items: true;
-    in-out property <bool> ignore_excluded_directories: false;
     // Every level of directories keeps a frame of its own, so the lines pile up with nesting
     in-out property <bool> nested_borders: false;
     // Opened folders get a bar on top with their name and size
@@ -107,7 +105,7 @@ export global DiskUsageState {
     callback chart_scrolled(length);
     callback options_changed();
     callback results_changed();
-    callback category_toggled(int, bool);
+    callback category_clicked(int, bool);
     callback zoom_out();
     callback zoom_reset();
     callback extensions_toggled();

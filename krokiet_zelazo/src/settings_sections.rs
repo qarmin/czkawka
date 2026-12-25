@@ -119,7 +119,7 @@ fn slider_field(cx: &ViewCx, state: &SettingsState, spec: &SliderSpec) -> Elemen
 }
 
 /// 0 means every core, as in Krokiet's `ThreadSliderComponent`.
-fn thread_slider(cx: &ViewCx, state: &SettingsState) -> Element<Msg> {
+pub fn thread_slider(cx: &ViewCx, state: &SettingsState) -> Element<Msg> {
     let cores = std::thread::available_parallelism().map_or(1, usize::from) as u32;
     let key = TextField::Threads.as_str();
     let position = (state.number::<f64>(TextField::Threads).unwrap_or(0.0).max(0.0) as u32).min(cores);
@@ -209,49 +209,6 @@ pub fn selection(state: &SettingsState) -> Vec<Element<Msg>> {
             ..LayoutStyle::default()
         }));
     }
-    rows
-}
-
-pub fn search(cx: &ViewCx, state: &SettingsState) -> Vec<Element<Msg>> {
-    let mut rows = vec![header("search-header", "Search settings")];
-    rows.push(labelled_field(cx, state, "Excluded item:", TextField::ExcludedItems));
-    rows.push(labelled_field(
-        cx,
-        state,
-        "Allowed extensions:",
-        TextField::AllowedExtensions,
-    ));
-    rows.push(labelled_field(
-        cx,
-        state,
-        "Excluded extensions:",
-        TextField::ExcludedExtensions,
-    ));
-    rows.push(row(
-        "file-size",
-        vec![
-            text(
-                "file-size-label",
-                "File Size(Kilobytes)",
-                typography::BODY,
-                color::ON_SURFACE,
-            ),
-            Element::container("file-size-gap").layout(LayoutStyle {
-                size: fixed(12.0, 1.0),
-                shrink: 0.0,
-                ..LayoutStyle::default()
-            }),
-            text("file-size-min-label", "Min:", typography::BODY, color::ON_SURFACE),
-            field(cx, state, TextField::MinimumSize, true),
-            text("file-size-max-label", "Max:", typography::BODY, color::ON_SURFACE),
-            field(cx, state, TextField::MaximumSize, true),
-        ],
-    ));
-    for option in [Search::Recursive, Search::OtherFilesystems, Search::HideHardLinks] {
-        rows.push(toggle_row(state, Switch::Search(option), true));
-    }
-    rows.push(hint("hard-links-hint", "Hide hard links to same files in results"));
-    rows.push(thread_slider(cx, state));
     rows
 }
 

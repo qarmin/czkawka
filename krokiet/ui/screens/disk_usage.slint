@@ -7,7 +7,7 @@ import { FontSizes } from "../globals/fonts.slint";
 import { Translations } from "../globals/translations.slint";
 import { CategoryToggle } from "../components/category_toggle.slint";
 import { DiskUsageTree } from "../components/disk_usage_tree.slint";
-import { ContextMenuDivider, ContextMenuFrame, ContextMenuMetrics } from "../components/context_menu_parts.slint";
+import { ContextMenuDivider, ContextMenuFrame, ContextMenuItem, ContextMenuMetrics } from "../components/context_menu_parts.slint";
 
 component ModeButton inherits Button {
     in property <DiskUsageMode> target_mode;
@@ -112,8 +112,8 @@ export component DiskUsageView inherits Rectangle {
                     accent: category.color;
                     active: category.enabled;
                     tip: category.name;
-                    toggled => {
-                        DiskUsageState.category_toggled(index, !category.enabled);
+                    toggled(control) => {
+                        DiskUsageState.category_clicked(index, control);
                     }
                 }
             }
@@ -506,7 +506,7 @@ export component DiskUsageView inherits Rectangle {
 
                     ContextMenuDivider { }
 
-                    Button {
+                    ContextMenuItem {
                         text: DiskUsageState.selected_is_directory ? Translations.disk_usage_open_folder_text : Translations.disk_usage_open_file_text;
                         height: ContextMenuMetrics.item_height;
                         clicked => {
@@ -515,7 +515,7 @@ export component DiskUsageView inherits Rectangle {
                         }
                     }
 
-                    Button {
+                    ContextMenuItem {
                         text: Translations.disk_usage_open_parent_text;
                         height: ContextMenuMetrics.item_height;
                         clicked => {
@@ -526,7 +526,7 @@ export component DiskUsageView inherits Rectangle {
 
                     ContextMenuDivider { }
 
-                    Button {
+                    ContextMenuItem {
                         text: Translations.disk_usage_copy_path_text;
                         height: ContextMenuMetrics.item_height;
                         clicked => {
@@ -537,8 +537,9 @@ export component DiskUsageView inherits Rectangle {
 
                     ContextMenuDivider { }
 
-                    Button {
+                    ContextMenuItem {
                         text: Translations.disk_usage_move_to_trash_text;
+                        destructive: true;
                         height: ContextMenuMetrics.item_height;
                         clicked => {
                             context_menu.close();

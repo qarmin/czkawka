@@ -255,15 +255,11 @@ fn disk_usage(
         depth,
         top,
         detect_by_content,
-        ignore_excluded_items,
-        ignore_excluded_directories,
     } = disk_usage;
 
     let params = DiskUsageParameters {
         report_depth: depth.max(1),
         report_entries_per_directory: top,
-        ignore_excluded_items,
-        ignore_excluded_directories,
         ..DiskUsageParameters::new(detect_by_content.into())
     };
     let mut tool = DiskUsage::new(params);
@@ -865,4 +861,5 @@ fn set_common_settings<T>(
     component.set_allowed_extensions(common_cli_items.allowed_extensions.clone());
     component.set_excluded_extensions(common_cli_items.excluded_extensions.clone());
     component.set_use_cache(!common_cli_items.disable_cache);
+    component.set_delete_outdated_cache(!common_cli_items.keep_outdated_cache);
 }

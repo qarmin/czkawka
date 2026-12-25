@@ -32,9 +32,6 @@ fn tool_of(tool: ToolType) -> Option<Tool> {
     })
 }
 
-/// The last of the presets: the one a start from the command line uses.
-const RESERVED_PRESET: usize = 10;
-
 fn entries(paths: &[String], referenced: &[String]) -> Vec<PathEntry> {
     paths
         .iter()
@@ -48,20 +45,22 @@ fn entries(paths: &[String], referenced: &[String]) -> Vec<PathEntry> {
 impl Krokiet {
     /// Applies what the command line asked for to the freshly started application.
     pub fn apply_cli(&mut self, cli: &CliResult) {
-        self.kept_default_preset = Some(self.settings.chosen_index(Combo::Preset));
         if let Some(number) = cli.preset {
             let index = number.saturating_sub(1).unsigned_abs() as usize;
             self.settings.choices.insert(Combo::Preset, index);
             let report = presets::act(&mut self.settings, PresetAction::Load, true);
             self.messages.push(report);
             crate::base_config::load(&mut self.settings);
-            self.load_paths(index);
+            self.scope_after_load(None);
         } else if self.source == DataSource::Real {
             self.use_reserved_preset();
         }
         if !cli.included_items.is_empty() || !cli.excluded_items.is_empty() {
             self.included = entries(&cli.included_items, &cli.referenced_items);
             self.excluded = entries(&cli.excluded_items, &[]);
+            let values = self.working_scope();
+            self.settings.scope.adopt_cli_values(values);
+            self.scope_apply();
         }
         if let Some(tool) = cli.tool.and_then(tool_of) {
             drop(self.update(Msg::Show(Screen::Tool(tool))));
@@ -73,10 +72,11 @@ impl Krokiet {
     /// Without `-p` the command line starts with the reserved preset (Krokiet's "CLI Folders"): its own saved settings
     /// or the defaults, so that what the run changes does not overwrite the preset the user works with.
     fn use_reserved_preset(&mut self) {
-        self.settings.choices.insert(Combo::Preset, RESERVED_PRESET);
+        let reserved = self.settings.presets.reserved();
+        self.settings.choices.insert(Combo::Preset, reserved);
         drop(presets::act(&mut self.settings, PresetAction::Reset, true));
-        match crate::persist::load(&mut self.settings, RESERVED_PRESET) {
-            Ok(_) => self.load_paths(RESERVED_PRESET),
+        match crate::persist::load(&mut self.settings, reserved) {
+            Ok(_) => self.scope_after_load(None),
             Err(error) => self.messages.push(error),
         }
         crate::base_config::load(&mut self.settings);

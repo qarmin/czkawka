@@ -1,4 +1,4 @@
-import { ColumnLayout, LoadImagePreviewRequest, RenameFileRequest, RowSelectItemsWithShiftRequest, SelectItemsCustomColumnsRequest, SelectMode, SelectionAnchor, SortColumnMode, SortMode, UpdateCustomSelectColumnRequest } from "common.slint";
+import { ColumnLayout, FolderSetAction, LoadImagePreviewRequest, RenameFileRequest, RowSelectItemsWithShiftRequest, SelectItemsCustomColumnsRequest, SelectMode, SelectionAnchor, SortColumnMode, SortMode, UpdateCustomSelectColumnRequest } from "common.slint";
 import { Palette } from "std-widgets.slint";
 import { Settings } from "settings.slint";
 
@@ -53,6 +53,24 @@ export global Callabler {
 
     // Settings
     callback changed_settings_preset();
+    callback refresh_preset_dirty();
+    callback new_preset();
+    callback duplicate_preset();
+    callback delete_preset();
+    callback scope_override_changed(int, bool);
+    callback scope_reset_all();
+    callback scope_folder_set_selected(int);
+    callback scope_preset_folder_set_selected(int);
+    callback scope_folder_set_name_confirmed(FolderSetAction, string);
+    callback scope_set_override_changed(bool);
+    callback scope_request_delete_folder_set();
+    callback scope_delete_folder_set();
+    callback scope_reset_preset_field(int);
+    callback scope_preset_folders_edited();
+    callback scope_tool_folders_edited();
+    callback scope_set_default_folder_set();
+    callback set_default_preset();
+    callback scope_preset_edited();
     callback save_current_preset();
     callback load_current_preset();
     callback reset_current_preset();

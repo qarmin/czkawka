@@ -10,6 +10,7 @@ use serde_json::{Map, Value};
 use crate::{
     data::Tool,
     options::{Combo, General, Pick, Selector, Switch},
+    scope::FolderSet,
     settings::SettingsState,
 };
 
@@ -18,8 +19,8 @@ const DEFAULT_PRESET_KEY: &str = "default_preset";
 const PRESET_NAMES_KEY: &str = "preset_names";
 const LANGUAGE_KEY: &str = "language";
 const HIDDEN_TOOLS_KEY: &str = "hidden_tools";
-/// Krokiet starts only with the normal presets: the last one is reserved for the folders given on the command line.
-const LAST_STARTUP_PRESET: usize = 9;
+const FOLDER_SETS_KEY: &str = "folder_sets";
+const DEFAULT_FOLDER_SET_KEY: &str = "default_folder_set";
 
 const FLAGS: [(General, &str); 8] = [
     (General::DarkTheme, "dark_theme"),
@@ -103,12 +104,27 @@ fn language_index(short_name: &str) -> Option<usize> {
         .position(|known| known.eq_ignore_ascii_case(short_name))
 }
 
-/// The preset Krokiet starts with, when the file names a normal one.
-pub fn startup_preset() -> Option<usize> {
-    let preset = read()?.get(DEFAULT_PRESET_KEY)?.as_u64()?;
-    usize::try_from(preset)
-        .ok()
-        .filter(|preset| *preset <= LAST_STARTUP_PRESET)
+/// The names of the presets and the one to start with, as the file has them (normalized, the default being a regular
+/// preset); the defaults when there is no file.
+pub fn load_preset_list(state: &mut SettingsState) {
+    if let Some(object) = read() {
+        import_preset_list(state, &object);
+    }
+}
+
+fn import_preset_list(state: &mut SettingsState, object: &Map<String, Value>) {
+    if let Some(names) = object.get(PRESET_NAMES_KEY).and_then(Value::as_array) {
+        let names = names
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        state.presets.names = crate::presets::normalize_names(names);
+    }
+    let regular = state.presets.reserved();
+    if let Some(default) = object.get(DEFAULT_PRESET_KEY).and_then(Value::as_u64) {
+        state.presets.default = usize::try_from(default).map_or(0, |default| default.min(regular.saturating_sub(1)));
+    }
 }
 
 fn import(state: &mut SettingsState, object: &Map<String, Value>) {
@@ -142,13 +158,8 @@ fn import(state: &mut SettingsState, object: &Map<String, Value>) {
             }
         }
     }
-    if let Some(names) = object.get(PRESET_NAMES_KEY).and_then(Value::as_array) {
-        for (slot, name) in state.presets.names.iter_mut().zip(names) {
-            if let Some(name) = name.as_str().filter(|name| !name.is_empty()) {
-                *slot = name.to_owned();
-            }
-        }
-    }
+    import_scope_sets(state, object);
+    import_preset_list(state, object);
     if let Some(index) = object
         .get(LANGUAGE_KEY)
         .and_then(Value::as_str)
@@ -156,6 +167,46 @@ fn import(state: &mut SettingsState, object: &Map<String, Value>) {
     {
         state.choices.insert(Combo::Language, index);
     }
+}
+
+/// Whether the base file already holds scan scope sets; a file from before them has none and the folders of the
+/// preset become the default set.
+pub fn has_folder_sets() -> bool {
+    read().is_some_and(|object| {
+        object
+            .get(FOLDER_SETS_KEY)
+            .and_then(Value::as_array)
+            .is_some_and(|sets| !sets.is_empty())
+    })
+}
+
+fn import_scope_sets(state: &mut SettingsState, object: &Map<String, Value>) {
+    let sets: Vec<FolderSet> = object
+        .get(FOLDER_SETS_KEY)
+        .and_then(|value| serde_json::from_value(value.clone()).ok())
+        .unwrap_or_default();
+    if sets.is_empty() {
+        return;
+    }
+    let scope = &mut state.scope;
+    scope.sets = sets;
+    scope.default_set = object
+        .get(DEFAULT_FOLDER_SET_KEY)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    scope.cli_previous_default = None;
+    scope.normalize();
+}
+
+fn export_scope_sets(state: &SettingsState, object: &mut Map<String, Value>) {
+    if let Ok(sets) = serde_json::to_value(state.scope.persisted_sets()) {
+        object.insert(FOLDER_SETS_KEY.to_owned(), sets);
+    }
+    object.insert(
+        DEFAULT_FOLDER_SET_KEY.to_owned(),
+        Value::String(state.scope.persisted_default().to_owned()),
+    );
 }
 
 /// Takes the general settings from Krokiet's base file; `false` when there is none.
@@ -166,7 +217,7 @@ pub fn load(state: &mut SettingsState) -> bool {
     })
 }
 
-fn export(state: &SettingsState, preset: usize, object: &mut Map<String, Value>) {
+fn export(state: &SettingsState, object: &mut Map<String, Value>) {
     for (option, key) in FLAGS {
         object.insert(key.to_owned(), Value::Bool(state.is_on(Switch::General(option))));
     }
@@ -185,24 +236,22 @@ fn export(state: &SettingsState, preset: usize, object: &mut Map<String, Value>)
         .map(|tool| Value::String(tool_id(*tool)))
         .collect();
     object.insert(HIDDEN_TOOLS_KEY.to_owned(), Value::Array(hidden));
-    object.insert(
-        DEFAULT_PRESET_KEY.to_owned(),
-        Value::from(preset.min(LAST_STARTUP_PRESET)),
-    );
+    object.insert(DEFAULT_PRESET_KEY.to_owned(), Value::from(state.presets.default));
     object.insert(
         PRESET_NAMES_KEY.to_owned(),
         Value::Array(state.presets.names.iter().cloned().map(Value::String).collect()),
     );
+    export_scope_sets(state, object);
     if let Some(short_name) = LANGUAGES.get(state.chosen_index(Combo::Language)) {
         object.insert(LANGUAGE_KEY.to_owned(), Value::String((*short_name).to_owned()));
     }
 }
 
 /// Writes the general settings into Krokiet's base file, creating it when it does not exist.
-pub fn write(state: &SettingsState, preset: usize) -> Result<(), String> {
+pub fn write(state: &SettingsState) -> Result<(), String> {
     let path = file().ok_or("No configuration folder")?;
     let mut object = read().unwrap_or_default();
-    export(state, preset, &mut object);
+    export(state, &mut object);
     let json = serde_json::to_string_pretty(&object).map_err(|error| error.to_string())?;
     std::fs::write(&path, json).map_err(|error| format!("Cannot write {}: {error}", path.display()))
 }
@@ -249,10 +298,11 @@ mod tests {
         state.flip(Switch::General(General::DarkTheme));
         state.choices.insert(Combo::Language, 8);
         state.presets.names[2] = "Work".to_owned();
+        state.presets.default = 2;
         state.flip(Switch::Visible(Tool::MusicDuplicates));
         let mut object = Map::new();
         object.insert("unknown_key".to_owned(), Value::from(1));
-        export(&state, 2, &mut object);
+        export(&state, &mut object);
         assert!(object.contains_key("unknown_key"));
         assert_eq!(object[HIDDEN_TOOLS_KEY], serde_json::json!(["SimilarMusic"]));
         assert_eq!(object[DEFAULT_PRESET_KEY], 2);
@@ -276,6 +326,28 @@ mod tests {
     }
 
     #[test]
+    fn the_scan_scope_sets_go_through_the_file() {
+        let mut state = SettingsState::default();
+        state.scope.create(crate::scope::NewSet::New, "Work");
+        state.scope.set_viewed_as_default();
+        let mut object = Map::new();
+        export(&state, &mut object);
+        assert_eq!(object[DEFAULT_FOLDER_SET_KEY], "Work");
+        assert_eq!(object[FOLDER_SETS_KEY].as_array().map(Vec::len), Some(2));
+        let mut fresh = SettingsState::default();
+        import(&mut fresh, &object);
+        assert_eq!(fresh.scope.sets, state.scope.sets);
+        assert_eq!(fresh.scope.default_set, "Work");
+    }
+
+    #[test]
+    fn a_file_without_sets_leaves_the_store_alone() {
+        let mut state = SettingsState::default();
+        import(&mut state, &Map::new());
+        assert_eq!(state.scope.sets.len(), 1);
+    }
+
+    #[test]
     fn hiding_every_tool_shows_them_all_as_krokiet_does() {
         let hidden: Vec<Value> = Tool::ALL.iter().map(|tool| Value::String(tool_id(*tool))).collect();
         let object = Map::from_iter([(HIDDEN_TOOLS_KEY.to_owned(), Value::Array(hidden))]);
@@ -286,9 +358,28 @@ mod tests {
 
     #[test]
     fn the_reserved_preset_is_never_the_startup_preset() {
+        let object: Map<String, Value> =
+            serde_json::from_str(r#"{"default_preset": 99, "preset_names": ["A", "B", "CLI Folders"]}"#).unwrap();
+        let mut state = SettingsState::default();
+        import_preset_list(&mut state, &object);
+        assert_eq!(state.presets.names, ["A", "B", "CLI Folders"]);
+        assert_eq!(state.presets.default, 1);
+    }
+
+    #[test]
+    fn any_number_of_presets_goes_through_the_file() {
+        let mut state = SettingsState::default();
+        state.presets.names = (1..=7)
+            .map(|n| format!("P{n}"))
+            .chain(["CLI Folders".to_owned()])
+            .collect();
+        state.presets.default = 5;
         let mut object = Map::new();
-        export(&SettingsState::default(), 10, &mut object);
-        assert_eq!(object[DEFAULT_PRESET_KEY], LAST_STARTUP_PRESET);
+        export(&state, &mut object);
+        let mut fresh = SettingsState::default();
+        import(&mut fresh, &object);
+        assert_eq!(fresh.presets.names, state.presets.names);
+        assert_eq!(fresh.presets.default, 5);
     }
 
     #[test]
@@ -309,7 +400,7 @@ mod tests {
         };
         state.flip(Switch::General(General::ManualScale));
         let mut object = Map::new();
-        export(&state, 0, &mut object);
+        export(&state, &mut object);
         let mut fresh = SettingsState::default();
         import(&mut fresh, &object);
         assert!((fresh.scale - 1.5).abs() < f32::EPSILON);

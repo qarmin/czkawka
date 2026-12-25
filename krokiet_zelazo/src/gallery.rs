@@ -482,10 +482,16 @@ fn tabs_and_menus(cx: &ViewCx) -> Element<Msg> {
             (220.0, 0.0),
             230.0,
             vec![
-                vec![item("gallery-context-0".to_owned(), "Open file", 230.0, Msg::Idle)],
+                vec![menu::context_item(
+                    "gallery-context-0".to_owned(),
+                    "Open file",
+                    230.0,
+                    false,
+                    Msg::Idle,
+                )],
                 vec![
-                    item("gallery-context-1".to_owned(), "Open folder", 230.0, Msg::Idle),
-                    item("gallery-context-2".to_owned(), "Delete", 230.0, Msg::Idle),
+                    menu::context_item("gallery-context-1".to_owned(), "Open folder", 230.0, false, Msg::Idle),
+                    menu::context_item("gallery-context-2".to_owned(), "Delete", 230.0, true, Msg::Idle),
                 ],
             ],
             Msg::Idle,

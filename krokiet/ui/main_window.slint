@@ -2,7 +2,7 @@ import { HorizontalBox, LineEdit, Palette, VerticalBox } from "std-widgets.slint
 import { FontSizes } from "globals/fonts.slint";
 import { LeftSidePanel } from "screens/left_side_panel.slint";
 import { MainList } from "screens/main_lists.slint";
-import { ActiveTab, PopupRequest, ProgressToSend, SingleMainListModel } from "globals/common.slint";
+import { ActiveTab, FolderSetAction, PopupRequest, ProgressToSend, SettingsSection, SingleMainListModel } from "globals/common.slint";
 import { ActionButtons } from "screens/action_buttons.slint";
 import { Progress } from "screens/progress.slint";
 import { Settings } from "globals/settings.slint";
@@ -37,6 +37,8 @@ import { PopupOtherApps } from "popups/popup_other_apps.slint";
 import { PopupHelp } from "popups/popup_help.slint";
 import { HelpState } from "globals/help_state.slint";
 import { PopupSettings } from "popups/popup_settings.slint";
+import { PopupScanScope } from "popups/popup_scan_scope.slint";
+import { PopupFolderSetName } from "popups/popup_folder_set_name.slint";
 import { PopupToolSettings } from "popups/popup_tool_settings.slint";
 import { Translations } from "globals/translations.slint";
 import { ImageCompareOverlay } from "screens/image_compare.slint";
@@ -293,8 +295,13 @@ export component MainWindow inherits Window {
                 GuiState.choosing_include_directories = included_paths;
                 new_directory_popup_window.show_popup()
             }
+            show_scope_popup() => {
+                scope_popup_window.show_popup();
+            }
         }
     }
+
+    in-out property <int> shot_compare_mode: 0;
 
     // Used by the screenshot mode (see src/screenshots.rs) to open every popup without clicking through the UI
     public function shot_open(name: string) {
@@ -303,6 +310,14 @@ export component MainWindow inherits Window {
             help_popup_window.show_popup();
         } else if name == "settings" {
             settings_popup_window.show_popup();
+        } else if name == "settings_search" {
+            Settings.settings_section = SettingsSection.Search;
+            Settings.recursive_search = !Settings.recursive_search;
+            settings_popup_window.show_popup();
+        } else if name == "scope" {
+            scope_popup_window.show_popup();
+        } else if name == "folder_set_name" {
+            folder_set_name_popup_window.show_popup(FolderSetAction.SaveForTool, "");
         } else if name == "tool_settings" {
             tool_settings_popup_window.show_popup();
         } else if name == "other_apps" {
@@ -351,6 +366,8 @@ export component MainWindow inherits Window {
         help_popup_window.close_popup();
         settings_popup_window.close_popup();
         tool_settings_popup_window.close_popup();
+        scope_popup_window.close_popup();
+        folder_set_name_popup_window.close_popup();
         other_apps_popup_window.close_popup();
         clean_cache_popup_window.close_popup();
         new_directory_popup_window.close_popup();
@@ -468,6 +485,30 @@ export component MainWindow inherits Window {
         show_clean_cache_popup() => {
             clean_cache_popup_window.show_popup();
         }
+        show_delete_preset_popup() => {
+            delete_preset_popup_window.show_popup();
+        }
+        show_delete_folder_set_popup() => {
+            delete_folder_set_popup_window.show_popup();
+        }
+        show_folder_set_name_popup(action, name) => {
+            folder_set_name_popup_window.show_popup(action, name);
+        }
+    }
+
+    scope_popup_window := PopupScanScope {
+        height: root.height;
+        width: root.width;
+        x: 0.0; y: 0.0;
+        show_folder_set_name_popup() => {
+            folder_set_name_popup_window.show_popup(FolderSetAction.SaveForTool, "");
+        }
+    }
+
+    folder_set_name_popup_window := PopupFolderSetName {
+        height: root.height;
+        width: root.width;
+        x: 0.0; y: 0.0;
     }
 
     tool_settings_popup_window := PopupToolSettings {
@@ -535,6 +576,32 @@ export component MainWindow inherits Window {
         }
     }
 
+    delete_preset_popup_window := PopupActionConfirm {
+        height: root.height;
+        width: root.width;
+        x: 0.0; y: 0.0;
+        title_text: Translations.popup_delete_preset_title_text;
+        confirmation_text: Translations.popup_delete_preset_text_text;
+        destructive: true;
+
+        action_confirmed => {
+            Callabler.delete_preset();
+        }
+    }
+
+    delete_folder_set_popup_window := PopupActionConfirm {
+        height: root.height;
+        width: root.width;
+        x: 0.0; y: 0.0;
+        title_text: Translations.popup_delete_folder_set_title_text;
+        confirmation_text: Settings.folder_set_delete_text;
+        destructive: true;
+
+        action_confirmed => {
+            Callabler.scope_delete_folder_set();
+        }
+    }
+
     hardlink_popup_window := PopupActionConfirm {
         height: root.height;
         width: root.width;
@@ -560,6 +627,7 @@ export component MainWindow inherits Window {
     }
 
     if GuiState.compare_visible: ImageCompareOverlay {
+        shot_mode: root.shot_compare_mode;
         x: 0;
         y: 0;
         width: root.width;

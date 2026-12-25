@@ -10,6 +10,7 @@ mod bottom;
 mod bundled_font;
 mod cache_info;
 pub mod capture;
+mod changes;
 mod clean_cache;
 mod cli;
 mod compare;
@@ -28,6 +29,7 @@ mod disk_extensions;
 mod disk_hover;
 mod disk_menu;
 mod disk_raster;
+mod disk_realistic;
 mod disk_rings;
 mod disk_select;
 mod disk_toolbar;
@@ -49,6 +51,7 @@ pub mod options;
 pub mod persist;
 mod pictures;
 pub mod popups;
+mod preset_list;
 mod presets;
 mod preview;
 mod preview_crop;
@@ -59,8 +62,13 @@ mod results;
 mod running;
 mod samples;
 pub mod scan;
+pub mod scope;
+mod scope_popup;
+mod scope_sync;
+pub mod scope_ui;
 pub mod selection;
 pub mod settings;
+mod settings_search;
 mod settings_sections;
 mod startup;
 pub mod states;
@@ -74,8 +82,10 @@ mod video_presets;
 use std::collections::HashMap;
 
 pub use cli::{USAGE, harness, run, still};
+pub use compare::{CompareMsg, View as CompareView};
 pub use gallery::PAGES as GALLERY_PAGES;
 use krokiet_zelazo_widgets::navigation::Navigation;
+pub use presets::PresetAction;
 pub use types::*;
 pub use zelazo::shell::cli::CliError;
 use zelazo::{
@@ -130,8 +140,6 @@ pub struct Krokiet {
     pub action: Option<backend::action_run::ActionRun>,
     pub cache_clean: clean_cache::CacheClean,
     pub diagnostic: diagnostic::Diagnostic,
-    /// The preset to keep as the one to start with when the command line chose another for this run.
-    pub kept_default_preset: Option<usize>,
     /// The picture beside the results of Duplicate Files and Similar Images.
     pub preview: preview::ImagePreview,
     /// Tools whose scan ended while another tool was shown: their tab is lit until it is opened.
@@ -144,6 +152,7 @@ pub struct Krokiet {
     pub disk: disk_usage::DiskState,
     pub file_search: file_search::FileSearchState,
     pub manual_draft: String,
+    pub scope_ui: scope_ui::ScopeUi,
     /// The folder the system chooser returned for Move, shown in its confirmation.
     pub move_target: Option<String>,
     /// The command line asked for a scan at start (`--scan`) and to close when it ends (`--exit`).
@@ -151,6 +160,8 @@ pub struct Krokiet {
     pub exit_after_scan: bool,
     /// How many duplicates a scan finds: 0 for the small sample of the screenshots, else generated ones.
     pub mock_results: usize,
+    /// The mock measures a big made-up home (tens of thousands of files, terabytes) instead of the small sample.
+    pub mock_realistic: bool,
     pub nav: Navigation,
     pub help: krokiet_zelazo_widgets::help::HelpState,
     pub columns: results::Columns,
@@ -209,9 +220,10 @@ impl Krokiet {
     /// The real application with the settings of the startup preset (Krokiet's `default_preset`, else the first) as the last run saved them.
     pub fn real_with_saved_settings() -> Self {
         let mut app = Self::real();
-        let preset = base_config::startup_preset().unwrap_or(0);
-        app.settings.choices.insert(options::Combo::Preset, preset);
         persist::restore_names(&mut app.settings);
+        base_config::load_preset_list(&mut app.settings);
+        let preset = app.settings.presets.default;
+        app.settings.choices.insert(options::Combo::Preset, preset);
         app.custom.save_restore = krokiet_config::saved_custom_select_restore(preset);
         let loaded_preset = persist::load(&mut app.settings, preset);
         if matches!(loaded_preset, Ok(false)) {
@@ -219,10 +231,11 @@ impl Krokiet {
                 .choices
                 .insert(options::Combo::Language, system_language::from_environment());
         }
+        let had_sets = base_config::has_folder_sets();
         base_config::load(&mut app.settings);
         match loaded_preset {
             Ok(_) => {
-                app.load_paths(preset);
+                app.scope_after_load((!had_sets).then_some(preset));
                 if app
                     .settings
                     .is_on(options::Switch::General(options::General::LoadTabSizes))
@@ -233,6 +246,7 @@ impl Krokiet {
             }
             Err(error) => app.messages.push(error),
         }
+        app.settings.mark_clean();
         if app
             .settings
             .is_on(options::Switch::Tools(options::ToolOption::ClearUnusedThumbnails))
@@ -248,6 +262,13 @@ impl Krokiet {
     }
 
     fn with_source(source: DataSource) -> Self {
+        let mut app = Self::bare(source);
+        app.scope_seed_default();
+        app.settings.mark_clean();
+        app
+    }
+
+    fn bare(source: DataSource) -> Self {
         Self {
             source,
             screen: Screen::Tool(Tool::DuplicateFiles),
@@ -266,16 +287,17 @@ impl Krokiet {
             action: None,
             cache_clean: clean_cache::CacheClean::default(),
             diagnostic: diagnostic::Diagnostic::default(),
-            kept_default_preset: None,
             preview: preview::ImagePreview::default(),
             unseen: std::collections::HashSet::new(),
             scan_counter: 0,
             parked: HashMap::new(),
             savers: HashMap::new(),
             mock_results: 0,
+            mock_realistic: false,
             disk: disk_usage::DiskState::default(),
             file_search: file_search::FileSearchState::default(),
             manual_draft: String::new(),
+            scope_ui: scope_ui::ScopeUi::default(),
             move_target: None,
             start_scan: false,
             exit_after_scan: false,
@@ -341,7 +363,9 @@ impl Krokiet {
 
     fn finish_scan(&mut self, tool: Tool) {
         if tool == Tool::FileSearch {
-            let table = if self.mock_results > 0 {
+            let table = if self.mock_realistic {
+                disk_realistic::table(&disk_realistic::home())
+            } else if self.mock_results > 0 {
                 file_search::many_table(self.mock_results)
             } else {
                 file_search::sample_table()
@@ -352,12 +376,16 @@ impl Krokiet {
             return;
         }
         if tool == Tool::DiskUsage {
-            let tree = if self.mock_results > 0 {
+            let tree = if self.mock_realistic {
+                disk_realistic::home()
+            } else if self.mock_results > 0 {
                 disk_tree::many(self.mock_results)
             } else {
                 disk_tree::sample()
             };
-            self.summary = if self.mock_results > 0 {
+            self.summary = if self.mock_realistic {
+                disk_realistic::summary(&tree)
+            } else if self.mock_results > 0 {
                 format!(
                     "Measured {} files in 20ms, {} in total",
                     tree.file_count(),
@@ -437,7 +465,7 @@ impl Krokiet {
                     self.parked.insert(self.tool, leaving);
                     let (summary, messages) = self.parked.remove(&tool).unwrap_or_default();
                     (self.summary, self.messages) = (summary, messages);
-                    self.tool = tool;
+                    self.scope_switch_tool(tool);
                     self.nav = Navigation::default();
                 }
                 if let Screen::Tool(tool) = screen {
@@ -446,6 +474,8 @@ impl Krokiet {
             }
             Msg::ToggleLeftPanel => self.left_collapsed = !self.left_collapsed,
             Msg::Idle => {}
+            Msg::Scope(msg) => return self.scope_msg(msg),
+            Msg::PresetList(msg) => return self.preset_list_msg(msg),
             Msg::GalleryPage(page) => self.gallery = Some(page.min(gallery::PAGES.len() - 1)),
             Msg::WindowResized(width, height) => return self.window_resized((width, height)),
             Msg::Section(section) => {
@@ -471,7 +501,7 @@ impl Krokiet {
             | Msg::DiskLevels(_)
             | Msg::DiskZoom(_)
             | Msg::DiskToggle(_)
-            | Msg::DiskType(_)
+            | Msg::DiskType(..)
             | Msg::DiskHighlight(_)
             | Msg::DiskDetail(..)
             | Msg::EditPresetName
@@ -509,6 +539,10 @@ impl Krokiet {
                 if popup == Popup::Help {
                     self.help = help::opened_for(self.screen);
                 }
+                if popup == Popup::Settings {
+                    self.scope_flush();
+                    self.scope_refresh_drafts();
+                }
                 self.popup = Some(popup);
             }
             Msg::ClosePopup => {
@@ -516,7 +550,14 @@ impl Krokiet {
                     return Task::none();
                 }
                 self.cache_clean = clean_cache::CacheClean::Asking;
-                self.popup = (self.popup == Some(Popup::CleanCache)).then_some(Popup::Settings);
+                self.popup = match self.popup {
+                    Some(Popup::CleanCache | Popup::DeletePreset) => Some(Popup::Settings),
+                    Some(Popup::FolderSetName(_) | Popup::DeleteFolderSet) => self.scope_ui.return_to.take(),
+                    _ => None,
+                };
+                if self.popup.is_none() {
+                    self.scope_flush();
+                }
             }
             Msg::ManualDraft(text) => self.manual_draft = text,
             Msg::Select(mode) => {
@@ -670,12 +711,15 @@ impl Krokiet {
         if let Some(page) = self.gallery {
             return gallery::view(cx, page);
         }
+        if let (Screen::Tool(tool), Some(state)) = (self.screen, self.compare_state)
+            && !matches!(tool, Tool::DiskUsage | Tool::FileSearch)
+            && self.compare_open()
+        {
+            return compare_view::view(self, cx, state);
+        }
         let main = match self.screen {
             Screen::Tool(Tool::DiskUsage) => disk_usage::view(cx, &self.disk, &self.settings.disk_view),
             Screen::Tool(Tool::FileSearch) => file_search::view(self, cx),
-            Screen::Tool(_) if let Some(state) = self.compare_state.filter(|_| self.compare_open()) => {
-                compare_view::view(self, cx, state)
-            }
             Screen::Tool(tool) => self.with_preview(cx, results::view(self, cx, tool)),
             Screen::About => about::view(cx),
         };
@@ -717,14 +761,24 @@ impl Krokiet {
         match self.popup {
             Some(Popup::ToolSettings) => page.push(tool_settings::view(cx, &self.settings, (self.tool, self.source))),
             Some(Popup::Help) => page.push(help::view(self.help)),
-            Some(Popup::Settings) => page.push(settings::popup(cx, &self.settings)),
+            Some(Popup::Settings) => page.push(settings::popup(self, cx)),
             Some(Popup::CleanCache) => {
-                page.push(settings::popup(cx, &self.settings));
+                page.push(settings::popup(self, cx));
                 page.push(self.clean_cache_dialog());
             }
             Some(Popup::OtherApps) => page.push(dialogs::other_apps()),
             Some(Popup::Diagnostic) => page.push(diagnostic::view(&self.diagnostic)),
             Some(Popup::CustomSelect) => page.push(custom_select::view(self, cx, self.tool)),
+            Some(Popup::DeletePreset) => {
+                page.push(settings::popup(self, cx));
+                page.push(preset_list::delete_view());
+            }
+            Some(Popup::Scope | Popup::FolderSetName(_) | Popup::DeleteFolderSet) => {
+                if self.scope_ui.return_to == Some(Popup::Settings) && self.popup != Some(Popup::Scope) {
+                    page.push(settings::popup(self, cx));
+                }
+                page.extend(scope_popup::view(self, cx));
+            }
             _ => {}
         }
         if let Some(dialog) = confirm::view(self, cx) {

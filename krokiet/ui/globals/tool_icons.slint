@@ -1,0 +1,21 @@
+import { ActiveTab } from "common.slint";
+
+export global ToolIcons {
+    pure public function icon(tab: ActiveTab) -> image {
+        if (tab == ActiveTab.DuplicateFiles) { return @image-url("../../icons/krokiet_tool_duplicates.svg"); }
+        if (tab == ActiveTab.EmptyFolders) { return @image-url("../../icons/krokiet_tool_empty_folders.svg"); }
+        if (tab == ActiveTab.BigFiles) { return @image-url("../../icons/krokiet_tool_big_files.svg"); }
+        if (tab == ActiveTab.EmptyFiles) { return @image-url("../../icons/krokiet_tool_empty_files.svg"); }
+        if (tab == ActiveTab.TemporaryFiles) { return @image-url("../../icons/krokiet_tool_temporary_files.svg"); }
+        if (tab == ActiveTab.SimilarImages) { return @image-url("../../icons/krokiet_type_image.svg"); }
+        if (tab == ActiveTab.SimilarVideos) { return @image-url("../../icons/krokiet_type_video.svg"); }
+        if (tab == ActiveTab.SimilarMusic) { return @image-url("../../icons/krokiet_type_audio.svg"); }
+        if (tab == ActiveTab.InvalidSymlinks) { return @image-url("../../icons/krokiet_tool_invalid_symlinks.svg"); }
+        if (tab == ActiveTab.BrokenFiles) { return @image-url("../../icons/krokiet_tool_broken_files.svg"); }
+        if (tab == ActiveTab.BadExtensions) { return @image-url("../../icons/krokiet_extensions.svg"); }
+        if (tab == ActiveTab.ExifRemover) { return @image-url("../../icons/krokiet_tool_exif_remover.svg"); }
+        if (tab == ActiveTab.VideoOptimizer) { return @image-url("../../icons/krokiet_tool_video_optimizer.svg"); }
+        if (tab == ActiveTab.DiskUsage) { return @image-url("../../icons/krokiet_tool_disk_usage.svg"); }
+        return @image-url("../../icons/krokiet_tool_bad_names.svg");
+    }
+}

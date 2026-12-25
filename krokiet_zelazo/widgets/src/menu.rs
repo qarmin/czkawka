@@ -17,6 +17,7 @@ use crate::{
 
 pub const ITEM: f32 = 28.0;
 const ITEM_PAD: f32 = 12.0;
+const CONTEXT_ITEM_PAD: f32 = 8.0;
 /// The bar between two groups of the right-click menu.
 pub const DIVIDER: f32 = 5.0;
 
@@ -70,6 +71,50 @@ pub fn item<Msg: Clone + 'static>(key: String, label: &str, width: f32, msg: Msg
                 .layout(LayoutStyle {
                     grow: 1.0,
                     shrink: 0.0,
+                    ..LayoutStyle::default()
+                }),
+        )
+}
+
+/// A row of the right-click menu: the text at the left, no frame, a faint fill under the pointer, red when it destroys.
+pub fn context_item<Msg: Clone + 'static>(
+    key: String,
+    label: &str,
+    width: f32,
+    destructive: bool,
+    msg: Msg,
+) -> Element<Msg> {
+    let label_key = format!("{key}-label");
+    let foreground = if destructive {
+        tokens::DESTRUCTIVE
+    } else {
+        color::ON_SURFACE
+    };
+    Element::new(key, Role::MenuItem)
+        .named(label.to_owned())
+        .layout(LayoutStyle {
+            size: fixed(width, ITEM),
+            padding: Edges::symmetric(0.0, CONTEXT_ITEM_PAD),
+            align_items: Align::Center,
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .style(style(Some(tokens::MENU_ROW), None, Some(radius::SM)))
+        .cursor(Cursor::Pointer)
+        .on_press(msg)
+        .child(
+            text_line(label_key, label, typography::BODY, foreground)
+                .style(
+                    Style {
+                        typography: Some(Token::new(typography::BODY)),
+                        foreground: Some(Token::new(foreground)),
+                        ..Style::default()
+                    }
+                    .text_overflow(TextOverflow::Ellipsis)
+                    .part(),
+                )
+                .layout(LayoutStyle {
+                    grow: 1.0,
                     ..LayoutStyle::default()
                 }),
         )

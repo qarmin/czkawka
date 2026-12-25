@@ -59,9 +59,9 @@ impl SelectMode {
                 &[Selector::Date, Selector::Size, Selector::Path]
             };
             let mut picks = Vec::new();
-            for pick in [Pick::First, Pick::Second, Pick::ExceptFirst, Pick::ExceptSecond] {
+            for pair in [[Pick::First, Pick::Second], [Pick::ExceptFirst, Pick::ExceptSecond]] {
                 for selector in selectors {
-                    picks.push(Self::Pick(*selector, pick));
+                    picks.extend(pair.iter().map(|pick| Self::Pick(*selector, *pick)));
                 }
             }
             picks.retain(|mode| matches!(mode, Self::Pick(selector, pick) if shown(*selector, *pick)));
@@ -608,6 +608,30 @@ mod tests {
         assert_eq!(
             order,
             [Hidden::Difference(2), Hidden::Difference(5), Hidden::Difference(9)]
+        );
+    }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+
+    #[test]
+    fn the_select_popup_lists_the_except_modes_first_and_pairs_per_comparison_as_krokiet_does() {
+        let labels: Vec<&str> = SelectMode::offered(Tool::DuplicateFiles, |_, _| true)
+            .into_iter()
+            .map(SelectMode::label)
+            .collect();
+        assert_eq!(
+            &labels[..6],
+            [
+                "Select all except longest path",
+                "Select all except shortest path",
+                "Select all except biggest size",
+                "Select all except smallest size",
+                "Select all except newest",
+                "Select all except oldest",
+            ]
         );
     }
 }

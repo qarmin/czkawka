@@ -264,6 +264,9 @@ fn main() {
     connect_tools_visibility(&app);
     connect_help(&app);
     connect_changing_settings_preset(&app);
+    settings::preset_list::connect_preset_list(&app);
+    settings::scope::connect_scope(&app);
+    settings::folder_sets::connect(&app);
     connect_select(&app, &shared_models);
     connect_move(&app, progress_sender.clone(), stop_flag.clone());
     connect_rename(&app, progress_sender.clone(), stop_flag.clone());

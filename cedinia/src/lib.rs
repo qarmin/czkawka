@@ -366,6 +366,7 @@ impl Cedinia {
             Setting::MusicBitrate => self.prefs.music_bitrate,
             Setting::MusicApproximate => self.prefs.music_approximate,
             Setting::AccurateCategories => self.prefs.accurate_categories,
+            Setting::IgnoreExcludedItems => self.prefs.ignore_excluded_items,
             Setting::GalleryCover => self.prefs.gallery_cover,
             Setting::Broken(kind) => self.prefs.broken.get(kind),
         }

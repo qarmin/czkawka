@@ -1,6 +1,5 @@
-#![allow(unused_imports)]
-#![allow(dead_code)]
 #![allow(clippy::unused_self)]
+#[cfg(feature = "audio")]
 use std::{
     io::{BufReader, Cursor},
     sync::Arc,
@@ -9,6 +8,7 @@ use std::{
 #[cfg(feature = "audio")]
 use rodio::{Decoder, DeviceSinkBuilder, Player};
 
+#[cfg(feature = "audio")]
 const DEFAULT_STOP_AUDIO: &[u8] = include_bytes!("../audio/stop_bit.mp3");
 
 pub struct AudioPlayer {

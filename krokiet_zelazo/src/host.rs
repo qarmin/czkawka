@@ -42,17 +42,16 @@ impl Krokiet {
         };
         let preset = self.settings.chosen_index(Combo::Preset);
         let mut state = self.settings.clone();
+        state.scope.flush(self.tool, &self.working_scope());
         state.tab_widths = self.columns.export();
         state.tab_locks = self.columns.export_locks();
         if let Err(error) = crate::persist::save(&state, preset) {
             log::error!("Cannot save the settings: {error}");
         }
-        if let Some(kept) = self.kept_default_preset
-            && let Err(error) = crate::base_config::write(&state, kept)
-        {
+        if let Err(error) = crate::base_config::write(&state) {
             log::error!("Cannot save the general settings: {error}");
         }
-        if let Err(error) = krokiet_config::write_paths(preset, &self.included, &self.excluded) {
+        if let Err(error) = krokiet_config::write_paths(preset, &state.scope.default_values().folders) {
             log::error!("Cannot save the paths: {error}");
         }
         if let Err(error) = crate::base_config::write_window_size(size) {

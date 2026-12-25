@@ -1,0 +1,19 @@
+import { ColorPalette } from "../globals/color_palette.slint";
+import { Translations } from "../globals/translations.slint";
+
+export component ChangeDot inherits Rectangle {
+    in property <bool> changed;
+    width: 10px;
+
+    if root.changed: Rectangle {
+        x: 1px;
+        y: (parent.height - self.height) / 2;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: ColorPalette.popup_unsaved_color;
+        Tooltip {
+            text: @markdown("\{Translations.settings_changed_tooltip_text}");
+        }
+    }
+}

@@ -40,6 +40,7 @@ file_search_deleted = Deleted { $count } items
 file_search_delete_failed = Could not delete { $count } items: { $error }
 settings_disk_usage_header = DISK USAGE AND FILE SEARCH
 settings_disk_usage_accurate_categories = Detect file types by content
+settings_disk_usage_ignore_excluded_items = Ignore excluded items (measure hidden folders and caches too)
 tool_directories = Directories
 tool_settings = Settings
 

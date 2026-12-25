@@ -166,6 +166,64 @@ pub fn colored_icon<Msg>(key: impl Into<String>, icon: Icon, color: impl Into<St
         })
 }
 
+/// The cross at the right of a popup title.
+pub fn close_button<Msg: Clone + 'static>(key: &str, on_press: Msg) -> Element<Msg> {
+    Element::new(key, Role::Button)
+        .named("Close")
+        .layout(LayoutStyle {
+            size: fixed(CLOSE_BUTTON, CLOSE_BUTTON),
+            align_items: Align::Center,
+            justify: Justify::Center,
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .style(style(Some(tokens::CLOSE), None, Some(radius::SM)))
+        .cursor(Cursor::Pointer)
+        .on_press(on_press)
+        .child(
+            Element::image(format!("{key}-icon"), crate::icons::source(Icon::Close, CLOSE_ICON))
+                .layout(LayoutStyle {
+                    size: fixed(CLOSE_ICON, CLOSE_ICON),
+                    shrink: 0.0,
+                    ..LayoutStyle::default()
+                })
+                .style(Style {
+                    foreground: Some(Token::new(color::ON_SURFACE)),
+                    ..Style::default().part()
+                }),
+        )
+}
+
+/// The OK of a popup that deletes: red, white text.
+pub fn destructive_button<Msg: Clone + 'static>(key: &str, label: &str, on_press: Msg) -> Element<Msg> {
+    Element::new(key, Role::Button)
+        .named(label.to_owned())
+        .layout(LayoutStyle {
+            size: Size {
+                width: Dimension::Auto,
+                height: Dimension::Px(DESTRUCTIVE_HEIGHT),
+            },
+            min_size: Size {
+                width: Dimension::Px(DESTRUCTIVE_MIN_WIDTH),
+                height: Dimension::Auto,
+            },
+            padding: Edges::symmetric(0.0, 12.0),
+            align_items: Align::Center,
+            justify: Justify::Center,
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .style(style(Some(tokens::DESTRUCTIVE), None, Some(radius::SM)))
+        .cursor(Cursor::Pointer)
+        .on_press(on_press)
+        .child(text(
+            format!("{key}-label"),
+            label,
+            typography::BODY,
+            tokens::ON_DESTRUCTIVE,
+        ))
+}
+
 /// Krokiet's `IconButton`: a frame without fill and a 16 px icon, as the gear and the subsettings button of the left panel.
 pub fn framed_icon_button<Msg: Clone + 'static>(key: &str, icon: Icon, size: f32, on_press: Msg) -> Element<Msg> {
     Element::new(key, Role::Button)
@@ -231,13 +289,18 @@ pub fn dialog_button<Msg: Clone + 'static>(
 /// Slint's std-widgets `Button` (the Other Apps popup): at least 32 px tall, stretching to the height of its row, with
 /// a lighter border than Krokiet's own buttons.
 pub fn std_button<Msg: Clone + 'static>(key: &str, label: &str, on_press: Msg) -> Element<Msg> {
+    std_button_of_height(key, label, on_press, STD_BUTTON_HEIGHT)
+}
+
+/// The same button, `height` high: Krokiet's small "Reset" beside a field is shorter than its other buttons.
+pub fn std_button_of_height<Msg: Clone + 'static>(key: &str, label: &str, on_press: Msg, height: f32) -> Element<Msg> {
     let button = button(key, None, label, true, on_press);
     let layout = LayoutStyle {
         gap: 8.0,
         padding: Edges::symmetric(0.0, 12.0),
         min_size: Size {
             width: Dimension::Px(STD_BUTTON_HEIGHT + 2.0),
-            height: Dimension::Px(STD_BUTTON_HEIGHT),
+            height: Dimension::Px(height),
         },
         size: Size {
             width: Dimension::Auto,
@@ -425,6 +488,52 @@ pub fn icon_button<Msg: Clone + 'static>(key: &str, icon: Icon, size: f32, on_pr
         shrink: 0.0,
         ..LayoutStyle::default()
     })
+}
+
+const CLOSE_BUTTON: f32 = 22.0;
+const CLOSE_ICON: f32 = 10.0;
+const DESTRUCTIVE_MIN_WIDTH: f32 = 70.0;
+const DESTRUCTIVE_HEIGHT: f32 = 32.0;
+const SCOPE_BUTTON: f32 = 26.0;
+const SCOPE_ICON: f32 = 16.0;
+
+/// Krokiet's `IconButton`: 26 px, a 1 px frame at 20% of the text colour, the icon at 70%; highlighted it is in the
+/// orange of an overridden scan scope.
+pub fn scope_icon_button<Msg: Clone + 'static>(
+    key: &str,
+    icon: Icon,
+    highlighted: bool,
+    on_press: Msg,
+) -> Element<Msg> {
+    let (fill, border, glyph) = if highlighted {
+        (Some("color.scope_own/28"), tokens::SCOPE_OWN, tokens::SCOPE_OWN)
+    } else {
+        (None, "color.on_surface/20", tokens::ICON_MUTED)
+    };
+    Element::new(key, Role::Button)
+        .named(icon.as_str().to_owned())
+        .layout(LayoutStyle {
+            size: fixed(SCOPE_BUTTON, SCOPE_BUTTON),
+            align_items: Align::Center,
+            justify: Justify::Center,
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .style(style(fill, Some(border), Some(radius::SM)))
+        .cursor(Cursor::Pointer)
+        .on_press(on_press)
+        .child(
+            Element::image(format!("{key}-icon"), crate::icons::source(icon, SCOPE_ICON))
+                .layout(LayoutStyle {
+                    size: fixed(SCOPE_ICON, SCOPE_ICON),
+                    shrink: 0.0,
+                    ..LayoutStyle::default()
+                })
+                .style(Style {
+                    foreground: Some(Token::new(glyph)),
+                    ..Style::default().part()
+                }),
+        )
 }
 
 /// Krokiet's help icon: no button, a faint rounded frame that brightens under the pointer, the icon at 60%.

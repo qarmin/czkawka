@@ -197,9 +197,10 @@ pub fn view(state: &Diagnostic) -> Element<Msg> {
         .child(text(
             "diagnostic-title-text",
             "Diagnostic Info",
-            typography::BODY,
+            tokens::BOLD,
             color::ON_SURFACE,
-        ));
+        ))
+        .child(crate::confirm::close_in_title("diagnostic-close"));
     let lines = state.probe.as_ref().map_or_else(Vec::new, |probe| {
         probe
             .text

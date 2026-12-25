@@ -19,6 +19,47 @@ export enum ActiveTab {
     About
 }
 
+export struct ChangedRows {
+    folders: bool,
+    excluded_items: bool,
+    allowed_extensions: bool,
+    excluded_extensions: bool,
+    file_size: bool,
+    tool_scopes: bool,
+    recursive_search: bool,
+    ignore_other_filesystems: bool,
+    hide_hard_links: bool,
+    thread_number: bool,
+    duplicate_image_preview: bool,
+    duplicate_hash_cache_size: bool,
+    duplicate_use_prehash: bool,
+    duplicate_prehash_cache_size: bool,
+    similar_images_preview: bool,
+    similar_videos_preview: bool,
+    clear_unused_thumbnails: bool,
+    use_cache: bool,
+    save_as_json: bool,
+    delete_outdated_cache: bool,
+}
+
+export struct ToolOwnScope {
+    tab: ActiveTab,
+    text: string,
+}
+
+export enum FolderSetAction {
+    New,
+    Duplicate,
+    Rename,
+    SaveForTool,
+}
+
+export enum ScopeState {
+    Linked,
+    ToolDefault,
+    Changed,
+}
+
 export enum DiskUsageMode {
     Treemap,
     Sunburst,

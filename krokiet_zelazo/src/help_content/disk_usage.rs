@@ -58,12 +58,6 @@ pub const SECTION: Section = Section {
                     "These options are available after clicking the tool settings button in the left panel.",
                 ),
                 Block::Bullet(
-                    "Ignore excluded items: on by default, so the excluded items patterns from the settings are not applied and hidden folders, caches and node_modules are counted. Untick it to skip them, the total then can be lower than the real disk usage.",
-                ),
-                Block::Bullet(
-                    "Ignore excluded folders: measures also the folders from Excluded Paths in the bottom panel.",
-                ),
-                Block::Bullet(
                     "File type detection: files are recognized by extension. Files with an unknown extension can also be recognized by reading their beginning, by default only for files of at least 1 MiB, which is fast and covers most of the used space, or for all files, which is much slower.",
                 ),
                 Block::Bullet(

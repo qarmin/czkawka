@@ -78,11 +78,7 @@ pub struct ScanData {
     pub shared_models: Arc<Mutex<SharedModels>>,
     pub audio_player: Arc<AudioPlayer>,
     pub disk_usage_content_detection: ContentDetection,
-    pub disk_usage_ignore_excluded_items: bool,
-    pub disk_usage_ignore_excluded_directories: bool,
     pub file_search_content_detection: ContentDetection,
-    pub file_search_ignore_excluded_items: bool,
-    pub file_search_ignore_excluded_directories: bool,
 }
 
 pub struct MessagesData {
@@ -141,13 +137,9 @@ pub(crate) fn connect_scan_button(
             disk_usage_content_detection: content_detection_from_index(
                 app.global::<DiskUsageState>().get_content_detection_index(),
             ),
-            disk_usage_ignore_excluded_items: app.global::<DiskUsageState>().get_ignore_excluded_items(),
-            disk_usage_ignore_excluded_directories: app.global::<DiskUsageState>().get_ignore_excluded_directories(),
             file_search_content_detection: content_detection_from_index(
                 app.global::<FileSearchState>().get_content_detection_index(),
             ),
-            file_search_ignore_excluded_items: app.global::<FileSearchState>().get_ignore_excluded_items(),
-            file_search_ignore_excluded_directories: app.global::<FileSearchState>().get_ignore_excluded_directories(),
         };
 
         match active_tab {

@@ -184,12 +184,13 @@ pub enum Setting {
     MusicBitrate,
     MusicApproximate,
     AccurateCategories,
+    IgnoreExcludedItems,
     GalleryCover,
     Broken(BrokenType),
 }
 
 impl Setting {
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 29] = [
         Self::UseCache,
         Self::Recursive,
         Self::IgnoreHidden,
@@ -211,6 +212,7 @@ impl Setting {
         Self::MusicBitrate,
         Self::MusicApproximate,
         Self::AccurateCategories,
+        Self::IgnoreExcludedItems,
         Self::GalleryCover,
         Self::Broken(BrokenType::Audio),
         Self::Broken(BrokenType::Pdf),
@@ -244,6 +246,7 @@ impl Setting {
             | Self::MusicBitrate
             | Self::MusicApproximate
             | Self::AccurateCategories
+            | Self::IgnoreExcludedItems
             | Self::Broken(_) => String::new(),
         }
     }
@@ -271,6 +274,7 @@ impl Setting {
             Self::MusicBitrate => "music-bitrate",
             Self::MusicApproximate => "music-approximate",
             Self::AccurateCategories => "accurate-categories",
+            Self::IgnoreExcludedItems => "ignore-excluded-items",
             Self::GalleryCover => "gallery-cover",
             Self::Broken(kind) => kind.slug(),
         }
@@ -299,6 +303,7 @@ impl Setting {
             Self::MusicBitrate => tr(ids::SETTINGS_MUSIC_BITRATE),
             Self::MusicApproximate => tr(ids::SETTINGS_MUSIC_APPROX),
             Self::AccurateCategories => tr(ids::SETTINGS_DISK_USAGE_ACCURATE_CATEGORIES),
+            Self::IgnoreExcludedItems => tr(ids::SETTINGS_DISK_USAGE_IGNORE_EXCLUDED_ITEMS),
             Self::GalleryCover => tr(ids::SETTINGS_GALLERY_IMAGE_FIT_COVER),
             Self::Broken(kind) => kind.label(),
         }

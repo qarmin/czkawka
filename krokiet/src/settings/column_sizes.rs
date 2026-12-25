@@ -13,8 +13,8 @@ const MAX_COLUMN_SIZE_PX: f32 = 2500.0;
 const SEL_PX: f32 = 35.0;
 const PATH_PX: f32 = 350.0;
 const NAME_PX: f32 = 100.0;
-const MOD_PX: f32 = 125.0;
-const SIZE_PX: f32 = 75.0;
+const MOD_PX: f32 = 160.0;
+const SIZE_PX: f32 = 95.0;
 const SMALL_PX: f32 = 80.0;
 const ICON_PX: f32 = 50.0;
 

@@ -8,6 +8,7 @@ import { Callabler } from "../globals/callabler.slint";
 import { FontSizes } from "../globals/fonts.slint";
 import { Translations } from "../globals/translations.slint";
 import { MaxTextMeasure } from "../globals/text_size.slint";
+import { ToolIcons } from "../globals/tool_icons.slint";
 import { IconButton } from "../components/icon_button.slint";
 import { HelpIcon } from "../components/help_icon.slint";
 import { ScanProgressLine } from "../components/scan_progress_line.slint";
@@ -169,26 +170,12 @@ export component LeftSidePanel {
         if (tab == ActiveTab.ExifRemover) { return root.exif_remover_model.length > 0; }
         if (tab == ActiveTab.VideoOptimizer) { return root.video_optimizer_model.length > 0; }
         if (tab == ActiveTab.DiskUsage) { return DiskUsageState.has_results; }
-        if (tab == ActiveTab.FileSearch) { return FileSearchState.rows.length > 0; }
+        if (tab == ActiveTab.FileSearch) { return FileSearchState.has_results; }
         return false;
     }
 
     pure function tool_icon(tab: ActiveTab) -> image {
-        if (tab == ActiveTab.DuplicateFiles) { return @image-url("../../icons/krokiet_tool_duplicates.svg"); }
-        if (tab == ActiveTab.EmptyFolders) { return @image-url("../../icons/krokiet_tool_empty_folders.svg"); }
-        if (tab == ActiveTab.BigFiles) { return @image-url("../../icons/krokiet_tool_big_files.svg"); }
-        if (tab == ActiveTab.EmptyFiles) { return @image-url("../../icons/krokiet_tool_empty_files.svg"); }
-        if (tab == ActiveTab.TemporaryFiles) { return @image-url("../../icons/krokiet_tool_temporary_files.svg"); }
-        if (tab == ActiveTab.SimilarImages) { return @image-url("../../icons/krokiet_type_image.svg"); }
-        if (tab == ActiveTab.SimilarVideos) { return @image-url("../../icons/krokiet_type_video.svg"); }
-        if (tab == ActiveTab.SimilarMusic) { return @image-url("../../icons/krokiet_type_audio.svg"); }
-        if (tab == ActiveTab.InvalidSymlinks) { return @image-url("../../icons/krokiet_tool_invalid_symlinks.svg"); }
-        if (tab == ActiveTab.BrokenFiles) { return @image-url("../../icons/krokiet_tool_broken_files.svg"); }
-        if (tab == ActiveTab.BadExtensions) { return @image-url("../../icons/krokiet_extensions.svg"); }
-        if (tab == ActiveTab.ExifRemover) { return @image-url("../../icons/krokiet_tool_exif_remover.svg"); }
-        if (tab == ActiveTab.VideoOptimizer) { return @image-url("../../icons/krokiet_tool_video_optimizer.svg"); }
-        if (tab == ActiveTab.DiskUsage) { return @image-url("../../icons/krokiet_tool_disk_usage.svg"); }
-        return @image-url("../../icons/krokiet_tool_bad_names.svg");
+        return ToolIcons.icon(tab);
     }
 
     preferred-width: GuiState.left_panel_collapsed ? root.toggle_size : t_tools.measure_width + 20px + root.icon_gap + 2 * root.panel_padding;
@@ -198,9 +185,9 @@ export component LeftSidePanel {
         spacing: 4px;
 
         Rectangle {
-            visible: GuiState.active_tab != ActiveTab.About;
             height: 60px;
             Image {
+                visible: GuiState.active_tab != ActiveTab.About;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 width: 50px;
@@ -210,6 +197,7 @@ export component LeftSidePanel {
             }
 
             TouchArea {
+                enabled: GuiState.active_tab != ActiveTab.About;
                 clicked => {
                     GuiState.active_tab = ActiveTab.About;
                     Callabler.tab_changed();

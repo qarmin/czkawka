@@ -5,7 +5,7 @@
 use std::{path::Path, time::Duration};
 
 use krokiet_zelazo::{
-    Krokiet, Msg, PathEntry, Popup, Screen,
+    CompareMsg, CompareView, Krokiet, Msg, PathEntry, Popup, Screen,
     data::Tool,
     harness,
     options::{Combo, General, Search, Switch},
@@ -18,12 +18,25 @@ const RASTER_ENV: &str = "COMPARE_RASTER";
 const ONLY_ENV: &str = "COMPARE_ONLY";
 const LIGHT_ARG: &str = "light";
 const SETTLE_MS: u64 = 300;
+const PICTURES_MS: u64 = 1500;
+
+/// The compare view like Krokiet's `compare__*` screens: name, view, info bar and how many groups forward from the first.
+const COMPARES: [(&str, CompareView, bool, usize); 8] = [
+    ("plain", CompareView::SideBySide, false, 0),
+    ("info", CompareView::SideBySide, true, 0),
+    ("diff", CompareView::Diff, false, 0),
+    ("split", CompareView::Split, false, 0),
+    ("transparent", CompareView::Overlay, false, 0),
+    ("diff_other_resolution", CompareView::Diff, false, 1),
+    ("info_other_resolution", CompareView::SideBySide, true, 1),
+    ("split_third_group", CompareView::Split, false, 2),
+];
 const FIXED_SCAN_TIME: &str = "20ms";
 const SCAN_TIMEOUT: Duration = Duration::from_secs(120);
 
 type Window = zelazo::test::Harness<Krokiet>;
 
-fn app(fixture: &str, home: &Path) -> Krokiet {
+fn app(fixture: &str, home: &Path, light: bool) -> Krokiet {
     krokiet_zelazo::backend::init_paths(Some((home.join("cache"), home.join("config"))));
     let mut app = Krokiet::real();
     app.included = vec![PathEntry {
@@ -33,6 +46,10 @@ fn app(fixture: &str, home: &Path) -> Krokiet {
     }];
     app.excluded.clear();
     app.settings.flip(Switch::Search(Search::UseCache));
+    if light {
+        app.settings.flip(Switch::General(General::DarkTheme));
+    }
+    app.settings.mark_clean();
     app
 }
 
@@ -98,12 +115,12 @@ fn main() {
     std::fs::create_dir_all(out).expect("the output directory");
     let home = out.join("..").join("zelazo_home");
     drop(std::fs::remove_dir_all(&home));
-    let mut window = harness(app(&fixture, &home), SIZE);
+    let mut window = harness(app(&fixture, &home, light), SIZE);
     if let Ok(raster) = std::env::var(RASTER_ENV) {
         window = window.theme(themed(&raster));
     }
     if light {
-        window.send(Msg::Switch(Switch::General(General::DarkTheme)));
+        window = window.theme(krokiet_zelazo_widgets::theme(false));
     }
     window.advance(SETTLE_MS);
     for tool in Tool::ALL {
@@ -112,6 +129,20 @@ fn main() {
         window.send(Msg::Open(Popup::ToolSettings));
         save(&mut window, out, &format!("tool_settings__{}", tool.key()));
         window.send(Msg::ClosePopup);
+    }
+    for (name, view, info, groups_forward) in COMPARES {
+        scan(&mut window, Tool::SimilarImages);
+        window.send(Msg::Compare(CompareMsg::Open));
+        for _ in 0..groups_forward {
+            window.send(Msg::Compare(CompareMsg::Group(true)));
+        }
+        window.send(Msg::Compare(CompareMsg::View(view)));
+        if info {
+            window.send(Msg::Compare(CompareMsg::Info));
+        }
+        window.advance(PICTURES_MS);
+        save(&mut window, out, &format!("compare__{name}"));
+        window.send(Msg::Compare(CompareMsg::Back));
     }
     popup(&mut window, out, "help", Tool::DuplicateFiles, Popup::Help);
     popup(
@@ -152,16 +183,41 @@ fn main() {
     window.send(Msg::Choose(Combo::OptimizerMode, 0));
     popup(&mut window, out, "crop_video", Tool::VideoOptimizer, Popup::Optimize);
     scan(&mut window, Tool::DuplicateFiles);
+    window.send(Msg::Preset(krokiet_zelazo::PresetAction::Save));
     window.send(Msg::Open(Popup::Settings));
     save(&mut window, out, "popup__settings");
+    window.send(Msg::Section(krokiet_zelazo::settings::Section::Search));
+    window.send(Msg::Switch(Switch::Search(krokiet_zelazo::options::Search::Recursive)));
+    window.send(Msg::Open(Popup::Settings));
+    save(&mut window, out, "popup__settings_search");
+    window.send(Msg::ClosePopup);
+    for (name, tool) in [
+        ("scope", Tool::DuplicateFiles),
+        ("scope_disk_usage", Tool::DiskUsage),
+        ("scope_empty_folders", Tool::EmptyFolders),
+    ] {
+        window.send(Msg::Show(Screen::Tool(tool)));
+        window.send(Msg::Scope(krokiet_zelazo::scope_ui::ScopeMsg::Open));
+        save(&mut window, out, &format!("popup__{name}"));
+        window.send(Msg::ClosePopup);
+    }
+    window.send(Msg::Show(Screen::Tool(Tool::DuplicateFiles)));
+    window.send(Msg::Scope(krokiet_zelazo::scope_ui::ScopeMsg::NameOpen(
+        krokiet_zelazo::scope_ui::NameAction::SaveForTool,
+    )));
+    save(&mut window, out, "popup__folder_set_name");
+    window.send(Msg::ClosePopup);
+    window.send(Msg::Section(krokiet_zelazo::settings::Section::Search));
+    window.send(Msg::Open(Popup::Settings));
     window.send(Msg::Open(Popup::CleanCache));
     save(&mut window, out, "popup__clean_cache");
     window.send(Msg::ClosePopup);
     window.send(Msg::ClosePopup);
-    scan(&mut window, Tool::DuplicateFiles);
+    window.send(Msg::Show(Screen::Tool(Tool::DuplicateFiles)));
     window.send(Msg::Open(Popup::OtherApps));
     save(&mut window, out, "popup__other_apps");
     window.send(Msg::ClosePopup);
+    scan(&mut window, Tool::VideoOptimizer);
     window.send(Msg::Show(Screen::About));
     save(&mut window, out, "screen__about");
     window.send(Msg::Show(Screen::Tool(Tool::DuplicateFiles)));

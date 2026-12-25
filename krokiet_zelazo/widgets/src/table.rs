@@ -15,8 +15,8 @@ use zelazo::{
 };
 
 use crate::{
-    controls::{checkbox, fixed, icon_image, style, verbatim},
-    icons::Icon,
+    controls::{checkbox, fixed, icon_image, style, tinted_mask, verbatim},
+    icons::{Icon, Tint},
     navigation::{self, Navigation},
     table_drag::ResizeStep,
     tokens,
@@ -445,7 +445,7 @@ fn row_view<R: TableRow, Msg: Clone + 'static>(
             .and_then(|(_, of)| of(&value));
         if let Some(icon) = icon {
             let icon_key = format!("{row_key}-cell-{column}-icon");
-            let image = icon_image(icon_key.clone(), icon, ICON_CELL, false);
+            let image = tinted_mask(icon_key.clone(), icon, Tint::Plain, ICON_CELL);
             values.push(cell(
                 format!("{row_key}-cell-{column}"),
                 *width,

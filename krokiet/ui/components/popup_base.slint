@@ -1,8 +1,55 @@
-import { Button } from "std-widgets.slint";
+import { Button, Palette } from "std-widgets.slint";
 import { PopupBackdrop } from "popup_backdrop.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { Translations } from "../globals/translations.slint";
 import { FontSizes } from "../globals/fonts.slint";
+
+export component PopupCloseButton inherits Rectangle {
+    in property <bool> enabled: true;
+    callback clicked();
+    opacity: enabled ? 1.0 : 0.4;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    background: area.has-hover && root.enabled ? ColorPalette.popup_close_hover_color : transparent;
+    Image {
+        width: 10px;
+        height: 10px;
+        source: @image-url("../../icons/krokiet_close.svg");
+        colorize: Palette.foreground;
+    }
+
+    area := TouchArea {
+        enabled <=> root.enabled;
+        mouse-cursor: MouseCursor.pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component PopupDestructiveButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked();
+    min-width: 70px;
+    height: 32px;
+    border-radius: 4px;
+    opacity: enabled ? 1.0 : 0.5;
+    background: area.has-hover && enabled ? ColorPalette.popup_destructive_color.brighter(0.15) : ColorPalette.popup_destructive_color;
+    Text {
+        text <=> root.text;
+        color: #ffffff;
+        font-size: FontSizes.normal;
+    }
+
+    area := TouchArea {
+        enabled <=> root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
 
 export component PopupBase inherits PopupWindow {
     in-out property <string> title_text: "TODO - needs to be changed";
@@ -10,12 +57,15 @@ export component PopupBase inherits PopupWindow {
     in-out property <string> cancel_text <=> Translations.cancel_button_text;
     in-out property <bool> enabled_ok_button: true;
     in-out property <bool> show_cancel_button: true;
+    in property <bool> destructive: false;
+    in property <bool> show_unsaved_marker: false;
     in property <length> popup_min_height: 0px;
+    in property <length> popup_max_height: 100000px;
 
     callback ok_clicked();
     callback cancel_clicked();
 
-    height: max(popup_min_height, vlayout.preferred-height);
+    height: min(popup_max_height, max(popup_min_height, vlayout.preferred-height));
     close-policy: PopupClosePolicy.no-auto-close;
     PopupBackdrop { }
 
@@ -40,6 +90,25 @@ export component PopupBase inherits PopupWindow {
                     vertical-alignment: center;
                     horizontal-alignment: center;
                     font-size: FontSizes.normal;
+                    font-weight: 700;
+                }
+
+                if root.show_unsaved_marker: Rectangle {
+                    x: 12px;
+                    y: (parent.height - self.height) / 2;
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: ColorPalette.popup_unsaved_color;
+                }
+
+                PopupCloseButton {
+                    x: parent.width - self.width - 6px;
+                    y: (parent.height - self.height) / 2;
+                    clicked => {
+                        root.close();
+                        cancel_clicked();
+                    }
                 }
             }
 
@@ -52,13 +121,21 @@ export component PopupBase inherits PopupWindow {
 
                 HorizontalLayout {
                     padding: 10px;
-                    Button {
-                        enabled <=> enabled_ok_button;
+                    if !destructive: Button {
+                        enabled: root.enabled_ok_button;
                         text <=> ok_text;
                         primary: true;
                         clicked => {
-                            root.close();
                             ok_clicked();
+                            root.close();
+                        }
+                    }
+                    if destructive: PopupDestructiveButton {
+                        enabled: root.enabled_ok_button;
+                        text <=> ok_text;
+                        clicked => {
+                            ok_clicked();
+                            root.close();
                         }
                     }
 
@@ -68,6 +145,7 @@ export component PopupBase inherits PopupWindow {
                         text <=> cancel_text;
                         clicked => {
                             root.close();
+                            cancel_clicked();
                         }
                     }
                 }

@@ -93,10 +93,12 @@ component CompareInfoBar inherits Rectangle {
 }
 
 export component ImageCompareOverlay inherits Rectangle {
-    private property <bool> info_visible: false;
-    private property <bool> diff_mode: false;
-    private property <bool> split_mode: false;
-    private property <bool> transparent_mode: false;
+    // The mode the view opens in, set only by the screenshot mode: 0 plain, 1 info bar, 2 difference, 3 split, 4 transparent
+    in property <int> shot_mode: 0;
+    private property <bool> info_visible: root.shot_mode == 1;
+    private property <bool> diff_mode: root.shot_mode == 2;
+    private property <bool> split_mode: root.shot_mode == 3;
+    private property <bool> transparent_mode: root.shot_mode == 4;
     private property <float> overlay_split_pos: 0.5;
     private property <float> overlay_alpha: 0.5;
 

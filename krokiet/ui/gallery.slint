@@ -1,3 +1,4 @@
+import { PopupCloseButton } from "components/popup_base.slint";
 import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette, Slider, TextEdit } from "std-widgets.slint";
 import { ActiveTab, SortColumnMode, TabScan } from "globals/common.slint";
 import { ColorPalette } from "globals/color_palette.slint";
@@ -5,7 +6,7 @@ import { FontSizes } from "globals/fonts.slint";
 import { GuiState } from "globals/gui_state.slint";
 import { HelpIcon } from "components/help_icon.slint";
 import { IconButton } from "components/icon_button.slint";
-import { ContextMenuDivider, ContextMenuFrame } from "components/context_menu_parts.slint";
+import { ContextMenuDivider, ContextMenuFrame, ContextMenuItem } from "components/context_menu_parts.slint";
 import { TabItem } from "screens/left_side_panel.slint";
 import { GalleryIcons } from "gallery_icons.slint";
 import { SelectableTableView } from "components/selectable_tree_view.slint";
@@ -163,10 +164,10 @@ component PageTabs inherits VerticalLayout {
         ContextMenuFrame {
             x: 220px; y: 0px; width: 230px; height: 3 * 28px + 5px;
             VerticalLayout {
-                Button { text: "Open file"; height: 28px; }
+                ContextMenuItem { text: "Open file"; height: 28px; }
                 ContextMenuDivider { }
-                Button { text: "Open folder"; height: 28px; }
-                Button { text: "Delete"; height: 28px; }
+                ContextMenuItem { text: "Open folder"; height: 28px; }
+                ContextMenuItem { text: "Delete"; destructive: true; height: 28px; }
             }
         }
     }
@@ -289,7 +290,11 @@ component PageTables inherits VerticalLayout {
                         background: ColorPalette.popup_background_title_line;
                         border-top-left-radius: 8px;
                         border-top-right-radius: 8px;
-                        Text { text: "Delete items"; vertical-alignment: center; horizontal-alignment: center; font-size: FontSizes.normal; }
+                        Text { text: "Delete items"; vertical-alignment: center; horizontal-alignment: center; font-size: FontSizes.normal; font-weight: 700; }
+                        PopupCloseButton {
+                            x: parent.width - self.width - 6px;
+                            y: (parent.height - self.height) / 2;
+                        }
                     }
                     Rectangle {
                         Text { text: "Are you sure you want to delete the selected items?"; vertical-alignment: center; horizontal-alignment: center; font-size: FontSizes.normal; }
@@ -326,7 +331,11 @@ component PageTables inherits VerticalLayout {
                         background: ColorPalette.popup_background_title_line;
                         border-top-left-radius: 8px;
                         border-top-right-radius: 8px;
-                        Text { text: "Delete items"; vertical-alignment: center; horizontal-alignment: center; font-size: FontSizes.normal; }
+                        Text { text: "Delete items"; vertical-alignment: center; horizontal-alignment: center; font-size: FontSizes.normal; font-weight: 700; }
+                        PopupCloseButton {
+                            x: parent.width - self.width - 6px;
+                            y: (parent.height - self.height) / 2;
+                        }
                     }
                     Rectangle {
                         Text { text: "Are you sure you want to delete the selected items?"; vertical-alignment: center; horizontal-alignment: center; font-size: FontSizes.normal; }

@@ -2,8 +2,8 @@
 //! excluded paths, or the messages of the last scan instead.
 
 use krokiet_zelazo_widgets::{
-    controls::{BUTTON_HEIGHT, checkbox, fixed, focus_line, icon_button, style, text, text_line},
-    i18n::tr,
+    controls::{BUTTON_HEIGHT, checkbox, fixed, focus_line, icon_button, scope_icon_button, style, text, text_line},
+    i18n::{fl, tr},
     icons::Icon,
     tokens,
 };
@@ -11,13 +11,13 @@ use zelazo::{
     app::{Element, Task, ViewCx},
     ir::{
         Align, Cursor, Dimension, Edges, FlexDirection, Justify, LayoutStyle, Overflow, Role, Size, State, Style,
-        Token,
+        TextOverflow, Token,
         tokens::{color, radius, typography},
     },
     widgets::with_tooltip,
 };
 
-use crate::{Bottom, Krokiet, Msg, PathEntry, VERSION};
+use crate::{Bottom, Krokiet, Msg, PathEntry, VERSION, scope_ui::ScopeMsg};
 
 const TIP_ADD_FOLDER: &str = "Add folder";
 const TIP_ADD_FILE: &str = "Add file";
@@ -267,12 +267,23 @@ fn path_row(cx: &ViewCx, included: bool, index: usize, entry: &PathEntry) -> Ele
                 overflow_x: Overflow::Clip,
                 ..LayoutStyle::default()
             })
-            .child(text_line(
-                format!("{key}-text"),
-                entry.path.clone(),
-                typography::BODY,
-                color::ON_SURFACE,
-            )),
+            .child(
+                text_line(
+                    format!("{key}-text"),
+                    entry.path.clone(),
+                    typography::BODY,
+                    color::ON_SURFACE,
+                )
+                .style(
+                    Style {
+                        typography: Some(Token::new(typography::BODY)),
+                        foreground: Some(Token::new(color::ON_SURFACE)),
+                        ..Style::default()
+                    }
+                    .text_overflow(TextOverflow::Clip)
+                    .part(),
+                ),
+            ),
     );
     let remove_key = format!("{key}-remove");
     let remove = icon_button(&remove_key, Icon::Delete, REMOVE, Msg::RemovePath(included, index)).layout(LayoutStyle {
@@ -444,6 +455,73 @@ fn paths(cx: &ViewCx, included: bool, entries: &[PathEntry]) -> Element<Msg> {
         .child(list)
 }
 
+const SCOPE_COLUMN: f32 = 34.0;
+const SCOPE_LINE: f32 = 3.0;
+const SCOPE_TOP: f32 = 5.0;
+
+/// The column between the two lists: the divider line with the scope button (orange when the tool overrides the
+/// default) and, then, a button that brings back the defaults of the tool.
+fn scope_column(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
+    let (differs, status) = app.scope_status();
+    let tip = format!(
+        "{}\n\n{status}",
+        fl(
+            "scope_button_tooltip",
+            &[],
+            "Scan scope - folders and filters of this tool, linked to the preset or overridden".to_owned()
+        )
+    );
+    let line = Element::container("paths-divider")
+        .layout(LayoutStyle {
+            position: zelazo::ir::Position::Absolute,
+            inset: Edges {
+                top: Some(0.0),
+                bottom: Some(0.0),
+                left: Some((SCOPE_COLUMN - SCOPE_LINE) / 2.0),
+                right: None,
+            },
+            size: Size {
+                width: Dimension::Px(SCOPE_LINE),
+                height: Dimension::Auto,
+            },
+            ..LayoutStyle::default()
+        })
+        .style(style(Some(tokens::DIVIDER), None, None));
+    let scope = hinted(
+        cx,
+        "scope-open",
+        scope_icon_button("scope-open-button", Icon::Scope, differs, Msg::Scope(ScopeMsg::Open)),
+        &tip,
+    );
+    let mut column = Element::container("scope-column")
+        .layout(LayoutStyle {
+            direction: FlexDirection::Column,
+            align_items: Align::Center,
+            gap: SCOPE_TOP,
+            padding: Edges {
+                top: SCOPE_TOP,
+                ..Edges::all(0.0)
+            },
+            size: Size {
+                width: Dimension::Px(SCOPE_COLUMN),
+                height: Dimension::Auto,
+            },
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .child(line)
+        .child(scope);
+    if differs {
+        column = column.child(hinted(
+            cx,
+            "scope-reset",
+            scope_icon_button("scope-reset-button", Icon::Reset, false, Msg::Scope(ScopeMsg::ResetAll)),
+            &fl("scope_reset_all", &[], "Reset to the defaults of the tool".to_owned()),
+        ));
+    }
+    column
+}
+
 pub fn view(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
     match app.bottom {
         Bottom::Messages => crate::messages::view(app, cx, PANEL),
@@ -458,18 +536,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
                 ..LayoutStyle::default()
             })
             .child(paths(cx, true, &app.included))
-            .child(
-                Element::container("paths-divider")
-                    .layout(LayoutStyle {
-                        size: Size {
-                            width: Dimension::Px(3.0),
-                            height: Dimension::Auto,
-                        },
-                        shrink: 0.0,
-                        ..LayoutStyle::default()
-                    })
-                    .style(style(Some(tokens::DIVIDER), None, None)),
-            )
+            .child(scope_column(app, cx))
             .child(paths(cx, false, &app.excluded)),
     }
 }

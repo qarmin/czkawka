@@ -150,6 +150,26 @@ fn settings_filters() -> HelpTab {
     )
 }
 
+fn settings_scope() -> HelpTab {
+    tab(
+        flk!("help_tab_scope"),
+        vec![
+            heading(flk!("help_settings_scope_h1")),
+            paragraph(flk!("help_settings_scope_p2")),
+            bullet(flk!("help_settings_scope_b3")),
+            bullet(flk!("help_settings_scope_b4")),
+            bullet(flk!("help_settings_scope_b5")),
+            bullet(flk!("help_settings_scope_b6")),
+            heading(flk!("help_settings_scope_h7")),
+            paragraph(flk!("help_settings_scope_p8")),
+            bullet(flk!("help_settings_scope_b9")),
+            bullet(flk!("help_settings_scope_b10")),
+            bullet(flk!("help_settings_scope_b11")),
+            paragraph(flk!("help_settings_scope_p12")),
+        ],
+    )
+}
+
 fn settings_general() -> HelpTab {
     tab(
         flk!("help_tab_general"),
@@ -205,6 +225,7 @@ pub(super) fn settings() -> HelpSection {
         flk!("help_section_settings"),
         vec![
             settings_filters(),
+            settings_scope(),
             settings_general(),
             settings_presets(),
             settings_files(),

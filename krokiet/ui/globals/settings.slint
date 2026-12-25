@@ -1,7 +1,37 @@
-import { ExcludedPathsModel, ExternalProgram, IncludedPathsModel, ToolVisibilityModel } from "common.slint";
+import { ChangedRows, ExcludedPathsModel, ExternalProgram, IncludedPathsModel, ScopeState, SettingsSection, ToolOwnScope, ToolVisibilityModel } from "common.slint";
 
 export global Settings {
     in-out property <int> settings_preset_idx: 0;
+    in-out property <int> settings_preset_committed_idx: 0;
+    in-out property <bool> preset_dirty: false;
+    in-out property <ChangedRows> changed;
+    in-out property <SettingsSection> settings_section: SettingsSection.General;
+    in-out property <[ScopeState]> scope_states: [ScopeState.Linked, ScopeState.Linked, ScopeState.Linked, ScopeState.Linked, ScopeState.Linked, ScopeState.Linked];
+    in-out property <bool> scope_differs_from_default: false;
+    in-out property <[ToolOwnScope]> tools_with_own: [];
+    in-out property <[bool]> scope_applicable: [true, true, true, true, true, true];
+    in-out property <string> preset_excluded_items;
+    in-out property <string> preset_allowed_extensions;
+    in-out property <string> preset_excluded_extensions;
+    in-out property <string> preset_minimum_file_size;
+    in-out property <string> preset_maximum_file_size;
+    in-out property <string> scope_status_text;
+    in-out property <[string]> folder_set_names: [];
+    in-out property <int> scope_folder_set_idx: 0;
+    in-out property <int> preset_folder_set_idx: 0;
+    in-out property <string> preset_folder_set_name;
+    in-out property <string> scope_folder_set_name;
+    in-out property <string> default_folder_set_name;
+    in-out property <bool> scope_set_own: false;
+    in-out property <string> preset_folder_set_copy_name;
+    in-out property <bool> preset_folder_set_is_default: true;
+    in-out property <string> folder_set_delete_text;
+    in-out property <string> preset_included_text;
+    in-out property <string> preset_excluded_text;
+    in-out property <string> scope_included_text;
+    in-out property <string> scope_excluded_text;
+    in-out property <[bool]> preset_differs_from_factory: [false, false, false, false, false, false];
+    in-out property <int> default_preset_idx: 0;
     in-out property <[string]> settings_presets: ["Preset 1", "Preset 2"];
 
     in-out property <[string]> languages_list: ["English", "Polski (Polish)", "Français (French)", "Italiano (Italian)", "Русский (Russian)", "український (Ukrainian)", "한국어 (Korean)", "Česky (Czech)", "Deutsch (German)", "日本語 (Japanese)", "Português (Portuguese)", "Português Brasileiro (Brazilian Portuguese)", "简体中文 (Simplified Chinese)", "繁體中文 (Traditional Chinese)", "Español (Spanish)", "Norsk (Norwegian)", "Svenska (Swedish)", "العربية (Arabic)", "Български (Bulgarian)", "Ελληνικά (Greek)", "Nederlands (Dutch)", "Română (Romanian)", "Türkçe (Turkish)", "فارسی (Persian)", "हिंदी (Hindi)", "Bahasa Indonesia (Indonesian)", "Tiếng Việt (Vietnamese)"];
@@ -291,8 +321,8 @@ export global Settings {
 
     out property <length> path_px: 350px;
     out property <length> name_px: 100px;
-    out property <length> mod_px: 125px;
-    out property <length> size_px: 75px;
+    out property <length> mod_px: 160px;
+    out property <length> size_px: 95px;
 
     in-out property <[string]> duplicates_column_name: ["Selection", "Size", "File Name", "Path", "Modification Date"];
     in-out property <[length]> duplicates_column_size: [35px, size_px, name_px, path_px, mod_px];

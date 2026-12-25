@@ -203,8 +203,8 @@ This is usually a GPU driver or rendering backend issue. Try, in order:
 The cache is **shared between all frontends** (CLI and Krokiet). Both read and write the same cache files in `~/.cache/czkawka/`.
 
 The Krokiet config files are:
-- `config_general.json` - window size, language, dark/light theme, current preset, etc.
-- `config_preset_N.json` (N = 0-10) - per-preset scan directories and tool settings. There are 11 slots: 10 user presets plus a reserved one ("CLI Folders").
+- `config_general.json` - window size, language, dark/light theme, default preset, scan scope sets, etc.
+- `config_preset_N.json` (N = 0, 1, ...) - per-preset tool settings and scan scope overrides. Any number of user presets plus a reserved last one ("CLI Folders").
 - `config_custom_select_state.json` - saved state for the custom-select dialog.
 
 ### Q: How large is the cache? Can it fill my disk?
