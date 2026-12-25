@@ -197,6 +197,62 @@ fn fixed_mode_drag_follows_the_mouse(app: &MainWindow) {
         .dispatch_event(WindowEvent::PointerReleased { position, button });
 }
 
+fn scroll_with_shift(app: &MainWindow, distance: f32) {
+    let shift = || Key::Shift.into();
+    app.window().dispatch_event(WindowEvent::KeyPressed { text: shift() });
+    app.window().dispatch_event(WindowEvent::PointerScrolled {
+        position: LogicalPosition::new(700.0, 200.0),
+        delta_x: 0.0,
+        delta_y: -distance,
+    });
+    app.window().dispatch_event(WindowEvent::KeyReleased { text: shift() });
+    slint::platform::update_timers_and_animations();
+}
+
+// The end of a column wider than the window must be reachable, and follow the mouse when it is made narrower
+fn wide_columns_can_be_scrolled_and_narrowed(app: &MainWindow) {
+    let settings = app.global::<Settings>();
+    settings.set_fill_column_widths(false);
+    settings.set_duplicates_column_size(ModelRc::new(VecModel::from(vec![35.0, 100.0, 100.0, 200.0, 3000.0])));
+    // Handles outside of the window are not found
+    let last_edge = || center(visible_handles(app).last().unwrap()).x;
+    let window_width = WINDOW_SIZE.width as f32;
+    assert!(last_edge() < window_width / 2.0, "the last column fits in the window");
+
+    scroll_with_shift(app, 10_000.0);
+    let start = center(visible_handles(app).last().unwrap());
+    assert!(
+        start.x > window_width - 100.0,
+        "end of the last column is not visible, the last visible is at {}",
+        start.x
+    );
+
+    let button = PointerEventButton::Left;
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position: start,
+        button,
+    });
+    let mut position = start;
+    for distance in [50.0, 400.0, 300.0] {
+        position = LogicalPosition::new(start.x - distance, start.y);
+        app.window().dispatch_event(WindowEvent::PointerMoved { position });
+        slint::platform::update_timers_and_animations();
+        assert!(
+            (last_edge() - position.x).abs() < 0.5,
+            "mouse is at {}, but the edge of the column at {}",
+            position.x,
+            last_edge()
+        );
+    }
+    app.window()
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
+    slint::platform::update_timers_and_animations();
+    assert!(
+        (last_edge() - start.x).abs() < 0.5,
+        "empty space is left after the last column"
+    );
+}
+
 #[test]
 fn table_view_scenarios() {
     i_slint_backend_testing::init_integration_test_with_system_time();
@@ -207,6 +263,7 @@ fn table_view_scenarios() {
         ctrl_drag_squeezes_columns_proportionally(&app).await;
         middle_click_locks_column_width_in_fill_mode(&app).await;
         fixed_mode_drag_follows_the_mouse(&app);
+        wide_columns_can_be_scrolled_and_narrowed(&app);
         slint::quit_event_loop().unwrap();
     })
     .unwrap();

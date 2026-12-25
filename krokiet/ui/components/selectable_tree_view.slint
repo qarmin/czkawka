@@ -77,6 +77,8 @@ export component SelectableTableView inherits Rectangle {
 
         list_view := ListView {
             min-width: 100px;
+            // Without it the list assumes that rows fit in its width and does not scroll horizontally
+            content-width: header.scroll_width;
             for r[idx] in root.values: Rectangle {
                 width: header.list_view_width;
                 height: item_height;
