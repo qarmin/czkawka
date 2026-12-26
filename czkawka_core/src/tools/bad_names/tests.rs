@@ -6,8 +6,11 @@ mod tests2 {
     };
 
     use crate::{
-        common::{tool_data::CommonData, traits::Search},
-        tools::bad_names::{BadNames, BadNamesParameters, NameIssues},
+        common::{
+            tool_data::CommonData,
+            traits::{FixingItems, Search},
+        },
+        tools::bad_names::{BadNames, BadNamesParameters, NameFixerParams, NameIssues},
     };
 
     #[test]
@@ -35,6 +38,39 @@ mod tests2 {
 
         assert_eq!(bad_names.get_bad_names_files().len(), 1);
         assert_eq!(bad_names.get_bad_names_files()[0].new_name, "test.txt");
+    }
+
+    #[test]
+    fn test_fix_items_with_dry_run_does_not_rename() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let test_file = temp_dir.path().join("test.TXT");
+        fs::write(&test_file, "test").unwrap();
+
+        let params = BadNamesParameters::new(NameIssues {
+            uppercase_extension: true,
+            emoji_used: false,
+            space_at_start_or_end: false,
+            non_ascii_graphical: false,
+            restricted_charset_allowed: None,
+            remove_duplicated_non_alphanumeric: false,
+        });
+        let mut bad_names = BadNames::new(params);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
+        bad_names.set_dry_run(true);
+
+        let stop_flag = Arc::new(AtomicBool::new(false));
+        bad_names.search(&stop_flag, None);
+        bad_names.fix_items(&stop_flag, None, NameFixerParams::default());
+
+        let names: Vec<_> = fs::read_dir(temp_dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names, vec!["test.TXT"]);
+        assert_eq!(bad_names.get_bad_names_files().len(), 1);
     }
 
     #[test]
