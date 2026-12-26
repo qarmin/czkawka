@@ -4,11 +4,10 @@
 
 use std::{borrow::Cow, sync::Arc};
 
-use crate::widgets::icons::Icon;
 use rayon::prelude::*;
 use zelazo::theme::Color;
 
-use crate::tile_path::TilePath;
+use crate::{tile_path::TilePath, widgets::icons::Icon};
 
 /// Header bars of directories, and the shorter side a directory needs for one.
 pub const HEADER: f32 = 18.0;

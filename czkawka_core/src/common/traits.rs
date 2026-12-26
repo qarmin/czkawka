@@ -5,11 +5,12 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use serde::Serialize;
 
-use crate::common::{model::WorkContinueStatus, progress_data::ProgressData, tool_data::CommonData};
+use crate::common::{
+    model::WorkContinueStatus, progress_data::ProgressData, scope_timer::ScopeTimer, tool_data::CommonData,
+};
 
 pub trait DebugPrint {
     fn debug_print(&self);

@@ -637,7 +637,6 @@ fn video_optimizer(
                 thumbnail_grid_tiles_per_side,
                 noise_reduction,
                 noise_reduction_strength,
-                custom_ffmpeg_command,
             } = transcode_args;
 
             let excluded_codecs_vec = excluded_codecs.map_or_else(
@@ -674,7 +673,6 @@ fn video_optimizer(
                     max_fps,
                     noise_reduction,
                     noise_reduction_strength,
-                    custom_ffmpeg_command,
                     hardware_encoder: HardwareEncoder::None, // TODO  - missing hardware encoder
                 });
                 tool.fix_items(stop_flag, Some(progress_sender), fix_params);

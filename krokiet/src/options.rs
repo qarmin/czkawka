@@ -148,12 +148,11 @@ pub enum DialogOption {
     OptimizeOverwrite,
     LimitSize,
     LimitFps,
-    CustomCommand,
     CropReencode,
 }
 
 impl DialogOption {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 9] = [
         Self::Copy,
         Self::PreserveFolders,
         Self::RenameOnConflict,
@@ -162,7 +161,6 @@ impl DialogOption {
         Self::OptimizeOverwrite,
         Self::LimitSize,
         Self::LimitFps,
-        Self::CustomCommand,
         Self::CropReencode,
     ];
     pub const MOVE: [Self; 3] = [Self::Copy, Self::PreserveFolders, Self::RenameOnConflict];
@@ -183,7 +181,6 @@ impl DialogOption {
             Self::FailIfBigger => "Fail if optimized file is bigger",
             Self::LimitSize => "Limit video size",
             Self::LimitFps => "Limit video fps",
-            Self::CustomCommand => "Use custom FFmpeg command",
             Self::CropReencode => "Re-encode video",
         }
     }
@@ -199,7 +196,6 @@ impl DialogOption {
             Self::OptimizeOverwrite => "optimize-overwrite",
             Self::LimitSize => "limit-size",
             Self::LimitFps => "limit-fps",
-            Self::CustomCommand => "custom-command",
             Self::CropReencode => "crop-reencode",
         }
     }
@@ -245,7 +241,6 @@ zelazo::ir::named_enum! {
         OptimizeMaxHeight => "optimize-max-height",
         OptimizeMaxFps => "optimize-max-fps",
         NoiseStrength => "noise-strength",
-        CustomFfmpeg => "custom-ffmpeg",
         ExcludedCodecs => "excluded-codecs",
     }
 }
@@ -256,7 +251,7 @@ impl TextField {
         match self {
             Self::ExcludedCodecs => "h265,hevc,av1,vp9".to_owned(),
             Self::ExcludedItems => czkawka_core::common::items::DEFAULT_EXCLUDED_ITEMS.to_owned(),
-            Self::AllowedExtensions | Self::ExcludedExtensions | Self::CustomFfmpeg => String::new(),
+            Self::AllowedExtensions | Self::ExcludedExtensions => String::new(),
             Self::MinimumSize => "16".to_owned(),
             Self::MaximumSize => i64::MAX.to_string(),
             Self::HashMinimum | Self::PrehashMinimum => "256".to_owned(),

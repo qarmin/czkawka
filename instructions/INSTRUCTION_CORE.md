@@ -529,7 +529,7 @@ Identifies videos that are candidates for optimization. Two modes:
 
 **Crop mode** - analyzes video frames to detect black bars (letterbox/pillarbox) or static edge content. Reports the optimal crop rectangle for each video. With `-F`/`fix_items`, the tool applies the crop with ffmpeg.
 
-Optional features: noise reduction (`hqdn3d`), hardware-accelerated encoding, custom ffmpeg command override, thumbnail generation.
+Optional features: noise reduction (`hqdn3d`), hardware-accelerated encoding (needs the `ffmpeg` program), thumbnail generation.
 
 **Integration:**
 

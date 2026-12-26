@@ -11,9 +11,9 @@ use std::{
     time::Duration,
 };
 
-use rusty_chromaprint::Configuration;
+use audia::fingerprint::Fingerprint;
 use serde::{Deserialize, Serialize};
-use similario_core::VideoSignature;
+use vidia::similar::Signature;
 
 use crate::common::{model::FileEntry, tool_data::CommonToolData, traits::ResultEntry};
 
@@ -53,7 +53,7 @@ pub struct VideosEntry {
     pub path: PathBuf,
     pub size: u64,
     pub modified_date: u64,
-    pub signature: Option<VideoSignature>,
+    pub signature: Option<Signature>,
     pub error: String,
 
     // Properties extracted from video
@@ -75,7 +75,7 @@ pub struct VideoAudioEntry {
     pub path: PathBuf,
     pub size: u64,
     pub modified_date: u64,
-    pub fingerprint: Vec<u32>,
+    pub fingerprint: Fingerprint,
     pub audio_duration_seconds: u32,
 }
 
@@ -127,7 +127,7 @@ impl FileEntry {
             size: self.size,
             path: self.path,
             modified_date: self.modified_date,
-            fingerprint: Vec::new(),
+            fingerprint: Fingerprint::default(),
             audio_duration_seconds: 0,
         }
     }
@@ -221,7 +221,6 @@ pub struct SimilarVideos {
     /// Entries for the audio fingerprint pass, keyed by path string.
     pub(crate) audio_to_check: BTreeMap<String, VideoAudioEntry>,
     pub(crate) params: SimilarVideosParameters,
-    pub(crate) audio_config: Configuration,
 }
 
 #[derive(Default, Clone, Copy)]

@@ -8,7 +8,6 @@ use std::{
     },
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use bincode::Options;
 use crossbeam_channel::Sender;
 use log::{debug, error};
@@ -23,6 +22,7 @@ use crate::{
             CACHE_VIDEO_OPTIMIZE_VERSION, CACHE_VIDEO_VERSION, CLEANING_TIMESTAMPS_FILE, MEMORY_LIMIT,
         },
         config_cache_path::get_config_cache_path,
+        scope_timer::ScopeTimer,
         traits::ResultEntry,
     },
     tools::{

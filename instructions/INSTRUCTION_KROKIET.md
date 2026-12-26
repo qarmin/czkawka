@@ -334,7 +334,7 @@ When Crop:
 When Transcode:
 - Excluded codecs - codecs to skip (default: `h265,hevc,av1,vp9`; Reset button available)
 
-Use the **Optimize** button to process checked videos. For transcoding the popup offers the codec (default h265), a hardware encoder (Nvenc, Vaapi, Qsv, VideoToolbox, Amf), CRF (default 23), noise reduction, fail-if-bigger, overwrite, size limit (1920x1920) and fps limit (60) and a custom ffmpeg command. Requires ffmpeg.
+Use the **Optimize** button to process checked videos. For transcoding the popup offers the codec (default h265), a hardware encoder (Nvenc, Vaapi, Qsv, VideoToolbox, Amf), CRF (default 23), noise reduction, fail-if-bigger, overwrite, size limit (1920x1920) and fps limit (60). The `ffmpeg` program is needed only for a hardware encoder.
 
 ### Disk Usage
 

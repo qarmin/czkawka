@@ -1,10 +1,10 @@
-use krokiet::widgets::table_drag::ResizeStep;
 use krokiet::{
     Bottom, Krokiet, Msg, Popup, Screen,
     data::Tool,
     harness,
     options::{General, Pick, Selector, SubCheck, Switch},
     run, still,
+    widgets::table_drag::ResizeStep,
 };
 
 /// Steps the application's clock tick by tick: each stage of the made-up scan schedules the next from its own time.

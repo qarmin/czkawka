@@ -3,11 +3,6 @@
 
 use std::sync::Arc;
 
-use crate::widgets::{
-    controls::{colored_icon, field_look, fixed, focus_line, style, text, with_clear_button},
-    icons::Icon,
-    tokens,
-};
 use czkawka_core::tools::{
     disk_usage::category::FileCategory,
     file_search::{
@@ -34,6 +29,11 @@ use crate::{
     file_search_job::{self as job, Computed},
     reaper::Handoff,
     results,
+    widgets::{
+        controls::{colored_icon, field_look, fixed, focus_line, style, text, with_clear_button},
+        icons::Icon,
+        tokens,
+    },
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

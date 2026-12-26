@@ -1,10 +1,5 @@
 //! The table and the dialog frame of the widget gallery, laid out like the Tables page of Krokiet's gallery.
 
-use crate::widgets::{
-    controls::{accent_button, accent_button_disabled, text},
-    navigation::Navigation,
-    table::{self, Table, TableMsgs},
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -18,6 +13,11 @@ use crate::{
     confirm::dialog_box_suffixed,
     data::Row,
     gallery::{NAME_WIDTH, ROW_GAP, cell, flow, label},
+    widgets::{
+        controls::{accent_button, accent_button_disabled, text},
+        navigation::Navigation,
+        table::{self, Table, TableMsgs},
+    },
 };
 
 const TABLE_SIZE: (f32, f32) = (460.0, 140.0);

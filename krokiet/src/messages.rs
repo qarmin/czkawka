@@ -1,7 +1,6 @@
 //! The messages panel: the log of the last scan, read-only as Krokiet's `TextEdit`, so it can be selected and
 //! copied but not edited.
 
-use crate::widgets::tokens;
 use zelazo::{
     app::{Element, Task, ViewCx},
     ir::tokens::{radius, typography},
@@ -9,7 +8,7 @@ use zelazo::{
     widgets::{EditorInput, apply_read_only_input, code_editor},
 };
 
-use crate::{Krokiet, Msg};
+use crate::{Krokiet, Msg, widgets::tokens};
 
 const KEY: &str = "messages";
 

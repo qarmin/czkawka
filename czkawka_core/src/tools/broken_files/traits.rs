@@ -4,7 +4,6 @@ use std::{
     time::Instant,
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 
 use crate::{
@@ -15,10 +14,10 @@ use crate::{
             TAR_FILES_EXTENSIONS, TOML_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS, XML_FILES_EXTENSIONS,
             XZ_FILES_EXTENSIONS, YAML_FILES_EXTENSIONS, ZIP_FILES_EXTENSIONS, ZST_FILES_EXTENSIONS,
         },
-        ffmpeg_utils::ensure_ffmpeg_programs_available,
         image_extensions::BROKEN_IMAGE_FILES_EXTENSIONS,
         model::WorkContinueStatus,
         progress_data::ProgressData,
+        scope_timer::ScopeTimer,
         tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
         traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
     },
@@ -34,13 +33,6 @@ impl Search for BrokenFiles {
         let start_time = Instant::now();
 
         let () = (|| {
-            let video_types = CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
-            if self.params.checked_types.intersects(video_types)
-                && !ensure_ffmpeg_programs_available(&mut self.common_data.text_messages)
-            {
-                return;
-            }
-
             let simple_mappings: &[(CheckedTypes, &[&str])] = &[
                 (CheckedTypes::PDF, PDF_FILES_EXTENSIONS),
                 (CheckedTypes::AUDIO, AUDIO_FILES_CONTENT_EXTENSIONS),
@@ -75,7 +67,11 @@ impl Search for BrokenFiles {
                 extensions.extend_from_slice(SVG_FILES_EXTENSIONS);
             }
 
-            if self.get_params().checked_types.intersects(video_types) {
+            if self
+                .get_params()
+                .checked_types
+                .intersects(CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG)
+            {
                 extensions.extend_from_slice(VIDEO_FILES_EXTENSIONS);
             }
 

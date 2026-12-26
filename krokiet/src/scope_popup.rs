@@ -1,15 +1,6 @@
 //! The Scan scope window of a tool and the small questions around the scan scope sets (their name, their deletion), as
 //! The scan scope, folder set name and action confirmation popups.
 
-use crate::widgets::{
-    controls::{
-        accent_button, accent_button_disabled, destructive_button, dialog_button, field_look, fixed, focus_line, style,
-        text,
-    },
-    i18n::fl,
-    icons::{Icon, source},
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -26,6 +17,15 @@ use crate::{
     options::{Combo, TextField},
     scope::{FieldState, ScopeField, field_applies, field_state, tool_defaults},
     scope_ui::{NameAction, ScopeMsg},
+    widgets::{
+        controls::{
+            accent_button, accent_button_disabled, destructive_button, dialog_button, field_look, fixed, focus_line,
+            style, text,
+        },
+        i18n::fl,
+        icons::{Icon, source},
+        tokens,
+    },
 };
 
 const MAX_WIDTH: f32 = 720.0;

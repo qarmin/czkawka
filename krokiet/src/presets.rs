@@ -3,11 +3,6 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::widgets::{
-    controls::{dialog_button, field_look, focus_line, style, text, with_clear_button},
-    i18n::fl,
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -22,6 +17,11 @@ use crate::{
     options::{Combo, Switch, TextField},
     preset_list::PresetListMsg,
     settings::{ITEM, LABEL_WIDTH, SettingsState, dotted, label_cell, row},
+    widgets::{
+        controls::{dialog_button, field_look, focus_line, style, text, with_clear_button},
+        i18n::fl,
+        tokens,
+    },
 };
 
 /// The names of the presets as the user left them, the name being edited, and what Save put in each preset.

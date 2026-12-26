@@ -1,9 +1,5 @@
 //! The about screen: the logo with the name, the version, the author, two lines of motto and six link buttons.
 
-use crate::widgets::{
-    controls::{button, fixed, text},
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -12,7 +8,13 @@ use zelazo::{
     },
 };
 
-use crate::{Msg, Popup, VERSION};
+use crate::{
+    Msg, Popup, VERSION,
+    widgets::{
+        controls::{button, fixed, text},
+        tokens,
+    },
+};
 
 const OTHER_APPS: &str = "Other Apps";
 const DIAGNOSTIC: &str = "Diagnostic Info";

@@ -2,7 +2,6 @@
 
 use std::path::Path;
 
-use crate::widgets::i18n::fl;
 use czkawka_core::common::fs_ops::{
     make_file_symlink, make_hard_link, remove_folder_if_contains_only_empty_folders, remove_single_file,
     remove_single_folder,
@@ -10,6 +9,7 @@ use czkawka_core::common::fs_ops::{
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
 use super::action_run::ActionRun;
+use crate::widgets::i18n::fl;
 
 fn already_exists(target: &Path) -> String {
     let file = target.display().to_string();
@@ -486,12 +486,9 @@ pub struct Encoding {
     pub noise_strength: u32,
     pub max_size: (u32, u32),
     pub max_fps: u32,
-    pub custom_command: Option<String>,
 }
 
-/// Re-encodes each video with ffmpeg on the processor, as Krokiet's Optimize does.
-/// Re-encodes each video (path and the codec it has now); one that has the target codec already is skipped as done,
-/// unless a custom command is set.
+/// Re-encodes each video (path and the codec it has now); one that has the target codec already is skipped as done.
 pub fn optimize(videos: Vec<(String, String)>, encoding: Encoding, run: &ActionRun) -> Outcome {
     use czkawka_core::tools::video_optimizer::{VideoTranscodeFixParams, core::process_video};
     let params = VideoTranscodeFixParams {
@@ -504,12 +501,10 @@ pub fn optimize(videos: Vec<(String, String)>, encoding: Encoding, run: &ActionR
         max_fps: encoding.limit_fps.then_some(encoding.max_fps),
         noise_reduction: encoding.noise_reduction,
         noise_reduction_strength: encoding.noise_strength,
-        custom_ffmpeg_command: encoding.custom_command,
     };
     let target = encoding.codec.as_ffprobe_codec_name();
-    let skip_same = params.custom_ffmpeg_command.is_none();
     in_sequence(videos, run, |(path, codec)| {
-        if skip_same && codec == target {
+        if codec == target {
             return Ok(path);
         }
         let size = std::fs::metadata(&path).map_or(0, |meta| meta.len());
@@ -530,7 +525,7 @@ pub fn crop(
     use czkawka_core::tools::video_optimizer::{
         VideoCropSingleFixParams, VideoCroppingMechanism, core::fix_video_crop,
     };
-    in_sequence(jobs, run, |(path, codec, crop)| {
+    in_sequence(jobs, run, |(path, _codec, crop)| {
         let params = VideoCropSingleFixParams {
             overwrite_original: overwrite,
             target_codec: reencode.map(|(codec, _)| codec),
@@ -542,6 +537,6 @@ pub fn crop(
                 VideoCroppingMechanism::BlackBars
             },
         };
-        fix_video_crop(std::path::Path::new(&path), &params, run.stop_flag(), &codec).map(|()| path)
+        fix_video_crop(std::path::Path::new(&path), &params, run.stop_flag()).map(|()| path)
     })
 }

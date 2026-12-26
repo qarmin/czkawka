@@ -1,7 +1,6 @@
 //! Krokiet's popups: the menus of the Select and Sort buttons (a column of grey buttons above the button), the
 //! confirmation dialog of Delete and Trash, and the context menu of a result row.
 
-use crate::widgets::menu::{self, context_item, item, menu};
 use zelazo::{
     app::{Element, Task, ViewCx},
     ir::tokens::typography,
@@ -10,6 +9,7 @@ use zelazo::{
 use crate::{
     Msg,
     selection::{self, SelectMode, SortMode},
+    widgets::menu::{self, context_item, item, menu},
 };
 
 const CUSTOM_LABEL: &str = "Custom Select/Unselect";

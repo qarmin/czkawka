@@ -220,9 +220,6 @@ impl Krokiet {
                         self.settings.number(TextField::OptimizeMaxHeight).unwrap_or(1920),
                     ),
                     max_fps: self.settings.number(TextField::OptimizeMaxFps).unwrap_or(60),
-                    custom_command: on(DialogOption::CustomCommand)
-                        .then(|| self.settings.text(TextField::CustomFfmpeg).trim().to_owned())
-                        .filter(|command| !command.is_empty()),
                 }));
             }
             Popup::Clean => {

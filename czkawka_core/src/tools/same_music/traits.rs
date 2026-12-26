@@ -4,7 +4,6 @@ use std::{
     time::Instant,
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 
 use crate::{
@@ -12,6 +11,7 @@ use crate::{
         consts::{AUDIO_FILES_CONTENT_EXTENSIONS, AUDIO_FILES_TAGS_EXTENSIONS},
         model::{CheckingMethod, WorkContinueStatus},
         progress_data::ProgressData,
+        scope_timer::ScopeTimer,
         tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
         traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
     },

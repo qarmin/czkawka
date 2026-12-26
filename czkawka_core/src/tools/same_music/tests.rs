@@ -76,10 +76,10 @@ fn test_same_music_by_content_medium_similarity() {
     let info = finder.get_information();
     let duplicates = finder.get_duplicated_music_entries();
 
-    assert_eq!(info.number_of_duplicates, 2);
+    assert_eq!(info.number_of_duplicates, 3);
     assert_eq!(info.number_of_groups, 1);
     assert_eq!(duplicates.len(), 1);
-    assert_eq!(duplicates.iter().map(std::vec::Vec::len).sum::<usize>(), 3);
+    assert_eq!(duplicates.iter().map(std::vec::Vec::len).sum::<usize>(), 4);
 }
 
 #[test]
@@ -343,7 +343,7 @@ fn test_same_music_reference_mode_deletes_only_non_reference() {
         size: 3,
         path: path.to_path_buf(),
         modified_date: 0,
-        fingerprint: Vec::new(),
+        fingerprint: audia::fingerprint::Fingerprint::default(),
         track_title: String::new(),
         track_artist: String::new(),
         year: String::new(),
@@ -378,7 +378,7 @@ fn bare_entry(name: &str, length: u32) -> crate::tools::same_music::MusicEntry {
         size: 1,
         path: PathBuf::from(name),
         modified_date: 0,
-        fingerprint: Vec::new(),
+        fingerprint: audia::fingerprint::Fingerprint::default(),
         track_title: String::new(),
         track_artist: String::new(),
         year: String::new(),

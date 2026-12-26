@@ -4,7 +4,6 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use log::{debug, info};
 use rayon::prelude::*;
@@ -17,6 +16,7 @@ use crate::{
         model::{ToolType, WorkContinueStatus},
         progress_data::{ProgressData, ToolStage, VideoOptimizerStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        scope_timer::ScopeTimer,
         tool_data::CommonToolData,
         video_utils::{VIDEO_THUMBNAILS_SUBFOLDER, generate_thumbnail},
     },
@@ -28,6 +28,7 @@ use crate::{
 
 mod video_converter;
 mod video_cropper;
+mod video_transcoder;
 
 pub use video_converter::process_video;
 pub use video_cropper::fix_video_crop;
@@ -511,7 +512,7 @@ impl VideoOptimizer {
                             crop_mechanism: video_crop_params.crop_mechanism,
                         };
 
-                        match fix_video_crop(&entry.path, &entry_crop_params, stop_flag, &entry.codec) {
+                        match fix_video_crop(&entry.path, &entry_crop_params, stop_flag) {
                             Ok(()) => Some(None),
                             Err(e) => Some(Some(flc!(
                                 "core_failed_to_crop_video",

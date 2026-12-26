@@ -1,4 +1,3 @@
-use crate::widgets::icons;
 use czkawka_core::common::basic_gui_cli::process_cli_args;
 use zelazo::{
     app::App,
@@ -17,6 +16,7 @@ use crate::{
     options::{General, Switch},
     states::State,
     theme,
+    widgets::icons,
 };
 
 pub const USAGE: &str = "usage:

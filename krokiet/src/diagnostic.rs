@@ -1,10 +1,6 @@
 //! The Diagnostic Info popup of the About page: the version line, whether ffmpeg and ffprobe can be started, a
 //! refresh of those probes and a test that decodes a chosen picture, as in Krokiet.
 
-use crate::widgets::{
-    controls::{std_button, style, text, text_line},
-    tokens,
-};
 use czkawka_core::common::{build_runtime_info::BuildRuntimeInfo, image::load_image_from_path};
 use zelazo::{
     app::{Element, Key, Task},
@@ -14,7 +10,14 @@ use zelazo::{
     },
 };
 
-use crate::{DataSource, Krokiet, Msg, Popup, backend, confirm::scrim};
+use crate::{
+    DataSource, Krokiet, Msg, Popup, backend,
+    confirm::scrim,
+    widgets::{
+        controls::{std_button, style, text, text_line},
+        tokens,
+    },
+};
 
 const SIZE: (f32, f32) = (640.0, 440.0);
 const APP: &str = "Krokiet";

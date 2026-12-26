@@ -7,6 +7,7 @@ use std::{
 
 use log::{error, warn};
 
+use super::video_transcoder::{TranscodeResult, run_transcode, transcode_params_to_options};
 use crate::{
     common::{ffmpeg_utils::find_vaapi_device, process_utils::run_command_interruptible, video_utils::VideoMetadata},
     flc,
@@ -67,10 +68,28 @@ pub fn process_video(
 ) -> Result<(), String> {
     let temp_output = Path::new(video_path).with_extension("czkawka_optimized.mp4");
 
-    if let Some(ref cmd) = params.custom_ffmpeg_command {
-        run_custom_command(cmd, video_path, &temp_output, stop_flag)?;
+    let hardware_encoder_name = match params.hardware_encoder {
+        HardwareEncoder::None => None,
+        hw => hw.encoder_name_for_codec(params.codec),
+    };
+    if params.hardware_encoder != HardwareEncoder::None && hardware_encoder_name.is_none() {
+        warn!(
+            "Hardware encoder '{}' does not support codec '{}', falling back to software encoder",
+            params.hardware_encoder.as_config_name(),
+            params.codec.as_ffprobe_codec_name()
+        );
+    }
+
+    if let Some(encoder_name) = hardware_encoder_name {
+        run_hardware_command(params, encoder_name, video_path, &temp_output, stop_flag)?;
     } else {
-        run_standard_command(params, video_path, &temp_output, stop_flag)?;
+        let options = transcode_params_to_options(params, stop_flag);
+        match run_transcode(Path::new(video_path), &temp_output, &options)? {
+            TranscodeResult::Written => {}
+            TranscodeResult::NotSmaller => {
+                return Err(flc!("core_optimized_video_not_smaller", file = video_path));
+            }
+        }
     }
 
     let metadata = fs::metadata(&temp_output).map_err(|e| {
@@ -109,49 +128,26 @@ pub fn process_video(
     Ok(())
 }
 
-fn run_standard_command(
+fn run_hardware_command(
     params: &VideoTranscodeFixParams,
+    encoder_name: &str,
     video_path: &str,
     temp_output: &Path,
     stop_flag: &Arc<AtomicBool>,
 ) -> Result<(), String> {
     let mut command = Command::new("ffmpeg");
-
-    // Determine whether to use a hardware encoder or the software codec.
     let hw = params.hardware_encoder;
-    let hw_encoder_name = if hw == HardwareEncoder::None {
-        None
-    } else {
-        hw.encoder_name_for_codec(params.codec)
-    };
-
-    if hw != HardwareEncoder::None && hw_encoder_name.is_none() {
-        warn!(
-            "Hardware encoder '{}' does not support codec '{}', falling back to software encoder",
-            hw.as_config_name(),
-            params.codec.as_ffprobe_codec_name()
-        );
-    }
 
     // VAAPI requires the render device to be declared before the input file.
-    let using_vaapi = hw == HardwareEncoder::Vaapi && hw_encoder_name.is_some();
+    let using_vaapi = hw == HardwareEncoder::Vaapi;
     if using_vaapi {
         let device = find_vaapi_device().ok_or_else(|| "No VAAPI render device found in /dev/dri/".to_string())?;
         command.arg("-vaapi_device").arg(device);
     }
 
     command.arg("-i").arg(video_path).arg("-nostdin");
-
-    if let Some(hw_name) = hw_encoder_name {
-        command.arg("-c:v").arg(hw_name);
-        command.args(hw.quality_args(params.quality));
-    } else {
-        command
-            .arg("-c:v")
-            .arg(params.codec.as_str())
-            .arg("-crf")
-            .arg(params.quality.to_string());
-    }
+    command.arg("-c:v").arg(encoder_name);
+    command.args(hw.quality_args(params.quality));
 
     let mut filters: Vec<String> = Vec::new();
 
@@ -195,42 +191,7 @@ fn run_standard_command(
 
     command.arg("-c:a").arg("copy").arg("-y").arg(temp_output);
 
-    let codec_label = hw_encoder_name.unwrap_or_else(|| params.codec.as_ffprobe_codec_name());
-    run_ffmpeg_command(command, video_path, codec_label, stop_flag, temp_output)
-}
-
-fn run_custom_command(
-    cmd: &str,
-    video_path: &str,
-    temp_output: &Path,
-    stop_flag: &Arc<AtomicBool>,
-) -> Result<(), String> {
-    if !cmd.split_whitespace().any(|t| t == "{PATH}") {
-        return Err(flc!("core_custom_command_missing_path_placeholder"));
-    }
-
-    let args: Vec<String> = cmd
-        .split_whitespace()
-        .map(|t| {
-            if t == "{PATH}" {
-                video_path.to_string()
-            } else {
-                t.to_string()
-            }
-        })
-        .collect();
-
-    let Some(first_arg) = args.first() else {
-        return Err(flc!("core_custom_command_empty"));
-    };
-    let Some(next_args) = args.get(1..) else {
-        return Err(flc!("core_custom_command_empty"));
-    };
-
-    let mut command = Command::new(first_arg);
-    command.args(next_args).arg("-y").arg(temp_output);
-
-    run_ffmpeg_command(command, video_path, "custom", stop_flag, temp_output)
+    run_ffmpeg_command(command, video_path, encoder_name, stop_flag, temp_output)
 }
 
 fn run_ffmpeg_command(

@@ -893,7 +893,7 @@ pub struct TranscodeArgs {
         default_value = "none",
         value_parser = parse_noise_reduction,
         help = "Noise reduction method (none, hqdn3d)",
-        long_help = "Noise reduction filter to apply during transcoding.\nnone - disabled\nhqdn3d - general-purpose temporal/spatial denoiser; higher strength = more aggressive noise removal"
+        long_help = "Noise reduction filter to apply during transcoding.\nnone - disabled\nhqdn3d - temporal/spatial denoiser; higher strength = more aggressive noise removal"
     )]
     pub noise_reduction: NoiseReductionMethod,
     #[clap(
@@ -904,12 +904,6 @@ pub struct TranscodeArgs {
         long_help = "Strength of the noise reduction filter (1-10). Higher values remove more noise but may soften fine details. Only used when --noise-reduction is not 'none'."
     )]
     pub noise_reduction_strength: u32,
-    #[clap(
-        long,
-        help = "Custom ffmpeg command",
-        long_help = "Custom ffmpeg command-line arguments to pass to ffmpeg during transcoding. When set, most other encoding options are ignored."
-    )]
-    pub custom_ffmpeg_command: Option<String>,
 }
 
 #[derive(Debug, clap::Args)]

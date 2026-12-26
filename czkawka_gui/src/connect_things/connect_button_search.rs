@@ -8,11 +8,10 @@ use std::{
 };
 
 use crossbeam_channel::Sender;
-use czkawka_core::common::scope_timer::ScopeTimer;
 use czkawka_core::{
     common::{
-        consts::DEFAULT_THREAD_SIZE, model::CheckingMethod, progress_data::ProgressData, tool_data::CommonData,
-        traits::Search,
+        consts::DEFAULT_THREAD_SIZE, model::CheckingMethod, progress_data::ProgressData, scope_timer::ScopeTimer,
+        tool_data::CommonData, traits::Search,
     },
     tools::{
         bad_extensions::{BadExtensions, BadExtensionsParameters},

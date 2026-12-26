@@ -4,7 +4,6 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use image_hasher::{FilterType, HashAlg, HasherConfig};
 use indexmap::{IndexMap, IndexSet};
@@ -22,6 +21,7 @@ use crate::{
         model::{ToolType, WorkContinueStatus},
         progress_data::{ProgressData, SimilarImagesStage, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        scope_timer::ScopeTimer,
         tool_data::{CommonData, CommonToolData},
     },
     flc,

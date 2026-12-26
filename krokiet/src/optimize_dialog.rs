@@ -1,11 +1,6 @@
 //! The dialogs of the Video Optimizer's two modes: Re-encode videos (Transcode) with the encoder, quality, noise
-//! reduction, size and fps limits and the custom ffmpeg command, and Crop videos with the optional re-encode.
+//! reduction, size and fps limits, and Crop videos with the optional re-encode.
 
-use crate::widgets::{
-    controls::{accent_button, dialog_button, fixed, text},
-    slider::slider_enabled,
-};
-use czkawka_core::tools::video_optimizer::{NoiseReductionMethod, VideoCodec};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -21,6 +16,10 @@ use crate::{
     settings::{disabled_combo_box, hint, row, sized_combo_box},
     settings_sections::field,
     tool_settings::value_box,
+    widgets::{
+        controls::{accent_button, fixed, text},
+        slider::slider_enabled,
+    },
 };
 
 const WIDTH: f32 = 460.0;
@@ -45,15 +44,9 @@ const HINT_INSET: f32 = 0.0;
 const OPTIONS_SHIFT: f32 = 5.0;
 const ROW_SPACING: f32 = 8.0;
 const COMBO_HEIGHT: f32 = 32.0;
-const CUSTOM_COMMAND_HINT: &str = "Command with {PATH} for input file. Output path is appended automatically.";
 const CRF_HINT: &str = "Lower value = better quality. 0 is nearly lossless, 51 is worst. Recommended: 18-28.";
 const NOISE_HINT: &str = "Noise reduction may significantly increase encoding time.";
 const NOISE_STRENGTH_HINT: &str = "1 = minimal, 10 = maximum noise reduction.";
-/// The libraries ffmpeg encodes each codec of [`Combo::VideoCodec`] with.
-const DEFAULT_QUALITY: u32 = 23;
-const DEFAULT_NOISE_STRENGTH: u32 = 5;
-const DEFAULT_MAX_SIZE: u32 = 1920;
-const DEFAULT_MAX_FPS: u32 = 60;
 
 pub fn view(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
     let crop = app.settings.pick(Combo::OptimizerMode, [true, false]) == Some(true);
@@ -355,123 +348,5 @@ fn reencode_lines(app: &Krokiet, cx: &ViewCx) -> Vec<Element<Msg>> {
         TextField::OptimizeMaxFps,
         on(DialogOption::LimitFps),
     ));
-    lines.push(option_row(app, DialogOption::CustomCommand));
-    if on(DialogOption::CustomCommand) {
-        lines.push(hint_line("optimize-custom-hint", CUSTOM_COMMAND_HINT));
-        lines.push(field(cx, settings, TextField::CustomFfmpeg, true));
-        lines.push(dialog_button(
-            "optimize-template",
-            None,
-            "Generate template",
-            true,
-            Msg::SettingText(TextField::CustomFfmpeg, template(app)),
-        ));
-    }
     lines
-}
-
-/// An ffmpeg command that does what the encoder settings above it say, to edit.
-fn template(app: &Krokiet) -> String {
-    let settings = &app.settings;
-    let on = |option| settings.is_on(Switch::Dialog(option));
-    let codec = settings
-        .pick(
-            Combo::VideoCodec,
-            [VideoCodec::H265, VideoCodec::H264, VideoCodec::Vp9, VideoCodec::Av1],
-        )
-        .unwrap_or(VideoCodec::H265);
-    let noise = match settings.pick(Combo::NoiseReduction, [false, true]) {
-        Some(true) => NoiseReductionMethod::Hqdn3d,
-        _ => NoiseReductionMethod::None,
-    };
-    let limits = TemplateLimits {
-        size: on(DialogOption::LimitSize).then(|| {
-            (
-                settings.number(TextField::OptimizeMaxWidth).unwrap_or(DEFAULT_MAX_SIZE),
-                settings
-                    .number(TextField::OptimizeMaxHeight)
-                    .unwrap_or(DEFAULT_MAX_SIZE),
-            )
-        }),
-        fps: on(DialogOption::LimitFps).then(|| settings.number(TextField::OptimizeMaxFps).unwrap_or(DEFAULT_MAX_FPS)),
-    };
-    ffmpeg_template(
-        codec,
-        settings.number(TextField::VideoQuality).unwrap_or(DEFAULT_QUALITY),
-        &noise,
-        settings
-            .number(TextField::NoiseStrength)
-            .unwrap_or(DEFAULT_NOISE_STRENGTH),
-        &limits,
-    )
-}
-
-struct TemplateLimits {
-    size: Option<(u32, u32)>,
-    fps: Option<u32>,
-}
-
-fn ffmpeg_template(
-    codec: VideoCodec,
-    quality: u32,
-    noise: &NoiseReductionMethod,
-    strength: u32,
-    limits: &TemplateLimits,
-) -> String {
-    let mut parts = vec![
-        "ffmpeg".to_owned(),
-        "-i".into(),
-        "{PATH}".into(),
-        "-nostdin".into(),
-        "-c:v".into(),
-        codec.as_str().into(),
-        "-crf".into(),
-        quality.to_string(),
-    ];
-    let mut filters = Vec::new();
-    if let Some((width, height)) = limits.size {
-        filters.push(format!(
-            "scale='min({width},iw):min({height},ih):force_original_aspect_ratio=decrease'"
-        ));
-    }
-    filters.extend(noise.to_ffmpeg_filter(strength));
-    if let Some(fps) = limits.fps {
-        filters.push(format!("fps={fps}"));
-    }
-    if !filters.is_empty() {
-        parts.extend(["-vf".into(), filters.join(",")]);
-    }
-    parts.extend(["-c:a".into(), "copy".into()]);
-    parts.join(" ")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_template_carries_noise_size_and_fps_filters_in_krokiets_order() {
-        let plain = ffmpeg_template(
-            VideoCodec::H265,
-            23,
-            &NoiseReductionMethod::None,
-            5,
-            &TemplateLimits { size: None, fps: None },
-        );
-        assert_eq!(plain, "ffmpeg -i {PATH} -nostdin -c:v libx265 -crf 23 -c:a copy");
-        let full = ffmpeg_template(
-            VideoCodec::Av1,
-            30,
-            &NoiseReductionMethod::Hqdn3d,
-            5,
-            &TemplateLimits {
-                size: Some((1280, 720)),
-                fps: Some(30),
-            },
-        );
-        assert_eq!(
-            full,
-            "ffmpeg -i {PATH} -nostdin -c:v libsvtav1 -crf 30 -vf scale='min(1280,iw):min(720,ih):force_original_aspect_ratio=decrease',hqdn3d=4.0:3.0:6.0:4.5,fps=30 -c:a copy"
-        );
-    }
 }

@@ -12,7 +12,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-pub use self::encoding::{HardwareEncoder, NoiseReductionMethod, VideoCodec};
+pub use self::encoding::{HardwareEncoder, NoiseReductionMethod, VideoCodec, quality_from_crf};
 use crate::{
     common::{model::FileEntry, tool_data::CommonToolData, traits::ResultEntry},
     flc,
@@ -58,7 +58,6 @@ pub struct VideoTranscodeFixParams {
     pub max_fps: Option<u32>,
     pub noise_reduction: NoiseReductionMethod,
     pub noise_reduction_strength: u32,
-    pub custom_ffmpeg_command: Option<String>,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]

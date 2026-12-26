@@ -8,7 +8,6 @@ use std::{
     },
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use indexmap::IndexSet;
 use lofty::{
@@ -19,17 +18,17 @@ use lofty::{
 };
 use log::{debug, error};
 use rayon::prelude::*;
-use rusty_chromaprint::{Configuration, match_fingerprints};
 
 use crate::{
     common::{
-        audio_fingerprint::calc_fingerprint_and_duration,
+        audio_fingerprint::{calc_fingerprint_and_duration, matching_segments},
         cache::{CACHE_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path},
         create_crash_message,
         dir_traversal::{DirTraversalBuilder, DirTraversalResult},
         model::{CheckingMethod, ToolType, WorkContinueStatus},
         progress_data::{CacheLoadPhase, ProgressData, SameMusicMode, SameMusicStage, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        scope_timer::ScopeTimer,
         tool_data::CommonToolData,
         traits::ResultEntry,
     },
@@ -46,7 +45,6 @@ impl SameMusic {
             duplicated_music_entries: Vec::new(),
             music_to_check: Default::default(),
             duplicated_music_entries_referenced: Vec::new(),
-            hash_preset_config: Configuration::preset_test1(), // TODO allow to change this and move to parameters
             params,
         }
     }
@@ -170,8 +168,6 @@ impl SameMusic {
             non_cached_files_to_check.len(),
             non_cached_files_to_check.values().map(|e| e.size).sum::<u64>(),
         );
-        let configuration = &self.hash_preset_config;
-
         let non_cached_files_to_check = non_cached_files_to_check.into_iter().collect::<Vec<_>>();
 
         debug!("calculate_fingerprint - starting fingerprinting");
@@ -183,7 +179,7 @@ impl SameMusic {
                     return None;
                 }
 
-                let res = calc_fingerprint_and_duration(path, configuration, stop_flag);
+                let res = calc_fingerprint_and_duration(path, stop_flag);
                 progress_handler.increase_size(music_entry.size);
                 progress_handler.increase_items(1);
 
@@ -471,7 +467,6 @@ impl SameMusic {
     ) -> Option<Vec<Vec<MusicEntry>>> {
         let mut used_paths: IndexSet<String> = Default::default();
 
-        let configuration = &self.hash_preset_config;
         let minimum_segment_duration = self.params.minimum_segment_duration;
         let maximum_difference = self.params.maximum_difference;
 
@@ -495,16 +490,17 @@ impl SameMusic {
                     if used_paths.contains(&e_string) || e_string == f_string {
                         return None;
                     }
-                    let mut segments =
-                        match match_fingerprints(&f_entry.fingerprint, &e_entry.fingerprint, configuration) {
-                            Ok(segments) => segments,
-                            Err(e) => {
-                                return Some(Err(flc!("core_error_comparing_fingerprints", reason = e.to_string())));
-                            }
-                        };
-                    segments.retain(|s| {
-                        s.duration(configuration) > minimum_segment_duration && s.score <= maximum_difference
-                    });
+                    let segments = match matching_segments(
+                        &f_entry.fingerprint,
+                        &e_entry.fingerprint,
+                        minimum_segment_duration,
+                        maximum_difference,
+                    ) {
+                        Ok(segments) => segments,
+                        Err(e) => {
+                            return Some(Err(flc!("core_error_comparing_fingerprints", reason = e)));
+                        }
+                    };
                     if segments.is_empty() {
                         None
                     } else {
@@ -817,7 +813,7 @@ pub fn get_similar_music_cache_file(checking_tags: bool) -> String {
     if checking_tags {
         format!("cache_same_music_tags_{CACHE_VERSION}.bin")
     } else {
-        format!("cache_same_music_fingerprints_{CACHE_VERSION}.bin")
+        format!("cache_same_music_fingerprints_audia_{CACHE_VERSION}.bin")
     }
 }
 

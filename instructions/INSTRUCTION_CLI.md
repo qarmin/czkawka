@@ -528,7 +528,6 @@ Identifies videos using inefficient codecs.
 | `--quality` | 23 | Encoding quality (0-51; lower = better quality, larger file) |
 | `--noise-reduction` | `none` | `none` or `hqdn3d` (general-purpose denoiser) |
 | `--noise-reduction-strength` | 5 | Denoiser strength (1-10) |
-| `--custom-ffmpeg-command` | - | Custom ffmpeg arguments; overrides most encoding options |
 | `-t` / `--generate-thumbnails` | false | Generate thumbnail cache |
 | `-V` / `--thumbnail-percentage` | 10 | Frame position % for thumbnail (1-99) |
 | `-F` / `--fix-videos` | false | Actually transcode found videos |

@@ -711,7 +711,6 @@ fn optimize_re_encodes_a_video_with_ffmpeg() {
             noise_strength: 5,
             max_size: (1920, 1920),
             max_fps: 60,
-            custom_command: None,
         },
         &ActionRun::default(),
     );
@@ -735,7 +734,6 @@ fn optimize_skips_a_video_that_has_the_target_codec() {
         noise_strength: 5,
         max_size: (1920, 1920),
         max_fps: 60,
-        custom_command: None,
     };
     let name = "/nonexistent/clip.mp4".to_owned();
     let outcome = optimize(

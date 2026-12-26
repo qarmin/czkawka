@@ -18,6 +18,15 @@ impl VideoCodec {
         }
     }
 
+    pub const fn to_vidia(self) -> vidia::media::VideoCodec {
+        match self {
+            Self::H264 => vidia::media::VideoCodec::H264,
+            Self::H265 => vidia::media::VideoCodec::Hevc,
+            Self::Av1 => vidia::media::VideoCodec::Av1,
+            Self::Vp9 => vidia::media::VideoCodec::Vp9,
+        }
+    }
+
     pub const fn as_ffprobe_codec_name(self) -> &'static str {
         match self {
             Self::H264 => "h264",
@@ -183,4 +192,9 @@ impl std::str::FromStr for NoiseReductionMethod {
             _ => Err(format!("Unknown noise reduction method: {s}")),
         }
     }
+}
+
+/// The quality number of the optimizer is a quantiser of H.264 (the old CRF), which vidia turns into the same quality for every codec.
+pub fn quality_from_crf(crf: u32) -> vidia::encode::Quality {
+    vidia::encode::Quality::of_qp(f64::from(crf))
 }

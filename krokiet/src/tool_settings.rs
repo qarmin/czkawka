@@ -1,10 +1,6 @@
 //! The popup of a tool's own settings ("Subsettings - Duplicate Files"): rows of combo boxes, checkboxes and sliders
 //! in a dialog with an OK button; what each tool has is in `tool_options`.
 
-use crate::widgets::{
-    controls::{BUTTON_HEIGHT, accent_button, checkbox, dialog_button, style, text},
-    tokens,
-};
 use zelazo::{
     app::{Element, Key, ViewCx},
     ir::{
@@ -19,6 +15,10 @@ use crate::{
     options::{Combo, SubCheck, Switch},
     settings::{SettingsState, hint, row, sized_combo_box, slug},
     tool_options::{Item, View, items},
+    widgets::{
+        controls::{BUTTON_HEIGHT, accent_button, checkbox, dialog_button, style, text},
+        tokens,
+    },
 };
 
 const WIDTH: f32 = 518.0;

@@ -54,8 +54,6 @@ core_failed_to_spawn_command = Failed to spawn command: { $reason }
 core_failed_to_check_process_status = Failed to check process status: { $reason }
 core_failed_to_wait_for_process = Failed to wait for process: { $reason }
 core_failed_to_read_video_properties = Failed to read video properties: { $reason }
-core_failed_to_execute_ffmpeg = Failed to execute ffmpeg: { $reason }
-core_ffmpeg_failed_with_status = ffmpeg failed with status { $status }: { $stderr } (command: { $command })
 core_failed_to_load_image_frame = Failed to load image frame: { $reason }
 core_failed_to_extract_frame = Failed to extract frame at { $time } seconds from "{ $file }": { $reason }
 core_failed_to_save_thumbnail = Failed to save thumbnail for "{ $file }": { $reason }
@@ -77,6 +75,7 @@ core_video_width_exceeds_limit = Video width { $width } exceeds the limit of { $
 core_video_height_exceeds_limit = Video height { $height } exceeds the limit of { $limit }
 core_failed_to_process_video = Failed to process video file { $file }: { $reason }
 core_optimized_file_larger = Optimized file { $optimized } (size: { $new_size }) is not smaller than original { $original } (size: { $original_size })
+core_optimized_video_not_smaller = Optimized video of "{ $file }" would not be smaller than the original, so it was not written
 core_unknown_codec = Unknown codec: { $codec }
 core_invalid_video_optimizer_mode = Invalid video optimizer mode: '{ $mode }'. Allowed values: transcode, crop
 core_folder_does_not_exist = Folder does not exist: { $folder }
@@ -114,8 +113,6 @@ core_invalid_extension_contains_space = { $extension } is not a valid extension 
 core_invalid_extension_contains_dot = { $extension } is not a valid extension because it contains dot inside
 core_ffmpeg_unknown_encoder = Cannot encode { $file } using the { $encoder } encoder. The current FFmpeg build does not support this encoder. Use a different FFmpeg version with the required codec support or select another encoder.
 core_ffmpeg_error = FFmpeg error while processing { $file }, status code { $code }, reason { $reason }
-core_custom_command_missing_path_placeholder = Custom FFmpeg command must contain {"{PATH}"} as input file placeholder
-core_custom_command_empty = Custom FFmpeg command cannot be empty
 # Scan stage labels
 # Collecting / scanning files (the { $entries_checked } counter grows while the disk is walked)
 stage_collecting_files = Scanning { $entries_checked } file

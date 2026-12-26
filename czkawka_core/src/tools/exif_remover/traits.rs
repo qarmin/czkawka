@@ -4,7 +4,6 @@ use std::{
     time::Instant,
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use humansize::BINARY;
 
@@ -13,6 +12,7 @@ use crate::{
         consts::EXIF_FILES_EXTENSIONS,
         model::WorkContinueStatus,
         progress_data::ProgressData,
+        scope_timer::ScopeTimer,
         tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
         traits::{AllTraits, DebugPrint, DeletingItems, FixingItems, PrintResults, Search},
     },
