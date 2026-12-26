@@ -4,7 +4,7 @@ import { ColumnLayout, SortColumnMode } from "../globals/common.slint";
 import { TableHeaderLabel } from "table_header_label.slint";
 
 // Header row shared by the result tables: column widths in fixed and fill mode, resizing (Ctrl squeezes proportionally), locking with the middle button and sort requests.
-// Rows read the geometry through `cw`, `xs` and `list_view_width`.
+// Rows read the geometry through `cw`, `xs` and `list_view_width`, the list through `scroll_width`.
 export component TableHeader inherits Rectangle {
     in property <[string]> columns;
     in-out property <[length]> column_sizes;
@@ -26,14 +26,20 @@ export component TableHeader inherits Rectangle {
     property <int> unlocked_count: (1 < root.columns.length && !root.column_locked[1] ? 1 : 0) + (2 < root.columns.length && !root.column_locked[2] ? 1 : 0) + (3 < root.columns.length && !root.column_locked[3] ? 1 : 0) + (4 < root.columns.length && !root.column_locked[4] ? 1 : 0) + (5 < root.columns.length && !root.column_locked[5] ? 1 : 0) + (6 < root.columns.length && !root.column_locked[6] ? 1 : 0) + (7 < root.columns.length && !root.column_locked[7] ? 1 : 0) + (8 < root.columns.length && !root.column_locked[8] ? 1 : 0) + (9 < root.columns.length && !root.column_locked[9] ? 1 : 0) + (10 < root.columns.length && !root.column_locked[10] ? 1 : 0) + (11 < root.columns.length && !root.column_locked[11] ? 1 : 0) + (12 < root.columns.length && !root.column_locked[12] ? 1 : 0);
     property <length> flexible_pool: max(root.fill_width - root.selection_width - root.locked_px, root.unlocked_count * root.min_column);
     out property <length> list_view_width: root.fill_mode ? max(root.fill_width, root.selection_width + root.locked_px + root.flexible_pool) : max(root.fill_width, root.selection_width + root.column_sizes[1] + root.column_sizes[2] + root.column_sizes[3] + root.column_sizes[4] + root.column_sizes[5] + root.column_sizes[6] + root.column_sizes[7] + root.column_sizes[8] + root.column_sizes[9] + root.column_sizes[10] + root.column_sizes[11] + root.column_sizes[12]);
+    // Does not shrink while a column is dragged, because the list would scroll and move the column away from the mouse
+    out property <length> scroll_width: max(root.list_view_width, root.drag_base_width);
     property <float> scale: root.fill_mode && root.unlocked_weights > 0px ? root.flexible_pool / root.unlocked_weights : 1;
     out property <[length]> xs: [0px, root.cw(0), root.cw(0) + root.cw(1), root.cw(0) + root.cw(1) + root.cw(2), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6) + root.cw(7), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6) + root.cw(7) + root.cw(8), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6) + root.cw(7) + root.cw(8) + root.cw(9), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6) + root.cw(7) + root.cw(8) + root.cw(9) + root.cw(10), root.cw(0) + root.cw(1) + root.cw(2) + root.cw(3) + root.cw(4) + root.cw(5) + root.cw(6) + root.cw(7) + root.cw(8) + root.cw(9) + root.cw(10) + root.cw(11)];
     property <length> dd;
+    // Arrays are shared, not copied, so writing to `column_sizes` would change also `drag_base_sizes`
+    property <length> drag_base_size;
     property <[length]> drag_base_sizes;
     property <[length]> drag_base_weights;
     property <float> drag_scale: 1;
     property <ColumnLayout> layout_result;
     property <length> drag_start_x;
+    // Zero when no column is dragged
+    property <length> drag_base_width;
 
     public pure function cw(i: int) -> length {
         if (i == root.selection_column) {
@@ -45,7 +51,7 @@ export component TableHeader inherits Rectangle {
     function apply_drag(ci: int, mouse_x: length, ctrl: bool) {
         root.dd = mouse_x - root.drag_start_x;
         if (!root.fill_mode) {
-            root.column_sizes[ci] = max(root.min_column, root.drag_base_sizes[ci] + root.dd);
+            root.column_sizes[ci] = max(root.min_column, root.drag_base_size + root.dd);
         } else {
             root.layout_result = Callabler.drag_table_columns(root.drag_base_sizes, root.drag_base_weights, root.column_locked, root.drag_scale, root.columns.length, ci, root.dd, ctrl, root.min_column);
             root.column_sizes = root.layout_result.sizes;
@@ -117,12 +123,16 @@ export component TableHeader inherits Rectangle {
                 mouse-cursor: ew-resize;
                 pointer-event(event) => {
                     if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        root.drag_base_size = root.column_sizes[idx];
                         root.drag_base_sizes = root.column_sizes;
                         root.drag_base_weights = root.column_weights;
                         root.drag_scale = root.scale;
                         root.drag_start_x = self.absolute-position.x + self.mouse-x;
+                        root.drag_base_width = root.list_view_width;
                     } else if (event.kind == PointerEventKind.move && self.pressed) {
                         root.apply_drag(idx, self.absolute-position.x + self.mouse-x, event.modifiers.control);
+                    } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                        root.drag_base_width = 0px;
                     }
                 }
             }

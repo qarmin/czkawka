@@ -74,13 +74,15 @@ fn shrink_group(widths: &mut [f32], group: &[usize], shrink: f32) {
 }
 
 /// Converts the dragged pixel widths back to the stored form: locked columns keep pixels, the others become weights.
+#[expect(clippy::float_cmp, reason = "Widths of untouched columns are exact copies")]
 fn to_layout(base_sizes: &[f32], base_weights: &[f32], locked: &[bool], px: &[f32], scale: f32) -> ColumnLayout {
     let mut sizes = base_sizes.to_vec();
     let mut weights = base_weights.to_vec();
     for (idx, width) in px.iter().enumerate().take(sizes.len().min(weights.len())) {
         if locked.get(idx).copied().unwrap_or(false) {
             sizes[idx] = *width;
-        } else if scale > 0.0 {
+        } else if scale > 0.0 && *width != base_weights[idx] * scale {
+            // Dividing also the untouched ones would change them a little with every drag, because of rounding
             weights[idx] = *width / scale;
         }
     }
@@ -141,6 +143,19 @@ mod tests {
             drag(&BASE, &NONE_LOCKED, 1, 30.0, false),
             [35.0, 130.0, 70.0, 200.0, 100.0]
         );
+    }
+
+    #[test]
+    fn untouched_columns_keep_exactly_the_same_weights() {
+        let weights = [35.0, 80.0, 220.0, 350.0, 160.0];
+        for step in 1..1000 {
+            let scale = step as f32 / 300.0;
+            let base = weights.map(|weight| weight * scale);
+            let px = drag_divider(&base, &NONE_LOCKED, base.len(), 1, 5.0, false, 0.0);
+            let layout = to_layout(&weights, &weights, &NONE_LOCKED, &px, scale);
+            let after = layout.weights.iter().collect::<Vec<_>>();
+            assert_eq!(after[3..], weights[3..], "scale {scale}");
+        }
     }
 
     #[test]
