@@ -412,6 +412,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
     match mode {
         Mode::Serve(how) => cli::serve(Server::new(start()), how).map(|()| String::new()),
         Mode::Picture(path) => cli::picture(start(), &path),
+        Mode::Ask(request) => cli::ask(&request),
         Mode::Film(request) => cli::film_plain(start, &request),
         Mode::Explore(request) => cli::explore_shrinking(start, &request, cli::Data::Mock),
         Mode::Window { .. } => Err(CliError::Usage("choose --png FILE or one of --stdio, --mcp".to_owned())),

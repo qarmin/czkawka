@@ -257,6 +257,10 @@ pub fn view(state: &Diagnostic) -> Element<Msg> {
                     Element::container("diagnostic-header-runtime")
                         .layout(LayoutStyle {
                             size: Size {
+                                width: Dimension::Auto,
+                                height: Dimension::Auto,
+                            },
+                            min_size: Size {
                                 width: Dimension::Px(RUNTIME_WIDTH),
                                 height: Dimension::Auto,
                             },

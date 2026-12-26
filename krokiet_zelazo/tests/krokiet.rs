@@ -449,7 +449,6 @@ fn the_card_is_shown_over_every_part_of_the_treemap() {
                 area.y + area.height * row as f32 / steps as f32,
             );
             h.hover(point).unwrap();
-            h.hover((point.0 + 0.5, point.1)).unwrap();
             assert!(
                 h.rect("disk-hover").is_ok(),
                 "no card at {point:?} area {area:?} tile {:?}",

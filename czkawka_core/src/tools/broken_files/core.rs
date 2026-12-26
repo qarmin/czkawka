@@ -37,9 +37,12 @@ use crate::{
         tool_data::CommonToolData,
     },
     helpers::audio_checker,
-    tools::broken_files::{
-        BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes, CheckedTypesSingle, Info, TypeOfFile,
-        xml_encoding::xml_bytes_as_utf8,
+    tools::{
+        broken_files::{
+            BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes, CheckedTypesSingle, Info, TypeOfFile,
+            repair::assess_broken_entries, xml_encoding::xml_bytes_as_utf8,
+        },
+        file_repair::Repairability,
     },
 };
 
@@ -608,7 +611,9 @@ impl BrokenFiles {
 
         let progress_handler = prepare_thread_handler_common(
             progress_sender,
-            ToolStage::BrokenFilesChecking,
+            ToolStage::BrokenFilesChecking {
+                with_assessment: self.params.repair_assessment.is_some(),
+            },
             non_cached_files_to_check.len(),
             non_cached_files_to_check.values().map(|item| item.size).sum::<u64>(),
         );
@@ -642,11 +647,22 @@ impl BrokenFiles {
         // Just connect loaded results with already calculated
         vec_file_entry.extend(records_already_cached.into_values());
 
-        self.save_to_cache(&vec_file_entry, loaded_hash_map);
+        let assessment_finished = self
+            .params
+            .repair_assessment
+            .is_none_or(|params| assess_broken_entries(&mut vec_file_entry, &params, stop_flag, progress_sender));
 
+        self.save_to_cache(&vec_file_entry, loaded_hash_map);
+        if !assessment_finished {
+            return WorkContinueStatus::Stop;
+        }
+
+        let only_repairable = self.params.only_repairable && self.params.repair_assessment.is_some();
         self.broken_files = vec_file_entry
             .into_iter()
-            .filter(super::BrokenEntry::has_errors)
+            .filter(|f| {
+                f.has_errors() && (!only_repairable || matches!(f.repairability, Some(Repairability::Repairable(..))))
+            })
             .collect();
 
         self.information.number_of_broken_files = self.broken_files.len();

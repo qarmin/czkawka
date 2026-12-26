@@ -109,6 +109,8 @@ pub enum Msg {
     MaxSize(usize),
     Filter(FilterField, String),
     FilterCommit(FilterField, String),
+    /// The main window changed (size, focus); `update` splits it into `Resized` and `Focus`.
+    Window(zelazo::app::WindowState),
     Focus(bool),
     Resized(u32, u32),
     Pick(Choice, usize),

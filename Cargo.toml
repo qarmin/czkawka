@@ -13,6 +13,7 @@ exclude = [
     "ci_tester",
     "krokiet_zelazo",
     "e2e",
+    "tmp",
     "test"
 ]
 resolver = "3"

@@ -266,7 +266,7 @@ fn header<Msg: Clone + 'static>(
             size: fixed(size, size),
             ..LayoutStyle::default()
         };
-        let title_box = Element::new(format!("{title_key}-title-box"), Role::ColumnHeader)
+        let title_box = Element::new(format!("{title_key}-title-box"), Role::Button)
             .named(title.to_owned())
             .layout(LayoutStyle {
                 grow: 1.0,

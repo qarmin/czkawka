@@ -7,6 +7,8 @@ pub mod helpers;
 pub mod localizer_core;
 pub mod tools;
 
+pub use ::file_fixer;
+
 pub mod re_exported {
     pub use image_hasher::{FilterType, HashAlg};
     pub use imagia::{ColorType, Image, ops::Filter as ResizeFilter};

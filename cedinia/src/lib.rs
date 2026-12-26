@@ -74,7 +74,7 @@ pub use state::{
 pub use store::Prefs;
 pub use volumes::{Volume, VolumeKind};
 use zelazo::{
-    app::{App, Element, Key, Task, ViewCx},
+    app::{App, Element, Key, Task, ViewCx, WindowState},
     ir::{Dimension, FlexDirection, LayoutStyle, Size},
 };
 
@@ -414,13 +414,8 @@ impl Cedinia {
 impl App for Cedinia {
     type Msg = Msg;
 
-    fn window_focused(&self, focused: bool) -> Option<Msg> {
-        Some(Msg::Focus(focused))
-    }
-
-    fn window_resized(&self, width: f32, height: f32) -> Option<Msg> {
-        let size = (width.round() as u32, height.round() as u32);
-        (self.store.is_some() && self.prefs.window != Some(size)).then_some(Msg::Resized(size.0, size.1))
+    fn window_changed(&self, window: &WindowState) -> Option<Msg> {
+        Some(Msg::Window(*window))
     }
 
     fn update(&mut self, msg: Msg) -> Task<Msg> {
@@ -458,6 +453,17 @@ impl App for Cedinia {
 }
 
 impl Cedinia {
+    /// The focus and the size arrive together; each goes through `update` so it is saved like any other change.
+    pub(crate) fn apply_window(&mut self, window: &WindowState) -> Task<Msg> {
+        let size = (window.width.round() as u32, window.height.round() as u32);
+        let mut tasks = Vec::new();
+        if self.store.is_some() && self.prefs.window != Some(size) {
+            tasks.push(self.update(Msg::Resized(size.0, size.1)));
+        }
+        tasks.push(self.update(Msg::Focus(window.focused)));
+        Task::batch(tasks)
+    }
+
     fn tool_nav_item(&self) -> look::NavItem<Msg> {
         let tool = self.last_tool.unwrap_or(Tool::DuplicateFiles);
         let (icon, ..) = views::tool_style(tool);

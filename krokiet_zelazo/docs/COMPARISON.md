@@ -16,7 +16,7 @@ How the port is compared with Krokiet and what still differs. The screens are th
 
 ### Whole application
 
-- Scroll bars: 6 px thick and visible at all times (Slint's is a 2 px line that widens to 6 px near the pointer), because zelazo hides the hover from a node while the pointer is over its bar (`docs/EXTERNAL_DEPS.md` 5.19); the gallery pages hide the bar of the page scroller like Slint's pages.
+- Scroll bars: a 2 px line that widens to 6 px near the pointer, as Slint's; the gallery pages hide the bar of the page scroller like Slint's pages.
 - Popup borders are painted over the content as in Slint (`confirm::border_overlay`).
 
 - Titles of all popups are bold with a close cross as in Slint's `PopupBase`; the Settings title shows the orange unsaved marker while the preset has changes; Delete, Trash and delete-preset have a red OK. The scan scope button, the Scan scope window and the Search settings (sets, values, tools with their own scope) are ported from Krokiet's "Folder presets" change; the remaining differences are the scroll bars (zelazo's bar is 6 px at rest and a test keeps it easy to grab, Slint's is 2 px until the pointer comes) and 1 px in a few row heights.
