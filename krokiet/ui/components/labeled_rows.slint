@@ -4,7 +4,7 @@ export component LabeledComboRow inherits VerticalLayout {
     in-out property <string> label_text;
     in-out property <[string]> model;
     in-out property <int> current_index;
-    in-out property <string> current_value;
+    in-out property <string> current_value: root.model[root.current_index];
     in-out property <bool> enabled: true;
     spacing: 2px;
     Text { text: root.label_text; wrap: TextWrap.word-wrap; }

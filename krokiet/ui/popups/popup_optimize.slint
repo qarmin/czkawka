@@ -50,7 +50,6 @@ export component PopupReencodeVideo inherits Rectangle {
                             label_text: Translations.subsettings_video_optimizer_video_codec_text;
                             model <=> Settings.video_optimizer_sub_video_codec_config;
                             current_index <=> Settings.video_optimizer_sub_video_codec_index;
-                            current_value <=> Settings.video_optimizer_sub_video_codec_value;
                             enabled: !Settings.video_optimizer_sub_use_custom_command;
                         }
 
@@ -81,7 +80,6 @@ export component PopupReencodeVideo inherits Rectangle {
                             label_text: Translations.subsettings_video_optimizer_noise_reduction_text;
                             model <=> Settings.video_optimizer_sub_noise_reduction;
                             current_index <=> Settings.video_optimizer_sub_noise_reduction_index;
-                            current_value <=> Settings.video_optimizer_sub_noise_reduction_value;
                             enabled: !Settings.video_optimizer_sub_use_custom_command;
                         }
 

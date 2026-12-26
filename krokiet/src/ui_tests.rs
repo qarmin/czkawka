@@ -186,11 +186,25 @@ async fn fixed_mode_drag_resizes_one_column(app: &MainWindow) {
     assert_eq!(after[2..], before[2..], "other columns changed");
 }
 
+fn combo_box_keeps_its_selection_when_items_are_translated(app: &MainWindow) {
+    const TRANSLATED: [&str; 4] = ["Hachage", "Taille", "Nom", "Taille et nom"];
+    let settings = app.global::<Settings>();
+    settings.set_duplicates_sub_check_method_index(2);
+    settings.set_duplicates_sub_check_method(ModelRc::new(VecModel::from(
+        TRANSLATED.into_iter().map(Into::into).collect::<Vec<_>>(),
+    )));
+
+    app.invoke_shot_open("tool_settings".into());
+    assert_eq!(settings.get_duplicates_sub_check_method_index(), 2);
+    app.invoke_shot_close();
+}
+
 #[test]
 fn table_view_scenarios() {
     i_slint_backend_testing::init_integration_test_with_system_time();
     slint::spawn_local(async move {
         let app = start_window();
+        combo_box_keeps_its_selection_when_items_are_translated(&app);
         warm_up_table(&app).await;
         fill_mode_drag_resizes_only_two_neighbours(&app).await;
         ctrl_drag_squeezes_columns_proportionally(&app).await;

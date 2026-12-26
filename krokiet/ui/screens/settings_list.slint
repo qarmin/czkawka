@@ -524,7 +524,6 @@ component Languages inherits HorizontalLayout {
     combo_box := ComboBox {
         current_index <=> Settings.language_index;
         model <=> Settings.languages_list;
-        current-value <=> Settings.language_value;
 
         selected(item) => {
             Callabler.changed_language();
