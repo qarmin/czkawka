@@ -433,117 +433,95 @@ pub(crate) fn set_combobox_basic_settings_items(settings: &Settings, basic_setti
     let collected_items = StringComboBoxItems::get_items();
 
     // Language
-    let (idx, display_names) =
-        StringComboBoxItems::get_item_and_idx_from_config_name(&basic_settings.language, &collected_items.languages);
-    // settings.set_language_model(display_names); // TODO - replace with
+    let idx = StringComboBoxItems::get_idx_from_config_name(&basic_settings.language, &collected_items.languages);
     settings.set_language_index(idx as i32);
-    settings.set_language_value(display_names[idx].clone());
 }
 
 pub(crate) fn set_combobox_custom_settings_items(settings: &Settings, custom_settings: &SettingsCustom) {
     let collected_items = StringComboBoxItems::get_items();
 
     // Hash size
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.similar_images_sub_hash_size,
         &collected_items.hash_size,
     );
-    // settings.set_similar_images_sub_hash_size_model(display_names); // TODO - replace with
     settings.set_similar_images_sub_hash_size_index(idx as i32);
-    settings.set_similar_images_sub_hash_size_value(display_names[idx].clone());
 
     // Hash type
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.similar_images_sub_hash_alg,
         &collected_items.image_hash_alg,
     );
-    // settings.set_similar_images_sub_hash_alg_model(display_names);
     settings.set_similar_images_sub_hash_alg_index(idx as i32);
-    settings.set_similar_images_sub_hash_alg_value(display_names[idx].clone());
 
     // Resize algorithm
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.similar_images_sub_resize_algorithm,
         &collected_items.resize_algorithm,
     );
-    // settings.set_similar_images_sub_resize_algorithm_model(display_names);
     settings.set_similar_images_sub_resize_algorithm_index(idx as i32);
-    settings.set_similar_images_sub_resize_algorithm_value(display_names[idx].clone());
 
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.similar_images_sub_geometric_invariance,
         &collected_items.image_geometric_invariance,
     );
     settings.set_similar_images_sub_geometric_invariance_index(idx as i32);
-    settings.set_similar_images_sub_geometric_invariance_value(display_names[idx].clone());
 
     // Duplicates check method
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.duplicates_sub_check_method,
         &collected_items.duplicates_check_method,
     );
-    // settings.set_duplicates_sub_check_method_model(display_names);
     settings.set_duplicates_sub_check_method_index(idx as i32);
-    settings.set_duplicates_sub_check_method_value(display_names[idx].clone());
 
     // Duplicates hash type
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.duplicates_sub_available_hash_type,
         &collected_items.duplicates_hash_type,
     );
-    // settings.set_duplicates_sub_available_hash_type_model(display_names);
     settings.set_duplicates_sub_available_hash_type_index(idx as i32);
-    settings.set_duplicates_sub_available_hash_type_value(display_names[idx].clone());
 
     // Biggest files method
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.biggest_files_sub_method,
         &collected_items.biggest_files_method,
     );
-    // settings.set_biggest_files_sub_method_model(display_names);
     settings.set_biggest_files_sub_method_index(idx as i32);
-    settings.set_biggest_files_sub_method_value(display_names[idx].clone());
 
     // Audio check type
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.similar_music_sub_audio_check_type,
         &collected_items.audio_check_type,
     );
-    // settings.set_duplicates_sub_available_hash_type_model(display_names);
     settings.set_similar_music_sub_audio_check_type_index(idx as i32);
-    settings.set_similar_music_sub_audio_check_type_value(display_names[idx].clone());
 
     // Video Optimizer mode
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.video_optimizer_mode,
         &collected_items.video_optimizer_mode,
     );
     settings.set_video_optimizer_sub_mode_index(idx as i32);
-    settings.set_video_optimizer_sub_mode_value(display_names[idx].clone());
 
     // Video Optimizer crop type
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.video_optimizer_crop_type,
         &collected_items.video_optimizer_crop_type,
     );
     settings.set_video_optimizer_sub_crop_type_index(idx as i32);
-    settings.set_video_optimizer_sub_crop_type_value(display_names[idx].clone());
 
     // Video Optimizer video codec
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.video_optimizer_video_codec,
         &collected_items.video_optimizer_video_codec,
     );
     settings.set_video_optimizer_sub_video_codec_index(idx as i32);
-    settings.set_video_optimizer_sub_video_codec_value(display_names[idx].clone());
 
     // Video Optimizer noise reduction
-    let (idx, display_names) = StringComboBoxItems::get_item_and_idx_from_config_name(
+    let idx = StringComboBoxItems::get_idx_from_config_name(
         &custom_settings.video_optimizer_noise_reduction,
         &collected_items.video_optimizer_noise_reduction,
     );
     settings.set_video_optimizer_sub_noise_reduction_index(idx as i32);
-    settings.set_video_optimizer_sub_noise_reduction_value(display_names[idx].clone());
 
     // Video Optimizer hardware encoder (static list; config names are lowercase variants of display names).
     // Compared case-sensitively to match the behaviour of every other combo above.

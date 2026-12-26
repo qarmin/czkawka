@@ -80,22 +80,17 @@ pub static STRING_COMBO_BOX_ITEMS: std::sync::LazyLock<Arc<Mutex<StringComboBoxI
     });
 
 impl StringComboBoxItems {
-    pub(crate) fn get_item_and_idx_from_config_name<T>(
-        config_name: &str,
-        items: &Vec<StringComboBoxItem<T>>,
-    ) -> (usize, Vec<SharedString>)
+    pub(crate) fn get_idx_from_config_name<T>(config_name: &str, items: &Vec<StringComboBoxItem<T>>) -> usize
     where
         T: Clone + Debug,
     {
-        let position = items
+        items
             .iter()
             .position(|e| e.config_name == config_name)
             .unwrap_or_else(|| {
                 warn!("Trying to get non existent item - \"{config_name}\" from {items:?}");
                 0
-            });
-        let display_names = items.iter().map(|e| e.display_name.clone().into()).collect::<Vec<_>>();
-        (position, display_names)
+            })
     }
 
     pub(crate) fn regenerate_items() -> Self {

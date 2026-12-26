@@ -135,28 +135,24 @@ export component ToolSettings inherits ScrollView {
                 text: Translations.subsettings_images_hash_size_text;
                 model: Settings.similar_images_sub_available_hash_size;
                 current_index <=> Settings.similar_images_sub_hash_size_index;
-                current_value <=> Settings.similar_images_sub_hash_size_value;
             }
 
             ComboBoxWrapper {
                 text: Translations.subsettings_images_resize_algorithm_text;
                 model: Settings.similar_images_sub_available_resize_algorithm;
                 current_index <=> Settings.similar_images_sub_resize_algorithm_index;
-                current_value <=> Settings.similar_images_sub_resize_algorithm_value;
             }
 
             ComboBoxWrapper {
                 text: Translations.subsettings_images_duplicates_hash_type_text;
                 model: Settings.similar_images_sub_available_hash_type;
                 current_index <=> Settings.similar_images_sub_hash_alg_index;
-                current_value <=> Settings.similar_images_sub_hash_alg_value;
             }
 
             ComboBoxWrapper {
                 text: Translations.subsettings_images_geometric_invariance_text;
                 model: Settings.similar_images_sub_available_geometric_invariance;
                 current_index <=> Settings.similar_images_sub_geometric_invariance_index;
-                current_value <=> Settings.similar_images_sub_geometric_invariance_value;
             }
 
             Rectangle {
@@ -197,14 +193,12 @@ export component ToolSettings inherits ScrollView {
                 text: Translations.subsettings_duplicates_check_method_text;
                 model: Settings.duplicates_sub_check_method;
                 current_index <=> Settings.duplicates_sub_check_method_index;
-                current_value <=> Settings.duplicates_sub_check_method_value;
             }
 
             ComboBoxWrapper {
                 text: Translations.subsettings_images_duplicates_hash_type_text;
                 model: Settings.duplicates_sub_available_hash_type;
                 current_index <=> Settings.duplicates_sub_available_hash_type_index;
-                current_value <=> Settings.duplicates_sub_available_hash_type_value;
             }
 
             CheckBoxWrapper {
@@ -223,7 +217,6 @@ export component ToolSettings inherits ScrollView {
                 text: Translations.subsettings_biggest_files_sub_method_text;
                 model: Settings.biggest_files_sub_method;
                 current_index <=> Settings.biggest_files_sub_method_index;
-                current_value <=> Settings.biggest_files_sub_method_value;
             }
 
             TextComponent {
@@ -460,7 +453,6 @@ export component ToolSettings inherits ScrollView {
                 text: Translations.subsettings_music_audio_check_type_text;
                 model: Settings.similar_music_sub_audio_check_type;
                 current_index <=> Settings.similar_music_sub_audio_check_type_index;
-                current_value <=> Settings.similar_music_sub_audio_check_type_value;
             }
 
             Rectangle {
@@ -742,7 +734,6 @@ export component ToolSettings inherits ScrollView {
                 text: Translations.subsettings_video_optimizer_mode_text;
                 model: Settings.video_optimizer_sub_mode;
                 current_index <=> Settings.video_optimizer_sub_mode_index;
-                current_value <=> Settings.video_optimizer_sub_mode_value;
             }
 
             if Settings.video_optimizer_sub_mode_index == 1: VerticalLayout {
@@ -778,7 +769,6 @@ export component ToolSettings inherits ScrollView {
                     text: Translations.subsettings_video_optimizer_crop_type_text;
                     model: Settings.video_optimizer_sub_crop_type;
                     current_index <=> Settings.video_optimizer_sub_crop_type_index;
-                    current_value <=> Settings.video_optimizer_sub_crop_type_value;
                 }
 
                 HorizontalLayout {

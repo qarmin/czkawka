@@ -36,7 +36,6 @@ export global Settings {
 
     in-out property <[string]> languages_list: ["English", "Polski (Polish)", "Français (French)", "Italiano (Italian)", "Русский (Russian)", "український (Ukrainian)", "한국어 (Korean)", "Česky (Czech)", "Deutsch (German)", "日本語 (Japanese)", "Português (Portuguese)", "Português Brasileiro (Brazilian Portuguese)", "简体中文 (Simplified Chinese)", "繁體中文 (Traditional Chinese)", "Español (Spanish)", "Norsk (Norwegian)", "Svenska (Swedish)", "العربية (Arabic)", "Български (Bulgarian)", "Ελληνικά (Greek)", "Nederlands (Dutch)", "Română (Romanian)", "Türkçe (Turkish)", "فارسی (Persian)", "हिंदी (Hindi)", "Bahasa Indonesia (Indonesian)", "Tiếng Việt (Vietnamese)"];
     in-out property <int> language_index: 0;
-    in-out property <string> language_value: "English";
 
     in-out property <[IncludedPathsModel]> included_paths_model: [{ path: "/home/pathssssssssssssssssssssss", referenced_path: false, focused_row: false },{ path: "/home/path", referenced_path: false, focused_row: false },{ path: "/home/path", referenced_path: false, focused_row: false },{ path: "/home/path", referenced_path: false, focused_row: false }];
     in-out property <int> included_paths_model_selected_idx: -1;
@@ -90,16 +89,12 @@ export global Settings {
     // Similar Images
     in-out property <[string]> similar_images_sub_available_hash_size: ["8", "16", "32", "64"];
     in-out property <int> similar_images_sub_hash_size_index: 1;
-    in-out property <string> similar_images_sub_hash_size_value: "16";
     in-out property <[string]> similar_images_sub_available_resize_algorithm: ["Lanczos3", "Gaussian", "CatmullRom", "Triangle", "Nearest"];
     in-out property <int> similar_images_sub_resize_algorithm_index: 0;
-    in-out property <string> similar_images_sub_resize_algorithm_value: "Lanczos3";
     in-out property <[string]> similar_images_sub_available_hash_type: ["Mean", "Gradient", "BlockHash", "VertGradient", "DoubleGradient", "Median"];
     in-out property <int> similar_images_sub_hash_alg_index: 0;
-    in-out property <string> similar_images_sub_hash_alg_value: "Mean";
     in-out property <[string]> similar_images_sub_available_geometric_invariance: ["Off", "Mirror + Flip", "Mirror + Flip + Rotate 90"];
     in-out property <int> similar_images_sub_geometric_invariance_index: 0;
-    in-out property <string> similar_images_sub_geometric_invariance_value: "Off";
     in-out property <float> similar_images_sub_max_similarity: 40;
     in-out property <float> similar_images_sub_current_similarity: 20;
     in-out property <bool> similar_images_sub_ignore_same_size: false;
@@ -108,16 +103,13 @@ export global Settings {
     // Duplicates
     in-out property <[string]> duplicates_sub_check_method: ["Hash", "Size", "Name", "Size and Name"];
     in-out property <int> duplicates_sub_check_method_index: 0;
-    in-out property <string> duplicates_sub_check_method_value: "Hash";
     in-out property <[string]> duplicates_sub_available_hash_type: ["Blake3", "CRC32", "XXH3"];
     in-out property <int> duplicates_sub_available_hash_type_index: 0;
-    in-out property <string> duplicates_sub_available_hash_type_value: "Blake3";
     in-out property <bool> duplicates_sub_name_case_sensitive: false;
 
     // Big files
     in-out property <[string]> biggest_files_sub_method: ["The Biggest", "The Smallest"];
     in-out property <int> biggest_files_sub_method_index: 0;
-    in-out property <string> biggest_files_sub_method_value: "The Biggest";
     in-out property <string> biggest_files_sub_number_of_files: 50;
 
     // Similar Videos
@@ -174,7 +166,6 @@ export global Settings {
     // Same Music
     in-out property <[string]> similar_music_sub_audio_check_type: ["Tags", "Fingerprint"];
     in-out property <int> similar_music_sub_audio_check_type_index: 0;
-    in-out property <string> similar_music_sub_audio_check_type_value: "Tags";
     in-out property <bool> similar_music_sub_approximate_comparison;
     in-out property <bool> similar_music_sub_title: true;
     in-out property <bool> similar_music_sub_artist: true;
@@ -214,10 +205,8 @@ export global Settings {
     // Video Optimizer
     in-out property <[string]> video_optimizer_sub_mode: ["Crop", "Transcode"];
     in-out property <int> video_optimizer_sub_mode_index: 1;
-    in-out property <string> video_optimizer_sub_mode_value: "Transcode";
     in-out property <[string]> video_optimizer_sub_crop_type: ["Black Bars", "Static Content"];
     in-out property <int> video_optimizer_sub_crop_type_index: 0;
-    in-out property <string> video_optimizer_sub_crop_type_value: "Black Bars";
 
     // Video Crop scanning parameters
     in-out property <string> video_optimizer_sub_black_pixel_threshold: "20";
@@ -236,7 +225,6 @@ export global Settings {
     // ComboBox model/value for optimizer codec (initialized from Rust)
     in-out property <[string]> video_optimizer_sub_video_codec_config: ["HEVC/H265", "H264", "VP9", "AV1"];
     in-out property <int> video_optimizer_sub_video_codec_index: 0;
-    in-out property <string> video_optimizer_sub_video_codec_value: "h265";
 
     // Fail/overwrite/quality settings for optimizer (initialized from Rust)
     in-out property <bool> video_optimizer_sub_fail_if_bigger: false;
@@ -250,7 +238,6 @@ export global Settings {
     // Video noise reduction
     in-out property <[string]> video_optimizer_sub_noise_reduction: ["None", "hqdn3d (fast)"];
     in-out property <int>      video_optimizer_sub_noise_reduction_index: 0;
-    in-out property <string>   video_optimizer_sub_noise_reduction_value: "none";
     in-out property <float>    video_optimizer_sub_noise_reduction_strength: 5;
 
     // Video hardware encoder
