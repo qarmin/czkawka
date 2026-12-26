@@ -54,12 +54,8 @@ xxhash-rust = { version = "0.8", features = ["xxh3"] }
 
 tempfile = "3.27"
 
-# Needed by file_fixer
-memmap2 = "0.9"
-miniz_oxide = "0.9"
-png = "0.18"
-rand_chacha = "0.10"
-thiserror = "2"
+# Repairs damaged files (sibling repository)
+file_fixer = { path = "../../file_fixer" }
 
 # Video Duplicates
 similario_core = "0.2.1"
@@ -119,6 +115,7 @@ glibc_musl_version = "0.1.0"
 
 [dev-dependencies]
 criterion =  { version = "0.8", default-features = false, features = [] }
+png = "0.18"
 rand = "0.10.3"
 
 [[bench]]

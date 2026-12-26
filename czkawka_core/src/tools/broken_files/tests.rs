@@ -558,41 +558,22 @@ fn test_multiple_avif_valid_and_broken() {
 //  Repairability
 
 fn write_truncated_noisy_png(path: &PathBuf) {
-    use std::io::Cursor;
-
-    use png::{BitDepth, ColorType, Encoder};
-
-    use crate::file_fixer::{
-        corrupt::{DamageKind, DamageSpec, Fraction, apply_damage},
-        formats::png_chunks::split_idat,
+    use crate::{
+        file_fixer::corrupt::{DamageKind, DamageSpec, Fraction, apply_damage},
+        tools::file_repair::test_png::noisy_png,
     };
 
-    let mut state = 12345u32;
-    let pixels: Vec<u8> = (0..64 * 200 * 3)
-        .map(|_| {
-            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (state >> 24) as u8
-        })
-        .collect();
-    let mut encoded = Vec::new();
-    let mut encoder = Encoder::new(Cursor::new(&mut encoded), 64, 200);
-    encoder.set_color(ColorType::Rgb);
-    encoder.set_depth(BitDepth::Eight);
-    let mut writer = encoder.write_header().unwrap();
-    writer.write_image_data(&pixels).unwrap();
-    writer.finish().unwrap();
-
     let keep = Fraction::new(0.6).unwrap();
-    let damaged = apply_damage(
-        &split_idat(&encoded, 2048),
-        &DamageSpec::new(DamageKind::TruncateTail { keep }, 1),
-    );
+    let damaged = apply_damage(&noisy_png(), &DamageSpec::new(DamageKind::TruncateTail { keep }, 1));
     fs::write(path, damaged.data).unwrap();
 }
 
 #[test]
 fn test_scan_reports_repairability_only_when_asked() {
-    use crate::tools::file_repair::{AssessParameters, RepairPreset, Repairability};
+    use crate::{
+        file_fixer::RepairAction,
+        tools::file_repair::{AssessParameters, RepairPreset, Repairability},
+    };
 
     let temp_dir = TempDir::new().unwrap();
     crate::common::config_cache_path::set_config_cache_path_test(
@@ -613,7 +594,10 @@ fn test_scan_reports_repairability_only_when_asked() {
     assert_eq!(finder.get_broken_files().len(), 1);
     assert_eq!(
         finder.get_broken_files()[0].repairability,
-        Some(Repairability::Repairable(RepairPreset::Balanced))
+        Some(Repairability::Repairable(
+            RepairPreset::Balanced,
+            RepairAction::CutDamagedEnd
+        ))
     );
 
     let mut plain_finder = BrokenFiles::new(BrokenFilesParameters::new(CheckedTypes::IMAGE));
@@ -627,16 +611,19 @@ fn test_scan_reports_repairability_only_when_asked() {
 
 #[test]
 fn test_assessment_is_redone_only_when_the_verdict_may_have_changed() {
-    use crate::tools::{
-        broken_files::repair::needs_assessment,
-        file_repair::{AssessParameters, RepairPreset, Repairability},
+    use crate::{
+        file_fixer::RepairAction,
+        tools::{
+            broken_files::repair::needs_assessment,
+            file_repair::{AssessParameters, RepairPreset, Repairability},
+        },
     };
 
     let params = AssessParameters::default();
     let mut entry = make_broken_entry("photo.png", &[(CheckedTypesSingle::Image, Some("broken"))]);
     assert!(needs_assessment(&entry, &params, 0), "never assessed");
 
-    entry.repairability = Some(Repairability::Repairable(RepairPreset::Safe));
+    entry.repairability = Some(Repairability::Repairable(RepairPreset::Safe, RepairAction::FixHeader));
     assert!(!needs_assessment(&entry, &params, 5), "a found repair stays valid");
 
     entry.repairability = Some(Repairability::NotRepairable);

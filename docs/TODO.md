@@ -27,3 +27,4 @@
 - A reference from a different encoder profile (different quantiser and profile at once) is not repaired: coordinate descent cannot fix several wrong fields together.
 - A blind rebuild of a 3840x2160 CAVLC x264 stream (ultrafast preset, generated with ffmpeg from a 10 s clip) keeps only the first 26 of 240 frames: the scan stops there, cause unknown.
 - The per-file time budget is wall-clock, so a batch of dozens of files on one rayon pool starves the blind MP4 rebuilds (12 of 74 test files came out unrecoverable that repair fine alone). Needs a budget that does not count the time spent waiting for a child process slot or for the CPU.
+- `czkawka_core` depends on `file_fixer` by the path `../../file_fixer`, which a CI checkout does not have: publish the crate or use a git dependency (and pin a revision) before the CI jobs of this repository are expected to build.

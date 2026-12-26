@@ -108,6 +108,23 @@ pub fn verbatim<Msg>(
     })
 }
 
+/// [`dimmed_when_pressed`] on one line that ends in an ellipsis where the box is too narrow: the value of a combo box.
+pub fn dimmed_line_when_pressed<Msg>(
+    key: impl Into<String>,
+    content: impl Into<String>,
+    typography: &'static str,
+    color: &'static str,
+) -> Element<Msg> {
+    Element::text(key.into(), content.into()).style(
+        Style {
+            typography: Some(Token::new(typography)),
+            foreground: Some(Token::new(color)),
+            ..Style::default().part()
+        }
+        .text_overflow(TextOverflow::Ellipsis),
+    )
+}
+
 /// A one line text that ends in an ellipsis where its box is too narrow: a path of any length.
 pub fn text_line<Msg>(
     key: impl Into<String>,

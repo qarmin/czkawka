@@ -93,18 +93,16 @@ perf *args:
 perf-window *args:
     WINDOW=1 bash scripts/timed.sh perf-window bash scripts/perf.sh {{args}}
 
-# bump every dependency to the newest version (Cargo.toml and Cargo.lock), then check that it still compiles
+# bump every dependency to the newest version (Cargo.toml and Cargo.lock) without compiling anything; run `just check-deps` after
 [group('deps')]
 upgrade:
-    cargo upgrade --incompatible
+    cargo upgrade --compatible ignore --incompatible allow
     cargo update
-    just check-deps
 
-# move only the zelazo git revision in Cargo.lock, then check that it still compiles
+# move only the zelazo git revision in Cargo.lock (compiles nothing, run `just check-deps` after)
 [group('deps')]
 update-zelazo:
     cargo update -p zelazo
-    just check-deps
 
 # everything compiles: all workspace members, targets and features
 [group('deps')]

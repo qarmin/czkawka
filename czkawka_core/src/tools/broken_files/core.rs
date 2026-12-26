@@ -611,7 +611,9 @@ impl BrokenFiles {
 
         let progress_handler = prepare_thread_handler_common(
             progress_sender,
-            ToolStage::BrokenFilesChecking,
+            ToolStage::BrokenFilesChecking {
+                with_assessment: self.params.repair_assessment.is_some(),
+            },
             non_cached_files_to_check.len(),
             non_cached_files_to_check.values().map(|item| item.size).sum::<u64>(),
         );
@@ -659,7 +661,7 @@ impl BrokenFiles {
         self.broken_files = vec_file_entry
             .into_iter()
             .filter(|f| {
-                f.has_errors() && (!only_repairable || matches!(f.repairability, Some(Repairability::Repairable(_))))
+                f.has_errors() && (!only_repairable || matches!(f.repairability, Some(Repairability::Repairable(..))))
             })
             .collect();
 

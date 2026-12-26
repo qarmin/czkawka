@@ -5,6 +5,8 @@ mod batch;
 mod fix;
 mod references;
 #[cfg(test)]
+pub(crate) mod test_png;
+#[cfg(test)]
 mod tests;
 
 use std::{path::PathBuf, time::Duration};
@@ -15,7 +17,7 @@ pub use fix::fix_file;
 pub use references::{ProfileStore, collect_references};
 use serde::{Deserialize, Serialize};
 
-use crate::file_fixer::Mode;
+use crate::file_fixer::{Mode, RepairAction};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum RepairPreset {
@@ -41,8 +43,8 @@ impl RepairPreset {
 /// What a trial repair concluded about one file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Repairability {
-    /// The least permissive preset that still produces an improvement.
-    Repairable(RepairPreset),
+    /// The least permissive preset that still produces an improvement, and what that repair does.
+    Repairable(RepairPreset, RepairAction),
     NotRepairable,
     TimedOut,
     TooLarge,

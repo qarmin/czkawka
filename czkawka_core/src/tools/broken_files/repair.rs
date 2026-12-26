@@ -17,13 +17,13 @@ pub(super) fn needs_assessment(entry: &BrokenEntry, params: &AssessParameters, k
     }
     match entry.repairability {
         None => true,
-        Some(Repairability::Repairable(_)) => false,
+        Some(Repairability::Repairable(..)) => false,
         Some(Repairability::TooLarge) => params.max_file_size == 0 || entry.size <= params.max_file_size,
         Some(Repairability::NotRepairable | Repairability::TimedOut) => entry.profiles_when_assessed != known_profiles,
     }
 }
 
-/// Runs trial repairs on broken entries that lack a current verdict. Returns `false` when stopped.
+/// Runs trial repairs on broken entries that lack a current verdict. Returns `false` when stopped; verdicts reached before that are kept so they get cached.
 pub(super) fn assess_broken_entries(
     entries: &mut [BrokenEntry],
     params: &AssessParameters,
@@ -37,12 +37,16 @@ pub(super) fn assess_broken_entries(
         .collect();
     let files: Vec<_> = stale.iter().map(|entry| (entry.path.clone(), entry.size)).collect();
 
-    let Some(verdicts) = assess_files(&files, params, stop_flag, progress_sender) else {
-        return false;
-    };
+    let verdicts = assess_files(&files, params, stop_flag, progress_sender);
+    let mut all_assessed = true;
     for (entry, verdict) in stale.into_iter().zip(verdicts) {
-        entry.repairability = Some(verdict);
-        entry.profiles_when_assessed = known_profiles;
+        match verdict {
+            Some(verdict) => {
+                entry.repairability = Some(verdict);
+                entry.profiles_when_assessed = known_profiles;
+            }
+            None => all_assessed = false,
+        }
     }
-    true
+    all_assessed
 }

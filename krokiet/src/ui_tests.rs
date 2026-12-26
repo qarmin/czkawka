@@ -10,6 +10,8 @@ const WINDOW_SIZE: PhysicalSize = PhysicalSize::new(1400, 850);
 const SORT_AREA_ID: &str = "TableHeader::sort-area";
 const HANDLE_ID: &str = "TableHeader::resize-handle";
 const DRAG_DISTANCE: f32 = 60.0;
+/// Weights are rescaled floats, so untouched columns may differ in the last bits.
+const WEIGHT_TOLERANCE: f32 = 0.01;
 
 fn rows(count: usize) -> ModelRc<SingleMainListModel> {
     let items = (0..count)
@@ -93,7 +95,12 @@ async fn fill_mode_drag_resizes_only_two_neighbours(app: &MainWindow) {
         after[2] < before[2],
         "right column did not shrink: {before:?} -> {after:?}"
     );
-    assert_eq!(after[3..], before[3..], "other columns changed");
+    for (after, before) in after[3..].iter().zip(&before[3..]) {
+        assert!(
+            (after - before).abs() < WEIGHT_TOLERANCE,
+            "other columns changed: {before:?} -> {after:?}"
+        );
+    }
     assert_eq!(after[0], before[0]);
 }
 

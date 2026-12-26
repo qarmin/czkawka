@@ -7,6 +7,7 @@ use czkawka_core::{
         tool_data::CommonData,
         traits::{ResultEntry, Search},
     },
+    file_fixer::RepairAction,
     tools::{
         broken_files,
         broken_files::{BrokenEntry, BrokenFiles, BrokenFilesParameters, CheckedTypes},
@@ -102,11 +103,35 @@ pub(crate) fn scan_broken_files(a: Weak<MainWindow>, sd: ScanData) {
         })
         .expect("Cannot start thread - not much we can do here");
 }
+fn repair_action_text(action: RepairAction) -> String {
+    match action {
+        RepairAction::FixHeader => flk!("repair_action_fix_header"),
+        RepairAction::FixSizes => flk!("repair_action_fix_sizes"),
+        RepairAction::AddEnding => flk!("repair_action_add_ending"),
+        RepairAction::CutDamagedEnd => flk!("repair_action_cut_damaged_end"),
+        RepairAction::RebuildMoov => flk!("repair_action_rebuild_moov"),
+        RepairAction::RebuildIndex => flk!("repair_action_rebuild_index"),
+        RepairAction::Remux => flk!("repair_action_remux"),
+        RepairAction::SkipDamage => flk!("repair_action_skip_damage"),
+        RepairAction::CarveStream => flk!("repair_action_carve_stream"),
+        RepairAction::Other => flk!("repair_action_other"),
+    }
+}
+
+fn repair_preset_text(preset: RepairPreset) -> String {
+    match preset {
+        RepairPreset::Safe => flk!("repairable_safe"),
+        RepairPreset::Balanced => flk!("repairable_balanced"),
+        RepairPreset::Aggressive => flk!("repairable_aggressive"),
+    }
+}
+
+/// What the repair would do and how permissive it has to be, e.g. "Rebuild moov (Balanced)".
 pub(crate) fn repairability_text(repairability: Option<Repairability>) -> String {
     match repairability {
-        Some(Repairability::Repairable(RepairPreset::Safe)) => flk!("repairable_safe"),
-        Some(Repairability::Repairable(RepairPreset::Balanced)) => flk!("repairable_balanced"),
-        Some(Repairability::Repairable(RepairPreset::Aggressive)) => flk!("repairable_aggressive"),
+        Some(Repairability::Repairable(preset, action)) => {
+            format!("{} ({})", repair_action_text(action), repair_preset_text(preset))
+        }
         Some(Repairability::TimedOut) => flk!("repairable_timed_out"),
         Some(Repairability::TooLarge) => flk!("repairable_too_large"),
         Some(Repairability::NotRepairable) | None => String::new(),

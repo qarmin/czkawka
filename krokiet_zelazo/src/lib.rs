@@ -89,7 +89,7 @@ pub use presets::PresetAction;
 pub use types::*;
 pub use zelazo::shell::cli::CliError;
 use zelazo::{
-    app::{App, Element, Modifiers, Task, ViewCx},
+    app::{App, Element, Modifiers, Task, ViewCx, WindowPlacement, WindowState},
     ir::{Align, Dimension, Edges, FlexDirection, LayoutStyle, Size},
     theme::Theme,
 };
@@ -434,11 +434,12 @@ impl App for Krokiet {
         task
     }
 
-    fn window_resized(&self, width: f32, height: f32) -> Option<Msg> {
-        Some(Msg::WindowResized(width.round() as u32, height.round() as u32))
+    fn window_changed(&self, window: &WindowState) -> Option<Msg> {
+        let size = (window.width.round() as u32, window.height.round() as u32);
+        (self.window != Some(size)).then_some(Msg::WindowResized(size.0, size.1))
     }
 
-    fn on_close(&mut self) {
+    fn on_close(&mut self, _window: Option<WindowPlacement>) {
         self.save_on_close();
         // Everything is saved: the system frees the memory of millions of results at once, dropping them one by one
         // keeps the closed window's process around for seconds.
@@ -638,7 +639,7 @@ impl Krokiet {
                 };
                 let task = self.finish_real_scan(tool, output);
                 if self.exit_after_scan {
-                    self.on_close();
+                    self.on_close(None);
                     std::process::exit(0);
                 }
                 return task;

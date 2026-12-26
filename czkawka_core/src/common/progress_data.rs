@@ -97,7 +97,7 @@ pub enum ToolStage {
     ExifRemover(ExifRemoverStage),
     VideoOptimizer(VideoOptimizerStage),
 
-    BrokenFilesChecking,
+    BrokenFilesChecking { with_assessment: bool },
     BrokenFilesAssessingRepair,
     BadExtensionsChecking,
     BadNamesChecking,
@@ -187,7 +187,7 @@ impl ToolStage {
                 | Self::SameMusic(_, SameMusicStage::CalculatingFingerprints)
                 | Self::SimilarVideos(_, SimilarVideosStage::CalculatingAudioFingerprints)
                 | Self::ExifRemover(ExifRemoverStage::ExtractingTags)
-                | Self::BrokenFilesChecking
+                | Self::BrokenFilesChecking { .. }
                 | Self::RepairingFiles
                 | Self::CollectingVideoReferences
                 | Self::EmptyFilesCheckingContent
@@ -262,11 +262,11 @@ impl ToolStage {
                 VideoOptimizerStage::CreatingThumbnails => 2,
             },
 
-            Self::BrokenFilesChecking
-            | Self::BrokenFilesAssessingRepair
+            Self::BrokenFilesChecking { .. }
             | Self::BadExtensionsChecking
             | Self::BadNamesChecking
             | Self::EmptyFilesCheckingContent => 1,
+            Self::BrokenFilesAssessingRepair => 2,
         }
     }
 
@@ -287,12 +287,13 @@ impl ToolStage {
             Self::SameMusic(SameMusicMode::AudioTags, _) => 4,
             Self::SimilarImages(_) | Self::ExifRemover(_) | Self::SimilarVideos(SimilarVideosMode::VisualHash, _) => 3,
             Self::SimilarVideos(SimilarVideosMode::AudioContent, _) => 6,
-            Self::VideoOptimizer(_) => 2,
-            Self::BrokenFilesChecking
-            | Self::BrokenFilesAssessingRepair
+            Self::BrokenFilesChecking { with_assessment: false }
             | Self::BadExtensionsChecking
             | Self::BadNamesChecking
             | Self::EmptyFilesCheckingContent => 1,
+            Self::VideoOptimizer(_)
+            | Self::BrokenFilesChecking { with_assessment: true }
+            | Self::BrokenFilesAssessingRepair => 2,
         }
     }
 }
@@ -519,7 +520,7 @@ impl ProgressData {
                 items_stats = items_stats,
                 size_stats = size_stats
             ),
-            ToolStage::BrokenFilesChecking => flc!(
+            ToolStage::BrokenFilesChecking { .. } => flc!(
                 "stage_checked_files",
                 items_stats = items_stats,
                 size_stats = size_stats
@@ -591,6 +592,24 @@ impl ProgressData {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn broken_files_assessment_is_a_third_stage_only_when_enabled() {
+        assert_eq!(
+            ToolStage::BrokenFilesChecking { with_assessment: false }.max_stage_idx(),
+            1
+        );
+        assert_eq!(
+            ToolStage::BrokenFilesChecking { with_assessment: true }.max_stage_idx(),
+            2
+        );
+        assert_eq!(
+            ToolStage::BrokenFilesChecking { with_assessment: true }.current_stage_idx(),
+            1
+        );
+        assert_eq!(ToolStage::BrokenFilesAssessingRepair.current_stage_idx(), 2);
+        assert_eq!(ToolStage::BrokenFilesAssessingRepair.max_stage_idx(), 2);
+    }
 
     #[test]
     fn test_stage_indices() {

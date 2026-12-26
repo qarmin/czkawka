@@ -1046,7 +1046,7 @@ fn closing_the_window_saves_the_settings_the_paths_and_the_window_size_of_the_pr
     app.settings.choices.insert(Combo::Preset, 3);
     app.settings.choices.insert(Combo::HashSize, 1);
     app.window = Some((910, 640));
-    app.on_close();
+    app.on_close(None);
     let mut fresh = SettingsState::default();
     assert!(persist::load(&mut fresh, 3).unwrap());
     assert_eq!(fresh.chosen_index(Combo::HashSize), 1);
@@ -1078,7 +1078,7 @@ fn a_start_from_the_command_line_without_a_preset_uses_the_reserved_one_and_keep
     });
     assert_eq!(app.settings.chosen_index(Combo::Preset), reserved);
     app.window = Some((700, 500));
-    app.on_close();
+    app.on_close(None);
     let mut reloaded = krokiet_zelazo::settings::SettingsState::default();
     base_config::load_preset_list(&mut reloaded);
     assert_eq!(reloaded.presets.default, 2);

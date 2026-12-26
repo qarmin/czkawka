@@ -3,10 +3,11 @@
 use trash as _;
 
 pub mod common;
-pub mod file_fixer;
 pub mod helpers;
 pub mod localizer_core;
 pub mod tools;
+
+pub use ::file_fixer;
 
 pub mod re_exported {
     pub use image_hasher::{FilterType, HashAlg};

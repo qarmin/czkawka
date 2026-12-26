@@ -13,7 +13,7 @@ use zelazo::{
 };
 
 use crate::{
-    controls::{dimmed_when_pressed, fixed, style, text},
+    controls::{dimmed_line_when_pressed, fixed, style, text},
     icons::{Icon, source_in},
     tokens,
 };
@@ -123,20 +123,23 @@ impl Combo<'_> {
                 },
                 ..LayoutStyle::default()
             })
-            .style(style(
-                Some(if self.disabled {
-                    tokens::COMBO_FILL_DISABLED
-                } else {
-                    tokens::COMBO_FILL
-                }),
-                Some(if self.disabled {
-                    tokens::COMBO_BORDER_DISABLED
-                } else {
-                    tokens::COMBO_BORDER
-                }),
-                Some(radius::SM),
-            ))
-            .child(dimmed_when_pressed(
+            .style(
+                style(
+                    Some(if self.disabled {
+                        tokens::COMBO_FILL_DISABLED
+                    } else {
+                        tokens::COMBO_FILL
+                    }),
+                    Some(if self.disabled {
+                        tokens::COMBO_BORDER_DISABLED
+                    } else {
+                        tokens::COMBO_BORDER
+                    }),
+                    Some(radius::SM),
+                )
+                .lit_whole(),
+            )
+            .child(dimmed_line_when_pressed(
                 format!("{key}-value"),
                 value,
                 typography::BODY,
@@ -165,7 +168,7 @@ impl Combo<'_> {
             combo = combo.child(
                 Element::new(format!("{key}-list"), Role::List)
                     .named(format!("{value} choices"))
-                    .layer(Layer::Keyboard)
+                    .layer(Layer::Popup)
                     .layout(LayoutStyle {
                         position: Position::Absolute,
                         inset: Edges {

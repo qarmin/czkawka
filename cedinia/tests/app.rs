@@ -781,12 +781,18 @@ fn deselecting_except_one_leaves_a_single_checked_file_per_group() {
 #[test]
 fn a_filter_a_choice_and_the_window_size_are_saved_on_their_own() {
     use cedinia::{Choice, FilterField};
-    use zelazo::app::App;
+    use zelazo::app::{App, WindowState};
+    let window = |width, height| {
+        Msg::Window(WindowState {
+            width,
+            height,
+            ..WindowState::default()
+        })
+    };
     let file = std::env::temp_dir().join(format!("cedinia_window_{}.json", std::process::id()));
     let mut app = Cedinia::mock().with_store(Some(file.clone()));
-    assert!(matches!(app.window_resized(640.0, 900.4), Some(Msg::Resized(640, 900))));
-    drop(app.update(Msg::Resized(640, 900)));
-    assert!(app.window_resized(640.0, 900.0).is_none());
+    drop(app.update(window(640.0, 900.4)));
+    assert_eq!(app.prefs.window, Some((640, 900)));
     drop(app.update(Msg::Filter(FilterField::ExcludedItems, "*/tmp/*".to_owned())));
     drop(app.update(Msg::Pick(Choice::HashAlg, 1)));
     let again = Cedinia::mock().with_store(Some(file.clone()));
@@ -794,7 +800,9 @@ fn a_filter_a_choice_and_the_window_size_are_saved_on_their_own() {
     assert_eq!(again.prefs.excluded_items, "*/tmp/*");
     assert_eq!(again.prefs.choices.get(Choice::HashAlg), 1);
     std::fs::remove_file(file).unwrap();
-    assert!(Cedinia::mock().window_resized(400.0, 800.0).is_none());
+    let mut unsaved = Cedinia::mock();
+    drop(unsaved.update(window(400.0, 800.0)));
+    assert_eq!(unsaved.prefs.window, None);
 }
 
 #[test]
@@ -994,16 +1002,16 @@ fn a_tap_on_a_field_closes_its_toolbar_and_opens_none() {
     let spot = zelazo::test::Selector::Point(rect.x + 20.0, rect.y + rect.height / 2.0);
     ui.press_down(spot.clone()).unwrap();
     ui.advance(700);
-    ui.release_at(spot.clone(), 1).unwrap();
+    ui.release(spot.clone()).unwrap();
     assert!(ui.app().edit_menu.is_some());
     ui.press_down(spot.clone()).unwrap();
     ui.advance(100);
-    ui.release_at(spot, 1).unwrap();
+    ui.release(spot).unwrap();
     assert_eq!(ui.app().edit_menu, None, "a tap closes the toolbar");
     let elsewhere = zelazo::test::Selector::Point(rect.x + 100.0, rect.y + rect.height / 2.0);
     ui.press_down(elsewhere.clone()).unwrap();
     ui.advance(100);
-    ui.release_at(elsewhere, 1).unwrap();
+    ui.release(elsewhere).unwrap();
     assert_eq!(ui.app().edit_menu, None, "a tap on another place opens none");
 }
 
@@ -1035,7 +1043,7 @@ fn a_second_tap_on_the_caret_opens_the_toolbar_and_typing_closes_it() {
     let tap = |ui: &mut zelazo::test::Harness<Cedinia>| {
         ui.press_down(spot.clone()).unwrap();
         ui.advance(50);
-        ui.release_at(spot.clone(), 1).unwrap();
+        ui.release(spot.clone()).unwrap();
     };
     tap(&mut ui);
     assert_eq!(ui.app().edit_menu, None);
@@ -1069,7 +1077,7 @@ fn pasting_goes_to_the_caret_in_the_middle_of_the_text() {
     for _ in 0..2 {
         ui.press_down(spot.clone()).unwrap();
         ui.advance(50);
-        ui.release_at(spot.clone(), 1).unwrap();
+        ui.release(spot.clone()).unwrap();
     }
     ui.set_clipboard("XX");
     ui.click(keys::EDIT_PASTE).unwrap();
@@ -1092,7 +1100,7 @@ fn dragging_a_selection_handle_moves_that_end_of_the_selection() {
     let word = zelazo::test::Selector::Point(rect.x + 20.0, rect.y + rect.height / 2.0);
     ui.press_down(word.clone()).unwrap();
     ui.advance(700);
-    ui.release_at(word, 1).unwrap();
+    ui.release(word).unwrap();
     let cursor = |ui: &zelazo::test::Harness<Cedinia>| {
         ui.runtime()
             .ui()
@@ -1106,7 +1114,7 @@ fn dragging_a_selection_handle_moves_that_end_of_the_selection() {
     let grab = zelazo::test::Selector::Point(rect.x + rect.width / 2.0, rect.y + 8.0);
     ui.press_down(grab.clone()).unwrap();
     ui.drag_to(rect.x + rect.width / 2.0 + 40.0, rect.y + 8.0).unwrap();
-    ui.release_at(grab, 1).unwrap();
+    ui.release(grab).unwrap();
     let (anchor, caret) = cursor(&ui).unwrap();
     assert_eq!(anchor, 0, "the other end stays");
     assert!(caret > 5, "the end moved right: {caret}");

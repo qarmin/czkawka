@@ -15,7 +15,7 @@ fn bars(h: &mut zelazo::test::Harness<Krokiet>) -> Vec<(String, f32, f32, f32, f
 }
 
 #[test]
-fn a_scroll_bar_looks_the_same_with_the_pointer_over_a_row_and_over_the_bar() {
+fn a_scroll_bar_is_wide_with_the_pointer_over_a_row_or_the_bar_and_thin_away_from_the_list() {
     let mut h = harness(Krokiet::mock(), (1100, 400));
     h.click("scan").unwrap();
     for _ in 0..60 {
@@ -34,9 +34,12 @@ fn a_scroll_bar_looks_the_same_with_the_pointer_over_a_row_and_over_the_bar() {
         "visible and easy to grab: {list_bar:?}"
     );
     h.hover((list_bar.1 + 1.0, list_bar.2 + 5.0)).unwrap();
-    assert_eq!(
-        bars(&mut h),
-        on_row,
-        "zelazo hides the pointer from the node over a bar, the look must not depend on it"
-    );
+    assert_eq!(bars(&mut h), on_row, "the bar the pointer is on stays wide");
+    h.hover("scan").unwrap();
+    let away = bars(&mut h);
+    let thin = away
+        .iter()
+        .find(|bar| bar.0.contains("results-duplicate_files-list"))
+        .expect("the list shows a bar");
+    assert!(thin.3 < list_bar.3, "a bar the pointer is away from is thin: {thin:?}");
 }

@@ -14,7 +14,7 @@ use zelazo::{
         TextOverflow, Token,
         tokens::{color, radius, typography},
     },
-    widgets::with_tooltip,
+    widgets::{with_rich_tooltip, with_tooltip},
 };
 
 use crate::{Bottom, Krokiet, Msg, PathEntry, VERSION, scope_ui::ScopeMsg};
@@ -487,12 +487,16 @@ fn scope_column(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
             ..LayoutStyle::default()
         })
         .style(style(Some(tokens::DIVIDER), None, None));
-    let scope = hinted(
-        cx,
-        "scope-open",
-        scope_icon_button("scope-open-button", Icon::Scope, differs, Msg::Scope(ScopeMsg::Open)),
-        &tip,
-    );
+    // Several lines: the plain tooltip has a fixed height of one.
+    let button = scope_icon_button("scope-open-button", Icon::Scope, differs, Msg::Scope(ScopeMsg::Open));
+    let scope = with_rich_tooltip(cx, "scope-open", button, tip.clone(), || {
+        text("scope-open-tooltip-text", tip, typography::CAPTION, color::ON_SURFACE)
+    })
+    .layout(LayoutStyle {
+        direction: FlexDirection::Column,
+        shrink: 0.0,
+        ..LayoutStyle::default()
+    });
     let mut column = Element::container("scope-column")
         .layout(LayoutStyle {
             direction: FlexDirection::Column,

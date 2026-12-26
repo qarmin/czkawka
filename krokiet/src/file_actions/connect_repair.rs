@@ -10,7 +10,7 @@ use std::{
 
 use crossbeam_channel::Sender;
 use czkawka_core::{
-    common::progress_data::ProgressData,
+    common::{consts::DEFAULT_THREAD_SIZE, progress_data::ProgressData},
     tools::file_repair::{FixParameters, RepairPreset, cancel_scope},
 };
 use rfd::FileDialog;
@@ -106,30 +106,33 @@ impl ModelProcessor {
             .active_tab
             .get_tool_model(&weak_app.upgrade().expect("Failed to upgrade app :("));
         let simpler_model = model.to_simpler_enumerated_vec();
-        thread::spawn(move || {
-            let path_idx = self.active_tab.get_str_path_idx();
-            let name_idx = self.active_tab.get_str_name_idx();
-            let stop_for_repair = stop_flag.clone();
-            let _cancel = cancel_scope(&stop_flag);
+        thread::Builder::new()
+            .stack_size(DEFAULT_THREAD_SIZE)
+            .spawn(move || {
+                let path_idx = self.active_tab.get_str_path_idx();
+                let name_idx = self.active_tab.get_str_name_idx();
+                let stop_for_repair = stop_flag.clone();
+                let _cancel = cancel_scope(&stop_flag, params.time_budget);
 
-            let repair_fnc = move |data: &SimplerSingleMainListModel| {
-                let path = PathBuf::from(format!(
-                    "{}{MAIN_SEPARATOR}{}",
-                    data.val_str[path_idx], data.val_str[name_idx]
-                ));
-                repair_single_file(&path, &params, &stop_for_repair)
-            };
+                let repair_fnc = move |data: &SimplerSingleMainListModel| {
+                    let path = PathBuf::from(format!(
+                        "{}{MAIN_SEPARATOR}{}",
+                        data.val_str[path_idx], data.val_str[name_idx]
+                    ));
+                    repair_single_file(&path, &params, &stop_for_repair)
+                };
 
-            self.process_and_update_gui_state(
-                &weak_app,
-                stop_flag,
-                &progress_sender,
-                simpler_model,
-                &ProcessFunction::Simple(Box::new(repair_fnc)),
-                MessageType::Repair,
-                true,
-            );
-        });
+                self.process_and_update_gui_state(
+                    &weak_app,
+                    stop_flag,
+                    &progress_sender,
+                    simpler_model,
+                    &ProcessFunction::Simple(Box::new(repair_fnc)),
+                    MessageType::Repair,
+                    true,
+                );
+            })
+            .expect("Cannot start thread - not much we can do here");
     }
 }
 

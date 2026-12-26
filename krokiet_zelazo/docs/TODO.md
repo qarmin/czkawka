@@ -32,7 +32,7 @@ Open differences found by comparing both code bases; items already described abo
 
 ## Millions of items
 
-- The treemap picture is painted for 1x pixels, so it is not sharp on a scaled (hidpi) window (`EXTERNAL_DEPS.md` 5.20); the rings are still one element per sector (sectors under a pixel are left out) and could become a picture the same way.
+- The treemap picture is painted for 1x pixels, so it is not sharp on a scaled (hidpi) window (paint it at `ViewCx::window().scale`); the rings are still one element per sector (sectors under a pixel are left out) and could become a picture the same way.
 - Rows of File Search are one `Row` per result (millions, 48 bytes each: the crop and the hidden value of a row sit in a box that most rows do not have); a list that only holds the visible rows would cut the memory and the time of the filter further.
 
 ## Verify
@@ -64,3 +64,6 @@ Open differences found by comparing both code bases; items already described abo
 
 - Scan scope sets, tool overrides, the variable preset list and the change dots were ported from Krokiet's "Folder presets" change and checked in the harness and by comparing screenshots (`scripts/compare`), not against files written by Krokiet itself; the dots of the Tools, Thumbnails and Cache rows and of the set values in the Search section are not drawn yet (only the section and General dots, the switches and the Search text fields).
 - `scripts/release_shots.sh` (Krokiet) and `cedinia/scripts/release_shots.sh` make the pictures for release notes from the mock; Disk Usage and File Search use `disk_realistic.rs` (about 80 000 files, 3 TiB), the other pictures the small mock sample.
+- Startup and exit use workarounds that zelazo no longer needs: `--scan` starts from the first `WindowResized` message and `--exit` calls `std::process::exit(0)` (`src/startup.rs`, `src/lib.rs`); use `App::init` and `Task::quit`. `WindowOptions::min_size` can give the window Krokiet's minimum of 300x300.
+- Verify: `widgets/src/i18n.rs` drops emoji (the bundled fonts have none), but the window loads the system's fonts as a fallback (`system-fonts` feature), so a machine with an emoji font could show Krokiet's Bad Names hint as it is; check it on such a machine and remove `without_emoji` (the harness still reports `W-RENDER-004` unless `Harness::system_fonts_when_missing` is on).
+- `left_panel::panel_width` and the elided table cells measure with `ViewCx::caret_offsets`; `ViewCx::text_width` and `ViewCx::measure` do it directly.

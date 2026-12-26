@@ -113,6 +113,16 @@ repairable_balanced = Balanced
 repairable_aggressive = Aggressive
 repairable_timed_out = Timeout
 repairable_too_large = Too large
+repair_action_fix_header = Fix header
+repair_action_fix_sizes = Fix sizes
+repair_action_add_ending = Add missing ending
+repair_action_cut_damaged_end = Cut damaged end
+repair_action_rebuild_moov = Rebuild moov
+repair_action_rebuild_index = Rebuild index
+repair_action_remux = Remux
+repair_action_skip_damage = Skip damaged parts
+repair_action_carve_stream = Carve video stream
+repair_action_other = Repair
 
 rust_optimize_video_confirmation = Are you sure you want to optimize the selected videos?
 rust_optimize_video_confirmation_number_simple = { $items } items selected.

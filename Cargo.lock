@@ -160,7 +160,7 @@ dependencies = [
  "ndk-context",
  "ndk-sys",
  "num_enum",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -251,7 +251,7 @@ version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "76a5cf9d05ffa9c878c447b33b069605e890ebcd36d2761f86367873c2ecaa7f"
 dependencies = [
- "windows-sys 0.60.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -262,7 +262,7 @@ checksum = "2c2d00c1b2d84cef823d89d4da02ad8ff1e76c969e029da990b40f16dc834221"
 dependencies = [
  "anstyle",
  "once_cell_polyfill",
- "windows-sys 0.60.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -312,7 +312,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot 0.12.5",
  "percent-encoding",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
  "wl-clipboard-rs",
  "x11rb 0.13.2",
 ]
@@ -1123,9 +1123,9 @@ checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
 name = "clipboard-win"
-version = "5.5.0"
+version = "5.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9b76efc7832e7f5d7c01ab24ca5cd8041a47dd58e2f6054bfb53a815a2b4bf6f"
+checksum = "6972a9d60fcd316c19fb3fd476a164a844692b6941f705552e4787a66217f44c"
 dependencies = [
  "error-code",
 ]
@@ -1532,6 +1532,7 @@ dependencies = [
  "directories-next",
  "dunce",
  "file-id",
+ "file_fixer",
  "flate2",
  "fun_time",
  "glibc_musl_version",
@@ -1550,16 +1551,13 @@ dependencies = [
  "log-panics",
  "lopdf",
  "lzma-rs",
- "memmap2",
  "mime_guess",
- "miniz_oxide 0.9.1",
  "once_cell",
  "open",
  "os_info",
  "png",
  "quick-xml 0.43.0",
  "rand",
- "rand_chacha",
  "rayon",
  "regex",
  "rust-embed",
@@ -1574,7 +1572,6 @@ dependencies = [
  "symphonia 0.6.1",
  "tar",
  "tempfile",
- "thiserror 2.0.21",
  "toml 1.2.3+spec-1.1.0",
  "trash",
  "ttf-parser",
@@ -1972,7 +1969,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2034,7 +2031,7 @@ dependencies = [
  "cfg-if",
  "document-features",
  "num-traits",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -2113,6 +2110,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e1fc6a637b6dc58414714eddd9170ff187ecb0933d4c7024d1abbd23a3cc26e9"
 dependencies = [
  "windows-sys 0.60.2",
+]
+
+[[package]]
+name = "file_fixer"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "imagia",
+ "log",
+ "memmap2",
+ "miniz_oxide 0.9.1",
+ "png",
+ "rand",
+ "rand_chacha",
+ "rayon",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -2253,7 +2269,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54f0d287c53ffd184d04d8677f590f4ac5379785529e5e08b1c8083acdd5c198"
 dependencies = [
  "memchr",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -2689,7 +2705,7 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2885,7 +2901,7 @@ dependencies = [
  "hashbrown 0.16.1",
  "log",
  "presser",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "windows",
 ]
 
@@ -3900,7 +3916,7 @@ dependencies = [
  "spin",
  "static_assertions",
  "strum",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "to_method",
  "unicode-bidi",
  "unicode-script",
@@ -4111,7 +4127,7 @@ dependencies = [
  "jni-sys 0.4.1",
  "log",
  "simd_cesu8",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "windows-link 0.100.0",
 ]
 
@@ -4125,7 +4141,7 @@ dependencies = [
  "jni",
  "jni-high-macros",
  "log",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -4469,7 +4485,7 @@ dependencies = [
  "rayon",
  "sha2",
  "stringprep",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "weezl 0.2.1",
 ]
 
@@ -4490,7 +4506,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7755f08423275157ad1680aaecc9ccb7e0cc633da3240fea2d1522935cc15c72"
 dependencies = [
  "lyon_path",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -4676,8 +4692,8 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-foundation 0.3.2",
  "png",
- "thiserror 2.0.21",
- "windows-sys 0.60.2",
+ "thiserror 2.0.24",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4729,7 +4745,7 @@ dependencies = [
  "once_cell",
  "rustc-hash 1.1.0",
  "spirv",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "unicode-ident",
 ]
 
@@ -4755,7 +4771,7 @@ dependencies = [
  "once_cell",
  "rustc-hash 1.1.0",
  "spirv",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "unicode-ident",
 ]
 
@@ -4781,7 +4797,7 @@ dependencies = [
  "once_cell",
  "rustc-hash 1.1.0",
  "spirv",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "unicode-ident",
 ]
 
@@ -4794,7 +4810,7 @@ dependencies = [
  "hashbrown 0.17.2",
  "indexmap",
  "rustc-hash 1.1.0",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -5562,7 +5578,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54a351c59c9045dfd196da7bc84279dbe6d891c2fc0bb19b988de169dd60f1c9"
 dependencies = [
  "libc",
- "windows-sys 0.48.0",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -6066,9 +6082,9 @@ dependencies = [
 
 [[package]]
 name = "pxfm"
-version = "0.2.2"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d5207175643fe365c695fd1305b42d6092df342c55a9e9468fed7f65b6ad54f"
+checksum = "ea015e6c901a4b227b5ac92585b059d1720fe90df351638af4557da4823a5aca"
 
 [[package]]
 name = "quick-error"
@@ -6388,7 +6404,7 @@ dependencies = [
  "dasp_sample",
  "num-rational",
  "symphonia 0.5.5",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -6555,7 +6571,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.60.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -6795,7 +6811,7 @@ dependencies = [
  "serde",
  "serde_json",
  "symphonia 0.6.1",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -6809,9 +6825,9 @@ dependencies = [
 
 [[package]]
 name = "siphasher"
-version = "1.0.5"
+version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "54b968a05db2b6e4775083dace666558c5ebb5fce602385006c48dfe8d68454e"
+checksum = "cec46f711611ccc34f2e73b2c8a1ae785dc993c84467a374c7f9f70cc30acfb5"
 
 [[package]]
 name = "skia-bindings"
@@ -6973,7 +6989,7 @@ dependencies = [
  "log",
  "memmap2",
  "rustix 1.1.7",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "wayland-backend",
  "wayland-client",
  "wayland-csd-frame",
@@ -7192,7 +7208,7 @@ version = "0.2.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e6f621388fa1ef631c2d6e6349da3c850ef3a06df6b8c883b4ae7073046cde8e"
 dependencies = [
- "skrifa 0.44.0",
+ "skrifa 0.50.0",
  "yazi",
  "zeno",
 ]
@@ -7709,7 +7725,7 @@ version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f37a6c354fd28fc9e322ed9bd47e3959576dad28c9d58ea1cf888cce1c7ccb36"
 dependencies = [
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "windows",
  "windows-version",
 ]
@@ -7724,7 +7740,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.7",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7753,11 +7769,11 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.21"
+version = "2.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
+checksum = "c21300cb2a837045128c2d4c73955e9e85128ad08d789c1b41c24ee1b116d8d6"
 dependencies = [
- "thiserror-impl 2.0.21",
+ "thiserror-impl 2.0.24",
 ]
 
 [[package]]
@@ -7773,9 +7789,9 @@ dependencies = [
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.21"
+version = "2.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
+checksum = "a34eeede7ab47a68da2c8682932c532f95f05d48040854615b1abea0beb3f2a1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -8130,7 +8146,7 @@ checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
 dependencies = [
  "memoffset",
  "tempfile",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -8322,9 +8338,9 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "uuid"
-version = "1.29.3"
+version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
+checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
 dependencies = [
  "getrandom 0.4.4",
  "js-sys",
@@ -8345,7 +8361,7 @@ dependencies = [
  "png",
  "skrifa 0.44.0",
  "static_assertions",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "vello_encoding",
  "vello_shaders",
  "wgpu 30.0.2",
@@ -8365,7 +8381,7 @@ dependencies = [
  "log",
  "peniko",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -8404,7 +8420,7 @@ dependencies = [
  "bytemuck",
  "log",
  "naga 30.0.2",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "vello_encoding",
 ]
 
@@ -8805,7 +8821,7 @@ dependencies = [
  "raw-window-handle",
  "rustc-hash 1.1.0",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "wgpu-core-deps-apple 29.0.4",
  "wgpu-core-deps-windows-linux-android 29.0.4",
  "wgpu-hal 29.0.4",
@@ -8838,7 +8854,7 @@ dependencies = [
  "raw-window-handle",
  "rustc-hash 1.1.0",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "wgpu-core-deps-apple 30.0.2",
  "wgpu-core-deps-emscripten 30.0.2",
  "wgpu-core-deps-wasm 30.0.2",
@@ -8872,7 +8888,7 @@ dependencies = [
  "rustc-hash 1.1.0",
  "scopeguard",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "wgpu-core-deps-apple 31.0.1",
  "wgpu-core-deps-emscripten 31.0.1",
  "wgpu-core-deps-linux-android-bsd",
@@ -9021,7 +9037,7 @@ dependencies = [
  "raw-window-metal",
  "renderdoc-sys",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "wgpu-naga-bridge 29.0.4",
  "wgpu-types 29.0.4",
  "windows",
@@ -9074,7 +9090,7 @@ dependencies = [
  "renderdoc-sys",
  "smallvec",
  "static_assertions",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "wasm-bindgen",
  "wayland-sys",
  "web-sys",
@@ -9127,7 +9143,7 @@ dependencies = [
  "scopeguard",
  "smallvec",
  "static_assertions",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "wasm-bindgen",
  "wayland-sys",
  "web-sys",
@@ -9260,7 +9276,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9711,7 +9727,7 @@ dependencies = [
  "log",
  "os_pipe",
  "rustix 1.1.7",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "tree_magic_mini",
  "wayland-backend",
  "wayland-client",
@@ -10035,7 +10051,7 @@ dependencies = [
 [[package]]
 name = "zelazo"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "jni-high",
  "zelazo-app",
@@ -10060,14 +10076,14 @@ dependencies = [
 [[package]]
 name = "zelazo-app"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "futures-lite",
  "jni-high",
  "rustc-hash 2.1.5",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "web-time",
  "windows-sys 0.101.0",
  "zbus 6.8.0",
@@ -10078,7 +10094,7 @@ dependencies = [
 [[package]]
 name = "zelazo-behavior"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "unicode-segmentation",
  "zelazo-ir",
@@ -10087,11 +10103,11 @@ dependencies = [
 [[package]]
 name = "zelazo-film"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "log",
  "serde",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "toml 1.2.3+spec-1.1.0",
  "zelazo-app",
  "zelazo-ir",
@@ -10103,14 +10119,14 @@ dependencies = [
 [[package]]
 name = "zelazo-gpu"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "bytemuck",
  "etagere",
  "imagia",
  "pollster 1.0.3",
  "rustc-hash 2.1.5",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "wgpu 31.0.1",
  "zelazo-ir",
  "zelazo-layout",
@@ -10124,29 +10140,29 @@ dependencies = [
 [[package]]
 name = "zelazo-i18n"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "fluent-bundle",
  "fluent-syntax",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "unic-langid",
 ]
 
 [[package]]
 name = "zelazo-ir"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "rustc-hash 2.1.5",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
 name = "zelazo-layout"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "rustc-hash 2.1.5",
  "serde",
@@ -10157,12 +10173,12 @@ dependencies = [
 [[package]]
 name = "zelazo-protocol"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "base64",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "web-time",
  "zelazo-app",
  "zelazo-ir",
@@ -10175,12 +10191,15 @@ dependencies = [
 [[package]]
 name = "zelazo-raster-cpu"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
+ "base64",
  "fearless_simd",
  "imagia",
  "rustc-hash 2.1.5",
- "thiserror 2.0.21",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
  "vello_cpu",
  "zelazo-ir",
  "zelazo-layout",
@@ -10193,7 +10212,7 @@ dependencies = [
 [[package]]
 name = "zelazo-scene"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "imagia",
  "rustc-hash 2.1.5",
@@ -10209,7 +10228,7 @@ dependencies = [
 [[package]]
 name = "zelazo-shell"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "android_logger",
  "arboard",
@@ -10220,11 +10239,12 @@ dependencies = [
  "serde",
  "serde_json",
  "softbuffer",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wayland-backend",
  "wayland-client",
+ "wayland-protocols",
  "web-sys",
  "web-time",
  "winit",
@@ -10247,10 +10267,11 @@ dependencies = [
 [[package]]
 name = "zelazo-svg"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "imagia",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
+ "zelazo-ir",
  "zelazo-scene",
  "zelazo-video",
 ]
@@ -10258,12 +10279,12 @@ dependencies = [
 [[package]]
 name = "zelazo-test"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "rustc-hash 2.1.5",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "web-time",
  "zelazo-app",
  "zelazo-behavior",
@@ -10279,7 +10300,7 @@ dependencies = [
 [[package]]
 name = "zelazo-text"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "fontique 0.14.0",
  "harfrust 0.16.2",
@@ -10289,7 +10310,7 @@ dependencies = [
  "rustc-hash 2.1.5",
  "serde",
  "skrifa 0.50.0",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "zelazo-ir",
  "zelazo-layout",
  "zelazo-theme",
@@ -10298,7 +10319,7 @@ dependencies = [
 [[package]]
 name = "zelazo-text-core"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "ropey",
  "unicode-segmentation",
@@ -10307,12 +10328,12 @@ dependencies = [
 [[package]]
 name = "zelazo-theme"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "serde",
  "serde_json",
  "strsim 0.11.1",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "toml 1.2.3+spec-1.1.0",
  "zelazo-ir",
 ]
@@ -10320,22 +10341,23 @@ dependencies = [
 [[package]]
 name = "zelazo-video"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "imagia",
  "serde",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
  "web-time",
 ]
 
 [[package]]
 name = "zelazo-widgets"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/zelazo?branch=master#decabda3084cc13ce11afa7ea4a1be4a3f5b8567"
+source = "git+https://github.com/qarmin/zelazo?branch=master#57baab3e57bc786f7bbf97f3fac2ac77a3b4ba6a"
 dependencies = [
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror 2.0.24",
+ "unicode-segmentation",
  "web-time",
  "zelazo-app",
  "zelazo-behavior",
@@ -10468,7 +10490,7 @@ dependencies = [
  "sha1",
  "time",
  "typed-path",
- "windows-sys 0.60.2",
+ "windows-sys 0.101.0",
  "zeroize",
  "zopfli",
 ]
@@ -10522,15 +10544,15 @@ dependencies = [
 
 [[package]]
 name = "zune-core"
-version = "0.5.5"
+version = "0.5.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3514e5fd6f1c692bc739bae3db0800e91556c305919b06c4d757f69be1da4453"
+checksum = "7a0c9618cb48dd637f299644aee840956c4e0a4c758e53740bed4f0a780c595a"
 
 [[package]]
 name = "zune-jpeg"
-version = "0.5.17"
+version = "0.5.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6eb1cee40a2340f6da285a47e41ff72a40a3a62b23ded56a1612683014489165"
+checksum = "e39092388c778273591853da532df6a144145767ed5e4f7ab7c909e1bd59ca15"
 dependencies = [
  "zune-core",
 ]

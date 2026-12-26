@@ -1,39 +1,15 @@
 use std::{
-    io::Cursor,
     path::{Path, PathBuf},
     sync::{Arc, atomic::AtomicBool},
 };
 
-use png::{BitDepth, ColorType, Encoder};
 use tempfile::TempDir;
 
-use super::*;
+use super::{test_png::noisy_png, *};
 use crate::{
     common::config_cache_path::set_config_cache_path_test,
-    file_fixer::{
-        corrupt::{DamageKind, DamageSpec, Fraction, apply_damage},
-        formats::png_chunks::split_idat,
-    },
+    file_fixer::corrupt::{DamageKind, DamageSpec, Fraction, apply_damage},
 };
-
-fn noisy_png() -> Vec<u8> {
-    let (width, height) = (64u32, 200u32);
-    let mut state = 12345u32;
-    let pixels: Vec<u8> = (0..width * height * 3)
-        .map(|_| {
-            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (state >> 24) as u8
-        })
-        .collect();
-    let mut out = Vec::new();
-    let mut encoder = Encoder::new(Cursor::new(&mut out), width, height);
-    encoder.set_color(ColorType::Rgb);
-    encoder.set_depth(BitDepth::Eight);
-    let mut writer = encoder.write_header().unwrap();
-    writer.write_image_data(&pixels).unwrap();
-    writer.finish().unwrap();
-    split_idat(&out, 2048)
-}
 
 fn write_truncated_png(directory: &Path) -> PathBuf {
     let keep = Fraction::new(0.6).unwrap();
@@ -70,7 +46,13 @@ fn a_truncated_png_needs_the_balanced_preset() {
 
     let result = assess_file(&path, size, &AssessParameters::default(), &not_stopped());
 
-    assert_eq!(result, Some(Repairability::Repairable(RepairPreset::Balanced)));
+    assert_eq!(
+        result,
+        Some(Repairability::Repairable(
+            RepairPreset::Balanced,
+            RepairAction::CutDamagedEnd
+        ))
+    );
 }
 
 #[test]

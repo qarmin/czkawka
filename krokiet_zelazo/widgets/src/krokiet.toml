@@ -80,9 +80,8 @@ name = "krokiet-light"
 extends = "light"
 
 [light.space]
-# A bar as thick at rest as when approached: zelazo hides the pointer from the node while it is over the bar, so a bar
-# that widens or fades at rest would shrink and vanish under the pointer (docs/EXTERNAL_DEPS.md)
-scroll_bar = 6
+# A 2 px line that widens to 6 px near the pointer, as Slint's
+scroll_bar = 2
 scroll_bar_margin = 3
 scroll_bar_hover = 6
 
@@ -279,9 +278,8 @@ feature_fail = "#cc2222"
 extends = "dark"
 
 [dark.space]
-# A bar as thick at rest as when approached: zelazo hides the pointer from the node while it is over the bar, so a bar
-# that widens or fades at rest would shrink and vanish under the pointer (docs/EXTERNAL_DEPS.md)
-scroll_bar = 6
+# A 2 px line that widens to 6 px near the pointer, as Slint's
+scroll_bar = 2
 scroll_bar_margin = 3
 scroll_bar_hover = 6
 

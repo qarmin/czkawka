@@ -9,11 +9,17 @@ use std::{
 use crate::{
     common::fs_ops::remove_single_file,
     file_fixer::{Budget, Outcome, RepairOptions, RepairReport, repair_file},
+    helpers::long_operation_watcher::run_with_long_operation_warnings,
     tools::file_repair::{FixOutcome, FixParameters, ProfileStore},
 };
 
 /// Repairs `path` into a new file; the original is touched only when `replace_original` is set and the repair succeeded.
 pub fn fix_file(path: &Path, params: &FixParameters, stop: &Arc<AtomicBool>) -> FixOutcome {
+    run_with_long_operation_warnings("repair", &path.to_string_lossy(), || fix_file_inner(path, params, stop))
+}
+
+fn fix_file_inner(path: &Path, params: &FixParameters, stop: &Arc<AtomicBool>) -> FixOutcome {
+    log::debug!("repairing {}", path.display());
     if stop.load(Ordering::Relaxed) {
         return FixOutcome::Cancelled;
     }
