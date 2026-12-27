@@ -158,6 +158,9 @@ fn translate_items(app: &MainWindow) {
     translation.set_settings_external_program_shortcut_conflict_text(
         flk!("settings_external_program_shortcut_conflict").into(),
     );
+    translation.set_settings_external_program_shortcut_partial_conflict_text(
+        flk!("settings_external_program_shortcut_partial_conflict").into(),
+    );
     translation.set_settings_external_programs_menu_key_text(flk!("settings_external_programs_menu_key").into());
     translation.set_settings_external_programs_direct_shortcuts_text(
         flk!("settings_external_programs_direct_shortcuts").into(),

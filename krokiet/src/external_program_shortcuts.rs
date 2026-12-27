@@ -1,17 +1,17 @@
 use slint::{ComponentHandle, Model};
 
 use crate::{
-    ExternalProgram, ExternalProgramFiles, GuiState, MainWindow, Settings, ShortcutLabel,
+    ExternalProgram, ExternalProgramFiles, GuiState, MainWindow, Settings, ShortcutConflict, ShortcutLabel,
     external_program_command::has_program, shortcut::Shortcut,
 };
 
 pub(crate) const DEFAULT_MENU_KEY: &str = "F8";
 
 /// Shortcut that a program really has: the chosen one, or the first free digit.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 struct ProgramShortcut {
     shortcut: Option<Shortcut>,
-    in_conflict: bool,
+    conflict: ShortcutConflict,
 }
 
 // Shortcuts used without the list have to share the keyboard with the results and with the key of the list
@@ -21,29 +21,33 @@ struct Occupied<'a> {
 }
 
 impl Occupied<'_> {
-    fn contains(&self, shortcut: &Shortcut) -> bool {
-        self.direct && (shortcut == self.menu_key || is_used_by_results(shortcut))
+    fn conflict(&self, shortcut: &Shortcut) -> ShortcutConflict {
+        if !self.direct {
+            ShortcutConflict::None
+        } else if shortcut == self.menu_key {
+            ShortcutConflict::Full
+        } else {
+            conflict_with_results(shortcut)
+        }
     }
 }
 
 // The same keys as in `pressed_key` in selectable_tree_view.slint
-fn is_used_by_results(shortcut: &Shortcut) -> bool {
+fn conflict_with_results(shortcut: &Shortcut) -> ShortcutConflict {
     let select_all = Shortcut {
         ctrl: true,
         key: "A".to_string(),
         ..Default::default()
     };
-    let keys = [
-        "Space",
-        "Enter",
-        "ArrowUp",
-        "ArrowDown",
-        "PageUp",
-        "PageDown",
-        "Home",
-        "End",
-    ];
-    *shortcut == select_all || keys.contains(&shortcut.key.as_str())
+    let keys = ["Space", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
+    if *shortcut == select_all || keys.contains(&shortcut.key.as_str()) {
+        ShortcutConflict::Full
+    } else if shortcut.key == "Enter" {
+        // Opens one file, while the other keys work on all highlighted rows
+        ShortcutConflict::OneRow
+    } else {
+        ShortcutConflict::None
+    }
 }
 
 // 1 to 9, then 0, then the same with modifiers
@@ -87,7 +91,11 @@ fn assign_shortcuts(programs: &[ExternalProgram], occupied: &Occupied<'_>) -> Ve
         let assigned = if let Some(shortcut) = &chosen[idx] {
             let taken = (0..idx).any(|other| same_files(other) && chosen[other].as_ref() == Some(shortcut));
             ProgramShortcut {
-                in_conflict: taken || occupied.contains(shortcut),
+                conflict: if taken {
+                    ShortcutConflict::Full
+                } else {
+                    occupied.conflict(shortcut)
+                },
                 shortcut: Some(shortcut.clone()),
             }
         } else if has_program(&program.command) {
@@ -98,12 +106,12 @@ fn assign_shortcuts(programs: &[ExternalProgram], occupied: &Occupied<'_>) -> Ve
                         .get(other)
                         .is_some_and(|assigned| assigned.shortcut.as_ref() == Some(shortcut))
                 };
-                !occupied.contains(shortcut)
+                occupied.conflict(shortcut) == ShortcutConflict::None
                     && !(0..programs.len()).any(|other| same_files(other) && (in_chosen(other) || in_assigned(other)))
             };
             ProgramShortcut {
                 shortcut: automatic_shortcuts().find(is_free),
-                in_conflict: false,
+                conflict: ShortcutConflict::None,
             }
         } else {
             ProgramShortcut::default()
@@ -130,7 +138,7 @@ pub(crate) fn refresh_shortcuts(app: &MainWindow) {
     let settings = app.global::<Settings>();
     let menu_key = menu_key(app);
     settings.set_external_programs_menu_key_label(menu_key.label());
-    settings.set_external_programs_menu_key_conflict(is_used_by_results(&menu_key));
+    settings.set_external_programs_menu_key_conflict(conflict_with_results(&menu_key));
 
     let model = settings.get_external_programs();
     let occupied = Occupied {
@@ -146,13 +154,13 @@ pub(crate) fn refresh_shortcuts(app: &MainWindow) {
         let active = assigned.shortcut.map_or_default(|shortcut| shortcut.to_string());
         if program.active_shortcut == active.as_str()
             && program.shortcut_label == label
-            && program.shortcut_conflict == assigned.in_conflict
+            && program.shortcut_conflict == assigned.conflict
         {
             continue;
         }
         program.active_shortcut = active.into();
         program.shortcut_label = label;
-        program.shortcut_conflict = assigned.in_conflict;
+        program.shortcut_conflict = assigned.conflict;
         model.set_row_data(idx, program);
     }
 }
@@ -170,7 +178,7 @@ mod tests {
         }
     }
 
-    // Shortcuts with ! after the ones in a conflict
+    // Shortcuts with ! after the ones that do not work and ? after the ones that need two rows
     fn assigned(programs: &[ExternalProgram], direct: bool) -> Vec<String> {
         let menu_key = Shortcut::parse("2").unwrap();
         let occupied = Occupied {
@@ -180,7 +188,11 @@ mod tests {
         assign_shortcuts(programs, &occupied)
             .into_iter()
             .map(|program| {
-                let conflict = if program.in_conflict { "!" } else { "" };
+                let conflict = match program.conflict {
+                    ShortcutConflict::None => "",
+                    ShortcutConflict::OneRow => "?",
+                    ShortcutConflict::Full => "!",
+                };
                 format!("{}{conflict}", program.shortcut.unwrap_or_default())
             })
             .collect()
@@ -244,6 +256,18 @@ mod tests {
         assert_eq!(assigned(&programs, false), ["Space", "Ctrl+A", "2", "A", "1", "3"]);
         assert_eq!(assigned(&programs, true), ["Space!", "Ctrl+A!", "2!", "A", "1", "3"]);
         assert_eq!(assigned(&programs[4..], true), ["1", "3"]);
+    }
+
+    #[test]
+    fn enter_conflicts_only_for_one_row() {
+        let programs = [
+            program(ExternalProgramFiles::Images, "Enter"),
+            program(ExternalProgramFiles::Videos, "Enter"),
+            program(ExternalProgramFiles::Any, "Enter"),
+            program(ExternalProgramFiles::Any, "Ctrl+Enter"),
+        ];
+        assert_eq!(assigned(&programs, false), ["Enter", "Enter", "Enter!", "Ctrl+Enter"]);
+        assert_eq!(assigned(&programs, true), ["Enter?", "Enter?", "Enter!", "Ctrl+Enter?"]);
     }
 
     #[test]

@@ -316,12 +316,16 @@ settings_section_notifications = Notifications
 settings_section_thumbnails = Thumbnails
 settings_section_selection = Selection
 settings_section_external_programs = External programs
-settings_external_programs_hint = Programs that open two files at once, for example WinMerge to compare images or video-compare to compare videos. When any is set, tools that show results in groups get an Open with button. It opens two highlighted rows, or the highlighted row and the reference file of its group. If several programs match the files, the button shows a list. In Command %1 and %2 stand for the two files; without them both files are added at the end.
+settings_external_programs_hint =
+    Programs that open two files at once, for example WinMerge to compare images or video-compare to compare videos. When any is set, tools that show results in groups get an Open with button. It opens two highlighted rows, or the highlighted row and the reference file of its group. If several programs match the files, the button shows a list. In Command %1 and %2 stand for the two files; without them both files are added at the end.
+
+    Command can also be a script, for example one that swaps the two files: C:\Scripts\swap.cmd %1 %2. Inside it the files are "%~1" and "%~2" in .cmd and .bat, $args[0] and $args[1] in .ps1, "$1" and "$2" in .sh. Other scripts need their interpreter first, for example python swap.py %1 %2. Pipes, && and variables work only inside a script. When the program or script closes, files that it moved, renamed, deleted or changed are updated in the results.
 settings_external_program_command = Command:
 settings_external_program_shortcut = Shortcut:
 settings_external_program_shortcut_press = Press a key
 settings_external_program_shortcut_tooltip = Click it and press a key or a combination. Escape cancels, Backspace brings back the default one.
 settings_external_program_shortcut_conflict = This shortcut does not work, because another program or the results already use it.
+settings_external_program_shortcut_partial_conflict = The results also use this key. It works with two highlighted rows, but with one it still opens only that file.
 settings_external_programs_menu_key = Key that opens the list:
 settings_external_programs_direct_shortcuts = Shortcuts of programs work without opening the list
 settings_external_program_files = Files:

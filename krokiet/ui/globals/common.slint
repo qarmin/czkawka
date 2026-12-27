@@ -291,6 +291,15 @@ export enum SettingsSection {
     ExternalPrograms,
 }
 
+// How the shortcut of an external program gets along with other keys
+export enum ShortcutConflict {
+    None,
+    // The results use it for one file, so it works only with two highlighted rows
+    OneRow,
+    // Does not work
+    Full,
+}
+
 // Files that an external program can open
 export enum ExternalProgramFiles {
     Any,
@@ -316,7 +325,7 @@ export struct ExternalProgram {
     // Set by Rust: the shortcut that works now, chosen or automatic
     active_shortcut: string,
     shortcut_label: ShortcutLabel,
-    shortcut_conflict: bool,
+    shortcut_conflict: ShortcutConflict,
 }
 
 export struct ExternalProgramMenuItem {

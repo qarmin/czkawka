@@ -402,8 +402,8 @@ Programs started by the **Open with** button of the action bar, for example [Win
 - **Shortcut** - the key or combination that starts this program from the list. Click the field and press it; Escape cancels and Backspace brings back the default one, which is shown in gray: 1 to 9 and 0, then the same digits with Alt, Ctrl, Shift and their combinations. A red shortcut does not work, because another program for the same files or the results already use it. Combinations taken by the system or by another program never reach Krokiet
 
 Two settings above the programs apply to all of them:
-- **Shortcuts of programs work without opening the list** - starts a program directly from the results. Keys that the results use themselves (Space, Enter, arrows, PageUp, PageDown, Home, End, Ctrl+A) then cannot be shortcuts
-- **Key that opens the list** - F8 by default, changed in the same way as a shortcut. If only one program matches the files, it starts that program
+- **Shortcuts of programs work without opening the list** - starts a program directly from the results. Keys that the results use for the highlighted rows (Space, arrows, PageUp, PageDown, Home, End, Ctrl+A) then cannot be shortcuts. Enter can, but it is shown in orange: it starts the program only when two rows are highlighted, and with one row it still opens that file, also in a group with a reference file
+- **Key that opens the list** - F8 by default, changed in the same way as a shortcut. If only one program matches the files, it starts that program. Enter works here in the same way as above
 
 ### Presets
 

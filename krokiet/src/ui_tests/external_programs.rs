@@ -8,7 +8,8 @@ use slint::{
 
 use super::{center, rows, start_window, visible_sort_areas};
 use crate::{
-    ActiveTab, Callabler, ExternalProgram, GuiState, MainWindow, Settings, SettingsSection, SingleMainListModel,
+    ActiveTab, Callabler, ExternalProgram, GuiState, MainWindow, Settings, SettingsSection, ShortcutConflict,
+    SingleMainListModel,
     external_program_changes::tests::{describe, groups, opened, update_as_after_program},
     settings::external_programs::set_external_programs_model,
 };
@@ -20,6 +21,7 @@ pub(super) async fn all_scenarios() {
     external_program_button_follows_highlighted_rows();
     menu_key_opens_list_of_programs_with_shortcuts().await;
     shortcuts_work_without_the_list_when_enabled().await;
+    enter_opens_one_file_and_starts_program_with_two().await;
     pressed_keys_become_shortcuts();
     programs_are_reordered_by_dragging().await;
     keys_pressed_in_other_window_do_not_change_results().await;
@@ -205,7 +207,10 @@ async fn shortcuts_work_without_the_list_when_enabled() {
     callabler.invoke_external_programs_changed();
     let programs = settings.get_external_programs().iter().collect::<Vec<_>>();
     let conflicts = programs.iter().map(|p| p.shortcut_conflict).collect::<Vec<_>>();
-    assert_eq!(conflicts, [false, false, true]);
+    assert_eq!(
+        conflicts,
+        [ShortcutConflict::None, ShortcutConflict::None, ShortcutConflict::Full]
+    );
 
     press_shortcut(&app, "1", "1");
     started.assert(&[], "one row without a reference");
@@ -230,6 +235,45 @@ async fn shortcuts_work_without_the_list_when_enabled() {
     press_shortcut(&app, "F8", Key::F8);
     press_shortcut(&app, "Ctrl+Shift+B", "B");
     started.assert(&["missing-b -x"], "with the list");
+}
+
+async fn enter_opens_one_file_and_starts_program_with_two() {
+    let (app, started) = start_window_with_results().await;
+    let settings = app.global::<Settings>();
+    let callabler = app.global::<Callabler>();
+    // Without pressing it, because then the results would open the file
+    let is_left_to_results = || {
+        app.global::<GuiState>().set_pressed_shortcut("Enter".into());
+        !callabler.invoke_external_programs_key_pressed()
+    };
+
+    for direct in [true, false] {
+        // The second time Enter is the key of the list, which starts the only program
+        let shortcut = if direct { "Enter" } else { "" };
+        settings.set_external_programs_direct_shortcuts(direct);
+        settings.set_external_programs_menu_key(if direct { "F8" } else { "Enter" }.into());
+        set_external_programs_model(&app, vec![program("missing", shortcut)]);
+
+        // Row 1 has a reference file, which would be enough for F8
+        app.set_duplicate_files_model(grouped_rows(true));
+        crate::connect_row_selection::reset_selection(&app, ActiveTab::DuplicateFiles, true);
+        visible_row_areas(&app)[1].single_click(PointerEventButton::Left).await;
+        assert!(app.global::<GuiState>().get_external_programs_available());
+        assert!(is_left_to_results(), "one row");
+
+        callabler.invoke_row_reverse_item_selection(2);
+        press_shortcut(&app, "Enter", Key::Return);
+        started.assert(&["missing"], "two rows");
+
+        app.set_processing(true);
+        assert!(is_left_to_results(), "files are processed");
+        app.set_processing(false);
+
+        let mut images_only = program("missing", shortcut);
+        images_only.files = crate::ExternalProgramFiles::Images;
+        set_external_programs_model(&app, vec![images_only]);
+        assert!(is_left_to_results(), "no program for these files");
+    }
 }
 
 fn pressed_keys_become_shortcuts() {

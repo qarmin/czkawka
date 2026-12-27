@@ -4,7 +4,7 @@ import { Callabler } from "../globals/callabler.slint";
 import { Translations } from "../globals/translations.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { FontSizes } from "../globals/fonts.slint";
-import { ExternalProgram, ExternalProgramFiles, ShortcutLabel } from "../globals/common.slint";
+import { ExternalProgram, ExternalProgramFiles, ShortcutConflict, ShortcutLabel } from "../globals/common.slint";
 import { HintText } from "../components/hint_text.slint";
 import { ShortcutText } from "../components/shortcut_text.slint";
 import { MaxTextMeasure } from "../globals/text_size.slint";
@@ -18,7 +18,7 @@ component FieldLabel inherits Text {
 component ShortcutBox inherits Rectangle {
     in property <ShortcutLabel> shortcut;
     in property <bool> is_default;
-    in property <bool> conflict;
+    in property <ShortcutConflict> conflict;
     callback record() -> bool;
     callback reset();
 
@@ -93,11 +93,11 @@ component ShortcutBox inherits Rectangle {
         x: 10px;
         height: parent.height;
         shortcut: root.shortcut;
-        color: root.conflict ? ColorPalette.error_text_color : root.is_default ? ColorPalette.hint_color : Palette.control-foreground;
+        color: root.conflict == ShortcutConflict.Full ? ColorPalette.error_text_color : root.conflict == ShortcutConflict.OneRow ? ColorPalette.warning_text_color : root.is_default ? ColorPalette.hint_color : Palette.control-foreground;
     }
 
     Tooltip {
-        text: @markdown("\{root.conflict ? Translations.settings_external_program_shortcut_conflict_text : Translations.settings_external_program_shortcut_tooltip_text}");
+        text: @markdown("\{root.conflict == ShortcutConflict.Full ? Translations.settings_external_program_shortcut_conflict_text : root.conflict == ShortcutConflict.OneRow ? Translations.settings_external_program_shortcut_partial_conflict_text : Translations.settings_external_program_shortcut_tooltip_text}");
     }
 }
 

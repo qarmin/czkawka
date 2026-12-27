@@ -6,7 +6,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::{
     ActiveTab, Callabler, ExternalProgram, ExternalProgramFiles, ExternalProgramMenuItem, GuiState, MainWindow,
-    Settings, SingleMainListModel,
+    Settings, ShortcutConflict, SingleMainListModel,
     connect_rfd::{hide_file_dialog_overlay, show_file_dialog_overlay},
     connect_row_selection::{get_highlighted_rows, get_number_of_highlighted_rows},
     external_program_changes::{OpenedFile, OpenedFiles},
@@ -173,11 +173,16 @@ fn connect_use_shortcuts(app: &MainWindow) {
             return false;
         };
         let settings = app.global::<Settings>();
-        // Keys in a conflict are left to the results
-        let chosen = if shortcut == menu_key(&app) && !settings.get_external_programs_menu_key_conflict() {
+        // Other keys are left to the results
+        let is_free = |conflict: ShortcutConflict| match conflict {
+            ShortcutConflict::None => true,
+            ShortcutConflict::OneRow => can_open_two_highlighted_rows(&app),
+            ShortcutConflict::Full => false,
+        };
+        let chosen = if shortcut == menu_key(&app) && is_free(settings.get_external_programs_menu_key_conflict()) {
             Some(-1)
         } else if settings.get_external_programs_direct_shortcuts() {
-            find_program_by_shortcut(&app, |program| !program.shortcut_conflict)
+            find_program_by_shortcut(&app, |program| is_free(program.shortcut_conflict))
         } else {
             None
         };
@@ -223,6 +228,15 @@ pub(crate) fn set_available_state(app: &MainWindow, active_tab: ActiveTab, highl
         _ => false,
     };
     app.global::<GuiState>().set_external_programs_available(available);
+}
+
+// Not with one row and its reference file, because then the results open that row
+fn can_open_two_highlighted_rows(app: &MainWindow) -> bool {
+    let gui_state = app.global::<GuiState>();
+    gui_state.get_external_programs_available()
+        && !app.get_processing()
+        && get_number_of_highlighted_rows(gui_state.get_active_tab()) == 2
+        && get_files_to_open(app).is_some_and(|files| !get_matching_programs(app, &files).is_empty())
 }
 
 // Either every group has a reference file or none has it, so the first header is enough
