@@ -23,7 +23,8 @@ component ShortcutBox inherits Rectangle {
     callback reset();
 
     horizontal-stretch: 0;
-    width: widest.preferred-width + 16px;
+    // Longer content makes it wider
+    width: max(usual.preferred-width, current.preferred-width, press_text.preferred-width) + 32px;
     height: 30px;
     border-radius: 3px;
     border-width: 1px;
@@ -33,11 +34,25 @@ component ShortcutBox inherits Rectangle {
     accessible-label: root.shortcut.text;
     accessible-action-default => { scope.focus(); }
 
-    widest := ShortcutText {
+    usual := ShortcutText {
         x: -10000px;
         y: -10000px;
         height: 0;
         shortcut: { modifiers: "Ctrl+Alt+", shift: true, key: "Scroll", key_second_row: "Lock" };
+    }
+
+    current := ShortcutText {
+        x: -10000px;
+        y: -10000px;
+        height: 0;
+        shortcut: root.shortcut;
+    }
+
+    press_text := Text {
+        x: -10000px;
+        y: -10000px;
+        font-size: FontSizes.normal;
+        text: Translations.settings_external_program_shortcut_press_text;
     }
 
     scope := FocusScope {
@@ -65,26 +80,20 @@ component ShortcutBox inherits Rectangle {
         clicked => { scope.focus(); }
     }
 
-    Rectangle {
-        x: 8px;
-        width: parent.width - 9px;
-        clip: true;
+    if scope.has-focus: Text {
+        x: 10px;
+        height: parent.height;
+        vertical-alignment: center;
+        font-size: press_text.font-size;
+        color: ColorPalette.hint_color;
+        text: press_text.text;
+    }
 
-        if scope.has-focus: Text {
-            x: 0;
-            height: parent.height;
-            vertical-alignment: center;
-            font-size: FontSizes.normal;
-            color: ColorPalette.hint_color;
-            text: Translations.settings_external_program_shortcut_press_text;
-        }
-
-        if !scope.has-focus: ShortcutText {
-            x: 0;
-            height: parent.height;
-            shortcut: root.shortcut;
-            color: root.conflict ? ColorPalette.error_text_color : root.is_default ? ColorPalette.hint_color : Palette.control-foreground;
-        }
+    if !scope.has-focus: ShortcutText {
+        x: 10px;
+        height: parent.height;
+        shortcut: root.shortcut;
+        color: root.conflict ? ColorPalette.error_text_color : root.is_default ? ColorPalette.hint_color : Palette.control-foreground;
     }
 
     Tooltip {

@@ -47,7 +47,6 @@ export component PopupExternalPrograms inherits Rectangle {
             height: parent.height;
             property <int> pressed_idx;
             init => { self.focus(); }
-            // Every key is accepted, so while the list is open, shortcuts do nothing else
             key-pressed(event) => {
                 if (event.text == Key.Escape) {
                     popup_window.close();
