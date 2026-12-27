@@ -394,6 +394,8 @@ pub(crate) fn set_base_settings_to_gui(app: &MainWindow, basic_settings: &BasicS
     settings.set_dark_theme(basic_settings.dark_theme);
     settings.set_show_only_icons(basic_settings.show_only_icons);
     apply_hidden_tools(app, &basic_settings.hidden_tools);
+    settings.set_external_programs_menu_key(basic_settings.external_programs_menu_key.as_str().into());
+    settings.set_external_programs_direct_shortcuts(basic_settings.external_programs_direct_shortcuts);
     set_external_programs_to_gui(app, &basic_settings.external_programs);
     app.global::<Callabler>().invoke_theme_changed();
     settings.set_load_tabs_sizes_at_startup(basic_settings.settings_load_tabs_sizes_at_startup);
@@ -1195,6 +1197,8 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
         show_only_icons,
         hidden_tools: collect_hidden_tools(app),
         external_programs: collect_external_programs(app),
+        external_programs_menu_key: settings.get_external_programs_menu_key().to_string(),
+        external_programs_direct_shortcuts: settings.get_external_programs_direct_shortcuts(),
         settings_load_tabs_sizes_at_startup,
         fill_column_widths: settings.get_fill_column_widths(),
         column_sizes_fixed,

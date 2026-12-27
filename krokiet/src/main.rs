@@ -69,6 +69,7 @@ use crate::{
     set_initial_gui_info::set_initial_gui_infos,
     set_initial_scroll_list_data_indexes::set_initial_scroll_list_data_indexes,
     shared_models::SharedModels,
+    shortcut::connect_pressed_shortcut,
     tools_visibility::connect_tools_visibility,
 };
 
@@ -98,6 +99,8 @@ mod connect_translation;
 mod create_calculate_task_size;
 mod disk_usage;
 mod external_program_changes;
+mod external_program_command;
+mod external_program_shortcuts;
 mod file_actions;
 mod file_search;
 mod gpu_info;
@@ -115,6 +118,7 @@ mod set_initial_gui_info;
 mod set_initial_scroll_list_data_indexes;
 mod settings;
 mod shared_models;
+mod shortcut;
 mod simpler_model;
 #[cfg(test)]
 mod test_common;
@@ -256,6 +260,7 @@ fn main() {
     connect_stop_button(&app, scan_sessions, stop_flag.clone());
     connect_open_items(&app);
     connect_external_programs(&app);
+    connect_pressed_shortcut(&app);
     connect_progress_gathering(&app, progress_receiver);
     connect_add_remove_directories(&app);
     connect_show_preview(&app, Arc::clone(&shared_models));

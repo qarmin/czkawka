@@ -318,7 +318,7 @@ export component ActionButtons inherits HorizontalLayout {
         icon: @image-url("../../icons/krokiet_external_program.svg");
         colorize-icon: true;
         Tooltip {
-            text: @markdown("\{Translations.external_program_button_tooltip_text}");
+            text: @markdown("\{Translations.external_program_button_tooltip_text} (\{Settings.external_programs_menu_key_label.text})");
         }
         function open() {
             if (Callabler.open_in_external_program()) {
@@ -328,7 +328,11 @@ export component ActionButtons inherits HorizontalLayout {
         property <int> key_presses: GuiState.external_programs_key_presses;
         changed key_presses => {
             if (self.enabled) {
-                self.open();
+                if (GuiState.external_program_of_key >= 0) {
+                    Callabler.open_in_chosen_external_program(GuiState.external_program_of_key);
+                } else {
+                    self.open();
+                }
             }
         }
         clicked => {

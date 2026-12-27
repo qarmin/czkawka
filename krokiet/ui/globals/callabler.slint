@@ -135,6 +135,15 @@ export global Callabler {
     // Returns true when several programs match, then the menu has to be shown
     callback open_in_external_program() -> bool;
     callback open_in_chosen_external_program(int);
+    // Both save the shortcut from GuiState.pressed_shortcut and return false when it is only a modifier
+    callback record_external_program_shortcut(int) -> bool;
+    callback record_external_programs_menu_key() -> bool;
+    callback reset_external_program_shortcut(int);
+    callback reset_external_programs_menu_key();
+    // Returns true when the pressed key opens files, then GuiState.external_program_of_key tells how
+    callback external_programs_key_pressed() -> bool;
+    // Index in GuiState.matching_external_programs, or -1
+    callback external_program_of_pressed_key() -> int;
 
     // Video optimizer
     callback generate_video_optimizer_template();

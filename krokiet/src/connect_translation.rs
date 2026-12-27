@@ -149,8 +149,19 @@ fn translate_items(app: &MainWindow) {
     translation.set_settings_section_selection_text(flk!("settings_section_selection").into());
     translation.set_settings_section_external_programs_text(flk!("settings_section_external_programs").into());
     translation.set_settings_external_programs_hint_text(flk!("settings_external_programs_hint").into());
-    translation.set_settings_external_program_path_text(flk!("settings_external_program_path").into());
-    translation.set_settings_external_program_arguments_text(flk!("settings_external_program_arguments").into());
+    translation.set_settings_external_program_command_text(flk!("settings_external_program_command").into());
+    translation.set_settings_external_program_shortcut_text(flk!("settings_external_program_shortcut").into());
+    translation
+        .set_settings_external_program_shortcut_press_text(flk!("settings_external_program_shortcut_press").into());
+    translation
+        .set_settings_external_program_shortcut_tooltip_text(flk!("settings_external_program_shortcut_tooltip").into());
+    translation.set_settings_external_program_shortcut_conflict_text(
+        flk!("settings_external_program_shortcut_conflict").into(),
+    );
+    translation.set_settings_external_programs_menu_key_text(flk!("settings_external_programs_menu_key").into());
+    translation.set_settings_external_programs_direct_shortcuts_text(
+        flk!("settings_external_programs_direct_shortcuts").into(),
+    );
     translation.set_settings_external_program_files_text(flk!("settings_external_program_files").into());
     translation.set_settings_external_program_files_any_text(flk!("settings_external_program_files_any").into());
     translation.set_settings_external_program_files_images_text(flk!("settings_external_program_files_images").into());

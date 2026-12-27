@@ -50,6 +50,9 @@ krokiet/
 │   ├-- connect_show_preview.rs       # File preview / thumbnail
 │   ├-- connect_open.rs               # Open file/folder in system app
 │   ├-- connect_external_programs.rs  # Open with button: picks two files from highlighted rows, matches and starts a program
+│   ├-- external_program_command.rs  # Splits the command line of a program, fills %1 and %2
+│   ├-- external_program_shortcuts.rs # Gives digits to programs without a chosen shortcut, finds conflicts
+│   ├-- shortcut.rs                 # Key with modifiers; keeps the last pressed one in GuiState (winit event hook)
 │   ├-- connect_save.rs               # Export results via PrintResults
 │   ├-- connect_show_confirmation.rs  # Confirmation popup before destructive action
 │   ├-- connect_directories_changes.rs
@@ -111,6 +114,7 @@ krokiet/
     │   ├-- disk_usage_tree.slint     # Expandable directory list shown next to the disk usage rings
     │   ├-- context_menu_parts.slint  # Frame, divider and metrics shared by the right-click menus
     │   ├-- hint_text.slint
+    │   ├-- shortcut_text.slint       # Shortcut with a drawn Shift and long key names in two rows
     │   ├-- popup_base.slint
     │   ├-- popup_centered_text.slint
     │   └-- popup_context_menu.slint
@@ -288,7 +292,7 @@ from Rust enums; used both for settings serialization and UI initialization.
 
 ## UI tests (`src/ui_tests.rs`)
 
-Headless tests on the Slint testing backend (`just test-ui`, needs `SLINT_EMIT_DEBUG_INFO=1`, the recipe sets it). Elements are found by Slint id (`ElementHandle::find_by_element_id(app, "TableHeader::resize-handle")`, ids use hyphens), pointer input is simulated with `click` / `drag`, assertions read the `Settings` global. No display or screenshots needed. Give elements an id when a new test needs to reach them.
+Headless tests on the Slint testing backend (`just test-ui`, needs `SLINT_EMIT_DEBUG_INFO=1`, the recipe sets it). Elements are found by Slint id (`ElementHandle::find_by_element_id(app, "TableHeader::resize-handle")`, ids use hyphens), pointer input is simulated with `click` / `drag`, assertions read the `Settings` global. No display or screenshots needed. Give elements an id when a new test needs to reach them. The testing backend has no winit events, so a test of shortcuts sets `GuiState.pressed_shortcut` before it dispatches a key. Scenarios of the Open with button are in `src/ui_tests/external_programs.rs`.
 
 ---
 

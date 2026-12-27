@@ -16,23 +16,26 @@ pub enum ExternalProgramFilesSettings {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExternalProgramSettings {
-    pub path: String,
     #[serde(default)]
-    pub arguments: String,
+    pub command: String,
     #[serde(default)]
     pub files: ExternalProgramFilesSettings,
+    /// Empty for an automatic one
+    #[serde(default)]
+    pub shortcut: String,
 }
 
 impl From<&ExternalProgramSettings> for ExternalProgram {
     fn from(settings: &ExternalProgramSettings) -> Self {
         Self {
-            path: settings.path.as_str().into(),
-            arguments: settings.arguments.as_str().into(),
+            command: settings.command.as_str().into(),
+            shortcut: settings.shortcut.as_str().into(),
             files: match settings.files {
                 ExternalProgramFilesSettings::Any => ExternalProgramFiles::Any,
                 ExternalProgramFilesSettings::Images => ExternalProgramFiles::Images,
                 ExternalProgramFilesSettings::Videos => ExternalProgramFiles::Videos,
             },
+            ..Default::default()
         }
     }
 }
@@ -40,8 +43,8 @@ impl From<&ExternalProgramSettings> for ExternalProgram {
 impl From<&ExternalProgram> for ExternalProgramSettings {
     fn from(program: &ExternalProgram) -> Self {
         Self {
-            path: program.path.to_string(),
-            arguments: program.arguments.to_string(),
+            command: program.command.to_string(),
+            shortcut: program.shortcut.to_string(),
             files: match program.files {
                 ExternalProgramFiles::Any => ExternalProgramFilesSettings::Any,
                 ExternalProgramFiles::Images => ExternalProgramFilesSettings::Images,
@@ -86,8 +89,8 @@ mod tests {
             ExternalProgramFilesSettings::Videos,
         ]
         .map(|files| ExternalProgramSettings {
-            path: "/usr/bin/video-compare".to_string(),
-            arguments: "-m hstack %1 %2".to_string(),
+            command: "/usr/bin/video-compare -m hstack %1 %2".to_string(),
+            shortcut: "Ctrl+Shift+1".to_string(),
             files,
         });
 
@@ -103,9 +106,9 @@ mod tests {
     }
 
     #[test]
-    fn only_path_is_required_in_config() {
-        let program = serde_json::from_str::<ExternalProgramSettings>(r#"{"path": "meld"}"#).unwrap();
-        assert_eq!(program.arguments, "");
+    fn only_command_is_required_in_config() {
+        let program = serde_json::from_str::<ExternalProgramSettings>(r#"{"command": "meld"}"#).unwrap();
+        assert_eq!(program.shortcut, "");
         assert_eq!(program.files, ExternalProgramFilesSettings::Any);
     }
 }

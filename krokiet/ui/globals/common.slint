@@ -298,9 +298,28 @@ export enum ExternalProgramFiles {
     Videos,
 }
 
+// Text of a shortcut in parts, because Shift is a symbol and a long key name has two rows
+export struct ShortcutLabel {
+    text: string,
+    modifiers: string,
+    shift: bool,
+    key: string,
+    key_second_row: string,
+}
+
 export struct ExternalProgram {
-    path: string,
     // %1 and %2 are replaced by the compared files, both are added at the end when none is used
-    arguments: string,
+    command: string,
     files: ExternalProgramFiles,
+    // Chosen by the user, empty for an automatic one
+    shortcut: string,
+    // Set by Rust: the shortcut that works now, chosen or automatic
+    active_shortcut: string,
+    shortcut_label: ShortcutLabel,
+    shortcut_conflict: bool,
+}
+
+export struct ExternalProgramMenuItem {
+    name: string,
+    shortcut: ShortcutLabel,
 }
