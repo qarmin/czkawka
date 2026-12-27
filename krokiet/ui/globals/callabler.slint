@@ -130,6 +130,8 @@ export global Callabler {
     // External programs
     callback add_external_program();
     callback remove_external_program(int);
+    // Old and new position
+    callback move_external_program(int, int);
     callback browse_external_program(int);
     callback external_programs_changed();
     // Returns true when several programs match, then the menu has to be shown

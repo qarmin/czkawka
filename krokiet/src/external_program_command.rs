@@ -29,16 +29,29 @@ fn is_program(path: &Path) -> bool {
     path.is_file() || (cfg!(windows) && path.extension().is_none() && path.with_extension("exe").is_file())
 }
 
-/// Changes only the program, arguments stay.
-pub(crate) fn replace_program(command: &str, path: &Path) -> String {
-    let (_, arguments) = split_command(command);
+/// Keeps the arguments when there are no new ones, and makes sure that they show where the files go.
+pub(crate) fn replace_program(command: &str, path: &Path, new_arguments: &str) -> String {
+    let arguments = if new_arguments.trim().is_empty() {
+        split_command(command).1
+    } else {
+        new_arguments.trim()
+    };
     let path = path.to_string_lossy();
     let path = if path.contains(char::is_whitespace) {
         format!("\"{path}\"")
     } else {
         path.to_string()
     };
-    format!("{path} {arguments}").trim_end().to_string()
+    let files = if uses_placeholders(arguments) { "" } else { "%1 %2" };
+    [path.as_str(), arguments, files]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn uses_placeholders(arguments: &str) -> bool {
+    arguments.contains("%1") || arguments.contains("%2")
 }
 
 pub(crate) fn has_program(command: &str) -> bool {
@@ -56,16 +69,14 @@ pub(crate) fn program_name(command: &str) -> String {
 pub(crate) fn build_command(command: &str, first: &Path, second: &Path) -> Command {
     let (program, arguments) = split_command(command);
     let (first, second) = (first.to_string_lossy(), second.to_string_lossy());
-    let arguments = split_arguments(arguments);
-    let uses_placeholders = arguments.iter().any(|a| a.contains("%1") || a.contains("%2"));
 
     let mut command = base_command(&program);
     command.args(
-        arguments
+        split_arguments(arguments)
             .iter()
             .map(|a| fill_placeholders(&expand_home(a), &first, &second)),
     );
-    if !uses_placeholders {
+    if !uses_placeholders(arguments) {
         command.args([first.as_ref(), second.as_ref()]);
     }
     command
@@ -210,9 +221,28 @@ mod tests {
             assert_eq!(split_command(&command), (without_extension, "-m"));
         }
 
-        assert_eq!(replace_program("meld -m  %1", &program), format!("\"{text}\" -m  %1"));
-        assert_eq!(replace_program("", Path::new("/bin/meld")), "/bin/meld");
+        assert_eq!(
+            replace_program("meld -m  %1", &program, ""),
+            format!("\"{text}\" -m  %1")
+        );
         fs::remove_file(&program).unwrap();
+    }
+
+    #[test]
+    fn chosen_program_gets_both_files() {
+        for (command, new_arguments, expected) in [
+            ("", "", "/bin/new %1 %2"),
+            ("meld -m", "", "/bin/new -m %1 %2"),
+            ("meld -m %2", "", "/bin/new -m %2"),
+            ("meld -m %2", " --diff ", "/bin/new --diff %1 %2"),
+            ("meld", "--left=%1", "/bin/new --left=%1"),
+        ] {
+            assert_eq!(
+                replace_program(command, Path::new("/bin/new"), new_arguments),
+                expected,
+                "{command}"
+            );
+        }
     }
 
     #[test]

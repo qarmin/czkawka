@@ -51,6 +51,7 @@ krokiet/
 │   ├-- connect_open.rs               # Open file/folder in system app
 │   ├-- connect_external_programs.rs  # Open with button: picks two files from highlighted rows, matches and starts a program
 │   ├-- external_program_command.rs  # Splits the command line of a program, fills %1 and %2
+│   ├-- external_program_picker.rs   # File picker of Browse, on Windows it also reads the arguments of a .lnk shortcut
 │   ├-- external_program_shortcuts.rs # Gives digits to programs without a chosen shortcut, finds conflicts
 │   ├-- shortcut.rs                 # Key with modifiers; keeps the last pressed one in GuiState (winit event hook)
 │   ├-- connect_save.rs               # Export results via PrintResults

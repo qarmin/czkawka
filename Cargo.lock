@@ -4254,6 +4254,7 @@ dependencies = [
  "serde_json",
  "slint",
  "slint-build",
+ "windows",
 ]
 
 [[package]]

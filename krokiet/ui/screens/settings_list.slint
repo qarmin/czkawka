@@ -629,7 +629,7 @@ export component SettingsList inherits VerticalLayout {
             background: ColorPalette.table_divider_color;
         }
 
-        ScrollView {
+        scroll := ScrollView {
             VerticalLayout {
                 alignment: start;
                 padding-right: SettingsSize.scrollbar_gap;
@@ -1331,7 +1331,12 @@ export component SettingsList inherits VerticalLayout {
                     text <=> Translations.settings_section_external_programs_text;
                 }
 
-                ExternalProgramsSettings { }
+                ExternalProgramsSettings {
+                    viewport_y <=> scroll.content-y;
+                    viewport_height: scroll.content-height;
+                    visible_height: scroll.visible-height;
+                    visible_top: scroll.absolute-position.y;
+                }
                 }
 
             }

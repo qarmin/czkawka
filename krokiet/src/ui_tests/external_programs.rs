@@ -2,13 +2,13 @@ use std::{cell::RefCell, rc::Rc, thread, time::Duration};
 
 use i_slint_backend_testing::ElementHandle;
 use slint::{
-    ComponentHandle, Model, ModelRc, SharedString,
+    ComponentHandle, LogicalPosition, Model, ModelRc, SharedString,
     platform::{Key, PointerEventButton, WindowEvent},
 };
 
-use super::{rows, start_window, visible_sort_areas};
+use super::{center, rows, start_window, visible_sort_areas};
 use crate::{
-    ActiveTab, Callabler, ExternalProgram, GuiState, MainWindow, Settings, SingleMainListModel,
+    ActiveTab, Callabler, ExternalProgram, GuiState, MainWindow, Settings, SettingsSection, SingleMainListModel,
     external_program_changes::tests::{describe, groups, opened, update_as_after_program},
     settings::external_programs::set_external_programs_model,
 };
@@ -21,6 +21,7 @@ pub(super) async fn all_scenarios() {
     menu_key_opens_list_of_programs_with_shortcuts().await;
     shortcuts_work_without_the_list_when_enabled().await;
     pressed_keys_become_shortcuts();
+    programs_are_reordered_by_dragging().await;
     keys_pressed_in_other_window_do_not_change_results().await;
     files_changed_by_program_leave_results_when_rows_are_not_in_use().await;
 }
@@ -260,6 +261,38 @@ fn pressed_keys_become_shortcuts() {
     callabler.invoke_reset_external_programs_menu_key();
     assert_eq!(shortcuts(), ["1", "2"]);
     assert_eq!(settings.get_external_programs_menu_key(), "F8");
+}
+
+async fn programs_are_reordered_by_dragging() {
+    let app = start_window();
+    crate::connect_external_programs::connect_external_programs(&app);
+    let settings = app.global::<Settings>();
+    settings.set_settings_section(SettingsSection::ExternalPrograms);
+    app.invoke_shot_open("settings".into());
+    let commands = || {
+        let programs = settings.get_external_programs();
+        programs.iter().map(|p| p.command.to_string()).collect::<String>()
+    };
+
+    // Rows in units of the distance between them, so 0.4 is not enough to change the place
+    for (from, rows, expected) in [
+        (0, 1.0, "bacd"),
+        (0, 2.0, "bcad"),
+        (3, -3.0, "dabc"),
+        (1, 0.4, "abcd"),
+        (2, 50.0, "abdc"),
+        (2, -50.0, "cabd"),
+    ] {
+        set_external_programs_model(&app, ["a", "b", "c", "d"].map(|name| program(name, "")).to_vec());
+        slint::platform::update_timers_and_animations();
+        let handles = ElementHandle::find_by_element_id(&app, "DragHandle::touch-area").collect::<Vec<_>>();
+        assert_eq!(handles.len(), 4);
+        let step = handles[1].absolute_position().y - handles[0].absolute_position().y;
+        let start = center(&handles[from]);
+        let end = LogicalPosition::new(start.x, start.y + rows * step);
+        handles[from].drag(end, PointerEventButton::Left).await;
+        assert_eq!(commands(), expected, "{from} by {rows}");
+    }
 }
 
 fn visible_row_areas(app: &MainWindow) -> Vec<ElementHandle> {

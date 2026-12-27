@@ -2,7 +2,6 @@ use std::{path::Path, thread};
 
 use czkawka_core::common::{consts::VIDEO_FILES_EXTENSIONS, image_extensions::IMAGE_EXTENSIONS};
 use log::{error, info, warn};
-use rfd::FileDialog;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::{
@@ -12,6 +11,7 @@ use crate::{
     connect_row_selection::{get_highlighted_rows, get_number_of_highlighted_rows},
     external_program_changes::{OpenedFile, OpenedFiles},
     external_program_command::{build_command, has_program, program_name, replace_program, split_command},
+    external_program_picker::{PickedProgram, pick_program},
     external_program_shortcuts::{DEFAULT_MENU_KEY, menu_key, pressed_shortcut, refresh_shortcuts},
     flk,
     settings::external_programs::set_external_programs_model,
@@ -51,6 +51,19 @@ fn connect_edit_programs(app: &MainWindow) {
     });
 
     let a = app.as_weak();
+    app.global::<Callabler>().on_move_external_program(move |from, to| {
+        let app = a.upgrade().expect("Failed to upgrade app :(");
+        let mut programs = app
+            .global::<Settings>()
+            .get_external_programs()
+            .iter()
+            .collect::<Vec<_>>();
+        let program = programs.remove(from as usize);
+        programs.insert(to as usize, program);
+        set_external_programs_model(&app, programs);
+    });
+
+    let a = app.as_weak();
     app.global::<Callabler>().on_external_programs_changed(move || {
         update_configured_state(&a.upgrade().expect("Failed to upgrade app :("));
     });
@@ -66,16 +79,12 @@ fn connect_browse_program(app: &MainWindow) {
 
         let weak = a.clone();
         thread::spawn(move || {
-            let mut dialog = FileDialog::new();
-            if let Some(folder) = current_path.parent().filter(|folder| folder.is_dir()) {
-                dialog = dialog.set_directory(folder);
-            }
-            let picked = dialog.pick_file();
+            let picked = pick_program(current_path.parent().filter(|folder| folder.is_dir()));
 
             hide_file_dialog_overlay(&weak);
 
             if let Some(picked) = picked {
-                weak.upgrade_in_event_loop(move |app| set_program_path(&app, idx as usize, &picked))
+                weak.upgrade_in_event_loop(move |app| set_picked_program(&app, idx as usize, &picked))
                     .expect("Failed to update external program");
             }
         });
@@ -266,13 +275,13 @@ fn get_program(app: &MainWindow, idx: usize) -> ExternalProgram {
 }
 
 // The popup can be used while the file dialog is open, so the row may no longer exist
-fn set_program_path(app: &MainWindow, idx: usize, path: &Path) {
+fn set_picked_program(app: &MainWindow, idx: usize, picked: &PickedProgram) {
     let programs = app.global::<Settings>().get_external_programs();
     let Some(mut program) = programs.row_data(idx) else {
-        warn!("External program {idx} was removed before its path was chosen");
+        warn!("External program {idx} was removed before its program was chosen");
         return;
     };
-    program.command = replace_program(&program.command, path).into();
+    program.command = replace_program(&program.command, &picked.path, &picked.arguments).into();
     programs.set_row_data(idx, program);
     update_configured_state(app);
 }
