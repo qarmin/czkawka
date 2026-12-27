@@ -4,8 +4,9 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use super::{clipboard::set_clipboard, reset_selection};
 use crate::{
-    Callabler, GuiState, MainWindow, Settings, SingleMainListModel, connect_directories_changes::add_excluded_paths,
-    connect_row_selection::checker::set_number_of_enabled_items, model_operations::remove_single_items_in_groups,
+    ActiveTab, Callabler, GuiState, MainWindow, Settings, SingleMainListModel,
+    connect_directories_changes::add_excluded_paths, connect_row_selection::checker::set_number_of_enabled_items,
+    model_operations::remove_single_items_in_groups,
 };
 
 pub(crate) fn connect_context_menu_actions(app: &MainWindow) {
@@ -368,105 +369,60 @@ fn connect_exclude_item(app: &MainWindow) {
 fn connect_copy_file_name(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_row_copy_file_name(move |idx| {
-        let app = a.upgrade().expect("Failed to upgrade app");
-        let active_tab = app.global::<GuiState>().get_active_tab();
-        let model = active_tab.get_tool_model(&app);
-        let name_idx = active_tab.get_str_name_idx();
-
-        let row = model
-            .row_data(idx as usize)
-            .unwrap_or_else(|| panic!("Row idx={idx} out of bounds (row_count={})", model.row_count()));
-        if row.header_row {
-            return;
+        if let Some((_path, name)) = clicked_path_and_name(&a.upgrade().expect("Failed to upgrade app"), idx as usize) {
+            set_clipboard(name);
         }
-        let name = row
-            .val_str
-            .iter()
-            .nth(name_idx)
-            .unwrap_or_else(|| {
-                panic!(
-                    "name_idx={name_idx} out of bounds, full val_str={:?}",
-                    row.val_str.iter().collect::<Vec<_>>()
-                )
-            })
-            .to_string();
-        set_clipboard(name);
     });
 }
 
 fn connect_copy_parent_folder_path(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_row_copy_parent_folder_path(move |idx| {
-        let app = a.upgrade().expect("Failed to upgrade app");
-        let active_tab = app.global::<GuiState>().get_active_tab();
-        let model = active_tab.get_tool_model(&app);
-        let path_idx = active_tab.get_str_path_idx();
-
-        let row = model
-            .row_data(idx as usize)
-            .unwrap_or_else(|| panic!("Row idx={idx} out of bounds (row_count={})", model.row_count()));
-        if row.header_row {
-            return;
+        if let Some((path, _name)) = clicked_path_and_name(&a.upgrade().expect("Failed to upgrade app"), idx as usize) {
+            set_clipboard(path);
         }
-        let path = row
-            .val_str
-            .iter()
-            .nth(path_idx)
-            .unwrap_or_else(|| {
-                panic!(
-                    "path_idx={path_idx} out of bounds, full val_str={:?}",
-                    row.val_str.iter().collect::<Vec<_>>()
-                )
-            })
-            .to_string();
-        set_clipboard(path);
     });
 }
 
 fn connect_copy_full_path(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_row_copy_full_path(move |idx| {
-        let app = a.upgrade().expect("Failed to upgrade app");
-        let active_tab = app.global::<GuiState>().get_active_tab();
-        let model = active_tab.get_tool_model(&app);
-        let name_idx = active_tab.get_str_name_idx();
-        let path_idx = active_tab.get_str_path_idx();
-
-        let row = model
-            .row_data(idx as usize)
-            .unwrap_or_else(|| panic!("Row idx={idx} out of bounds (row_count={})", model.row_count()));
-        if row.header_row {
-            return;
+        if let Some((path, name)) = clicked_path_and_name(&a.upgrade().expect("Failed to upgrade app"), idx as usize) {
+            set_clipboard(if path.is_empty() {
+                name
+            } else {
+                format!("{path}{MAIN_SEPARATOR}{name}")
+            });
         }
-        let name = row
-            .val_str
-            .iter()
-            .nth(name_idx)
-            .unwrap_or_else(|| {
-                panic!(
-                    "name_idx={name_idx} out of bounds, full val_str={:?}",
-                    row.val_str.iter().collect::<Vec<_>>()
-                )
-            })
-            .to_string();
-        let path = row
-            .val_str
-            .iter()
-            .nth(path_idx)
-            .unwrap_or_else(|| {
-                panic!(
-                    "path_idx={path_idx} out of bounds, full val_str={:?}",
-                    row.val_str.iter().collect::<Vec<_>>()
-                )
-            })
-            .to_string();
-        let full_path = if path.is_empty() {
-            name
-        } else {
-            format!("{path}{MAIN_SEPARATOR}{name}")
-        };
-        set_clipboard(full_path);
     });
+}
+
+fn clicked_path_and_name(app: &MainWindow, idx: usize) -> Option<(String, String)> {
+    let active_tab = app.global::<GuiState>().get_active_tab();
+    let model = active_tab.get_tool_model(app);
+    let row = model
+        .row_data(idx)
+        .unwrap_or_else(|| panic!("Row idx={idx} out of bounds (row_count={})", model.row_count()));
+    path_and_name(active_tab, &row)
+}
+
+/// Works also for header rows of reference files, but not for the empty ones that only separate groups.
+fn path_and_name(active_tab: ActiveTab, row: &SingleMainListModel) -> Option<(String, String)> {
+    if row.header_row && !row.filled_header_row {
+        return None;
+    }
+    let text = |str_idx: usize| {
+        row.val_str.row_data(str_idx).unwrap_or_else(|| {
+            panic!(
+                "str_idx={str_idx} out of bounds, full val_str={:?}",
+                row.val_str.iter().collect::<Vec<_>>()
+            )
+        })
+    };
+    Some((
+        text(active_tab.get_str_path_idx()).to_string(),
+        text(active_tab.get_str_name_idx()).to_string(),
+    ))
 }
 
 fn connect_rename_item(app: &MainWindow) {
@@ -490,7 +446,33 @@ fn connect_rename_item(app: &MainWindow) {
 
 #[cfg(test)]
 mod tests {
-    use super::FolderTarget;
+    use slint::{Model, SharedString};
+
+    use super::{FolderTarget, path_and_name};
+    use crate::{
+        ActiveTab,
+        common::{MAX_STR_DATA_DUPLICATE_FILES, StrDataDuplicateFiles},
+        connect_scan::{PlainRow, rows_into_model},
+    };
+
+    #[test]
+    fn path_and_name_are_read_from_files_and_reference_headers() {
+        let mut texts = vec![SharedString::new(); MAX_STR_DATA_DUPLICATE_FILES];
+        texts[StrDataDuplicateFiles::Path as usize] = "/data".into();
+        texts[StrDataDuplicateFiles::Name as usize] = "a.txt".into();
+        let content = (texts, Vec::new());
+        let rows = rows_into_model(vec![
+            PlainRow::header(content.clone()),
+            PlainRow::item(content),
+            PlainRow::empty_header(),
+        ]);
+        let file = Some(("/data".to_string(), "a.txt".to_string()));
+        let found = rows
+            .iter()
+            .map(|row| path_and_name(ActiveTab::DuplicateFiles, &row))
+            .collect::<Vec<_>>();
+        assert_eq!(found, vec![file.clone(), file, None]);
+    }
 
     #[test]
     fn folder_target_matches_exact_and_nested_paths_only() {
