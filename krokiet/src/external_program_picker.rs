@@ -156,10 +156,17 @@ mod tests {
         fs::create_dir_all(&folder).unwrap();
         let program = folder.join("my tool.exe");
         fs::write(&program, "").unwrap();
-        let read = |path: &Path| read_item(&item_from_path(path).unwrap()).unwrap();
-        let picked = |arguments: &str| PickedProgram {
-            path: program.clone(),
-            arguments: arguments.to_string(),
+        // The shell returns long names also when the temporary folder is given with a short one
+        let with_long_names = |picked: PickedProgram| PickedProgram {
+            path: fs::canonicalize(&picked.path).unwrap(),
+            ..picked
+        };
+        let read = |path: &Path| with_long_names(read_item(&item_from_path(path).unwrap()).unwrap());
+        let picked = |arguments: &str| {
+            with_long_names(PickedProgram {
+                path: program.clone(),
+                arguments: arguments.to_string(),
+            })
         };
 
         assert_eq!(read(&program), picked(""));
