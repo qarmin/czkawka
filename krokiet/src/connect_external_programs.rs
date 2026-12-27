@@ -1,16 +1,15 @@
-use std::{path::Path, thread};
+use std::{mem, thread};
 
-use czkawka_core::common::{consts::VIDEO_FILES_EXTENSIONS, image_extensions::IMAGE_EXTENSIONS};
 use log::{error, info, warn};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::{
-    ActiveTab, Callabler, ExternalProgram, ExternalProgramFiles, ExternalProgramMenuItem, GuiState, MainWindow,
-    Settings, ShortcutConflict, SingleMainListModel,
+    ActiveTab, Callabler, ExternalProgram, ExternalProgramMenuItem, GuiState, MainWindow, Settings, ShortcutConflict,
     connect_rfd::{hide_file_dialog_overlay, show_file_dialog_overlay},
-    connect_row_selection::{get_highlighted_rows, get_number_of_highlighted_rows},
+    connect_row_selection::get_number_of_highlighted_rows,
     external_program_changes::{OpenedFile, OpenedFiles},
-    external_program_command::{build_command, has_program, program_name, replace_program, split_command},
+    external_program_command::{build_command, has_program, is_too_long, program_name, replace_program, split_command},
+    external_program_files::{MatchingProgram, can_open_rows, get_matching_programs},
     external_program_picker::{PickedProgram, pick_program},
     external_program_shortcuts::{DEFAULT_MENU_KEY, menu_key, pressed_shortcut, refresh_shortcuts},
     flk,
@@ -95,18 +94,15 @@ fn connect_open_in_program(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_open_in_external_program(move || {
         let app = a.upgrade().expect("Failed to upgrade app :(");
-        let Some(files) = get_files_to_open(&app) else {
-            return false;
-        };
-        let programs = get_matching_programs(&app, &files);
+        let mut programs = get_matching_programs(&app);
 
-        match programs.as_slice() {
+        match programs.as_mut_slice() {
             [] => {
                 app.invoke_show_error_popup(flk!("rust_external_program_no_match").into());
                 false
             }
-            [program] => {
-                start_program(&app, program, files);
+            [(program, files)] => {
+                start_program(&app, program, mem::take(files));
                 false
             }
             _ => {
@@ -121,11 +117,8 @@ fn connect_open_in_program(app: &MainWindow) {
     app.global::<Callabler>()
         .on_open_in_chosen_external_program(move |menu_idx| {
             let app = a.upgrade().expect("Failed to upgrade app :(");
-            let Some(files) = get_files_to_open(&app) else {
-                return;
-            };
-            let programs = get_matching_programs(&app, &files);
-            start_program(&app, &programs[menu_idx as usize], files);
+            let (program, files) = get_matching_programs(&app).swap_remove(menu_idx as usize);
+            start_program(&app, &program, files);
         });
 }
 
@@ -176,7 +169,7 @@ fn connect_use_shortcuts(app: &MainWindow) {
         // Other keys are left to the results
         let is_free = |conflict: ShortcutConflict| match conflict {
             ShortcutConflict::None => true,
-            ShortcutConflict::OneRow => can_open_two_highlighted_rows(&app),
+            ShortcutConflict::OneRow => can_open_more_rows(&app),
             ShortcutConflict::Full => false,
         };
         let chosen = if shortcut == menu_key(&app) && is_free(settings.get_external_programs_menu_key_conflict()) {
@@ -213,6 +206,8 @@ pub(crate) fn update_configured_state(app: &MainWindow) {
         .any(|program| is_configured(&program));
     app.global::<GuiState>().set_external_programs_configured(configured);
     refresh_shortcuts(app);
+    // Only some programs open more than two files
+    refresh_available_state(app);
 }
 
 pub(crate) fn refresh_available_state(app: &MainWindow) {
@@ -220,63 +215,23 @@ pub(crate) fn refresh_available_state(app: &MainWindow) {
     set_available_state(app, active_tab, get_number_of_highlighted_rows(active_tab));
 }
 
-// Runs on every click, so it must not depend on the size of the list
 pub(crate) fn set_available_state(app: &MainWindow, active_tab: ActiveTab, highlighted_rows: usize) {
-    let available = match highlighted_rows {
-        1 => has_reference_files(&active_tab.get_tool_model(app)),
-        2 => active_tab.get_is_header_mode(),
-        _ => false,
-    };
-    app.global::<GuiState>().set_external_programs_available(available);
+    app.global::<GuiState>()
+        .set_external_programs_available(can_open_rows(app, active_tab, highlighted_rows));
 }
 
-// Not with one row and its reference file, because then the results open that row
-fn can_open_two_highlighted_rows(app: &MainWindow) -> bool {
+// Not with one row, because then the results open it
+fn can_open_more_rows(app: &MainWindow) -> bool {
     let gui_state = app.global::<GuiState>();
     gui_state.get_external_programs_available()
         && !app.get_processing()
-        && get_number_of_highlighted_rows(gui_state.get_active_tab()) == 2
-        && get_files_to_open(app).is_some_and(|files| !get_matching_programs(app, &files).is_empty())
-}
-
-// Either every group has a reference file or none has it, so the first header is enough
-fn has_reference_files(model: &ModelRc<SingleMainListModel>) -> bool {
-    model.row_data(0).is_some_and(|row| row.filled_header_row)
+        && get_number_of_highlighted_rows(gui_state.get_active_tab()) > 1
+        && !get_matching_programs(app).is_empty()
 }
 
 //
-// Files and programs
+// Programs
 //
-
-fn get_files_to_open(app: &MainWindow) -> Option<[OpenedFile; 2]> {
-    let active_tab = app.global::<GuiState>().get_active_tab();
-    let model = active_tab.get_tool_model(app);
-    let (first, second) = find_rows_to_open(&model, &get_highlighted_rows(active_tab, &model))?;
-    let file = |idx: usize| OpenedFile::from_row(&get_row(&model, idx), active_tab);
-    Some([file(first), file(second)])
-}
-
-fn find_rows_to_open(model: &ModelRc<SingleMainListModel>, highlighted_rows: &[usize]) -> Option<(usize, usize)> {
-    match *highlighted_rows {
-        [first, second] => Some((first, second)),
-        [row] => find_reference_row(model, row).map(|reference| (reference, row)),
-        _ => None,
-    }
-}
-
-fn find_reference_row(model: &ModelRc<SingleMainListModel>, row_idx: usize) -> Option<usize> {
-    (0..row_idx)
-        .rev()
-        .map(|idx| (idx, get_row(model, idx)))
-        .find(|(_, row)| row.header_row)
-        .and_then(|(idx, row)| row.filled_header_row.then_some(idx))
-}
-
-fn get_row(model: &ModelRc<SingleMainListModel>, idx: usize) -> SingleMainListModel {
-    model
-        .row_data(idx)
-        .unwrap_or_else(|| panic!("Row idx={idx} out of bounds (row_count={})", model.row_count()))
-}
 
 fn get_program(app: &MainWindow, idx: usize) -> ExternalProgram {
     let programs = app.global::<Settings>().get_external_programs();
@@ -327,42 +282,21 @@ fn find_program_by_shortcut(app: &MainWindow, is_allowed: impl Fn(&ExternalProgr
     {
         return None;
     }
-    get_matching_programs(app, &get_files_to_open(app)?)
+    get_matching_programs(app)
         .iter()
-        .position(is_chosen)
+        .position(|(program, _)| is_chosen(program))
         .map(|idx| idx as i32)
 }
 
-fn get_matching_programs(app: &MainWindow, files: &[OpenedFile; 2]) -> Vec<ExternalProgram> {
-    app.global::<Settings>()
-        .get_external_programs()
-        .iter()
-        .filter(|program| is_configured(program) && files.iter().all(|file| opens(program.files, &file.path())))
-        .collect()
-}
-
-fn opens(files: ExternalProgramFiles, path: &Path) -> bool {
-    match files {
-        ExternalProgramFiles::Any => true,
-        ExternalProgramFiles::Images => has_extension_from(path, IMAGE_EXTENSIONS),
-        ExternalProgramFiles::Videos => has_extension_from(path, VIDEO_FILES_EXTENSIONS),
-    }
-}
-
-fn has_extension_from(path: &Path, extensions: &[&str]) -> bool {
-    path.extension()
-        .is_some_and(|extension| extensions.iter().any(|allowed| extension.eq_ignore_ascii_case(allowed)))
-}
-
-fn menu_items(programs: &[ExternalProgram]) -> Vec<ExternalProgramMenuItem> {
+fn menu_items(programs: &[MatchingProgram]) -> Vec<ExternalProgramMenuItem> {
     let commands = programs
         .iter()
-        .map(|program| program.command.as_str())
+        .map(|(program, _)| program.command.as_str())
         .collect::<Vec<_>>();
     menu_names(&commands)
         .into_iter()
         .zip(programs)
-        .map(|(name, program)| ExternalProgramMenuItem {
+        .map(|(name, (program, _))| ExternalProgramMenuItem {
             name,
             shortcut: program.shortcut_label.clone(),
         })
@@ -389,8 +323,20 @@ fn menu_names(commands: &[&str]) -> Vec<SharedString> {
 // Starting
 //
 
-fn start_program(app: &MainWindow, program: &ExternalProgram, files: [OpenedFile; 2]) {
-    let mut command = build_command(&program.command, &files[0].path(), &files[1].path());
+fn start_program(app: &MainWindow, program: &ExternalProgram, files: Vec<OpenedFile>) {
+    let paths = files.iter().map(OpenedFile::path).collect::<Vec<_>>();
+    let mut command = build_command(&program.command, &paths);
+    if is_too_long(&command) {
+        app.invoke_show_error_popup(
+            flk!(
+                "rust_external_program_too_many_files",
+                program = program_name(&program.command),
+                count = files.len()
+            )
+            .into(),
+        );
+        return;
+    }
     let active_tab = app.global::<GuiState>().get_active_tab();
     let opened_files = OpenedFiles::new(active_tab, files, program_name(&program.command));
     match command.spawn() {
@@ -415,65 +361,10 @@ fn start_program(app: &MainWindow, program: &ExternalProgram, files: [OpenedFile
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{common::create_model_from_model_vec, test_common::get_model_vec};
-
-    // Two groups: 0 header, 1-2 files, 3 header, 4-5 files
-    fn grouped_model(with_reference: bool) -> ModelRc<SingleMainListModel> {
-        let mut rows = get_model_vec(6);
-        for header in [0, 3] {
-            rows[header].header_row = true;
-            rows[header].filled_header_row = with_reference;
-        }
-        create_model_from_model_vec(&rows)
-    }
-
-    #[test]
-    fn programs_open_only_their_file_type() {
-        for (files, image, video, text) in [
-            (ExternalProgramFiles::Any, true, true, true),
-            (ExternalProgramFiles::Images, true, false, false),
-            (ExternalProgramFiles::Videos, false, true, false),
-        ] {
-            assert_eq!(opens(files, Path::new("a.JPG")), image, "{files:?}");
-            assert_eq!(opens(files, Path::new("a.mkv")), video, "{files:?}");
-            assert_eq!(opens(files, Path::new("a.txt")), text, "{files:?}");
-            assert_eq!(
-                opens(files, Path::new("mkv")),
-                files == ExternalProgramFiles::Any,
-                "{files:?}"
-            );
-        }
-    }
 
     #[test]
     fn menu_shows_arguments_only_for_repeated_programs() {
         let commands = ["/bin/meld", "/bin/meld --diff %1 %2", "/bin/video-compare -m hstack"];
         assert_eq!(menu_names(&commands), ["meld", "meld --diff %1 %2", "video-compare"]);
-    }
-
-    #[test]
-    fn two_highlighted_rows_are_opened_even_with_reference() {
-        for with_reference in [false, true] {
-            let model = grouped_model(with_reference);
-            assert_eq!(find_rows_to_open(&model, &[1, 2]), Some((1, 2)));
-            assert_eq!(find_rows_to_open(&model, &[2, 4]), Some((2, 4)));
-        }
-    }
-
-    #[test]
-    fn one_highlighted_row_is_opened_with_reference_of_its_group() {
-        let model = grouped_model(true);
-        assert!(has_reference_files(&model));
-        assert_eq!(find_rows_to_open(&model, &[2]), Some((0, 2)));
-        assert_eq!(find_rows_to_open(&model, &[5]), Some((3, 5)));
-    }
-
-    #[test]
-    fn other_numbers_of_rows_are_not_opened() {
-        let model = grouped_model(false);
-        assert!(!has_reference_files(&model));
-        assert_eq!(find_rows_to_open(&model, &[1]), None);
-        assert_eq!(find_rows_to_open(&model, &[]), None);
-        assert_eq!(find_rows_to_open(&grouped_model(true), &[1, 2, 4]), None);
     }
 }

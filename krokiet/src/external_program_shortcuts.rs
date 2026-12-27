@@ -178,7 +178,7 @@ mod tests {
         }
     }
 
-    // Shortcuts with ! after the ones that do not work and ? after the ones that need two rows
+    // Shortcuts with ! after the ones that do not work and ? after the ones that need more rows
     fn assigned(programs: &[ExternalProgram], direct: bool) -> Vec<String> {
         let menu_key = Shortcut::parse("2").unwrap();
         let occupied = Occupied {

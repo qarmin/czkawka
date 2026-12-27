@@ -100,6 +100,7 @@ mod create_calculate_task_size;
 mod disk_usage;
 mod external_program_changes;
 mod external_program_command;
+mod external_program_files;
 mod external_program_picker;
 mod external_program_shortcuts;
 mod file_actions;

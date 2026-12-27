@@ -294,7 +294,7 @@ export enum SettingsSection {
 // How the shortcut of an external program gets along with other keys
 export enum ShortcutConflict {
     None,
-    // The results use it for one file, so it works only with two highlighted rows
+    // The results use it for one file, so it works only with more highlighted rows
     OneRow,
     // Does not work
     Full,
@@ -317,7 +317,7 @@ export struct ShortcutLabel {
 }
 
 export struct ExternalProgram {
-    // %1 and %2 are replaced by the compared files, both are added at the end when none is used
+    // %1 and %2 are replaced by two files, %* by all highlighted ones; two are added at the end when none is used
     command: string,
     files: ExternalProgramFiles,
     // Chosen by the user, empty for an automatic one

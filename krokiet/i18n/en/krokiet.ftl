@@ -18,8 +18,9 @@ rust_rename_single_invalid_name = New name must not be empty or contain path sep
 rust_rename_single_target_exists = A file with that name already exists in this folder.
 rust_rename_single_same_name = New name is the same as the current one.
 rust_renamed_file = Renamed { $old_name } to { $new_name }
-rust_external_program_no_match = No external program is set for these files. Add one or change its file type in Settings, in External programs.
+rust_external_program_no_match = No external program is set for this type or number of files. Add one or change it in Settings, in External programs.
 rust_external_program_failed = Failed to start "{ $program }": { $reason }
+rust_external_program_too_many_files = Too many files for "{ $program }": the paths of { $count } files do not fit in one command. Highlight fewer rows.
 rust_external_program_files_changed = Removed from the results, because they were moved, deleted or changed while open in "{ $program }": { $files }
 rust_no_included_paths = Cannot start scan when no included paths are set.
 rust_no_music_tags_selected = Select at least one tag to compare, or switch the check type to audio content.
@@ -317,15 +318,17 @@ settings_section_thumbnails = Thumbnails
 settings_section_selection = Selection
 settings_section_external_programs = External programs
 settings_external_programs_hint =
-    Programs that open two files at once, for example WinMerge to compare images or video-compare to compare videos. When any is set, tools that show results in groups get an Open with button. It opens two highlighted rows, or the highlighted row and the reference file of its group. If several programs match the files, the button shows a list. In Command %1 and %2 stand for the two files; without them both files are added at the end.
+    Programs and scripts that open found files, for example WinMerge to compare images, video-compare to compare videos, or your own script that moves or renames files. When any is set, tools that show results in groups get an Open with button. It opens the highlighted rows, not the checked ones. If several programs match the files, it shows a list.
 
-    Command can also be a script, for example one that swaps the two files: C:\Scripts\swap.cmd %1 %2. Inside it the files are "%~1" and "%~2" in .cmd and .bat, $args[0] and $args[1] in .ps1, "$1" and "$2" in .sh. Other scripts need their interpreter first, for example python swap.py %1 %2. Pipes, && and variables work only inside a script. When the program or script closes, files that it moved, renamed, deleted or changed are updated in the results.
+    In Command, %1 and %2 stand for two files: two highlighted rows, or the reference file of a group and the highlighted row. Without them both files are added at the end. %* stands for all highlighted rows, one or more, without the reference file.
+
+    A script gets the files as "%~1", "%~2" or %* in .cmd and .bat, $args[0], $args[1] or $args in .ps1, and "$1", "$2" or "$@" in .sh. Other scripts need their interpreter first, for example python swap.py %1 %2. Pipes, && and variables work only inside a script. When the program or script closes, files that it moved, renamed, deleted or changed are updated in the results.
 settings_external_program_command = Command:
 settings_external_program_shortcut = Shortcut:
 settings_external_program_shortcut_press = Press a key
 settings_external_program_shortcut_tooltip = Click it and press a key or a combination. Escape cancels, Backspace brings back the default one.
 settings_external_program_shortcut_conflict = This shortcut does not work, because another program or the results already use it.
-settings_external_program_shortcut_partial_conflict = The results also use this key. It works with two highlighted rows, but with one it still opens only that file.
+settings_external_program_shortcut_partial_conflict = The results also use this key. It works when two or more rows are highlighted, but with one it still opens only that file.
 settings_external_programs_menu_key = Key that opens the list:
 settings_external_programs_direct_shortcuts = Shortcuts of programs work without opening the list
 settings_external_program_files = Files:
@@ -501,7 +504,7 @@ hardlink_text = Create hardlinks
 hardlink_confirmation_text = Are you sure you want to create hardlinks for the selected items?
 softlink_button_text = Softlink
 external_program_button_text = Open with
-external_program_button_tooltip = Opens two highlighted files, or one and its reference file, in an external program
+external_program_button_tooltip = Opens the highlighted files in an external program, or one file together with its reference file
 softlink_text = Create softlinks
 softlink_confirmation_text = Are you sure you want to create softlinks (symlinks) for the selected items?
 popup_custom_select_title_text = Custom Select / Unselect
@@ -740,7 +743,7 @@ help_selection_actions_b5 = Hardlink and Softlink are available in Duplicate Fil
 help_selection_actions_b6 = A hard link makes all names share the same data, so it takes the space only once. It works only inside one drive. On Windows a symbolic link needs administrator rights or enabled Developer Mode.
 help_selection_actions_b7 = Save: asks for a folder and writes the results to three files there, a text file and a pretty and a compact JSON file. Saved results cannot be loaded back, a new scan is needed.
 help_selection_actions_b8 = Rename is available in Bad Extensions and Bad Names, Optimize in Video Optimizer, Clean in Exif Remover and Compare in Similar Images.
-help_selection_actions_b10 = Open with is shown in tools with groups when a program is set in Settings, in External programs. It opens two highlighted rows in that program, or one highlighted row together with the reference file of its group. It does not use the checkboxes. Files that the program moves, renames, deletes or changes are removed from the results when it closes, and two files that swapped places are updated.
+help_selection_actions_b10 = Open with is shown in tools with groups when a program is set in Settings, in External programs. It opens two highlighted rows in that program, or one highlighted row together with the reference file of its group. Programs with %* in their command open any number of highlighted rows. It does not use the checkboxes. Files that the program moves, renames, deletes or changes are removed from the results when it closes, and two files that swapped places are updated.
 help_selection_actions_p9 = Do not hardlink system or application files. A change of one name would then change every name. Add system folders like C:\Windows or /usr to the excluded paths before scanning.
 help_tab_reference = Reference folders
 help_selection_reference_h1 = Protecting your originals

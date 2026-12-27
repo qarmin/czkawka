@@ -1,4 +1,6 @@
 use std::{
+    borrow::Cow,
+    ffi::OsStr,
     path::{Path, PathBuf, is_separator},
     process::Command,
 };
@@ -51,7 +53,21 @@ pub(crate) fn replace_program(command: &str, path: &Path, new_arguments: &str) -
 }
 
 fn uses_placeholders(arguments: &str) -> bool {
-    arguments.contains("%1") || arguments.contains("%2")
+    ["%1", "%2", "%*"]
+        .iter()
+        .any(|placeholder| arguments.contains(placeholder))
+}
+
+/// Fewest files of a program that takes any number of them, or nothing for a program that takes two.
+pub(crate) fn min_number_of_files(command: &str) -> Option<usize> {
+    // Runs on every click, while splitting reads the disk
+    if !command.contains("%*") {
+        return None;
+    }
+    let (_, arguments) = split_command(command);
+    arguments
+        .contains("%*")
+        .then(|| if arguments.contains("%2") { 2 } else { 1 })
 }
 
 pub(crate) fn has_program(command: &str) -> bool {
@@ -66,20 +82,44 @@ pub(crate) fn program_name(command: &str) -> String {
         .to_string()
 }
 
-pub(crate) fn build_command(command: &str, first: &Path, second: &Path) -> Command {
+pub(crate) fn build_command(command: &str, files: &[PathBuf]) -> Command {
     let (program, arguments) = split_command(command);
-    let (first, second) = (first.to_string_lossy(), second.to_string_lossy());
+    let files = files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>();
 
     let mut command = base_command(&program);
-    command.args(
-        split_arguments(arguments)
-            .iter()
-            .map(|a| fill_placeholders(&expand_home(a), &first, &second)),
-    );
+    for argument in split_arguments(arguments) {
+        let argument = expand_home(&argument);
+        if argument.contains("%*") {
+            command.args(files.iter().map(|file| fill_placeholders(&argument, &files, file)));
+        } else {
+            command.arg(fill_placeholders(&argument, &files, ""));
+        }
+    }
     if !uses_placeholders(arguments) {
-        command.args([first.as_ref(), second.as_ref()]);
+        command.args(files.iter().map(AsRef::as_ref));
     }
     command
+}
+
+/// Windows limits the length of a command line, and cmd.exe, which runs .bat and .cmd files, does not even report it.
+pub(crate) fn is_too_long(command: &Command) -> bool {
+    let is_batch_file = Path::new(command.get_program())
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("bat") || e.eq_ignore_ascii_case("cmd"));
+    let limit = if is_batch_file { 8191 } else { 32767 };
+    cfg!(windows) && command_line_length(command, is_batch_file) > limit
+}
+
+// Not less than the real one, which has quotes only where they are needed
+fn command_line_length(command: &Command, is_batch_file: bool) -> usize {
+    // `cmd.exe /e:ON /v:OFF /d /c "` with the full path of cmd.exe, and % is escaped as %%cd:~,%
+    let (start, percent) = if is_batch_file { (300, 8) } else { (0, 1) };
+    let length = |text: &OsStr| {
+        let text = text.to_string_lossy();
+        let characters = text.encode_utf16().count() + text.matches('%').count() * (percent - 1);
+        characters + "\"\" ".len()
+    };
+    start + length(command.get_program()) + command.get_args().map(length).sum::<usize>()
 }
 
 // Usually a shell does it, but none is used here
@@ -121,22 +161,20 @@ fn split_arguments(arguments: &str) -> Vec<String> {
     result
 }
 
-// Single pass, so a file name that contains %1 or %2 is not changed
-fn fill_placeholders(argument: &str, first: &str, second: &str) -> String {
-    let mut result = String::with_capacity(argument.len() + first.len() + second.len());
+// Single pass, so a file name that contains a placeholder is not changed
+fn fill_placeholders(argument: &str, files: &[Cow<'_, str>], current: &str) -> String {
+    let file = |idx: usize| files.get(idx).map_or("", AsRef::as_ref);
+    let mut result = String::new();
     let mut rest = argument;
     while let Some((before, after)) = rest.split_once('%') {
         result.push_str(before);
-        if let Some(after) = after.strip_prefix('1') {
-            result.push_str(first);
-            rest = after;
-        } else if let Some(after) = after.strip_prefix('2') {
-            result.push_str(second);
-            rest = after;
-        } else {
-            result.push('%');
-            rest = after;
-        }
+        let placeholders = [('1', file(0)), ('2', file(1)), ('*', current)];
+        let filled = placeholders
+            .into_iter()
+            .find_map(|(name, text)| Some((text, after.strip_prefix(name)?)));
+        let (text, after) = filled.unwrap_or(("%", after));
+        result.push_str(text);
+        rest = after;
     }
     result.push_str(rest);
     result
@@ -149,7 +187,12 @@ mod tests {
     use super::*;
 
     fn command_line(arguments: &str, first: &str, second: &str) -> Vec<String> {
-        build_command(&format!("tool {arguments}"), Path::new(first), Path::new(second))
+        command_line_of(arguments, &[first, second])
+    }
+
+    fn command_line_of(arguments: &str, files: &[&str]) -> Vec<String> {
+        let files = files.iter().map(PathBuf::from).collect::<Vec<_>>();
+        build_command(&format!("tool {arguments}"), &files)
             .get_args()
             .map(|a| a.to_string_lossy().to_string())
             .collect()
@@ -169,8 +212,55 @@ mod tests {
     }
 
     #[test]
+    fn all_files_are_separate_arguments() {
+        let files = ["a b", "c", "d"];
+        assert_eq!(command_line_of("-x %* -y", &files), ["-x", "a b", "c", "d", "-y"]);
+        assert_eq!(command_line_of("\"%*\"", &files), files);
+        assert_eq!(command_line_of("--in=%*", &files), ["--in=a b", "--in=c", "--in=d"]);
+        assert_eq!(command_line_of("--first=%1 %*", &["a"]), ["--first=a", "a"]);
+    }
+
+    #[test]
+    fn placeholders_tell_the_number_of_files() {
+        for (command, expected) in [
+            ("tool", None),
+            ("tool %1", None),
+            ("tool %1 %2", None),
+            ("tool %*", Some(1)),
+            ("tool --first=%1 %*", Some(1)),
+            ("tool %2 %*", Some(2)),
+            ("\"/dir %*/tool\" %1", None),
+        ] {
+            assert_eq!(min_number_of_files(command), expected, "{command}");
+        }
+    }
+
+    #[test]
+    fn too_long_command_is_recognized_on_windows() {
+        let is_too_long = |program: &str, length: usize| {
+            is_too_long(&build_command(
+                &format!("{program} %*"),
+                &[PathBuf::from("a".repeat(length))],
+            ))
+        };
+        for (program, length, expected) in [
+            ("tool.cmd", 7800, false),
+            ("tool.cmd", 8191, true),
+            ("tool.exe", 32700, false),
+            ("tool.exe", 32767, true),
+        ] {
+            assert_eq!(
+                is_too_long(program, length),
+                expected && cfg!(windows),
+                "{program} {length}"
+            );
+        }
+    }
+
+    #[test]
     fn placeholders_inside_file_names_are_kept() {
         assert_eq!(command_line("%1 %2", "x%2.png", "y%1.png"), ["x%2.png", "y%1.png"]);
+        assert_eq!(command_line("%*", "x%*.png", "y%1.png"), ["x%*.png", "y%1.png"]);
     }
 
     #[test]
@@ -236,6 +326,7 @@ mod tests {
             ("meld -m %2", "", "/bin/new -m %2"),
             ("meld -m %2", " --diff ", "/bin/new --diff %1 %2"),
             ("meld", "--left=%1", "/bin/new --left=%1"),
+            ("meld %*", "", "/bin/new %*"),
         ] {
             assert_eq!(
                 replace_program(command, Path::new("/bin/new"), new_arguments),
@@ -260,7 +351,7 @@ mod tests {
 
     #[test]
     fn powershell_scripts_are_started_by_powershell_on_windows() {
-        let command = build_command(r#""C:\my tools\swap.PS1" -x"#, Path::new("a b"), Path::new("c"));
+        let command = build_command(r#""C:\my tools\swap.PS1" -x"#, &["a b".into(), "c".into()]);
         let args = command.get_args().collect::<Vec<_>>();
         if cfg!(windows) {
             assert_eq!(command.get_program(), "powershell");

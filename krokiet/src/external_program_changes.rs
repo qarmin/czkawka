@@ -2,6 +2,7 @@
 // Only these files are checked, so nothing has to be scanned again.
 
 use std::{
+    collections::{HashSet, VecDeque},
     fs, io, mem,
     path::{Path, PathBuf},
     process::Child,
@@ -20,8 +21,9 @@ use crate::{
 };
 
 const RETRY_INTERVAL: Duration = Duration::from_millis(200);
+const MAX_SHOWN_NAMES: usize = 5;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct OpenedFile {
     folder: SharedString,
     name: SharedString,
@@ -31,26 +33,20 @@ pub(crate) struct OpenedFile {
 
 impl OpenedFile {
     pub(crate) fn from_row(row: &SingleMainListModel, active_tab: ActiveTab) -> Self {
-        let text = |idx: usize| {
-            row.val_str
-                .row_data(idx)
-                .unwrap_or_else(|| panic!("Row has no column {idx} in tab {active_tab:?}"))
-        };
-        Self {
-            folder: text(active_tab.get_str_path_idx()),
-            name: text(active_tab.get_str_name_idx()),
+        Self::try_from_row(row, active_tab).unwrap_or_else(|| panic!("Row has no path or name in tab {active_tab:?}"))
+    }
+
+    // Headers without a reference file have no texts
+    fn try_from_row(row: &SingleMainListModel, active_tab: ActiveTab) -> Option<Self> {
+        Some(Self {
+            folder: row.val_str.row_data(active_tab.get_str_path_idx())?,
+            name: row.val_str.row_data(active_tab.get_str_name_idx())?,
             scanned: scanned_info(row, active_tab),
-        }
+        })
     }
 
     pub(crate) fn path(&self) -> PathBuf {
         Path::new(self.folder.as_str()).join(self.name.as_str())
-    }
-
-    fn is_in_row(&self, row: &SingleMainListModel, active_tab: ActiveTab) -> bool {
-        row.val_str.row_data(active_tab.get_str_name_idx()).as_ref() == Some(&self.name)
-            && row.val_str.row_data(active_tab.get_str_path_idx()).as_ref() == Some(&self.folder)
-            && scanned_info(row, active_tab) == self.scanned
     }
 }
 
@@ -70,6 +66,10 @@ enum FileState {
     Present { size: u64, modified: Option<SystemTime> },
 }
 
+fn read_states(files: &[OpenedFile]) -> Vec<FileState> {
+    files.iter().map(|file| read_state(&file.path())).collect()
+}
+
 fn read_state(path: &Path) -> FileState {
     match fs::metadata(path) {
         Ok(metadata) => FileState::Present {
@@ -81,35 +81,49 @@ fn read_state(path: &Path) -> FileState {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Change {
-    Nothing,
-    Swapped,
-    // Which of the files are not the scanned ones anymore
-    Gone([bool; 2]),
+/// Indexes of opened files.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+struct Changes {
+    swapped: Vec<[usize; 2]>,
+    // They are not the scanned ones anymore
+    gone: Vec<usize>,
 }
 
-fn find_change(before: [FileState; 2], after: [FileState; 2]) -> Change {
-    if before == after || after.contains(&FileState::Unknown) {
-        return Change::Nothing;
+fn find_changes(before: &[FileState], after: &[FileState]) -> Changes {
+    let mut changes = Changes::default();
+    if after.contains(&FileState::Unknown) {
+        return changes;
     }
-    if after == [before[1], before[0]] && !after.contains(&FileState::Missing) {
-        return Change::Swapped;
+    let mut changed = (0..before.len())
+        .filter(|&idx| before[idx] != after[idx])
+        .collect::<VecDeque<_>>();
+    while let Some(first) = changed.pop_front() {
+        let is_swapped = |&second: &usize| after[first] == before[second] && after[second] == before[first];
+        let second = [before[first], after[first]]
+            .iter()
+            .all(|state| *state != FileState::Missing)
+            .then(|| changed.iter().position(is_swapped))
+            .flatten()
+            .and_then(|position| changed.remove(position));
+        match second {
+            Some(second) => changes.swapped.push([first, second]),
+            None => changes.gone.push(first),
+        }
     }
-    Change::Gone([before[0] != after[0], before[1] != after[1]])
+    changes
 }
 
 // Must be created before the program starts
 pub(crate) struct OpenedFiles {
     active_tab: ActiveTab,
-    files: [OpenedFile; 2],
-    before: [FileState; 2],
+    files: Vec<OpenedFile>,
+    before: Vec<FileState>,
     program_name: String,
 }
 
 impl OpenedFiles {
-    pub(crate) fn new(active_tab: ActiveTab, files: [OpenedFile; 2], program_name: String) -> Self {
-        let before = [read_state(&files[0].path()), read_state(&files[1].path())];
+    pub(crate) fn new(active_tab: ActiveTab, files: Vec<OpenedFile>, program_name: String) -> Self {
+        let before = read_states(&files);
         Self {
             active_tab,
             files,
@@ -126,55 +140,53 @@ impl OpenedFiles {
                 warn!("Failed to wait for external program: {e}");
                 return;
             }
-            let change = self.current_change();
-            if change != Change::Nothing {
+            let changes = self.current_changes();
+            if changes != Changes::default() {
                 // Fails only when Krokiet was closed before the program
-                let _ = weak.upgrade_in_event_loop(move |app| self.update_results_when_possible(&app, change));
+                let _ = weak.upgrade_in_event_loop(move |app| self.update_results_when_possible(&app, changes));
             }
         });
     }
 
-    fn current_change(&self) -> Change {
-        let after = [read_state(&self.files[0].path()), read_state(&self.files[1].path())];
-        find_change(self.before, after)
+    fn current_changes(&self) -> Changes {
+        find_changes(&self.before, &read_states(&self.files))
     }
 
-    fn update_results_when_possible(self, app: &MainWindow, change: Change) {
+    fn update_results_when_possible(self, app: &MainWindow, changes: Changes) {
         if !are_rows_in_use(app) {
-            self.update_results(app, change);
+            self.update_results(app, changes);
             return;
         }
         let weak = app.as_weak();
         Timer::single_shot(RETRY_INTERVAL, move || {
             if let Some(app) = weak.upgrade() {
-                self.update_results_when_possible(&app, change);
+                self.update_results_when_possible(&app, changes);
             }
         });
     }
 
-    fn update_results(&self, app: &MainWindow, change: Change) {
+    fn update_results(&self, app: &MainWindow, changes: Changes) {
         let model = self.active_tab.get_tool_model(app);
-        let gone = match change {
-            Change::Nothing => return,
-            Change::Swapped => {
-                if let Some(rows) = swap_files(&model, self.active_tab, &self.files) {
-                    for (idx, row) in rows {
-                        model.set_row_data(idx, row);
-                    }
-                    reload_preview(app, self.active_tab);
-                    return;
+        let mut gone = changes.gone;
+        let mut any_swapped = false;
+        for pair in changes.swapped {
+            if let Some(rows) = swap_files(&model, self.active_tab, pair.map(|idx| &self.files[idx])) {
+                for (idx, row) in rows {
+                    model.set_row_data(idx, row);
                 }
-                [true, true]
+                any_swapped = true;
+            } else {
+                gone.extend(pair);
             }
-            Change::Gone(gone) => gone,
-        };
+        }
+        if any_swapped {
+            reload_preview(app, self.active_tab);
+        }
+        if gone.is_empty() {
+            return;
+        }
 
-        let gone_files = self
-            .files
-            .iter()
-            .zip(gone)
-            .filter_map(|(file, gone)| gone.then_some(file))
-            .collect::<Vec<_>>();
+        let gone_files = gone.into_iter().map(|idx| &self.files[idx]).collect::<Vec<_>>();
         let Some(rows) = remove_files(&model, self.active_tab, &gone_files) else {
             return;
         };
@@ -183,7 +195,14 @@ impl OpenedFiles {
         reset_selection(app, self.active_tab, true);
         set_number_of_enabled_items(app, self.active_tab, checked_rows as u64);
 
-        let names = gone_files.iter().map(|file| file.name.as_str()).collect::<Vec<_>>();
+        let mut names = gone_files
+            .iter()
+            .take(MAX_SHOWN_NAMES)
+            .map(|file| file.name.to_string())
+            .collect::<Vec<_>>();
+        if gone_files.len() > MAX_SHOWN_NAMES {
+            names.push(format!("... (+{})", gone_files.len() - MAX_SHOWN_NAMES));
+        }
         app.set_text_summary_text(
             flk!(
                 "rust_external_program_files_changed",
@@ -229,15 +248,15 @@ fn reload_preview(app: &MainWindow, active_tab: ActiveTab) {
 fn swap_files(
     model: &ModelRc<SingleMainListModel>,
     active_tab: ActiveTab,
-    files: &[OpenedFile; 2],
+    files: [&OpenedFile; 2],
 ) -> Option<[(usize, SingleMainListModel); 2]> {
     let find = |file: &OpenedFile| {
         model
             .iter()
             .enumerate()
-            .find(|(_, row)| file.is_in_row(row, active_tab))
+            .find(|(_, row)| OpenedFile::try_from_row(row, active_tab).as_ref() == Some(file))
     };
-    let (mut first, mut second) = (find(&files[0])?, find(&files[1])?);
+    let (mut first, mut second) = (find(files[0])?, find(files[1])?);
 
     // A row follows its file to the new place, so the file keeps its group and checkbox. A reference file is protected
     // by its place instead, so there the paths stay and everything else changes.
@@ -265,10 +284,11 @@ fn remove_files(
     active_tab: ActiveTab,
     files: &[&OpenedFile],
 ) -> Option<Vec<SingleMainListModel>> {
+    let files = files.iter().copied().collect::<HashSet<_>>();
     let mut reference_is_gone = false;
     let mut remaining = Vec::with_capacity(model.row_count());
     for mut row in model.iter() {
-        let is_gone = files.iter().any(|file| file.is_in_row(&row, active_tab));
+        let is_gone = OpenedFile::try_from_row(&row, active_tab).is_some_and(|file| files.contains(&file));
         if row.header_row {
             reference_is_gone = is_gone;
         }
@@ -331,8 +351,16 @@ pub(crate) mod tests {
         OpenedFile::from_row(&file_row(name, content), TAB)
     }
 
-    pub(crate) fn update_as_after_program(app: &MainWindow, files: [OpenedFile; 2], gone: [bool; 2]) {
-        OpenedFiles::new(TAB, files, "program".to_string()).update_results_when_possible(app, Change::Gone(gone));
+    fn gone(gone: Vec<usize>) -> Changes {
+        Changes {
+            swapped: Vec::new(),
+            gone,
+        }
+    }
+
+    pub(crate) fn update_as_after_program(app: &MainWindow, files: Vec<OpenedFile>) {
+        let changes = gone((0..files.len()).collect());
+        OpenedFiles::new(TAB, files, "program".to_string()).update_results_when_possible(app, changes);
     }
 
     // Name with the content of the file, "-" for a header without a file
@@ -349,7 +377,7 @@ pub(crate) mod tests {
             .collect()
     }
 
-    fn after_swap(model: &ModelRc<SingleMainListModel>, files: &[OpenedFile; 2]) -> Vec<String> {
+    fn after_swap(model: &ModelRc<SingleMainListModel>, files: [&OpenedFile; 2]) -> Vec<String> {
         for (idx, row) in swap_files(model, TAB, files).unwrap() {
             model.set_row_data(idx, row);
         }
@@ -361,23 +389,40 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn change_is_recognized_from_states_of_both_files() {
+    fn changes_are_recognized_from_states_of_files() {
         use FileState::{Missing, Unknown};
+        let swapped = |swapped: &[[usize; 2]], gone: &[usize]| Changes {
+            swapped: swapped.to_vec(),
+            gone: gone.to_vec(),
+        };
         let before = [state(1), state(2)];
         for (after, expected) in [
-            (before, Change::Nothing),
-            ([state(2), state(1)], Change::Swapped),
-            ([Missing, state(2)], Change::Gone([true, false])),
-            ([state(1), state(3)], Change::Gone([false, true])),
-            ([state(2), Missing], Change::Gone([true, true])),
-            ([Unknown, Missing], Change::Nothing),
+            (before, Changes::default()),
+            ([state(2), state(1)], swapped(&[[0, 1]], &[])),
+            ([Missing, state(2)], gone(vec![0])),
+            ([state(1), state(3)], gone(vec![1])),
+            ([state(2), Missing], gone(vec![0, 1])),
+            ([Unknown, Missing], Changes::default()),
         ] {
-            assert_eq!(find_change(before, after), expected, "{after:?}");
+            assert_eq!(find_changes(&before, &after), expected, "{after:?}");
         }
         assert_eq!(
-            find_change([Missing, state(2)], [state(2), Missing]),
-            Change::Gone([true, true])
+            find_changes(&[Missing, state(2)], &[state(2), Missing]),
+            gone(vec![0, 1])
         );
+
+        let before = [1, 2, 3, 4, 5].map(state);
+        for (after, expected) in [
+            (
+                [state(4), Missing, state(5), state(1), state(3)],
+                swapped(&[[0, 3], [2, 4]], &[1]),
+            ),
+            // Every file has the content of another one, but no two are swapped
+            ([2, 3, 1, 4, 5].map(state), gone(vec![0, 1, 2])),
+            ([state(1), Missing, state(3), state(4), Unknown], Changes::default()),
+        ] {
+            assert_eq!(find_changes(&before, &after), expected, "{after:?}");
+        }
     }
 
     #[test]
@@ -392,13 +437,13 @@ pub(crate) mod tests {
         fs::write(dir.join("a"), "1").unwrap();
         fs::write(dir.join("b"), "22").unwrap();
 
-        let opened = OpenedFiles::new(TAB, [file("a"), file("b")], String::new());
-        assert_eq!(opened.current_change(), Change::Nothing);
+        let opened = OpenedFiles::new(TAB, vec![file("a"), file("b")], String::new());
+        assert_eq!(opened.current_changes(), Changes::default());
         fs::rename(dir.join("a"), dir.join("tmp")).unwrap();
-        assert_eq!(opened.current_change(), Change::Gone([true, false]));
+        assert_eq!(opened.current_changes(), gone(vec![0]));
         fs::rename(dir.join("b"), dir.join("a")).unwrap();
         fs::rename(dir.join("tmp"), dir.join("b")).unwrap();
-        assert_eq!(opened.current_change(), Change::Swapped);
+        assert_eq!(opened.current_changes().swapped, [[0, 1]]);
         fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -409,7 +454,7 @@ pub(crate) mod tests {
         row.checked = true;
         model.set_row_data(2, row);
 
-        let rows = after_swap(&model, &[opened("b", 2), opened("e", 5)]);
+        let rows = after_swap(&model, [&opened("b", 2), &opened("e", 5)]);
         assert_eq!(rows, ["-", "a1", "e2", "c3", "-", "d4", "b5"]);
         assert!(model.row_data(2).unwrap().checked);
         assert!(!model.row_data(6).unwrap().checked);
@@ -418,7 +463,7 @@ pub(crate) mod tests {
     #[test]
     fn reference_file_keeps_its_place_after_swap() {
         let model = groups(true);
-        let rows = after_swap(&model, &[opened("a", 1), opened("c", 3)]);
+        let rows = after_swap(&model, [&opened("a", 1), &opened("c", 3)]);
         assert_eq!(rows, ["a3", "b2", "c1", "d4", "e5"]);
         assert!(model.row_data(0).unwrap().filled_header_row);
         assert!(!model.row_data(2).unwrap().header_row);
@@ -439,6 +484,6 @@ pub(crate) mod tests {
     fn rows_from_newer_scan_are_not_changed() {
         let model = groups(false);
         assert!(remove_files(&model, TAB, &[&opened("b", 7)]).is_none());
-        assert!(swap_files(&model, TAB, &[opened("a", 2), opened("b", 1)]).is_none());
+        assert!(swap_files(&model, TAB, [&opened("a", 2), &opened("b", 1)]).is_none());
     }
 }

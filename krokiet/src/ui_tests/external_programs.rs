@@ -22,6 +22,7 @@ pub(super) async fn all_scenarios() {
     menu_key_opens_list_of_programs_with_shortcuts().await;
     shortcuts_work_without_the_list_when_enabled().await;
     enter_opens_one_file_and_starts_program_with_two().await;
+    list_has_only_programs_for_the_number_of_highlighted_rows().await;
     pressed_keys_become_shortcuts();
     programs_are_reordered_by_dragging().await;
     keys_pressed_in_other_window_do_not_change_results().await;
@@ -276,6 +277,39 @@ async fn enter_opens_one_file_and_starts_program_with_two() {
     }
 }
 
+async fn list_has_only_programs_for_the_number_of_highlighted_rows() {
+    let (app, started) = start_window_with_results().await;
+    let callabler = app.global::<Callabler>();
+    let programs = ["pair", "all-a %*", "all-b %*", "from-two %2 %*"].map(|command| program(command, ""));
+    set_external_programs_model(&app, programs.to_vec());
+    app.global::<Settings>().set_external_programs_direct_shortcuts(true);
+    callabler.invoke_external_programs_changed();
+
+    // Row 1 is highlighted
+    for (added_row, names, first_started) in [
+        (None, vec!["all-a", "all-b"], &["all-a %*"][..]),
+        (
+            Some(2),
+            vec!["pair", "all-a", "all-b", "from-two"],
+            &["pair", "all-a %*"],
+        ),
+        (Some(4), vec!["all-a", "all-b", "from-two"], &["all-a %*"]),
+    ] {
+        if let Some(row) = added_row {
+            callabler.invoke_row_reverse_item_selection(row);
+        }
+        assert!(callabler.invoke_open_in_external_program());
+        let model = app.global::<GuiState>().get_matching_external_programs();
+        assert_eq!(
+            model.iter().map(|item| item.name.to_string()).collect::<Vec<_>>(),
+            names
+        );
+        press_shortcut(&app, "1", "1");
+        press_shortcut(&app, "2", "2");
+        started.assert(first_started, &format!("{names:?}"));
+    }
+}
+
 fn pressed_keys_become_shortcuts() {
     let app = start_window();
     crate::connect_external_programs::connect_external_programs(&app);
@@ -375,7 +409,7 @@ async fn files_changed_by_program_leave_results_when_rows_are_not_in_use() {
             _ => gui_state.set_compare_visible(true),
         }
         slint::platform::update_timers_and_animations();
-        update_as_after_program(&app, [opened("c", 3), opened("e", 5)], [true, true]);
+        update_as_after_program(&app, vec![opened("c", 3), opened("e", 5)]);
         wait_for_retry();
         assert_eq!(shown_files(), all_files, "rows removed under open {in_use}");
 
@@ -433,5 +467,25 @@ fn external_program_button_follows_highlighted_rows() {
         assert_eq!(external_program_button_enabled(&app), Some(true), "range of two rows");
         callabler.invoke_row_select_all();
         assert_eq!(external_program_button_enabled(&app), Some(false), "all rows");
+
+        set_external_programs_model(&app, vec![program("meld", ""), program("tool %*", "")]);
+        assert_eq!(
+            external_program_button_enabled(&app),
+            Some(true),
+            "all rows, after a change of programs"
+        );
+        callabler.invoke_row_reverse_single_unique_item(1);
+        assert_eq!(
+            external_program_button_enabled(&app),
+            Some(true),
+            "one row of any number"
+        );
+        callabler.invoke_row_reverse_item_selection(1);
+        assert_eq!(
+            external_program_button_enabled(&app),
+            Some(false),
+            "no rows of any number"
+        );
+        set_external_programs_model(&app, vec![program("meld", "")]);
     }
 }
