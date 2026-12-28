@@ -318,11 +318,15 @@ settings_section_thumbnails = Thumbnails
 settings_section_selection = Selection
 settings_section_external_programs = External programs
 settings_external_programs_hint =
-    Programs and scripts that open found files, for example WinMerge to compare images, video-compare to compare videos, or your own script that moves or renames files. When any is set, tools that show results in groups get an Open with button. It opens the highlighted rows, not the checked ones. If several programs match the files, it shows a list.
+    Use the Open with button to send highlighted files to programs of your choice.
 
-    In Command, %1 and %2 stand for two files: two highlighted rows, or the reference file of a group and the highlighted row. Without them both files are added at the end. %* stands for all highlighted rows, one or more, without the reference file.
+    Command - Add programs or scripts and their arguments here.
+    %1 %2 - sends the two highlighted files, or the reference file and the highlighted file. Added at the end automatically if Command doesn't specify arguments with %.
+    %* - all highlighted files. Ignores the reference file.
 
-    A script gets the files as "%~1", "%~2" or %* in .cmd and .bat, $args[0], $args[1] or $args in .ps1, and "$1", "$2" or "$@" in .sh. Other scripts need their interpreter first, for example python swap.py %1 %2. Pipes, && and variables work only inside a script. When the program or script closes, files that it moved, renamed, deleted or changed are updated in the results.
+    Inside scripts, read the files with "%~1" "%~2" or %* (.cmd, .bat), $args (.ps1), "$1" "$2" or "$@" (.sh). Start other scripts with their interpreter: python swap.py %1 %2.
+
+    When the Open with program closes, highlighted files that it moved, renamed, deleted or changed are removed from the results. If it swapped two files, both stay and are updated.
 settings_external_program_command = Command:
 settings_external_program_shortcut = Shortcut:
 settings_external_program_shortcut_press = Press a key
