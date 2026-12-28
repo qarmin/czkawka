@@ -181,6 +181,14 @@ pub fn select(tool: Tool, rows: &mut [Row], mode: SelectMode) {
         if mode == SelectMode::InvertInGroup && !members.iter().any(|row| row.checked) {
             continue;
         }
+        if matches!(mode, SelectMode::Pick(Selector::Resolution, Pick::ExceptFirst | Pick::ExceptSecond))
+            && members.iter().all(|row| resolution(row) == resolution(&members[0]))
+        {
+            for row in members.iter_mut() {
+                row.checked = false;
+            }
+            continue;
+        }
         let (kept, only) = match mode {
             SelectMode::Pick(selector, pick) => {
                 let smallest = matches!(pick, Pick::First | Pick::ExceptFirst);
@@ -530,6 +538,46 @@ mod tests {
         assert_eq!(rows.len(), 2, "{rows:?}");
         assert_eq!(rows[0], original);
         assert_eq!(rows[1].value(1), "a.bin");
+    }
+
+    #[test]
+    fn except_biggest_resolution_leaves_nothing_selected_when_every_file_has_the_same_resolution() {
+        let tool = Tool::SimilarImages;
+        let mut rows = vec![Row::header()];
+        for name in ["a", "b", "c"] {
+            rows.push(cells_of(tool, name, "1 KiB", "1920x1080"));
+        }
+        select(
+            tool,
+            &mut rows,
+            SelectMode::Pick(Selector::Resolution, Pick::ExceptSecond),
+        );
+        let checked: Vec<bool> = rows.iter().map(|row| row.checked).collect();
+        assert_eq!(
+            checked,
+            [false, false, false, false],
+            "with no resolution smaller than the biggest, none should be selected"
+        );
+    }
+
+    #[test]
+    fn except_smallest_resolution_leaves_nothing_selected_when_every_file_has_the_same_resolution() {
+        let tool = Tool::SimilarImages;
+        let mut rows = vec![Row::header()];
+        for name in ["a", "b", "c"] {
+            rows.push(cells_of(tool, name, "1 KiB", "800x600"));
+        }
+        select(
+            tool,
+            &mut rows,
+            SelectMode::Pick(Selector::Resolution, Pick::ExceptFirst),
+        );
+        let checked: Vec<bool> = rows.iter().map(|row| row.checked).collect();
+        assert_eq!(
+            checked,
+            [false, false, false, false],
+            "with no resolution larger than the smallest, none should be selected"
+        );
     }
 
     #[test]
