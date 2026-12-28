@@ -1,9 +1,17 @@
+use std::borrow::Cow;
+
+use czkawka_core::common::text_for_display;
 use log::error;
 use slint::{ComponentHandle, Model};
 
 use crate::{Callabler, GuiState, MainWindow};
 
 pub(crate) fn connect_on_open_item(app: &MainWindow) {
+    app.global::<Callabler>()
+        .on_path_text_for_display(|text| match text_for_display(&text) {
+            Cow::Borrowed(_) => text.clone(),
+            Cow::Owned(shown) => shown.into(),
+        });
     app.global::<Callabler>().on_open_item(move |path| {
         open_item_simple(path.as_str());
     });

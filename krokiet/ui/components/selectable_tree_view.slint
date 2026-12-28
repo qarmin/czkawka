@@ -144,7 +144,7 @@ export component SelectableTableView inherits Rectangle {
                 for f[val_idx] in r.val_str: Text {
                     x: header.xs[val_idx + 1] + 8px;
                     width: max(header.cw(val_idx + 1) - 16px, 0px);
-                    text: f;
+                    text: val_idx == fileNameIdx || val_idx == parentPathIdx ? Callabler.path_text_for_display(f) : f;
                     font-size: FontSizes.normal;
                     font-weight: r.header_row ? FontSizes.bold_weight : FontSizes.normal_weight;
                     vertical-alignment: center;

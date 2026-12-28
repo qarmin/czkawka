@@ -1,4 +1,5 @@
 use std::{
+    borrow::Cow,
     cmp::Ordering,
     ffi::OsString,
     path::{Path, PathBuf},
@@ -11,6 +12,16 @@ pub fn split_path(path: &Path) -> (String, String) {
         (Some(dir), Some(file)) => (dir.to_string_lossy().to_string(), file.to_string_lossy().into_owned()),
         (Some(dir), None) => (dir.to_string_lossy().to_string(), String::new()),
         (None, _) => (String::new(), String::new()),
+    }
+}
+
+/// Form of a file name or a folder to show on the screen: control characters (a carriage return or a new line in a file name
+/// would push the rest of it out of its row) are replaced by `\u{FFFD}`. It must not be used to access the file.
+pub fn text_for_display(text: &str) -> Cow<'_, str> {
+    if text.contains(char::is_control) {
+        Cow::Owned(text.replace(char::is_control, "\u{FFFD}"))
+    } else {
+        Cow::Borrowed(text)
     }
 }
 
@@ -187,5 +198,26 @@ mod normalize_root_tests {
         );
         assert_eq!(PathBuf::from("a/B"), normalize_windows_root("a/B"));
         assert_eq!(PathBuf::from(""), normalize_windows_root(""));
+    }
+}
+
+#[cfg(test)]
+mod display_tests {
+    use std::borrow::Cow;
+
+    use super::text_for_display;
+
+    /// Czech letters cut to the low byte of their Unicode number by an old program: č is a carriage return, ě an escape, ď U+000F.
+    #[test]
+    fn control_characters_are_visible_on_the_screen() {
+        for (name, shown) in [
+            ("\resky.txt", "\u{FFFD}esky.txt"),
+            ("sout\u{1b}~e.txt", "sout\u{FFFD}~e.txt"),
+            ("\u{f}abel.txt", "\u{FFFD}abel.txt"),
+            ("new\nline\tand tab", "new\u{FFFD}line\u{FFFD}and tab"),
+        ] {
+            assert_eq!(text_for_display(name), shown);
+        }
+        assert!(matches!(text_for_display("soutěže 日本 😀.txt"), Cow::Borrowed(_)));
     }
 }
