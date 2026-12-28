@@ -31,6 +31,7 @@ pub const SIMILAR_VALUES: [[u32; 6]; 4] = [
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ImagesEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub size: u64,
     pub width: u32,

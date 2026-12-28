@@ -1,4 +1,5 @@
 use std::{
+    borrow::Cow,
     collections::BTreeMap,
     mem,
     sync::{Arc, atomic::AtomicBool},
@@ -19,6 +20,7 @@ use crate::{
         },
         dir_traversal::{DirTraversalBuilder, DirTraversalResult},
         model::{CheckingMethod, FileEntry, HashType, ToolType, WorkContinueStatus},
+        path_utils::path_to_text,
         progress_data::{CacheLoadPhase, DuplicateStage, ProgressData, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
         tool_data::{CommonData, CommonToolData},
@@ -33,6 +35,15 @@ use crate::{
 // Uppercasing first expands sharp s and long s, then lowercasing normalizes final sigma
 pub(super) fn case_fold_key(name: &str) -> String {
     name.to_uppercase().to_lowercase()
+}
+
+fn file_name_text(fe: &FileEntry) -> Cow<'_, str> {
+    path_to_text(fe.path.file_name().unwrap_or_else(|| {
+        panic!(
+            "Found invalid file_name \"{}\" (cannot panic, because it is always normal file)",
+            fe.path.to_string_lossy()
+        )
+    }))
 }
 
 impl DuplicateFinder {
@@ -59,32 +70,9 @@ impl DuplicateFinder {
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
         let group_by_func = if self.get_params().case_sensitive_name_comparison {
-            |fe: &FileEntry| {
-                fe.path
-                    .file_name()
-                    .unwrap_or_else(|| {
-                        panic!(
-                            "Found invalid file_name \"{}\" (cannot panic, because it is always normal file)",
-                            fe.path.to_string_lossy()
-                        )
-                    })
-                    .to_string_lossy()
-                    .to_string()
-            }
+            |fe: &FileEntry| file_name_text(fe).into_owned()
         } else {
-            |fe: &FileEntry| {
-                case_fold_key(
-                    &fe.path
-                        .file_name()
-                        .unwrap_or_else(|| {
-                            panic!(
-                                "Found invalid file_name \"{}\" (cannot panic, because it is always normal file)",
-                                fe.path.to_string_lossy()
-                            )
-                        })
-                        .to_string_lossy(),
-                )
-            }
+            |fe: &FileEntry| case_fold_key(&file_name_text(fe))
         };
 
         let result = DirTraversalBuilder::new()
@@ -122,7 +110,7 @@ impl DuplicateFinder {
                     );
                     for (fe, vec_fe) in vec {
                         self.files_with_identical_names_referenced
-                            .insert(fe.path.to_string_lossy().to_string(), (fe, vec_fe));
+                            .insert(path_to_text(&fe.path).into_owned(), (fe, vec_fe));
                     }
                 }
                 self.calculate_name_stats();
@@ -154,38 +142,9 @@ impl DuplicateFinder {
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
         let group_by_func = if self.get_params().case_sensitive_name_comparison {
-            |fe: &FileEntry| {
-                (
-                    fe.size,
-                    fe.path
-                        .file_name()
-                        .unwrap_or_else(|| {
-                            panic!(
-                                "Found invalid file_name \"{}\" (cannot panic, because it is always normal file)",
-                                fe.path.to_string_lossy()
-                            )
-                        })
-                        .to_string_lossy()
-                        .to_string(),
-                )
-            }
+            |fe: &FileEntry| (fe.size, file_name_text(fe).into_owned())
         } else {
-            |fe: &FileEntry| {
-                (
-                    fe.size,
-                    case_fold_key(
-                        &fe.path
-                            .file_name()
-                            .unwrap_or_else(|| {
-                                panic!(
-                                    "Found invalid file_name \"{}\" (cannot panic, because it is always normal file)",
-                                    fe.path.to_string_lossy()
-                                )
-                            })
-                            .to_string_lossy(),
-                    ),
-                )
-            }
+            |fe: &FileEntry| (fe.size, case_fold_key(&file_name_text(fe)))
         };
 
         let result = DirTraversalBuilder::new()
@@ -227,7 +186,7 @@ impl DuplicateFinder {
                     );
                     for (fe, vec_fe) in vec {
                         self.files_with_identical_size_names_referenced
-                            .insert((fe.size, fe.path.to_string_lossy().to_string()), (fe, vec_fe));
+                            .insert((fe.size, path_to_text(&fe.path).into_owned()), (fe, vec_fe));
                     }
                 }
                 self.calculate_size_name_stats();
@@ -421,7 +380,7 @@ impl DuplicateFinder {
             for (size, vec_file_entry) in loaded_hash_map {
                 if size >= self.get_params().minimal_prehash_cache_file_size {
                     for file_entry in vec_file_entry {
-                        save_cache_to_hashmap.insert(file_entry.path.to_string_lossy().to_string(), file_entry);
+                        save_cache_to_hashmap.insert(path_to_text(&file_entry.path).into_owned(), file_entry);
                     }
                 }
             }
@@ -431,7 +390,7 @@ impl DuplicateFinder {
                     for vec_file_entry in hash_map.values() {
                         for file_entry in vec_file_entry {
                             save_cache_to_hashmap
-                                .insert(file_entry.path.to_string_lossy().to_string(), file_entry.clone());
+                                .insert(path_to_text(&file_entry.path).into_owned(), file_entry.clone());
                         }
                     }
                 }
@@ -644,13 +603,13 @@ impl DuplicateFinder {
         let mut all_results: BTreeMap<String, DuplicateEntry> = Default::default();
         for (_size, vec_file_entry) in loaded_hash_map {
             for file_entry in vec_file_entry {
-                all_results.insert(file_entry.path.to_string_lossy().to_string(), file_entry);
+                all_results.insert(path_to_text(&file_entry.path).into_owned(), file_entry);
             }
         }
         for (_size, hashmap, _errors) in full_hash_results {
             for vec_file_entry in hashmap.values() {
                 for file_entry in vec_file_entry {
-                    all_results.insert(file_entry.path.to_string_lossy().to_string(), file_entry.clone());
+                    all_results.insert(path_to_text(&file_entry.path).into_owned(), file_entry.clone());
                 }
             }
         }

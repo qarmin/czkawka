@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::tools::disk_usage::category::FileCategory;
+use crate::{common::path_utils::text_to_path, tools::disk_usage::category::FileCategory};
 
 pub const NO_PARENT: u32 = u32::MAX;
 
@@ -89,7 +89,7 @@ impl EntryTable {
             names.push(&*entry.name);
             current = entry.parent;
         }
-        names.iter().rev().collect()
+        names.iter().rev().map(|name| text_to_path(name)).collect()
     }
 
     pub fn write_path(&self, index: u32, buffer: &mut String) {

@@ -103,6 +103,7 @@ impl ModelProcessor {
 
 #[cfg(not(test))]
 fn remove_single_item(full_path: &str, is_folder_tab: bool, remove_to_trash: bool) -> Result<(), String> {
+    let full_path = czkawka_core::common::text_to_path(full_path);
     if is_folder_tab {
         return czkawka_core::common::remove_folder_if_contains_only_empty_folders(full_path, remove_to_trash);
     }

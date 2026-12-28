@@ -103,8 +103,12 @@ fn clean_exif_single_file(
             )
         })
         .collect::<Vec<(u16, String)>>();
-    let _ = czkawka_core::tools::exif_remover::core::clean_exif_tags(file_path, &connected_tags, override_file)
-        .map_err(|e| format!("Failed to clean EXIF for file {file_path:?}, reason: {e}"))?;
+    let _ = czkawka_core::tools::exif_remover::core::clean_exif_tags(
+        czkawka_core::common::text_to_path(file_path),
+        &connected_tags,
+        override_file,
+    )
+    .map_err(|e| format!("Failed to clean EXIF for file {file_path:?}, reason: {e}"))?;
     Ok(())
 }
 

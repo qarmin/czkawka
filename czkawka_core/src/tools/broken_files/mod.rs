@@ -30,6 +30,7 @@ pub enum CheckedTypesSingle {
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct BrokenEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub modified_date: u64,
     pub size: u64,

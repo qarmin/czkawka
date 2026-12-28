@@ -26,6 +26,7 @@ use crate::{
         config_cache_path::get_config_cache_path,
         dir_traversal::{DirTraversalBuilder, DirTraversalResult, inode, take_1_per_inode},
         model::{ToolType, WorkContinueStatus},
+        path_utils::path_to_text,
         progress_data::{CacheLoadPhase, ProgressData, SimilarVideosMode, SimilarVideosStage, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
         tool_data::{CommonData, CommonToolData},
@@ -128,12 +129,12 @@ impl SimilarVideos {
                 if check_audio {
                     self.audio_to_check = file_entries
                         .into_iter()
-                        .map(|fe| (fe.path.to_string_lossy().to_string(), fe.into_video_audio_entry()))
+                        .map(|fe| (path_to_text(&fe.path).into_owned(), fe.into_video_audio_entry()))
                         .collect();
                 } else {
                     self.videos_to_check = file_entries
                         .into_iter()
-                        .map(|fe| (fe.path.to_string_lossy().to_string(), fe.into_videos_entry()))
+                        .map(|fe| (path_to_text(&fe.path).into_owned(), fe.into_videos_entry()))
                         .collect();
                 }
 
@@ -156,7 +157,7 @@ impl SimilarVideos {
 
     fn check_video_file_entry(&self, mut file_entry: VideosEntry, stop_flag: &Arc<AtomicBool>) -> VideosEntry {
         let sig_config = self.signature_config();
-        let path = file_entry.path.to_string_lossy().to_string();
+        let path = path_to_text(&file_entry.path).into_owned();
         let signature = run_with_long_operation_warnings("similar_videos_hash_calculation", &path, || {
             VideoSignature::from_path(&file_entry.path, &sig_config, stop_flag)
         });
@@ -247,7 +248,7 @@ impl SimilarVideos {
         for file_entry in vec_file_entry {
             if file_entry.error.is_empty() {
                 if let Some(sig) = file_entry.signature.clone() {
-                    let key = sig.path.to_string_lossy().to_string();
+                    let key = path_to_text(&sig.path).into_owned();
                     signatures.push(sig);
                     hashmap_with_file_entries.insert(key, file_entry);
                 }
@@ -423,7 +424,7 @@ impl SimilarVideos {
             let mut bt_size: BTreeSet<u64> = Default::default();
             let mut bt_resolution: BTreeSet<(u32, u32)> = Default::default();
             for path in &group.files {
-                let key = path.to_string_lossy().to_string();
+                let key = path_to_text(&path).into_owned();
                 let Some(file_entry) = hashmap_with_file_entries.get(&key) else {
                     continue;
                 };
@@ -555,7 +556,7 @@ impl SimilarVideos {
 
         self.audio_to_check = vec_audio_entries
             .into_iter()
-            .map(|e| (e.path.to_string_lossy().to_string(), e))
+            .map(|e| (path_to_text(&e.path).into_owned(), e))
             .collect();
 
         progress_handler.join_thread();
@@ -606,7 +607,7 @@ impl SimilarVideos {
         // The strings are then shared via zipped iterators; only grouped entries' strings get cloned
         // (into `used_paths`). The expensive `match_fingerprints` call stays gated behind the
         // duration-ratio check, and the set of compared pairs / grouping is unchanged.
-        let path_strings: Vec<String> = entries.iter().map(|e| e.path.to_string_lossy().to_string()).collect();
+        let path_strings: Vec<String> = entries.iter().map(|e| path_to_text(&e.path).into_owned()).collect();
 
         for (f_entry, f_string) in entries.iter().zip(path_strings.iter()) {
             if check_if_stop_received(stop_flag) {
@@ -664,7 +665,7 @@ impl SimilarVideos {
                 let mut result_group: Vec<VideosEntry> = similar_entries
                     .iter()
                     .map(|e_entry| {
-                        used_paths.insert(e_entry.path.to_string_lossy().to_string());
+                        used_paths.insert(path_to_text(&e_entry.path).into_owned());
                         audio_entry_to_videos_entry(e_entry)
                     })
                     .collect();

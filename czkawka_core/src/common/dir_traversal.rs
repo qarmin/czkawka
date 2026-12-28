@@ -20,6 +20,7 @@ use crate::{
         extensions::Extensions,
         items::ExcludedItems,
         model::{CheckingMethod, FileEntry, ToolType},
+        path_utils::path_to_text,
         progress_data::{ProgressData, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
         tool_data::CommonToolData,
@@ -211,8 +212,9 @@ fn entry_type(file_type: FileType) -> EntryType {
     }
 }
 
-fn has_valid_utf8_path(path: &Path, warnings: &mut Vec<String>) -> bool {
-    if path.to_str().is_some() {
+/// On Unix every path has a reversible text form (see `path_to_text`), elsewhere names with broken encoding must be skipped.
+fn has_text_form(path: &Path, warnings: &mut Vec<String>) -> bool {
+    if cfg!(unix) || path.to_str().is_some() {
         return true;
     }
     warnings.push(flc!(
@@ -298,12 +300,7 @@ where
                 }
             }
         }
-        file_results.sort_by_cached_key(|fe| {
-            fe.path
-                .to_str()
-                .expect("path validated as UTF-8 while collecting file entries")
-                .to_owned()
-        });
+        file_results.sort_by_cached_key(|fe| path_to_text(&fe.path).into_owned());
         for fe in file_results {
             let key = (self.group_by)(&fe);
             grouped_file_entries.entry(key).or_default().push(fe);
@@ -401,12 +398,7 @@ where
             for (segment, warnings, mut fe_result) in segments {
                 folders_to_check.extend(segment);
                 all_warnings.extend(warnings);
-                fe_result.sort_by_cached_key(|fe| {
-                    fe.path
-                        .to_str()
-                        .expect("path validated as UTF-8 while collecting file entries")
-                        .to_owned()
-                });
+                fe_result.sort_by_cached_key(|fe| path_to_text(&fe.path).into_owned());
                 for fe in fe_result {
                     let key = (self.group_by)(&fe);
                     grouped_file_entries.entry(key).or_default().push(fe);
@@ -469,7 +461,7 @@ fn process_file_in_file_mode(
         return;
     };
 
-    if !has_valid_utf8_path(&current_file_name, warnings) {
+    if !has_text_form(&current_file_name, warnings) {
         return;
     }
 
@@ -515,7 +507,7 @@ fn process_file_in_file_mode_path_check(
         return;
     }
 
-    if !has_valid_utf8_path(path, warnings) {
+    if !has_text_form(path, warnings) {
         return;
     }
 
@@ -601,7 +593,7 @@ fn process_symlink_in_symlink_mode(
         return;
     };
 
-    if !has_valid_utf8_path(&current_file_name, warnings) {
+    if !has_text_form(&current_file_name, warnings) {
         return;
     }
 
@@ -633,7 +625,7 @@ fn process_symlink_in_symlink_mode_path_check(
         return;
     }
 
-    if !has_valid_utf8_path(path, warnings) {
+    if !has_text_form(path, warnings) {
         return;
     }
 
@@ -1186,7 +1178,7 @@ mod tests {
 
     #[cfg(target_family = "unix")]
     #[test]
-    fn test_traversal_skips_non_utf8_path() -> io::Result<()> {
+    fn test_traversal_collects_non_utf8_paths() -> io::Result<()> {
         use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
 
         let dir = tempfile::Builder::new().tempdir()?;
@@ -1207,8 +1199,8 @@ mod tests {
 
         let actual = run_traversal(&common_data);
 
-        assert_eq!(actual.len(), 1, "Only the valid UTF-8 named file should be collected");
-        assert_eq!(actual[0].path.file_name(), Some(OsStr::new("valid.txt")));
+        let names: Vec<_> = actual.iter().filter_map(|fe| fe.path.file_name()).collect();
+        assert_eq!(names, [invalid_name, OsStr::new("valid.txt")]);
 
         Ok(())
     }

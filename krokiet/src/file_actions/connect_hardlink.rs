@@ -74,7 +74,9 @@ impl ModelProcessor {
 
 #[cfg(not(test))]
 fn hardlink_single_item(original_path: &str, derived_path: &str) -> Result<(), String> {
-    czkawka_core::common::make_hard_link(original_path, derived_path).map_err(|e| {
+    use czkawka_core::common::text_to_path;
+
+    czkawka_core::common::make_hard_link(text_to_path(original_path), text_to_path(derived_path)).map_err(|e| {
         crate::flk!(
             "rust_hardlink_failed",
             name = original_path,

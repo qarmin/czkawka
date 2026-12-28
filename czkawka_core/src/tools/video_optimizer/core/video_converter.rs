@@ -1,4 +1,5 @@
 use std::{
+    ffi::OsStr,
     fs,
     path::Path,
     process::Command,
@@ -59,13 +60,14 @@ pub fn check_video(mut entry: VideoTranscodeEntry) -> VideoTranscodeEntry {
     entry
 }
 
-pub fn process_video(
+pub fn process_video<P: AsRef<Path>>(
     stop_flag: &Arc<AtomicBool>,
-    video_path: &str,
+    video_path: P,
     original_size: u64,
     params: &VideoTranscodeFixParams,
 ) -> Result<(), String> {
-    let temp_output = Path::new(video_path).with_extension("czkawka_optimized.mp4");
+    let video_path = video_path.as_ref();
+    let temp_output = video_path.with_extension("czkawka_optimized.mp4");
 
     if let Some(ref cmd) = params.custom_ffmpeg_command {
         run_custom_command(cmd, video_path, &temp_output, stop_flag)?;
@@ -90,7 +92,7 @@ pub fn process_video(
             "core_optimized_file_larger",
             optimized = temp_output.to_string_lossy(),
             new_size = new_size,
-            original = video_path,
+            original = video_path.to_string_lossy(),
             original_size = original_size
         ));
     }
@@ -100,7 +102,7 @@ pub fn process_video(
             let _ = fs::remove_file(&temp_output);
             flc!(
                 "core_failed_to_replace_with_optimized",
-                file = video_path,
+                file = video_path.to_string_lossy(),
                 reason = e.to_string()
             )
         })?;
@@ -111,7 +113,7 @@ pub fn process_video(
 
 fn run_standard_command(
     params: &VideoTranscodeFixParams,
-    video_path: &str,
+    video_path: &Path,
     temp_output: &Path,
     stop_flag: &Arc<AtomicBool>,
 ) -> Result<(), String> {
@@ -156,9 +158,7 @@ fn run_standard_command(
     let mut filters: Vec<String> = Vec::new();
 
     let needs_probe = params.max_dimensions.is_some() || params.max_fps.is_some();
-    let source_metadata = needs_probe
-        .then(|| VideoMetadata::from_path(Path::new(video_path)).ok())
-        .flatten();
+    let source_metadata = needs_probe.then(|| VideoMetadata::from_path(video_path).ok()).flatten();
 
     if let Some((max_width, max_height)) = params.max_dimensions {
         let exceeds_limit = source_metadata
@@ -201,7 +201,7 @@ fn run_standard_command(
 
 fn run_custom_command(
     cmd: &str,
-    video_path: &str,
+    video_path: &Path,
     temp_output: &Path,
     stop_flag: &Arc<AtomicBool>,
 ) -> Result<(), String> {
@@ -209,13 +209,13 @@ fn run_custom_command(
         return Err(flc!("core_custom_command_missing_path_placeholder"));
     }
 
-    let args: Vec<String> = cmd
+    let args: Vec<&OsStr> = cmd
         .split_whitespace()
         .map(|t| {
             if t == "{PATH}" {
-                video_path.to_string()
+                video_path.as_os_str()
             } else {
-                t.to_string()
+                OsStr::new(t)
             }
         })
         .collect();
@@ -235,7 +235,7 @@ fn run_custom_command(
 
 fn run_ffmpeg_command(
     command: Command,
-    video_path: &str,
+    video_path: &Path,
     codec_name: &str,
     stop_flag: &Arc<AtomicBool>,
     temp_output: &Path,
@@ -247,7 +247,11 @@ fn run_ffmpeg_command(
         }
         Some(Err(e)) => {
             let _ = fs::remove_file(temp_output);
-            Err(flc!("core_failed_to_process_video", file = video_path, reason = e))
+            Err(flc!(
+                "core_failed_to_process_video",
+                file = video_path.to_string_lossy(),
+                reason = e
+            ))
         }
         Some(Ok(output)) => {
             if !output.status.success() {
@@ -255,18 +259,21 @@ fn run_ffmpeg_command(
                 if connected.to_lowercase().contains("unknown encoder") {
                     return Err(flc!(
                         "core_ffmpeg_unknown_encoder",
-                        file = video_path,
+                        file = video_path.to_string_lossy(),
                         encoder = codec_name
                     ));
                 }
                 error!(
                     "FFmpeg failed to transcode video \"{}\" with status {}. Stdout: {}, Stderr: {}",
-                    video_path, output.status, output.stdout, output.stderr
+                    video_path.to_string_lossy(),
+                    output.status,
+                    output.stdout,
+                    output.stderr
                 );
                 let _ = fs::remove_file(temp_output);
                 return Err(flc!(
                     "core_ffmpeg_error",
-                    file = video_path,
+                    file = video_path.to_string_lossy(),
                     code = output.status.to_string(),
                     reason = output.stderr
                 ));

@@ -28,6 +28,7 @@ use crate::{
         create_crash_message,
         dir_traversal::{DirTraversalBuilder, DirTraversalResult},
         model::{CheckingMethod, ToolType, WorkContinueStatus},
+        path_utils::path_to_text,
         progress_data::{CacheLoadPhase, ProgressData, SameMusicMode, SameMusicStage, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
         tool_data::CommonToolData,
@@ -73,7 +74,7 @@ impl SameMusic {
                 self.music_to_check = grouped_file_entries
                     .into_values()
                     .flatten()
-                    .map(|fe| (fe.path.to_string_lossy().to_string(), fe.into_music_entry()))
+                    .map(|fe| (path_to_text(&fe.path).into_owned(), fe.into_music_entry()))
                     .collect();
                 self.common_data.text_messages.warnings.extend(warnings);
                 debug!("check_files - Found {} music files.", self.music_to_check.len());
@@ -141,12 +142,12 @@ impl SameMusic {
                 .into_values()
                 .filter_map(|entries| if entries.len() >= 2 { Some(entries) } else { None })
                 .flatten()
-                .map(|e| (e.path.to_string_lossy().to_string(), e))
+                .map(|e| (path_to_text(&e.path).into_owned(), e))
                 .collect();
         } else {
             self.music_to_check = mem::take(&mut self.music_entries)
                 .into_iter()
-                .map(|e| (e.path.to_string_lossy().to_string(), e))
+                .map(|e| (path_to_text(&e.path).into_owned(), e))
                 .collect();
         }
 
@@ -483,7 +484,7 @@ impl SameMusic {
                 return None;
             }
 
-            let f_string = f_entry.path.to_string_lossy().to_string();
+            let f_string = path_to_text(&f_entry.path).into_owned();
             if used_paths.contains(&f_string) {
                 continue;
             }
@@ -491,7 +492,7 @@ impl SameMusic {
             let (mut collected_similar_items, errors): (Vec<_>, Vec<_>) = files_to_compare
                 .par_iter()
                 .map(|e_entry| {
-                    let e_string = e_entry.path.to_string_lossy().to_string();
+                    let e_string = path_to_text(&e_entry.path).into_owned();
                     if used_paths.contains(&e_string) || e_string == f_string {
                         return None;
                     }

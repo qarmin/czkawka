@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     common::{
-        consts::VIDEO_RESOLUTION_LIMIT, process_utils::disable_windows_console_window,
+        consts::VIDEO_RESOLUTION_LIMIT, path_utils::path_to_text, process_utils::disable_windows_console_window,
         progress_stop_handler::check_if_stop_received,
     },
     flc,
@@ -243,7 +243,7 @@ pub fn generate_thumbnail(
         hasher.update(
             format!(
                 "{size}___{modified_date}___{}___GRID_{thumbnail_grid_tiles_per_side}",
-                video_path.to_string_lossy()
+                path_to_text(video_path)
             )
             .as_bytes(),
         );
@@ -251,7 +251,7 @@ pub fn generate_thumbnail(
         hasher.update(
             format!(
                 "{thumbnail_video_percentage_from_start}___{size}___{modified_date}___{}___SINGLE",
-                video_path.to_string_lossy()
+                path_to_text(video_path)
             )
             .as_bytes(),
         );

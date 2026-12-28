@@ -93,7 +93,7 @@ fn connect_test_image_file(app: &MainWindow) {
                 }
                 Some(path) => {
                     let file_name = path.file_name().map_or_default(|n| n.to_string_lossy().to_string());
-                    match load_image_from_path(&path.to_string_lossy(), None) {
+                    match load_image_from_path(&path, None) {
                         Ok(loaded) => {
                             let text = format!(
                                 "OK - {file_name} - {}x{} {:?} - imagia",

@@ -15,6 +15,7 @@ use crate::{
         config_cache_path::get_config_cache_path,
         dir_traversal::{DirTraversalBuilder, DirTraversalResult},
         model::{ToolType, WorkContinueStatus},
+        path_utils::path_to_text,
         progress_data::{ProgressData, ToolStage, VideoOptimizerStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
         tool_data::CommonToolData,
@@ -76,7 +77,7 @@ impl VideoOptimizer {
                             .flatten()
                             .map(|fe| {
                                 (
-                                    fe.get_path().to_string_lossy().to_string(),
+                                    path_to_text(fe.get_path()).into_owned(),
                                     fe.into_video_transcode_entry(),
                                 )
                             })
@@ -87,7 +88,7 @@ impl VideoOptimizer {
                         self.video_crop_test_entries = grouped_file_entries
                             .into_values()
                             .flatten()
-                            .map(|fe| (fe.get_path().to_string_lossy().to_string(), fe.into_video_crop_entry()))
+                            .map(|fe| (path_to_text(fe.get_path()).into_owned(), fe.into_video_crop_entry()))
                             .collect();
                         info!("Found {} files to check", self.video_crop_test_entries.len());
                     }
@@ -470,12 +471,7 @@ impl VideoOptimizer {
                             return None;
                         }
 
-                        match process_video(
-                            stop_flag,
-                            &entry.path.to_string_lossy(),
-                            entry.size,
-                            &video_transcode_params,
-                        ) {
+                        match process_video(stop_flag, &entry.path, entry.size, &video_transcode_params) {
                             Ok(_new_size) => Some(None),
                             Err(e) => Some(Some(flc!(
                                 "core_failed_to_optimize_video",

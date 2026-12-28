@@ -55,7 +55,7 @@ fn format_of(bytes: &[u8], path: &Path) -> Option<Format> {
     Format::detect(bytes).or_else(|| Format::from_extension(path.extension()?.to_str()?))
 }
 
-fn check_file_size(path: &str) -> Result<(), String> {
+fn check_file_size(path: &Path) -> Result<(), String> {
     if let Ok(meta) = std::fs::metadata(path)
         && meta.len() > MAXIMUM_IMAGE_FILE_SIZE
     {
@@ -65,7 +65,7 @@ fn check_file_size(path: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn read_image_file(path: &str) -> Result<Vec<u8>, String> {
+fn read_image_file(path: &Path) -> Result<Vec<u8>, String> {
     check_file_size(path)?;
     imagia::read_file(path, MAXIMUM_IMAGE_FILE_SIZE).map_err(|e| e.to_string())
 }
@@ -83,9 +83,9 @@ fn decode_bytes(bytes: &[u8], path: &Path, strict: bool) -> Result<Image, String
     decode.run().map_err(|e| e.to_string())
 }
 
-fn check_image_size(image: &Image, path: &str) -> Result<(), String> {
+fn check_image_size(image: &Image, path: &Path) -> Result<(), String> {
     if image.width() == 0 || image.height() == 0 {
-        return Err(flc!("core_image_zero_dimensions", path = path));
+        return Err(flc!("core_image_zero_dimensions", path = path.to_string_lossy()));
     }
     if u64::from(image.width()) * u64::from(image.height()) > u64::from(MAXIMUM_IMAGE_PIXELS) {
         return Err(flc!(
@@ -98,7 +98,7 @@ fn check_image_size(image: &Image, path: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn load_image(path: &str, opts: Option<ImgResizeOptions>) -> Result<LoadedImage, String> {
+fn load_image(path: &Path, opts: Option<ImgResizeOptions>) -> Result<LoadedImage, String> {
     if let Some(opts) = opts {
         check_file_size(path)?;
         let thumbnail = imagia::thumbnail_file(path, opts.max_width, opts.max_height).map_err(|e| e.to_string())?;
@@ -111,7 +111,7 @@ fn load_image(path: &str, opts: Option<ImgResizeOptions>) -> Result<LoadedImage,
     }
 
     let bytes = read_image_file(path)?;
-    let image = decode_bytes(&bytes, Path::new(path), false)?;
+    let image = decode_bytes(&bytes, path, false)?;
     check_image_size(&image, path)?;
     Ok(LoadedImage {
         original_width: image.width(),
@@ -120,28 +120,39 @@ fn load_image(path: &str, opts: Option<ImgResizeOptions>) -> Result<LoadedImage,
     })
 }
 
-pub fn load_image_from_path(path: &str, opts: Option<ImgResizeOptions>) -> Result<LoadedImage, String> {
-    trace!("decoding file \"{path}\"");
+pub fn load_image_from_path<P: AsRef<Path>>(path: P, opts: Option<ImgResizeOptions>) -> Result<LoadedImage, String> {
+    let path = path.as_ref();
+    let shown_path = path.to_string_lossy();
+    trace!("decoding file \"{shown_path}\"");
 
-    panic::catch_unwind(|| load_image(path, opts).map_err(|e| flc!("core_image_open_failed", path = path, reason = e)))
-        .unwrap_or_else(|_| {
-            let message = create_crash_message("imagia", path, IMAGIA_ISSUES_URL);
-            error!("{message}");
-            Err(message)
-        })
+    panic::catch_unwind(|| {
+        load_image(path, opts).map_err(|e| flc!("core_image_open_failed", path = shown_path.as_ref(), reason = e))
+    })
+    .unwrap_or_else(|_| {
+        let message = create_crash_message("imagia", &shown_path, IMAGIA_ISSUES_URL);
+        error!("{message}");
+        Err(message)
+    })
 }
 
 /// Fails on everything the decoders normally tolerate (cut data, bad checksums, trailing garbage).
-pub fn check_image_decodes_strictly(path: &str) -> Result<(), String> {
+pub fn check_image_decodes_strictly<P: AsRef<Path>>(path: P) -> Result<(), String> {
+    let path = path.as_ref();
     panic::catch_unwind(|| {
         let bytes = read_image_file(path)?;
-        let image = decode_bytes(&bytes, Path::new(path), true)?;
+        let image = decode_bytes(&bytes, path, true)?;
         if image.width() == 0 || image.height() == 0 {
             return Err("Image has zero width or height".to_string());
         }
         Ok(())
     })
-    .unwrap_or_else(|_| Err(create_crash_message("imagia", path, IMAGIA_ISSUES_URL)))
+    .unwrap_or_else(|_| {
+        Err(create_crash_message(
+            "imagia",
+            &path.to_string_lossy(),
+            IMAGIA_ISSUES_URL,
+        ))
+    })
 }
 
 pub fn encode_rgba_as_png(rgba: Vec<u8>, width: u32, height: u32) -> Result<Vec<u8>, String> {
@@ -231,7 +242,7 @@ mod tests {
         let dir = tempfile::TempDir::new().unwrap();
         let truncated = dir.path().join("truncated.jpg");
         std::fs::write(&truncated, bytes).unwrap();
-        check_image_decodes_strictly(&truncated.to_string_lossy()).unwrap_err();
+        check_image_decodes_strictly(&truncated).unwrap_err();
     }
 
     #[test]

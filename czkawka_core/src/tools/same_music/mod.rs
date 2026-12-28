@@ -38,6 +38,7 @@ bitflags! {
 pub struct MusicEntry {
     pub size: u64,
 
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub modified_date: u64,
     pub fingerprint: Vec<u32>,

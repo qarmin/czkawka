@@ -171,7 +171,7 @@ fn common_open_function(tree_view: &gtk4::TreeView, column_name: i32, column_pat
             OpenMode::PathAndName => get_full_name_from_path_name(&path, &name),
         };
 
-        if let Err(e) = open::that(&end_path) {
+        if let Err(e) = open::that(czkawka_core::common::text_to_path(&end_path).as_ref()) {
             error!("Failed to open file {end_path}, reason {e}");
         }
     }

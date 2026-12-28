@@ -7,21 +7,128 @@ use std::{
 
 use crate::common::items::SingleExcludedItem;
 
-pub fn split_path(path: &Path) -> (String, String) {
-    match (path.parent(), path.file_name()) {
-        (Some(dir), Some(file)) => (dir.to_string_lossy().to_string(), file.to_string_lossy().into_owned()),
-        (Some(dir), None) => (dir.to_string_lossy().to_string(), String::new()),
-        (None, _) => (String::new(), String::new()),
+/// Private use characters U+EF80..=U+EFFF stand for the raw bytes 0x80..=0xFF that are not valid UTF-8 (the same range as in `MirBSD`).
+#[cfg(unix)]
+const ESCAPED_BYTES: std::ops::RangeInclusive<char> = '\u{EF80}'..='\u{EFFF}';
+#[cfg(unix)]
+const ESCAPE_OFFSET: u32 = 0xEF00;
+
+#[cfg(unix)]
+fn needs_escape_handling(text: &str) -> bool {
+    // 0xEE is the first UTF-8 byte of every escape character, so ordinary paths need only one byte search
+    text.as_bytes().contains(&0xEE) && text.contains(|c| ESCAPED_BYTES.contains(&c))
+}
+
+#[cfg(unix)]
+fn push_escaped_bytes(text: &mut String, bytes: &[u8]) {
+    text.extend(
+        bytes
+            .iter()
+            .filter_map(|byte| char::from_u32(ESCAPE_OFFSET + u32::from(*byte))),
+    );
+}
+
+/// Text form of a path that [`text_to_path`] turns back into exactly the same path, so different paths never get the same text.
+///
+/// Valid UTF-8 is borrowed unchanged, so only names with broken encoding cost an allocation. Use it for map keys and
+/// everything that is later used to access the file, and `to_string_lossy` only for messages.
+/// Outside of Unix it is the same as `to_string_lossy`.
+#[cfg(unix)]
+pub fn path_to_text<P: AsRef<Path> + ?Sized>(path: &P) -> Cow<'_, str> {
+    use std::os::unix::ffi::OsStrExt;
+
+    let path = path.as_ref();
+    if let Some(text) = path.to_str()
+        && !needs_escape_handling(text)
+    {
+        return Cow::Borrowed(text);
+    }
+
+    let bytes = path.as_os_str().as_bytes();
+    let mut text = String::with_capacity(bytes.len() + 16);
+    for chunk in bytes.utf8_chunks() {
+        for c in chunk.valid().chars() {
+            if ESCAPED_BYTES.contains(&c) {
+                // Real characters from the escape range are escaped too, otherwise they would be read back as raw bytes
+                push_escaped_bytes(&mut text, c.encode_utf8(&mut [0; 4]).as_bytes());
+            } else {
+                text.push(c);
+            }
+        }
+        push_escaped_bytes(&mut text, chunk.invalid());
+    }
+    Cow::Owned(text)
+}
+
+#[cfg(not(unix))]
+pub fn path_to_text<P: AsRef<Path> + ?Sized>(path: &P) -> Cow<'_, str> {
+    path.as_ref().to_string_lossy()
+}
+
+/// Path described by a text created with [`path_to_text`], also when a few such texts were joined with separators.
+#[cfg(unix)]
+pub fn text_to_path(text: &str) -> Cow<'_, Path> {
+    use std::os::unix::ffi::OsStringExt;
+
+    if !needs_escape_handling(text) {
+        return Cow::Borrowed(Path::new(text));
+    }
+
+    let mut bytes = Vec::with_capacity(text.len());
+    for c in text.chars() {
+        if ESCAPED_BYTES.contains(&c) {
+            bytes.push((u32::from(c) - ESCAPE_OFFSET) as u8);
+        } else {
+            bytes.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+        }
+    }
+    Cow::Owned(PathBuf::from(OsString::from_vec(bytes)))
+}
+
+#[cfg(not(unix))]
+pub fn text_to_path(text: &str) -> Cow<'_, Path> {
+    Cow::Borrowed(Path::new(text))
+}
+
+/// Form of a text from [`path_to_text`] to show on the screen: control characters (a carriage return or a new line in a file name
+/// would push the rest of it out of its row) and broken bytes are replaced by `\u{FFFD}`. It cannot be turned back into the path.
+pub fn text_for_display(text: &str) -> Cow<'_, str> {
+    #[cfg(unix)]
+    let is_unprintable = |c: char| c.is_control() || ESCAPED_BYTES.contains(&c);
+    #[cfg(not(unix))]
+    let is_unprintable = |c: char| c.is_control();
+
+    if text.contains(is_unprintable) {
+        Cow::Owned(text.replace(is_unprintable, "\u{FFFD}"))
+    } else {
+        Cow::Borrowed(text)
     }
 }
 
-/// Form of a file name or a folder to show on the screen: control characters (a carriage return or a new line in a file name
-/// would push the rest of it out of its row) are replaced by `\u{FFFD}`. It must not be used to access the file.
-pub fn text_for_display(text: &str) -> Cow<'_, str> {
-    if text.contains(char::is_control) {
-        Cow::Owned(text.replace(char::is_control, "\u{FFFD}"))
-    } else {
-        Cow::Borrowed(text)
+/// For `#[serde(with = "...")]`: serde refuses paths that are not valid UTF-8, which would fail the save of a whole cache or result file.
+/// The format of all other paths is the same as the default one.
+pub mod serde_path_text {
+    use std::path::{Path, PathBuf};
+
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    use super::{path_to_text, text_to_path};
+
+    pub fn serialize<S: Serializer>(path: &Path, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&path_to_text(path))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<PathBuf, D::Error> {
+        Ok(text_to_path(&String::deserialize(deserializer)?).into_owned())
+    }
+}
+
+/// Folder and file name of the path, in the form described in [`path_to_text`].
+pub fn split_path(path: &Path) -> (String, String) {
+    match (path.parent(), path.file_name()) {
+        (Some(dir), Some(file)) => (path_to_text(dir).into_owned(), path_to_text(file).into_owned()),
+        (Some(dir), None) => (path_to_text(dir).into_owned(), String::new()),
+        (None, _) => (String::new(), String::new()),
     }
 }
 
@@ -201,23 +308,96 @@ mod normalize_root_tests {
     }
 }
 
-#[cfg(test)]
-mod display_tests {
-    use std::borrow::Cow;
+#[cfg(all(test, unix))]
+mod path_text_tests {
+    use std::{
+        borrow::Cow,
+        ffi::OsStr,
+        os::unix::ffi::OsStrExt,
+        path::{MAIN_SEPARATOR, Path, PathBuf},
+    };
 
-    use super::text_for_display;
+    use super::{path_to_text, serde_path_text, split_path, text_for_display, text_to_path};
 
-    /// Czech letters cut to the low byte of their Unicode number by an old program: č is a carriage return, ě an escape, ď U+000F.
+    fn path(bytes: &[u8]) -> &Path {
+        Path::new(OsStr::from_bytes(bytes))
+    }
+
     #[test]
-    fn control_characters_are_visible_on_the_screen() {
+    fn valid_paths_are_borrowed_unchanged() {
+        for text in ["", "/", "/home/a.txt", "/kůň/®/日本/😀", "/\u{FFFD}/\u{E000}", "a\nb"] {
+            assert!(matches!(path_to_text(Path::new(text)), Cow::Borrowed(t) if t == text));
+            assert!(matches!(text_to_path(text), Cow::Borrowed(p) if p == Path::new(text)));
+        }
+    }
+
+    #[test]
+    fn broken_paths_survive_the_round_trip() {
+        let mut cases: Vec<Vec<u8>> = (0x80..=0xFF).map(|byte| vec![b'a', byte, b'b']).collect();
+        cases.extend([
+            b"/tools/Program\xA8 Tool\xAA 1.0".to_vec(),
+            b"/dir\xE8/\xC5\x99/x\xFF\xFE".to_vec(),
+            b"cut \xE2\x82".to_vec(),
+            b"surrogate \xED\xA0\x80".to_vec(),
+            "real \u{EF80} and \u{EFFF}".as_bytes().to_vec(),
+            [b"\xEE", "\u{EFA8}".as_bytes(), b"\xBE"].concat(),
+        ]);
+        for bytes in cases {
+            assert_eq!(text_to_path(&path_to_text(path(&bytes))).as_os_str().as_bytes(), bytes);
+        }
+    }
+
+    #[test]
+    fn different_paths_have_different_texts() {
+        let names: [&[u8]; 5] = [
+            b"a\xA8",
+            b"a\xA9",
+            "a\u{FFFD}".as_bytes(),
+            "a\u{EFA8}".as_bytes(),
+            "a®".as_bytes(),
+        ];
+        let texts: std::collections::HashSet<_> = names.iter().map(|name| path_to_text(path(name))).collect();
+        assert_eq!(texts.len(), names.len());
+    }
+
+    #[test]
+    fn unprintable_characters_are_visible_on_the_screen() {
+        // Czech letters cut to the low byte of their Unicode number by an old program: č is a carriage return, ě an escape
         for (name, shown) in [
-            ("\resky.txt", "\u{FFFD}esky.txt"),
-            ("sout\u{1b}~e.txt", "sout\u{FFFD}~e.txt"),
-            ("\u{f}abel.txt", "\u{FFFD}abel.txt"),
-            ("new\nline\tand tab", "new\u{FFFD}line\u{FFFD}and tab"),
+            (
+                &b"\resk\xE9 \rten\xED.txt"[..],
+                "\u{FFFD}esk\u{FFFD} \u{FFFD}ten\u{FFFD}.txt",
+            ),
+            (b"X\xCD`E sout\x1B~e.txt", "X\u{FFFD}`E sout\u{FFFD}~e.txt"),
+            (b"new\nline\tand tab", "new\u{FFFD}line\u{FFFD}and tab"),
         ] {
-            assert_eq!(text_for_display(name), shown);
+            assert_eq!(text_for_display(&path_to_text(path(name))), shown);
         }
         assert!(matches!(text_for_display("soutěže 日本 😀.txt"), Cow::Borrowed(_)));
+    }
+
+    #[test]
+    fn split_and_joined_path_points_to_the_same_file() {
+        let original = path(b"/data/dir\xE8/Program\xA8 1.0");
+        let (folder, name) = split_path(original);
+        assert_eq!(text_to_path(&format!("{folder}{MAIN_SEPARATOR}{name}")), original);
+    }
+
+    #[test]
+    fn serialized_path_is_restored_and_valid_one_has_the_default_format() {
+        #[derive(serde::Serialize, serde::Deserialize)]
+        struct Entry(#[serde(with = "serde_path_text")] PathBuf);
+
+        for original in [path(b"/a/Program\xA8"), Path::new("/a/kůň")] {
+            let json = serde_json::to_string(&Entry(original.to_path_buf())).unwrap();
+            assert_eq!(serde_json::from_str::<Entry>(&json).unwrap().0, original);
+            let binary = bincode::serialize(&Entry(original.to_path_buf())).unwrap();
+            assert_eq!(bincode::deserialize::<Entry>(&binary).unwrap().0, original);
+        }
+        let valid = PathBuf::from("/a/kůň");
+        assert_eq!(
+            bincode::serialize(&Entry(valid.clone())).unwrap(),
+            bincode::serialize(&valid).unwrap()
+        );
     }
 }

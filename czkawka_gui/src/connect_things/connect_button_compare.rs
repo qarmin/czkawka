@@ -409,7 +409,7 @@ fn generate_cache_for_results(
         );
 
         match load_image_from_path(
-            &full_path,
+            czkawka_core::common::text_to_path(&full_path),
             Some(ImgResizeOptions {
                 max_width: BIG_PREVIEW_SIZE as u32,
                 max_height: BIG_PREVIEW_SIZE as u32,

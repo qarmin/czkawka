@@ -332,7 +332,12 @@ fn optimize_single_video(
     original_size: u64,
     transcode_params: &VideoTranscodeFixParams,
 ) -> Result<(), String> {
-    czkawka_core::tools::video_optimizer::core::process_video(stop_flag, video_path, original_size, transcode_params)
+    czkawka_core::tools::video_optimizer::core::process_video(
+        stop_flag,
+        czkawka_core::common::text_to_path(video_path),
+        original_size,
+        transcode_params,
+    )
 }
 
 #[cfg(test)]
@@ -357,7 +362,7 @@ fn crop_single_video(
     codec: &str,
 ) -> Result<(), String> {
     czkawka_core::tools::video_optimizer::core::fix_video_crop(
-        std::path::Path::new(full_path),
+        &czkawka_core::common::text_to_path(full_path),
         &params,
         stop_flag,
         codec,

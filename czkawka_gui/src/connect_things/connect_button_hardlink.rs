@@ -1,4 +1,4 @@
-use czkawka_core::common::{make_file_symlink, make_hard_link};
+use czkawka_core::common::{make_file_symlink, make_hard_link, path_utils::text_to_path};
 use gtk4::{Align, CheckButton, Dialog, Orientation, ResponseType, TextView, TreeIter, TreePath, prelude::*};
 use rayon::prelude::*;
 
@@ -165,7 +165,10 @@ fn hardlink_symlink(sv: &SubView, hardlinking: TypeOfTool, text_view_errors: &Te
             let mut err = Vec::new();
             for file_to_be_replaced in symhardlink_data.files_to_symhardlink {
                 if hardlinking == TypeOfTool::Symlinking {
-                    if let Err(e) = make_file_symlink(&symhardlink_data.original_data, &file_to_be_replaced) {
+                    if let Err(e) = make_file_symlink(
+                        text_to_path(&symhardlink_data.original_data),
+                        text_to_path(&file_to_be_replaced),
+                    ) {
                         err.push(flg!(
                             "symlink_failed",
                             name = symhardlink_data.original_data.clone(),
@@ -174,7 +177,10 @@ fn hardlink_symlink(sv: &SubView, hardlinking: TypeOfTool, text_view_errors: &Te
                         ));
                     }
                 } else {
-                    if let Err(e) = make_hard_link(&symhardlink_data.original_data, &file_to_be_replaced) {
+                    if let Err(e) = make_hard_link(
+                        text_to_path(&symhardlink_data.original_data),
+                        text_to_path(&file_to_be_replaced),
+                    ) {
                         err.push(flg!(
                             "hardlink_failed",
                             name = symhardlink_data.original_data.clone(),

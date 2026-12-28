@@ -212,6 +212,7 @@ impl VideoCropParams {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct VideoTranscodeEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub size: u64,
     pub modified_date: u64,
@@ -229,6 +230,7 @@ pub struct VideoTranscodeEntry {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct VideoCropEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub size: u64,
     pub modified_date: u64,

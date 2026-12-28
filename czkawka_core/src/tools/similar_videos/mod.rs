@@ -50,6 +50,7 @@ pub const DEFAULT_AUDIO_MAXIMUM_DIFFERENCE: f64 = 3.0;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct VideosEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub size: u64,
     pub modified_date: u64,
@@ -72,6 +73,7 @@ pub struct VideosEntry {
 /// Kept separate from `VideosEntry` so the visual-hash cache format is not affected.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct VideoAudioEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub size: u64,
     pub modified_date: u64,

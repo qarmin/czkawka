@@ -1,6 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use crate::tools::disk_usage::category::{CATEGORY_COUNT, FileCategory};
+use crate::{
+    common::path_utils::text_to_path,
+    tools::disk_usage::category::{CATEGORY_COUNT, FileCategory},
+};
 
 pub type CategorySizes = [u64; CATEGORY_COUNT];
 
@@ -158,10 +161,10 @@ impl DiskTree {
     pub fn path(&self, address: &NodeAddress) -> Option<PathBuf> {
         let (root, rest) = address.split_first()?;
         let mut node = self.roots.get(*root as usize)?;
-        let mut path = PathBuf::from(&*node.name);
+        let mut path = text_to_path(&node.name).into_owned();
         for child in rest {
             node = node.children.get(*child as usize)?;
-            path.push(&*node.name);
+            path.push(text_to_path(&node.name));
         }
         Some(path)
     }
@@ -169,7 +172,7 @@ impl DiskTree {
     /// Address of the node with the given full path; the inverse of [`DiskTree::path`].
     pub fn address_of_path(&self, path: &Path) -> Option<Vec<u32>> {
         self.roots.iter().enumerate().find_map(|(root_index, root)| {
-            let mut components = path.strip_prefix(&*root.name).ok()?.components();
+            let mut components = path.strip_prefix(text_to_path(&root.name)).ok()?.components();
             let mut address = vec![root_index as u32];
             let mut node = root;
             for component in components.by_ref() {
@@ -177,7 +180,7 @@ impl DiskTree {
                 let child_index = node
                     .children
                     .iter()
-                    .position(|child| name == std::ffi::OsStr::new(&*child.name))?;
+                    .position(|child| name == text_to_path(&child.name).as_os_str())?;
                 address.push(child_index as u32);
                 node = node.children.get(child_index)?;
             }

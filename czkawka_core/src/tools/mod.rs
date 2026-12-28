@@ -1,6 +1,8 @@
 pub mod bad_extensions;
 pub mod bad_names;
 pub mod big_file;
+#[cfg(all(test, unix))]
+mod broken_encoding_tests;
 pub mod broken_files;
 pub mod disk_usage;
 pub mod duplicate;

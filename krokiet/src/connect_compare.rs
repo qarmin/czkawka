@@ -1,6 +1,5 @@
 use std::{
     cell::RefCell,
-    path::Path,
     rc::Rc,
     sync::{
         Arc,
@@ -10,7 +9,10 @@ use std::{
 };
 
 use czkawka_core::{
-    common::image::{ImgResizeOptions, load_image_from_path, resize_image_exact},
+    common::{
+        image::{ImgResizeOptions, load_image_from_path, resize_image_exact},
+        path_utils::text_to_path,
+    },
     re_exported::ResizeFilter,
 };
 use log::error;
@@ -581,12 +583,12 @@ fn load_raw_full_image(path: &str) -> Option<RawPixels> {
 }
 
 fn load_raw_image(path: &str, max_w: u32, max_h: u32) -> Option<RawPixels> {
-    let p = Path::new(path);
+    let p = text_to_path(path);
     if !p.is_file() {
         return None;
     }
     match load_image_from_path(
-        &p.to_string_lossy(),
+        &p,
         Some(ImgResizeOptions {
             max_width: max_w,
             max_height: max_h,
@@ -628,8 +630,8 @@ fn compute_diff_image(left_path: &str, right_path: &str) -> Option<RawPixels> {
         max_height: 900,
     });
 
-    let left = load_image_from_path(left_path, resize_opts).ok()?.image;
-    let right = load_image_from_path(right_path, resize_opts).ok()?.image;
+    let left = load_image_from_path(text_to_path(left_path), resize_opts).ok()?.image;
+    let right = load_image_from_path(text_to_path(right_path), resize_opts).ok()?.image;
 
     let (w, h) = (left.width(), left.height());
 

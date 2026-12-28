@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use czkawka_core::common::text_for_display;
+use czkawka_core::common::path_utils::{text_for_display, text_to_path};
 use log::error;
 use slint::{ComponentHandle, Model};
 
@@ -24,7 +24,7 @@ pub(crate) fn connect_on_open_item(app: &MainWindow) {
 }
 
 fn open_item_simple(path_to_open: &str) {
-    if let Err(e) = open::that_detached(path_to_open) {
+    if let Err(e) = open::that_detached(text_to_path(path_to_open).as_ref()) {
         error!("Failed to open file: {e}");
     }
 }

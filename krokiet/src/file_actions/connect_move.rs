@@ -10,7 +10,7 @@ use std::{
 };
 
 use crossbeam_channel::Sender;
-use czkawka_core::common::progress_data::ProgressData;
+use czkawka_core::common::{path_utils::text_to_path, progress_data::ProgressData};
 use slint::{ComponentHandle, Weak};
 
 use crate::{
@@ -189,18 +189,18 @@ fn collect_path_and_create_folders(
     output_path: &str,
     preserve_structure: bool,
 ) -> (PathBuf, PathBuf) {
-    let input_full_path = PathBuf::from(input_path).join(input_file);
+    let input_full_path = text_to_path(input_path).join(text_to_path(input_file));
 
     let mut output_full_path = PathBuf::from(output_path);
     if preserve_structure {
         output_full_path.extend(
-            Path::new(input_path)
+            text_to_path(input_path)
                 .components()
                 .filter(|c| matches!(c, path::Component::Normal(_))),
         );
     }
     let _ = fs::create_dir_all(&output_full_path);
-    output_full_path.push(input_file);
+    output_full_path.push(text_to_path(input_file));
 
     (input_full_path, output_full_path)
 }
@@ -214,15 +214,17 @@ fn find_free_output_path(desired: &Path, claimed: &HashSet<PathBuf>) -> PathBuf 
     }
 
     let parent = desired.parent().map_or_default(Path::to_path_buf);
-    let stem = desired.file_stem().map_or_default(|s| s.to_string_lossy().into_owned());
-    let extension = desired.extension().map(|s| s.to_string_lossy().into_owned());
+    let stem = desired.file_stem().unwrap_or_default();
+    let extension = desired.extension();
 
     let mut counter: u64 = 1;
     loop {
-        let candidate_name = match &extension {
-            Some(ext) => format!("{stem}({counter}).{ext}"),
-            None => format!("{stem}({counter})"),
-        };
+        let mut candidate_name = stem.to_os_string();
+        candidate_name.push(format!("({counter})"));
+        if let Some(extension) = extension {
+            candidate_name.push(".");
+            candidate_name.push(extension);
+        }
         let candidate = parent.join(candidate_name);
         if !claimed.contains(&candidate) && !candidate.exists() {
             return candidate;
@@ -294,5 +296,31 @@ mod tests {
         let _ = fs::remove_file(&desired);
 
         assert_eq!(got, candidate);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_file_with_broken_encoding_is_moved_under_its_original_name() {
+        use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+
+        let root = env::temp_dir().join(format!("krokiet_move_broken_encoding_{}", std::process::id()));
+        let source_dir = root.join(OsStr::from_bytes(b"in\xE8"));
+        let output_dir = root.join("out");
+        fs::create_dir_all(&source_dir).unwrap();
+        fs::create_dir_all(&output_dir).unwrap();
+        let name = OsStr::from_bytes(b"Program\xA8 1.0.txt");
+        fs::write(source_dir.join(name), "new").unwrap();
+        fs::write(output_dir.join(name), "old").unwrap();
+
+        let (folder, file) = czkawka_core::common::split_path(&source_dir.join(name));
+        let (input, desired) =
+            super::collect_path_and_create_folders(&folder, &file, output_dir.to_str().unwrap(), false);
+        let free = find_free_output_path(&desired, &HashSet::new());
+        fs::rename(&input, &free).unwrap();
+
+        assert_eq!(input, source_dir.join(name));
+        assert_eq!(free.file_name(), Some(OsStr::from_bytes(b"Program\xA8 1.0(1).txt")));
+        assert_eq!(fs::read_to_string(&free).unwrap(), "new");
+        fs::remove_dir_all(&root).unwrap();
     }
 }
