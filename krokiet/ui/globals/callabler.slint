@@ -89,6 +89,11 @@ export global Callabler {
     callback rename_files();
     callback rename_single_file(RenameFileRequest);
     pure callback rename_target_exists(RenameFileRequest) -> bool;
+    // File name or folder as shown in the table, with unprintable characters replaced
+    pure callback path_text_for_display(string) -> string;
+    path_text_for_display(text) => {
+        text
+    }
     // (pixel sizes and weights at drag start, locked flags, weight to pixel scale, number of columns, divider index, total mouse movement, ctrl held, minimum width) -> new sizes and weights
     pure callback drag_table_columns([length], [length], [bool], float, int, int, length, bool, length) -> ColumnLayout;
     callback crop_video_items();

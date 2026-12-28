@@ -4,7 +4,10 @@ use std::{
 };
 
 use chrono::{DateTime, Local};
-use czkawka_core::tools::{disk_usage::category::FileCategory, file_search::entry::EntryTable};
+use czkawka_core::{
+    common::text_for_display,
+    tools::{disk_usage::category::FileCategory, file_search::entry::EntryTable},
+};
 use humansize::{BINARY, format_size};
 use slint::{Model, ModelNotify, ModelTracker, SharedString};
 
@@ -220,8 +223,10 @@ impl FileSearchModel {
             .cloned()
             .unwrap_or_default();
         Some(FileSearchRow {
-            name: entry.name.as_ref().into(),
-            path: table.parent_path(index).to_string_lossy().as_ref().into(),
+            name: text_for_display(&entry.name).as_ref().into(),
+            path: text_for_display(&table.parent_path(index).to_string_lossy())
+                .as_ref()
+                .into(),
             size_text: format_size(entry.size, BINARY).into(),
             modified_text: modified_text(entry.modified).into(),
             category_text,

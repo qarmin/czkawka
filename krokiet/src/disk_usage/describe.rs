@@ -1,6 +1,9 @@
-use czkawka_core::tools::disk_usage::{
-    category::FileCategory,
-    tree::{DiskNode, DiskTree},
+use czkawka_core::{
+    common::text_for_display,
+    tools::disk_usage::{
+        category::FileCategory,
+        tree::{DiskNode, DiskTree},
+    },
 };
 use humansize::{BINARY, format_size};
 use slint::ComponentHandle;
@@ -88,14 +91,17 @@ pub(super) fn format_total(size: u64) -> String {
 
 /// Last component of the name of a node; of a root, the path it was given.
 pub(super) fn node_name(node: &DiskNode) -> String {
-    std::path::Path::new(&*node.name)
-        .file_name()
-        .map_or_else(|| node.name.to_string(), |name| name.to_string_lossy().into_owned())
+    std::path::Path::new(&*node.name).file_name().map_or_else(
+        || text_for_display(&node.name).into_owned(),
+        |name| text_for_display(&name.to_string_lossy()).into_owned(),
+    )
 }
 
 fn display_name(node: &DiskNode, path: &std::path::Path) -> String {
-    path.file_name()
-        .map_or_else(|| node.name.to_string(), |name| name.to_string_lossy().into_owned())
+    path.file_name().map_or_else(
+        || text_for_display(&node.name).into_owned(),
+        |name| text_for_display(&name.to_string_lossy()).into_owned(),
+    )
 }
 
 fn share(size: u64, total: u64) -> String {

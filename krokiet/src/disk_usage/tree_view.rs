@@ -1,6 +1,6 @@
 use std::{collections::HashSet, sync::Arc};
 
-use czkawka_core::tools::disk_usage::tree::DiskNode;
+use czkawka_core::{common::text_for_display, tools::disk_usage::tree::DiskNode};
 use humansize::{BINARY, format_size};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
@@ -27,7 +27,7 @@ impl RowBuilder<'_> {
         let expandable = node.is_directory() && !node.children.is_empty();
         let expanded = expandable && self.expanded.contains(address);
         self.rows.push(DiskUsageTreeRow {
-            name: node.name.to_string().into(),
+            name: text_for_display(&node.name).as_ref().into(),
             size_text: format_size(node.size, BINARY).into(),
             percent: if parent_size == 0 {
                 0.0
