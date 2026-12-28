@@ -8,8 +8,8 @@ use std::{
     },
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use log::debug;
 use rayon::prelude::*;
 
@@ -66,12 +66,12 @@ impl EmptyFiles {
         }
     }
 
-    #[fun_time(message = "collect_files", level = "debug")]
     pub(crate) fn collect_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("collect_files");
         let checking_method = self.effective_checking_method();
         let max_size = if checking_method == CheckingMethod::EmptyFilesContent {
             u64::MAX
@@ -113,12 +113,12 @@ impl EmptyFiles {
         }
     }
 
-    #[fun_time(message = "check_content", level = "debug")]
     pub(crate) fn check_content(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_content");
         let files = mem::take(&mut self.files_to_check);
         if files.is_empty() {
             return WorkContinueStatus::Continue;
@@ -166,12 +166,12 @@ impl EmptyFiles {
         WorkContinueStatus::Continue
     }
 
-    #[fun_time(message = "check_files", level = "debug")]
     pub(crate) fn check_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_files");
         if self.collect_files(stop_flag, progress_sender) == WorkContinueStatus::Stop {
             return WorkContinueStatus::Stop;
         }

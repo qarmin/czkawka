@@ -8,6 +8,7 @@ use std::{
 };
 
 use crossbeam_channel::Sender;
+use czkawka_core::common::scope_timer::ScopeTimer;
 use czkawka_core::{
     common::{
         consts::DEFAULT_THREAD_SIZE, model::CheckingMethod, progress_data::ProgressData, tool_data::CommonData,
@@ -31,7 +32,6 @@ use czkawka_core::{
         temporary::Temporary,
     },
 };
-use fun_time::fun_time;
 use gtk4::{Grid, prelude::*};
 
 use crate::{
@@ -941,8 +941,8 @@ where
     component.set_hide_hard_links(loaded_commons.hide_hard_links);
 }
 
-#[fun_time(message = "clean_tree_view", level = "debug")]
 fn clean_tree_view(tree_view: &gtk4::TreeView) {
+    let _timer = ScopeTimer::debug("clean_tree_view");
     let list_store = tree_view.get_model();
     let mut all_iters: Vec<gtk4::TreeIter> = Vec::new();
     iter_list(&list_store, |_m, i| {

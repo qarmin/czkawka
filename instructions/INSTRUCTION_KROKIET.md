@@ -27,7 +27,7 @@ Krokiet-specific or tool-focused terms:
 | **Similarity threshold** | For similar images/videos/music: the maximum allowed difference between two items for them to be considered similar. Lower = stricter. |
 | **Preset** | A saved configuration profile storing tool parameters and the scan scope overrides of single tools. Any number of presets can be created and switched between. |
 | **Scan scope set** | A named, global collection of folders, excluded items, extensions and size limits. Every tool uses the default set unless it overrides it. |
-| **Backend / renderer** | The graphics API used to draw the Krokiet window. Options: femtovg (OpenGL, default), femtovg-wgpu, vello, software. Use `software` on unusual setups or when OpenGL is unavailable. |
+| **Backend / renderer** | The graphics API used to draw the Krokiet window. Options: wgpu (Vulkan, Metal, DirectX 12), glow (OpenGL, Linux) and cpu. The first one that works is used; set `ZELAZO_RENDERER` to force one. Use `cpu` on unusual setups or when no GPU driver works. |
 | **Hard link** | A filesystem feature where two filenames point to the same inode. Krokiet detects hard links and counts them only once by default to avoid false duplicates. |
 
 ---
@@ -53,23 +53,17 @@ For the **Similar Videos** tool, **ffmpeg** must be installed separately:
 cargo install krokiet --locked
 ```
 
-### Alternative renderers
+### Renderers
 
-By default femtovg (OpenGL) and software renderers are built in. Switch at runtime:
-
-```shell
-SLINT_BACKEND=software ./krokiet        # pure software rendering, safest fallback
-SLINT_BACKEND=winit-femtovg ./krokiet  # OpenGL via femtovg (default)
-SLINT_BACKEND=femtovg-wgpu ./krokiet   # femtovg on wgpu (requires femtovg_wgpu compile feature)
-SLINT_BACKEND=vello ./krokiet          # Vello on wgpu (requires vello compile feature)
-```
-
-To verify which backend is active:
+The first renderer that starts is used. Force one:
 
 ```shell
-SLINT_DEBUG_PERFORMANCE=refresh_lazy,console,overlay ./krokiet
-# Prints: "Slint: Build config: release; Backend: femtovg"
+ZELAZO_RENDERER=wgpu ./krokiet   # Vulkan / Metal / DirectX 12
+ZELAZO_RENDERER=glow ./krokiet   # OpenGL (Linux)
+ZELAZO_RENDERER=cpu ./krokiet    # pure CPU rendering, safest fallback
 ```
+
+The log written at start (terminal and the log file) says which renderer and GPU are in use.
 
 ---
 
@@ -115,7 +109,7 @@ The scan scope button (between the two lists) opens the **Scan scope** window of
 - Right-click highlights the row and opens a context menu (not on group headers): Open Item, Open Parent Folder, Remove from Results, Remove All from Folder, Remove All from Folder (recursive), Select All from Folder, Select All from Folder (recursive), Exclude Parent Folder, Exclude Item, Rename, Copy File Name, Copy Parent Folder, Copy Full Path. The remove entries only hide rows; files stay on the disk. Select All from Folder checks rows and, in group tools, leaves one item of each group unchecked. The Exclude entries add the path to Excluded Paths and remove matching rows. Rows from reference folders are protected from remove, exclude and select entries.
 - Click a column header to sort by it (first click descending, then the direction toggles); the header of the checkbox column sorts by checked state. The Sort button offers Sort by full name, Sort by focus (highlighted rows go to the top) and Reverse order.
 - Keyboard (after clicking a row): Up/Down, PageUp/PageDown, Home/End move the highlight (Shift extends the range, headers are skipped), Space checks or unchecks all highlighted rows, Enter opens the current item, Ctrl+A highlights all rows (it does not check them).
-- Drag the dividers of the column headers to resize columns. By default columns fill the window and a drag changes only the two columns next to the divider (hold Ctrl to squeeze whole sides instead: dragging right grows the left column and shrinks all columns to its right proportionally, dragging left shrinks all columns to the left proportionally; widths are always computed from the start of the drag, so pressing or releasing Ctrl at any moment, or returning to the start point, gives the same result as if it had been so from the beginning). With "Columns fill the window" turned off in Settings, columns keep fixed widths and the list scrolls horizontally. Both sets of widths are remembered separately. A middle click on a column header locks that column: in fill mode a locked column keeps its pixel width whatever the window size and only the unlocked columns share the rest (a small lock appears in the header when there is room for it; click again to unlock). Size and Modification Date are locked by default. Locked columns are not squeezed by Ctrl dragging, but you can still resize them by dragging their own divider. When a title does not fit it is simply cut off.
+- Drag the dividers of the column headers to resize columns. By default columns fill the window and a drag changes only the two columns next to the divider (hold Ctrl to squeeze whole sides instead: dragging right grows the left column and shrinks all columns to its right proportionally, dragging left shrinks all columns to the left proportionally; widths are always computed from the start of the drag, so pressing or releasing Ctrl at any moment, or returning to the start point, gives the same result as if it had been so from the beginning). With "Columns fill the window" turned off in Settings, columns keep fixed widths and the list scrolls horizontally (with the bar below it, or with the mouse wheel while Shift is held). Both sets of widths are remembered separately. A middle click on a column header locks that column: in fill mode a locked column keeps its pixel width whatever the window size and only the unlocked columns share the rest (a small lock appears in the header when there is room for it; click again to unlock). Size and Modification Date are locked by default. Locked columns are not squeezed by Ctrl dragging, but you can still resize them by dragging their own divider. When a title does not fit it is simply cut off.
 
 ### Action bar
 
@@ -384,7 +378,7 @@ Open settings via the gear icon at the bottom of the left panel. Settings is a s
 - **Dark theme** - toggle dark/light theme; applies immediately
 - **Show only icons** - hide button labels in the action bar
 - **Hide hard links** - count hard-linked files only once in results (on by default; applied in Duplicate Files, Similar Images and Similar Videos)
-- **Load window size**, **play sound** and **show notification** when a scan ends, buttons that open the config and cache folders, and counters of cache, thumbnail and log size
+- **Load window size** and **show notification** when a scan ends, buttons that open the config and cache folders, and counters of cache, thumbnail and log size
 
 **Performance:**
 - **Thread number** - CPU threads to use, 0 means all; requires restart to take effect

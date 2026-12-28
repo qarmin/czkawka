@@ -4,8 +4,8 @@ use std::{
     time::Instant,
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use humansize::{BINARY, format_size};
 
 use crate::{
@@ -22,8 +22,8 @@ use crate::{
 impl AllTraits for SimilarImages {}
 
 impl Search for SimilarImages {
-    #[fun_time(message = "find_similar_images", level = "info")]
     fn search(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) {
+        let _timer = ScopeTimer::info("find_similar_images");
         let start_time = Instant::now();
 
         let () = (|| {
@@ -168,12 +168,12 @@ impl CommonData for SimilarImages {
 }
 
 impl DeletingItems for SimilarImages {
-    #[fun_time(message = "delete_files", level = "debug")]
     fn delete_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("delete_files");
         if self.get_cd().delete_method == DeleteMethod::None {
             return WorkContinueStatus::Continue;
         }

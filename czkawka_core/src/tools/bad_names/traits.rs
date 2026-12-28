@@ -4,8 +4,8 @@ use std::{
     time::Instant,
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 
 use crate::{
     common::{
@@ -21,8 +21,8 @@ use crate::{
 impl AllTraits for BadNames {}
 
 impl Search for BadNames {
-    #[fun_time(message = "find_bad_names", level = "info")]
     fn search(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) {
+        let _timer = ScopeTimer::info("find_bad_names");
         let start_time = Instant::now();
 
         let () = (|| {
@@ -96,12 +96,12 @@ impl PrintResults for BadNames {
 }
 
 impl DeletingItems for BadNames {
-    #[fun_time(message = "delete_files", level = "debug")]
     fn delete_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("delete_files");
         match self.common_data.delete_method {
             DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(
                 stop_flag,
@@ -116,13 +116,13 @@ impl DeletingItems for BadNames {
 
 impl FixingItems for BadNames {
     type FixParams = NameFixerParams;
-    #[fun_time(message = "fix_items", level = "debug")]
     fn fix_items(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         _progress_sender: Option<&Sender<ProgressData>>,
         fix_params: Self::FixParams,
     ) {
+        let _timer = ScopeTimer::debug("fix_items");
         self.fix_bad_names(fix_params, stop_flag);
     }
 }

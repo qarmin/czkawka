@@ -2,6 +2,7 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
 use chrono::DateTime;
 use crossbeam_channel::Receiver;
+use czkawka_core::common::scope_timer::ScopeTimer;
 use czkawka_core::{
     common::{
         format_time, model::CheckingMethod, split_path, split_path_compare, tool_data::CommonData, traits::ResultEntry,
@@ -23,7 +24,6 @@ use czkawka_core::{
         temporary::Temporary,
     },
 };
-use fun_time::fun_time;
 use gtk4::{Entry, ListStore, TextView, prelude::*};
 use humansize::{BINARY, format_size};
 use rayon::prelude::*;
@@ -169,13 +169,13 @@ pub(crate) fn connect_compute_results(gui_data: &GuiData, result_receiver: Recei
     });
 }
 
-#[fun_time(message = "compute_bad_extensions", level = "debug")]
 fn compute_bad_extensions(
     be: BadExtensions,
     entry_info: &Entry,
     text_view_errors: &TextView,
     subview: &SubView,
 ) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_bad_extensions");
     if handle_stopped_search(&be, entry_info) {
         return None;
     }
@@ -230,13 +230,13 @@ fn compute_bad_extensions(
     finalize_compute(subview, be, bad_extensions_number)
 }
 
-#[fun_time(message = "compute_broken_files", level = "debug")]
 fn compute_broken_files(
     br: BrokenFiles,
     entry_info: &Entry,
     text_view_errors: &TextView,
     subview: &SubView,
 ) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_broken_files");
     if handle_stopped_search(&br, entry_info) {
         return None;
     }
@@ -285,13 +285,13 @@ fn compute_broken_files(
     finalize_compute(subview, br, broken_files_number)
 }
 
-#[fun_time(message = "compute_invalid_symlinks", level = "debug")]
 fn compute_invalid_symlinks(
     ifs: InvalidSymlinks,
     entry_info: &Entry,
     text_view_errors: &TextView,
     subview: &SubView,
 ) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_invalid_symlinks");
     if handle_stopped_search(&ifs, entry_info) {
         return None;
     }
@@ -343,13 +343,13 @@ fn compute_invalid_symlinks(
     finalize_compute(subview, ifs, invalid_symlinks)
 }
 
-#[fun_time(message = "compute_same_music", level = "debug")]
 fn compute_same_music(
     mf: SameMusic,
     entry_info: &Entry,
     text_view_errors: &TextView,
     subview: &SubView,
 ) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_same_music");
     if handle_stopped_search(&mf, entry_info) {
         return None;
     }
@@ -493,13 +493,13 @@ fn compute_same_music(
     finalize_compute(subview, mf, same_music_number)
 }
 
-#[fun_time(message = "compute_similar_videos", level = "debug")]
 fn compute_similar_videos(
     ff: SimilarVideos,
     entry_info: &Entry,
     text_view_errors: &TextView,
     subview: &SubView,
 ) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_similar_videos");
     if handle_stopped_search(&ff, entry_info) {
         return None;
     }
@@ -623,7 +623,6 @@ fn compute_similar_videos(
     finalize_compute(subview, ff, found_any_duplicates as usize)
 }
 
-#[fun_time(message = "compute_similar_images", level = "debug")]
 fn compute_similar_images(
     sf: SimilarImages,
     entry_info: &Entry,
@@ -631,6 +630,7 @@ fn compute_similar_images(
     subview: &SubView,
     hash_size: u8,
 ) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_similar_images");
     if handle_stopped_search(&sf, entry_info) {
         return None;
     }
@@ -731,13 +731,13 @@ fn compute_similar_images(
     finalize_compute(subview, sf, found_any_duplicates as usize)
 }
 
-#[fun_time(message = "compute_temporary_files", level = "debug")]
 fn compute_temporary_files(
     tf: Temporary,
     entry_info: &Entry,
     text_view_errors: &TextView,
     subview: &SubView,
 ) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_temporary_files");
     if handle_stopped_search(&tf, entry_info) {
         return None;
     }
@@ -781,8 +781,8 @@ fn compute_temporary_files(
     finalize_compute(subview, tf, temporary_files_number)
 }
 
-#[fun_time(message = "compute_big_files", level = "debug")]
 fn compute_big_files(bf: BigFile, entry_info: &Entry, text_view_errors: &TextView, subview: &SubView) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_big_files");
     if handle_stopped_search(&bf, entry_info) {
         return None;
     }
@@ -827,13 +827,13 @@ fn compute_big_files(bf: BigFile, entry_info: &Entry, text_view_errors: &TextVie
     finalize_compute(subview, bf, biggest_files_number)
 }
 
-#[fun_time(message = "compute_empty_files", level = "debug")]
 fn compute_empty_files(
     vf: EmptyFiles,
     entry_info: &Entry,
     text_view_errors: &TextView,
     subview: &SubView,
 ) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_empty_files");
     if handle_stopped_search(&vf, entry_info) {
         return None;
     }
@@ -876,13 +876,13 @@ fn compute_empty_files(
     finalize_compute(subview, vf, empty_files_number)
 }
 
-#[fun_time(message = "compute_empty_folders", level = "debug")]
 fn compute_empty_folders(
     ef: EmptyFolder,
     entry_info: &Entry,
     text_view_errors: &TextView,
     subview: &SubView,
 ) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_empty_folders");
     if handle_stopped_search(&ef, entry_info) {
         return None;
     }
@@ -924,13 +924,13 @@ fn compute_empty_folders(
     finalize_compute(subview, ef, empty_folder_number)
 }
 
-#[fun_time(message = "compute_duplicate_finder", level = "debug")]
 fn compute_duplicate_finder(
     df: DuplicateFinder,
     entry_info: &Entry,
     text_view_errors: &TextView,
     subview: &SubView,
 ) -> Option<bool> {
+    let _timer = ScopeTimer::debug("compute_duplicate_finder");
     if handle_stopped_search(&df, entry_info) {
         return None;
     }

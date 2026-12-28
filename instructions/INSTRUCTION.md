@@ -2,7 +2,7 @@
 
 Czkawka consists of several independent frontends sharing a common core library. Each frontend has its own dedicated guide:
 
-- [Krokiet GUI (Slint frontend)](INSTRUCTION_KROKIET.md) - recommended GUI for all platforms
+- [Krokiet GUI (zelazo frontend)](INSTRUCTION_KROKIET.md) - recommended GUI for all platforms
 - [CLI (command-line frontend)](INSTRUCTION_CLI.md) - full flag reference and automation examples
 - [Core library integration](INSTRUCTION_CORE.md) - tool descriptions, API, embedding czkawka_core
 - [FAQ](FAQ.md) - frequently asked questions from 1200+ GitHub issues (blank window, ffmpeg, min file size, etc.)

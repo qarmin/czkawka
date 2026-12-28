@@ -42,7 +42,7 @@ for i in $(seq "${CYCLES}"); do
 done
 after=$(pss_kb)
 focused && drawn && pass return_cycles "${CYCLES} rounds, still in front and drawn" || fail return_cycles "not in front or a blank screen after ${CYCLES} rounds"
-echo "INFO memory PSS before ${before:-?} KB, after ${after:-?} KB over ${CYCLES} rounds (a steady rise is the leak of slint#14397; the emulator draws on the CPU, only a phone with a Mali GPU tells)"
+echo "INFO memory PSS before ${before:-?} KB, after ${after:-?} KB over ${CYCLES} rounds (a steady rise is a leak; the emulator draws on the CPU, only a phone with a Mali GPU tells)"
 
 adb shell input keyevent KEYCODE_BACK
 for _ in $(seq 20); do sleep 0.5; [[ -z "$(pid)" ]] && break; done
@@ -52,7 +52,7 @@ second=$(pid)
 if focused && drawn; then
     pass back_then_launch "after Back the process was ${alive:+kept (pid ${alive})}${alive:-gone}, the new launch is in front and drawn (pid ${second})"
 else
-    fail back_then_launch "after Back and a new launch the app is not in front or the screen is blank (process ${alive:-gone} -> ${second:-none}; slint#15381)"
+    fail back_then_launch "after Back and a new launch the app is not in front or the screen is blank (process ${alive:-gone} -> ${second:-none})"
 fi
 
 adb shell am force-stop "${PACKAGE}"; sleep 1

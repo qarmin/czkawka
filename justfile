@@ -11,6 +11,8 @@ adb := "adb"
 apk_package := "io.github.qarmin.cedinia"
 apk_activity := "android.app.NativeActivity"
 
+mod krokiet
+
 default:
     @just --list
 
@@ -20,28 +22,6 @@ build_all: && fix
     cargo build
     cargo clippy
     cargo test
-
-# needs: xvfb, imagemagick, mesa-vulkan-drivers (wgpu on software Vulkan); starts krokiet on a virtual display (see e2e/)
-[group('test')]
-e2e *args:
-    cargo build --profile fast_release --bin krokiet --no-default-features --features "winit_femtovg,winit_software,femtovg_wgpu,vello"
-    cd e2e && cargo run --release -- ../target/fast_release/krokiet {{args}}
-
-# Headless Krokiet UI tests (Slint testing backend, elements found by id, no display needed); debug info is required to find elements
-[group('test')]
-test-ui *args:
-    SLINT_EMIT_DEBUG_INFO=1 cargo test -p krokiet ui_tests {{args}}
-
-# UI mockups (tmp/mockup, Slint only, no Rust), variants are browsed through tabs (needs slint-viewer)
-[group('test')]
-mockup:
-    slint-viewer tmp/mockup/mockup.slint
-
-# Screenshots of every screen of Krokiet in the dark and the light theme, saved to tmp/screens (needs xvfb, xdotool, imagemagick)
-[group('test')]
-screens:
-    cargo build -p krokiet
-    bash misc/screens.sh
 
 [group('test')]
 itests:
@@ -62,25 +42,12 @@ runr +args:
     cargo run --profile fast_release --bin {{args}}
 
 [group('run')]
-runk_vello *args:
-    cargo run --bin krokiet --no-default-features --features vello -- {{args}}
+runk_wgpu *args:
+    cargo run --bin krokiet --no-default-features --features wgpu -- {{args}}
 
 [group('run')]
-runk_software *args:
-    cargo run --bin krokiet --no-default-features --features winit_software -- {{args}}
-
-[group('run')]
-runk_femtovg_o *args:
-    cargo run --bin krokiet --no-default-features --features winit_femtovg -- {{args}}
-
-[group('run')]
-runk_femtovg_wgpu *args:
-    cargo run --bin krokiet --no-default-features --features femtovg_wgpu -- {{args}}
-
-# needs: slint-viewer (see `doctor`/`setup`); previews the Krokiet UI without compiling any Rust, reloads on file change
-[group('run')]
-runm *args:
-    slint-viewer --style fluent-dark --auto-reload krokiet/ui/main_window.slint {{args}}
+runk_glow *args:
+    cargo run --bin krokiet --no-default-features --features glow -- {{args}}
 
 [group('run')]
 runc +args:
@@ -160,7 +127,6 @@ doctor:
 
     echo ""
     echo "Optional tools (only needed for specific recipes):"
-    info "slint-viewer (runm)"            slint-viewer --version
     info "nightly: rust-src (runs)"             bash -c "rustup component list --toolchain nightly --installed | grep -q rust-src"
     info "nightly: llvm-tools-preview (runs)"   bash -c "rustup component list --toolchain nightly --installed | grep -q llvm-tools"
     info "llvm-symbolizer (runs)"               bash -c "command -v llvm-symbolizer"
@@ -221,7 +187,6 @@ setup: setup_sanitizer setup_verify_tools
     command -v cargo-upgrade >/dev/null 2>&1 || cargo install cargo-edit --locked
     command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
     command -v samply >/dev/null 2>&1 || cargo install samply --locked
-    command -v slint-viewer >/dev/null 2>&1 || cargo install slint-viewer --locked
 
     echo "System packages not installed here (no sudo) - install manually if missing:"
     command -v valgrind  >/dev/null 2>&1 || echo "  sudo apt install valgrind"
@@ -308,11 +273,12 @@ upgrade:
 [group('fix')]
 clip:
     cargo clippy --fix --allow-dirty --allow-staged --all-features --all-targets
-    cargo clippy --fix --allow-dirty --allow-staged --no-default-features --features winit_software --all-targets
+    cargo clippy --fix --allow-dirty --allow-staged -p krokiet --no-default-features --features wgpu --all-targets
+    cargo clippy --fix --allow-dirty --allow-staged -p krokiet --no-default-features --features glow --all-targets
 
 [group('fix')]
 fix:
-    grep -rl --null -F --include='*.rs' --include='*.slint' --include='*.md' --include='*.ftl' --exclude='AGENTS.md' --exclude='justfile' --exclude='ARCHITECTURE.md' --exclude-dir='.git' --exclude-dir='target' -e '-' -e '-' -e '…' . | xargs -0 -r perl -CSD -i -pe 's/[\x{2013}\x{2014}]/-/g; s/\x{2026}\.?/.../g' || true
+    grep -rl --null -F --include='*.rs' --include='*.md' --include='*.ftl' --exclude='AGENTS.md' --exclude='justfile' --exclude='ARCHITECTURE.md' --exclude-dir='.git' --exclude-dir='target' -e '-' -e '-' -e '…' . | xargs -0 -r perl -CSD -i -pe 's/[\x{2013}\x{2014}]/-/g; s/\x{2026}\.?/.../g' || true
     cp misc/pyproject.toml .
     uv sync
 
@@ -352,10 +318,8 @@ ignored:
 [group('profiling')]
 unused_features:
     unused-features analyze
-    unused-features build-report --input krokiet/report.json
     unused-features build-report --input czkawka_cli/report.json
     unused-features build-report --input czkawka_core/report.json
-    xdg-open krokiet/report.html
     xdg-open czkawka_cli/report.html
     xdg-open czkawka_core/report.html
 
@@ -637,3 +601,57 @@ lint:
 [group('setup')]
 sync:
     # cd frontend && npm ci && npm run build
+
+# `just publish`: skips every package whose version is already on crates.io (so a failed run can be repeated), tests and lints the rest, dry-runs the first one and lists the others, then asks; only a capital Y publishes them in order (czkawka_core, czkawka_cli, krokiet). Fails unless the branch is master with a clean tree. Needs `cargo login`.
+[group('release')]
+publish:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    branch=$(git branch --show-current)
+    if [ "$branch" != "master" ]; then
+        echo "publish only from the master branch, this is '$branch'" >&2
+        exit 1
+    fi
+    if [ -n "$(git status --porcelain)" ]; then
+        echo "publish needs a clean working tree" >&2
+        exit 1
+    fi
+    is_published() {
+        local name=$1 version=$2 path
+        case ${#name} in
+            1) path="1/$name" ;;
+            2) path="2/$name" ;;
+            3) path="3/${name:0:1}/$name" ;;
+            *) path="${name:0:2}/${name:2:2}/$name" ;;
+        esac
+        curl -fsS "https://index.crates.io/$path" | grep -q "\"vers\":\"$version\""
+    }
+    pending=()
+    for crate in czkawka_core czkawka_cli krokiet; do
+        version=$(cargo pkgid -p "$crate" | sed 's/.*[#@]//')
+        if is_published "$crate" "$version"; then
+            echo "== $crate $version is already published, skipped"
+        else
+            pending+=("$crate")
+        fi
+    done
+    if [ ${#pending[@]} -eq 0 ]; then
+        echo "Everything is published."
+        exit 0
+    fi
+    packages=()
+    for crate in "${pending[@]}"; do packages+=(-p "$crate"); done
+    cargo test "${packages[@]}" --all-features --no-fail-fast
+    cargo clippy --all-targets --all-features "${packages[@]}" -- -D warnings
+    echo "== dry run: ${pending[0]}"
+    cargo publish --dry-run -p "${pending[0]}"
+    for crate in "${pending[@]:1}"; do
+        echo "== package listing: $crate (its dry run needs the earlier packages on crates.io)"
+        cargo package -p "$crate" --list
+    done
+    read -r -p "Publish ${pending[*]} to crates.io? Type Y to confirm: " answer
+    if [ "$answer" != "Y" ]; then
+        echo "Not published."
+        exit 1
+    fi
+    for crate in "${pending[@]}"; do cargo publish -p "$crate"; done

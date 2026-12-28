@@ -8,8 +8,8 @@ use std::{
     },
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use rayon::prelude::*;
 
 use crate::{
@@ -35,12 +35,12 @@ impl Temporary {
         }
     }
 
-    #[fun_time(message = "check_files", level = "debug")]
     pub(crate) fn check_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_files");
         if self.params.extensions.is_empty() {
             self.common_data.text_messages.critical =
                 Some("No temporary file extensions defined. Add at least one extension to search for.".to_string());

@@ -108,7 +108,7 @@ file_search/
 └── removal.rs                   # removal_plan (drops selected descendants of selected folders) and remove (tombstones + ancestor sizes)
 ```
 
-It reuses `FileCategory`, the extension tables and the portable scan helpers (`is_excluded`, `file_category`) of `disk_usage`. Removed entries stay in the table with `removed = true`, so indices held by a frontend never shift. There is no Slint or GUI dependency; krokiet and cedinia each wrap the table in their own lazy `slint::Model`.
+It reuses `FileCategory`, the extension tables and the portable scan helpers (`is_excluded`, `file_category`) of `disk_usage`. Removed entries stay in the table with `removed = true`, so indices held by a frontend never shift. There is no GUI dependency; krokiet and cedinia each wrap the table in their own lazy list.
 
 ---
 

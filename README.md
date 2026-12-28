@@ -19,7 +19,7 @@
 - **Cache support** - second and further scans should be much faster than the first one
 - **Easy to run, easy to compile** - minimal runtime and build dependencies, portable version available
 - **CLI frontend** - for easy automation
-- **GUI frontend** - Krokiet, built with the Slint framework
+- **GUI frontend** - Krokiet, built with the zelazo framework
 - **Core library** - allows to reuse functionality in other apps
 - **Android app** - touch-friendly frontend for Android devices
 - **No spying** - Czkawka does not have access to the Internet, nor does it collect any user information or statistics
@@ -58,7 +58,7 @@ You can read more about the 12.0 release, its new features, and the issues that 
 
 Each tool uses different technologies, so you can find instructions for each of them in the appropriate file:
 
-- [Krokiet GUI (Slint frontend)](krokiet/README.md)</br>
+- [Krokiet GUI (zelazo frontend)](krokiet/README.md)</br>
 - [Czkawka GUI (legacy GTK frontend, no longer released)](czkawka_gui/README.md)</br>
 - [Czkawka CLI](czkawka_cli/README.md)</br>
 - [Czkawka Core](czkawka_core/README.md)</br>
@@ -73,7 +73,7 @@ options to choose than other).
 |:-------------------------:|:-----------:|:-----------:|:-------:|:------:|:-----------------:|:-----------:|
 |         Language          |    Rust     |    Rust     |  Rust   | Python |   Python/Obj-C    |   Python    |
 |  Framework base language  |    Rust     |      C      |  Rust   |   C    | C/C++/Obj-C/Swift |      C      |
-|         Framework         |    Slint    |    GTK 4    |  Slint  | PyGTK2 | Qt 5 (PyQt)/Cocoa |   PyGTK3    |
+|         Framework         |   zelazo    |    GTK 4    | zelazo  | PyGTK2 | Qt 5 (PyQt)/Cocoa |   PyGTK3    |
 |            OS             | Lin,Mac,Win | Lin,Mac,Win | Android |  Lin   |    Lin,Mac,Win    | Lin,Mac,Win |
 |     Duplicate finder      |      ✔      |      ✔      |    ✔    |   ✔    |         ✔         |             |
 |        Empty files        |      ✔      |      ✔      |    ✔    |   ✔    |                   |             |
@@ -203,7 +203,7 @@ The entire code in this repository is licensed under the [MIT](https://mit-licen
 
 All images and audio files are licensed under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
 
-The Czkawka GTK GUI and CLI applications are licensed under the [MIT](https://mit-license.org/) license, and so is Cedinia. Krokiet (due to Slint license requirements) is licensed under the [GPL-3.0-only](https://www.gnu.org/licenses/gpl-3.0.en.html) license.
+Czkawka (core, CLI, GTK GUI), Krokiet and Cedinia are licensed under the [MIT](https://mit-license.org/) license.
 
 ## Donations
 

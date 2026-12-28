@@ -22,4 +22,4 @@ Everything (code, comments, docs, commits) is in English. The root `CLAUDE.md` r
 - `docs/ARCHITECTURE.md` modules and data flow.
 - `docs/DECISIONS.md` design decisions and open questions.
 - `docs/TODO.md` what is missing or to verify.
-- `docs/EXTERNAL_DEPS.md` problems in zelazo, cargo-apk and other dependencies, with workarounds.
+- `docs/EXTERNAL_DEPS.md` problems to report and pitfalls of imagia, cargo-apk, winit and other dependencies, with workarounds.

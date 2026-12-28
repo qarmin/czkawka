@@ -8,8 +8,8 @@ use std::{
     },
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use indexmap::IndexSet;
 use lofty::{
     file::{AudioFile, TaggedFileExt},
@@ -51,12 +51,12 @@ impl SameMusic {
         }
     }
 
-    #[fun_time(message = "check_files", level = "debug")]
     pub(crate) fn check_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_files");
         let result = DirTraversalBuilder::new()
             .group_by(|_fe| ())
             .stop_flag(stop_flag)
@@ -84,7 +84,6 @@ impl SameMusic {
         }
     }
 
-    #[fun_time(message = "load_cache", level = "debug")]
     fn load_cache(
         &mut self,
         checking_tags: bool,
@@ -93,6 +92,7 @@ impl SameMusic {
         BTreeMap<String, MusicEntry>,
         BTreeMap<String, MusicEntry>,
     ) {
+        let _timer = ScopeTimer::debug("load_cache");
         load_and_split_cache_generalized_by_path(
             &get_similar_music_cache_file(checking_tags),
             mem::take(&mut self.music_to_check),
@@ -100,13 +100,13 @@ impl SameMusic {
         )
     }
 
-    #[fun_time(message = "save_cache", level = "debug")]
     fn save_cache(
         &mut self,
         vec_file_entry: &[MusicEntry],
         loaded_hash_map: BTreeMap<String, MusicEntry>,
         checking_tags: bool,
     ) {
+        let _timer = ScopeTimer::debug("save_cache");
         save_and_connect_cache_generalized_by_path(
             &get_similar_music_cache_file(checking_tags),
             vec_file_entry,
@@ -115,12 +115,12 @@ impl SameMusic {
         );
     }
 
-    #[fun_time(message = "calculate_fingerprint", level = "debug")]
     pub(crate) fn calculate_fingerprint(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("calculate_fingerprint");
         if self.music_entries.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -223,12 +223,12 @@ impl SameMusic {
         WorkContinueStatus::Continue
     }
 
-    #[fun_time(message = "read_tags", level = "debug")]
     pub(crate) fn read_tags(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("read_tags");
         if self.music_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -300,8 +300,8 @@ impl SameMusic {
         WorkContinueStatus::Continue
     }
 
-    #[fun_time(message = "check_for_duplicate_tags", level = "debug")]
     pub(crate) fn check_for_duplicate_tags(&mut self, progress_sender: Option<&Sender<ProgressData>>) {
+        let _timer = ScopeTimer::debug("check_for_duplicate_tags");
         if self.music_entries.is_empty() {
             return;
         }
@@ -340,7 +340,7 @@ impl SameMusic {
         ];
         for (flag, get_item, approximate_comparison) in tag_checks {
             if (self.params.music_similarity & flag) == flag {
-                old_duplicates = self.check_music_item(
+                old_duplicates = Self::check_music_item(
                     old_duplicates,
                     progress_handler.items_counter(),
                     get_item,
@@ -534,12 +534,12 @@ impl SameMusic {
         Some(duplicated_music_entries)
     }
 
-    #[fun_time(message = "check_for_duplicate_fingerprints", level = "debug")]
     pub(crate) fn check_for_duplicate_fingerprints(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_for_duplicate_fingerprints");
         if self.music_entries.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -606,14 +606,13 @@ impl SameMusic {
         WorkContinueStatus::Continue
     }
 
-    #[fun_time(message = "check_music_item", level = "debug")]
     fn check_music_item(
-        &self,
         old_duplicates: Vec<Vec<MusicEntry>>,
         items_counter: &Arc<AtomicUsize>,
         get_item: fn(&MusicEntry) -> String,
         approximate_comparison: bool,
     ) -> Vec<Vec<MusicEntry>> {
+        let _timer = ScopeTimer::debug("check_music_item");
         let mut new_duplicates: Vec<_> = Default::default();
         let old_duplicates_len = old_duplicates.len();
         for vec_file_entry in old_duplicates {

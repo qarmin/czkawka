@@ -46,8 +46,7 @@ def read_file(root: Path, path: str) -> str:
 def build_rules(old: str, new: str, iso_date: str) -> list[Rule]:
     esc = re.escape(old)
     rules = [
-        Rule("krokiet/ui/main_window.slint", f'"Krokiet\\\\n{esc}"', f'"Krokiet\\\\n{new}"'),
-        Rule("krokiet/ui/screens/about.slint", f'text: "{esc}";', f'text: "{new}";'),
+        Rule("krokiet/src/lib.rs", f'VERSION: &str = "{esc}";', f'VERSION: &str = "{new}";'),
         Rule("misc/cargo/PublishCore.sh", f'NUMBER="{esc}"', f'NUMBER="{new}"'),
         Rule("misc/cargo/PublishOther.sh", f'NUMBER="{esc}"', f'NUMBER="{new}"'),
         Rule(".github/ISSUE_TEMPLATE/BUG_REPORT.md", f"version: {esc},", f"version: {new},"),

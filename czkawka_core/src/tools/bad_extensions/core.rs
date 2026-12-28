@@ -7,8 +7,8 @@ use std::{
     },
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use indexmap::IndexMap;
 use log::debug;
 use mime_guess::get_mime_extensions;
@@ -42,12 +42,12 @@ impl BadExtensions {
         }
     }
 
-    #[fun_time(message = "check_files", level = "debug")]
     pub(crate) fn check_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_files");
         let result = DirTraversalBuilder::new()
             .common_data(&self.common_data)
             .group_by(|_fe| ())
@@ -71,12 +71,12 @@ impl BadExtensions {
         }
     }
 
-    #[fun_time(message = "look_for_bad_extensions_files", level = "debug")]
     pub(crate) fn look_for_bad_extensions_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("look_for_bad_extensions_files");
         if self.files_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -159,7 +159,6 @@ impl BadExtensions {
         })
     }
 
-    #[fun_time(message = "verify_extensions", level = "debug")]
     fn verify_extensions(
         &self,
         files_to_check: Vec<FileEntry>,
@@ -167,6 +166,7 @@ impl BadExtensions {
         stop_flag: &Arc<AtomicBool>,
         workarounds: &IndexMap<&str, Vec<&str>>,
     ) -> Vec<BadFileEntry> {
+        let _timer = ScopeTimer::debug("verify_extensions");
         files_to_check
             .into_par_iter()
             .map(|file_entry| {
@@ -244,8 +244,8 @@ impl BadExtensions {
         (all_available_extensions, valid_extensions)
     }
 
-    #[fun_time(message = "fix_bad_extensions", level = "debug")]
     pub fn fix_bad_extensions(&mut self, _fix_params: super::BadExtensionsFixParams, stop_flag: &Arc<AtomicBool>) {
+        let _timer = ScopeTimer::debug("fix_bad_extensions");
         let warnings: Vec<_> = mem::take(&mut self.bad_extensions_files)
             .into_par_iter()
             .map(|entry| {

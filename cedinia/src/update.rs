@@ -475,6 +475,7 @@ impl Cedinia {
             Msg::Filter(field, text) | Msg::FilterCommit(field, text) => *self.prefs.filter_mut(field) = text,
             Msg::Pick(choice, index) => self.prefs.choices.set(choice, index),
             Msg::Resized(width, height) => self.prefs.window = Some((width, height)),
+            Msg::Window(window) => return self.window_changed_update(&window),
             Msg::Focus(focused) => {
                 self.focused = focused;
                 if focused {

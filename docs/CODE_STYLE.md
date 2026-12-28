@@ -13,8 +13,7 @@ Applies to every Rust crate in the workspace (`czkawka_core`, `czkawka_cli`, `kr
 - `unwrap()` only in tests.
 - `expect()` in production only when BOTH hold: there is no correct recovery path, and
   continuing would likely hide a serious bug - always with a precise, actionable message. This
-  is visible throughout Krokiet/Cedinia callback code: a Slint weak reference is upgraded with
-  `expect()` because if the window is already gone there is nothing meaningful to do except crash.
+  is visible in the GUI crates: a broken invariant of the application state has no recovery except a crash with a clear message.
 - Never silently swallow errors with `let _ = ...` unless the failure is genuinely irrelevant.
 - Model domain errors with explicit types (`thiserror`/enums), not raw strings.
 - Wrap I/O errors with context (e.g. file path) instead of letting std's bare "Permission
