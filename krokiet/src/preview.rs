@@ -1,8 +1,8 @@
 //! The picture beside the results of Duplicate Files and Similar Images: the file under the cursor, shown when the
 //! matching Tools option is on, decoded within 1024 x 1024 like Krokiet's preview panel.
 
+use crate::widgets::tokens;
 use czkawka_core::common::image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path};
-use krokiet_widgets::tokens;
 use zelazo::{
     app::{Element, Task, ViewCx},
     assets::Rgba8Image,

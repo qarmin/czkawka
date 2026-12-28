@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use krokiet_widgets::i18n::fl;
+use crate::widgets::i18n::fl;
 use zelazo::app::Task;
 
 use crate::{
@@ -68,7 +68,7 @@ pub fn close_slot(position: usize, entries: usize) {
 
 /// The question before a preset and its files go.
 pub fn delete_view() -> zelazo::app::Element<Msg> {
-    use krokiet_widgets::controls::{destructive_button, text};
+    use crate::widgets::controls::{destructive_button, text};
     use zelazo::ir::tokens::{color, typography};
     let question = fl(
         "popup_delete_preset_text",

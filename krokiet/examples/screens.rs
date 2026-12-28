@@ -56,7 +56,7 @@ fn app(fixture: &str, home: &Path, light: bool) -> Krokiet {
 fn themed(raster: &str) -> zelazo::theme::Theme {
     use zelazo::theme::{Lift, TextCoverage, TextHinting};
     let (hinting, coverage) = raster.split_once(':').unwrap_or((raster, "fuller"));
-    let mut theme = krokiet_widgets::theme(true);
+    let mut theme = krokiet::widgets::theme(true);
     theme.text_raster.hinting = if hinting == "off" {
         TextHinting::Off
     } else {
@@ -120,7 +120,7 @@ fn main() {
         window = window.theme(themed(&raster));
     }
     if light {
-        window = window.theme(krokiet_widgets::theme(false));
+        window = window.theme(krokiet::widgets::theme(false));
     }
     window.advance(SETTLE_MS);
     for tool in Tool::ALL {

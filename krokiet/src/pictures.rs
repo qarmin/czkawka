@@ -26,11 +26,11 @@ const PICTURES: [(&str, u8, u8); 9] = [
     ("mountains_old.jpg", 2, 3),
 ];
 
-/// The picture of the About screen: Slint draws its raster logo, whose lettering is larger than the SVG's.
+/// The picture of the About screen: a raster logo is used, whose lettering is larger than the SVG's.
 pub const LOGO_SOURCE: &str = "picture:about-logo";
-const LOGO_PNG: &[u8] = include_bytes!("../widgets/assets/logo_flag_name_vertical.png");
+const LOGO_PNG: &[u8] = include_bytes!("../assets/logo_flag_name_vertical.png");
 /// `krokiet_logo_flag.png` of Krokiet made smaller.
-const WINDOW_ICON_PNG: &[u8] = include_bytes!("../widgets/assets/window_icon.png");
+const WINDOW_ICON_PNG: &[u8] = include_bytes!("../assets/window_icon.png");
 
 fn decode(png: &[u8]) -> Option<Rgba8Image> {
     let frame = Frame::from_png(png).ok()?;

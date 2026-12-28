@@ -2,7 +2,7 @@
 
 use std::{borrow::Cow, collections::HashMap};
 
-use krokiet_widgets::{
+use crate::widgets::{
     navigation::KeyOutcome,
     table::{self, CHECK, Table, TableMsgs, TableRow},
     table_drag::{self, ResizeStep},
@@ -211,7 +211,7 @@ impl Krokiet {
         if let Some(rows) = self.rows_mut() {
             selection::sort_by_column(tool, rows, index, descending);
         }
-        self.nav = krokiet_widgets::navigation::Navigation::default();
+        self.nav = crate::widgets::navigation::Navigation::default();
     }
 
     pub fn columns_locked(&self, tool: Tool) -> Vec<bool> {

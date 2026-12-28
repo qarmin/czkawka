@@ -1,8 +1,8 @@
-//! The tokens the two looks of `krokiet.toml` add to the built-in ones: Slint's palette of the original, named here once.
+//! The tokens the two looks of `krokiet.toml` add to the built-in ones: the palette of Krokiet 12.0, named here once.
 
 pub const BUTTON: &str = "color.button";
 pub const HINT: &str = "color.hint";
-/// Slint Fluent text-disabled blended over a disabled control.
+/// Fluent text-disabled blended over a disabled control.
 pub const TEXT_DISABLED: &str = "color.text_disabled";
 pub const BUTTON_BORDER: &str = "color.button_border";
 /// The edge of a checked button and of the primary one, a little lighter than their fill.
@@ -79,7 +79,7 @@ pub const COMBO_BORDER_DISABLED: &str = "color.combo_border_disabled";
 pub const DIALOG_BUTTON: &str = "color.dialog_button";
 pub const POPUP_ITEM: &str = "color.popup_item";
 pub const DIALOG_BUTTON_DISABLED: &str = "color.dialog_button_disabled";
-/// Slint's std-widgets `Button` as the Other Apps popup uses it: a 32 px frame with a lighter border than Krokiet's own buttons.
+/// The button of the Other Apps popup: a 32 px frame with a lighter border than Krokiet's own buttons.
 pub const MENU_ITEM: &str = "color.menu_item";
 /// A row of the right-click menu: clear until the pointer is over it.
 pub const MENU_ROW: &str = "color.menu_row";
@@ -123,7 +123,7 @@ pub const BOLD: &str = "type.bold";
 pub const SMALL: &str = "type.small";
 pub const CHIP: &str = "type.chip";
 pub const HEADER: &str = "type.header";
-/// The body text where it wraps: Slint spaces its lines 17.7 px apart, one-line texts sit in fixed rows.
+/// The body text where it wraps: lines are 17.7 px apart, one-line texts sit in fixed rows.
 pub const WRAPPED: &str = "type.wrapped";
 pub const AREA_TEXT: &str = "type.area";
 pub const HEADING: &str = "type.heading";
@@ -149,7 +149,7 @@ mod tests {
     #[test]
     fn every_token_is_in_both_themes() {
         for dark in [true, false] {
-            in_theme(&crate::theme(dark));
+            in_theme(&crate::widgets::theme(dark));
         }
     }
 

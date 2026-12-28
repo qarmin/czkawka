@@ -1,4 +1,4 @@
-//! Small pieces in Slint's fluent-dark look: buttons with an icon, the checkbox, icons and layout shortcuts.
+//! Small pieces in the fluent-dark look: buttons with an icon, the checkbox, icons and layout shortcuts.
 
 use zelazo::{
     app::Element,
@@ -10,7 +10,7 @@ use zelazo::{
     widgets::FieldLook,
 };
 
-use crate::{
+use crate::widgets::{
     icons::{Icon, Tint, source},
     tokens,
 };
@@ -18,7 +18,7 @@ use crate::{
 pub const BUTTON_HEIGHT: f32 = 30.0;
 const STD_BUTTON_HEIGHT: f32 = 32.0;
 pub const ICON: f32 = 20.0;
-/// Between a button's icon and its label: Slint's icon is drawn in a smaller box than the port's.
+/// Between a button's icon and its label: the icon is drawn in a smaller box.
 const BUTTON_ICON_GAP: f32 = 4.0;
 const FRAMED_ICON: f32 = 16.0;
 
@@ -44,7 +44,7 @@ pub fn absolute(left: f32, top: f32, width: f32, height: f32) -> LayoutStyle {
     }
 }
 
-/// The stock text field look; a disabled field shows its placeholder in the disabled text colour, as Slint does.
+/// The stock text field look; a disabled field shows its placeholder in the disabled text colour.
 pub fn field_look(enabled: bool) -> FieldLook {
     FieldLook {
         placeholder: Token::new(if enabled {
@@ -72,14 +72,14 @@ pub fn text<Msg>(
     typography: &'static str,
     color: &'static str,
 ) -> Element<Msg> {
-    Element::text(key.into(), crate::i18n::tr(&content.into()).into_owned()).style(Style {
+    Element::text(key.into(), crate::widgets::i18n::tr(&content.into()).into_owned()).style(Style {
         typography: Some(Token::new(typography)),
         foreground: Some(Token::new(color)),
         ..Style::default()
     })
 }
 
-/// A text that takes the dimmer `-pressed` colour while the control it belongs to is held down, as Slint's
+/// A text that takes the dimmer `-pressed` colour while the control it belongs to is held down,
 /// `text-secondary`.
 pub fn dimmed_when_pressed<Msg>(
     key: impl Into<String>,
@@ -135,7 +135,7 @@ pub fn text_line<Msg>(
     typography: &'static str,
     color: &'static str,
 ) -> Element<Msg> {
-    Element::text(key.into(), crate::i18n::tr(&content.into()).into_owned()).style(
+    Element::text(key.into(), crate::widgets::i18n::tr(&content.into()).into_owned()).style(
         Style {
             typography: Some(Token::new(typography)),
             foreground: Some(Token::new(color)),
@@ -145,7 +145,7 @@ pub fn text_line<Msg>(
     )
 }
 
-/// One of Krokiet's icons, `size` square; `faded` greys it, as Slint draws a disabled icon.
+/// One of Krokiet's icons, `size` square; `faded` greys it.
 pub fn icon_image<Msg>(key: impl Into<String>, icon: Icon, size: f32, faded: bool) -> Element<Msg> {
     tinted(key, icon, if faded { Tint::Dim } else { Tint::Plain }, size)
 }
@@ -174,7 +174,7 @@ pub fn tinted_mask<Msg>(key: impl Into<String>, icon: Icon, tint: Tint, size: f3
 
 /// An icon drawn in one color, `color` being a token or a `#rrggbb` value: Krokiet's `colorize` on any icon.
 pub fn colored_icon<Msg>(key: impl Into<String>, icon: Icon, color: impl Into<String>, size: f32) -> Element<Msg> {
-    Element::image(key.into(), crate::icons::masked(icon, size))
+    Element::image(key.into(), crate::widgets::icons::masked(icon, size))
         .layout(LayoutStyle {
             size: fixed(size, size),
             shrink: 0.0,
@@ -201,16 +201,19 @@ pub fn close_button<Msg: Clone + 'static>(key: &str, on_press: Msg) -> Element<M
         .cursor(Cursor::Pointer)
         .on_press(on_press)
         .child(
-            Element::image(format!("{key}-icon"), crate::icons::source(Icon::Close, CLOSE_ICON))
-                .layout(LayoutStyle {
-                    size: fixed(CLOSE_ICON, CLOSE_ICON),
-                    shrink: 0.0,
-                    ..LayoutStyle::default()
-                })
-                .style(Style {
-                    foreground: Some(Token::new(color::ON_SURFACE)),
-                    ..Style::default().part()
-                }),
+            Element::image(
+                format!("{key}-icon"),
+                crate::widgets::icons::source(Icon::Close, CLOSE_ICON),
+            )
+            .layout(LayoutStyle {
+                size: fixed(CLOSE_ICON, CLOSE_ICON),
+                shrink: 0.0,
+                ..LayoutStyle::default()
+            })
+            .style(Style {
+                foreground: Some(Token::new(color::ON_SURFACE)),
+                ..Style::default().part()
+            }),
         )
 }
 
@@ -281,7 +284,7 @@ pub fn button<Msg: Clone + 'static>(
     button_in(key, icon, label, (enabled, false), on_press)
 }
 
-/// A button inside a dialog: Slint's fluent fill is translucent, so it comes out lighter over a dialog than over the
+/// A button inside a dialog: the fluent fill is translucent, so it comes out lighter over a dialog than over the
 /// window.
 pub fn dialog_button<Msg: Clone + 'static>(
     key: &str,
@@ -306,7 +309,7 @@ pub fn dialog_button<Msg: Clone + 'static>(
     ))
 }
 
-/// Slint's std-widgets `Button` (the Other Apps popup): at least 32 px tall, stretching to the height of its row, with
+/// The button of the Other Apps popup: at least 32 px tall, stretching to the height of its row, with
 /// a lighter border than Krokiet's own buttons.
 pub fn std_button<Msg: Clone + 'static>(key: &str, label: &str, on_press: Msg) -> Element<Msg> {
     std_button_of_height(key, label, on_press, STD_BUTTON_HEIGHT)
@@ -339,7 +342,7 @@ pub fn std_button_of_height<Msg: Clone + 'static>(key: &str, label: &str, on_pre
     ))
 }
 
-/// A fluent button that stays pressed while `checked`: then on the accent, as Slint's `checked: true`.
+/// A fluent button that stays pressed while `checked`: then on the accent.
 pub fn checked_button<Msg: Clone + 'static>(
     key: &str,
     icon: Option<Icon>,
@@ -471,7 +474,7 @@ pub fn accent_button<Msg: Clone + 'static>(key: &str, label: &str, on_press: Msg
         ))
 }
 
-/// The accent button of a dialog while it cannot be pressed: Slint greys the fill out instead of dimming it.
+/// The accent button of a dialog while it cannot be pressed: the fill is greyed out instead of dimming it.
 pub fn accent_button_disabled<Msg>(key: &str, label: &str) -> Element<Msg> {
     Element::new(key, Role::Button)
         .named(label.to_owned())
@@ -543,7 +546,7 @@ pub fn scope_icon_button<Msg: Clone + 'static>(
         .cursor(Cursor::Pointer)
         .on_press(on_press)
         .child(
-            Element::image(format!("{key}-icon"), crate::icons::source(icon, SCOPE_ICON))
+            Element::image(format!("{key}-icon"), crate::widgets::icons::source(icon, SCOPE_ICON))
                 .layout(LayoutStyle {
                     size: fixed(SCOPE_ICON, SCOPE_ICON),
                     shrink: 0.0,
@@ -643,7 +646,7 @@ pub fn checkbox_in<Msg: Clone + 'static>(
         boxed = boxed.child(
             Element::image(
                 format!("{key}-tick"),
-                crate::icons::source_in(Icon::Checkmark, TICK_WIDTH, TICK_HEIGHT),
+                crate::widgets::icons::source_in(Icon::Checkmark, TICK_WIDTH, TICK_HEIGHT),
             )
             .layout(absolute(TICK_LEFT, TICK_TOP, TICK_WIDTH, TICK_HEIGHT))
             .style(Style {
@@ -668,7 +671,7 @@ fn clear_key(key: &str) -> String {
 const CLEAR_ICON_BOX: f32 = 16.0;
 const CLEAR_ICON_RIGHT: f32 = 12.0;
 
-/// Slint's focused text field: no ring, a line in the accent colour along the bottom edge. `forced` paints it
+/// A focused text field: no ring, a line in the accent colour along the bottom edge. `forced` paints it
 /// without the focus (a gallery cell).
 pub fn focus_line<Msg: 'static>(
     cx: &zelazo::app::ViewCx,
@@ -714,7 +717,7 @@ pub fn focus_line<Msg: 'static>(
     )
 }
 
-/// Slint's clear button of a focused, filled line edit: a dismiss icon at the right edge that empties the field.
+/// The clear button of a focused, filled line edit: a dismiss icon at the right edge that empties the field.
 /// `forced` shows it without the focus (a gallery cell).
 pub fn with_clear_button<Msg: Clone + 'static>(
     cx: &zelazo::app::ViewCx,

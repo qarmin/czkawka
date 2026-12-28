@@ -1,6 +1,6 @@
 //! The about screen: the logo with the name, the version, the author, two lines of motto and six link buttons.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{button, fixed, text},
     tokens,
 };

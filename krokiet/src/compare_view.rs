@@ -1,6 +1,6 @@
 //! What Compare shows: the buttons, the two pictures in the chosen view, the info bar and the group's thumbnails.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{button, checked_button, fixed, style, text, text_line},
     i18n::tr,
     icons::Icon,
@@ -65,7 +65,7 @@ fn placed(left: f32, top: f32, width: f32, height: f32) -> LayoutStyle {
     }
 }
 
-/// The largest rect of the pictures' shape that fits `width` by `height`, centred in it: Slint's `contain`.
+/// The largest rect of the pictures' shape that fits `width` by `height`, centred in it: the `contain` fit.
 pub(crate) fn contain(width: f32, height: f32, (picture_width, picture_height): (u32, u32)) -> (f32, f32, f32, f32) {
     let (picture_width, picture_height) = (picture_width.max(1) as f32, picture_height.max(1) as f32);
     let scale = (width / picture_width).min(height / picture_height).max(0.0);
@@ -215,7 +215,7 @@ fn stage(cx: &ViewCx, state: CompareState, (left, right): (&Picture, &Picture), 
             {
                 children.push(pane(key, frame, (at, pane_width, pane_height, PANE_PADDING), shown));
                 let which = if index == 0 { state.left } else { state.right };
-                // Slint puts the toggle at the inner corner of each pane, beside the seam.
+                // The toggle sits at the inner corner of each pane, beside the seam.
                 let button_x = if index == 0 {
                     at + pane_width - CORNER_BUTTON_WIDTH - CORNER_INSET
                 } else {
@@ -261,7 +261,7 @@ fn stage(cx: &ViewCx, state: CompareState, (left, right): (&Picture, &Picture), 
                         .layout(placed(0.0, height / 2.0 - 10.0, width, 20.0))
                         .child(text(
                             "compare-diff-computing-text",
-                            krokiet_widgets::i18n::fl(
+                            crate::widgets::i18n::fl(
                                 "compare_computing_diff_text",
                                 &[],
                                 "Computing diff...".to_owned(),
@@ -697,7 +697,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, state: CompareState) -> Element<Msg> {
 
 /// Krokiet's overlay while the pictures of the group are decoded: a card with the count and Cancel.
 fn loading(app: &Krokiet) -> Element<Msg> {
-    let fl = krokiet_widgets::i18n::fl;
+    let fl = crate::widgets::i18n::fl;
     let line = |key: &str, content: String, color: &'static str| {
         Element::container(format!("{key}-box"))
             .layout(LayoutStyle {

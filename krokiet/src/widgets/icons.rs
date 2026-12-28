@@ -1,17 +1,17 @@
 //! Krokiet's icons, SVG files built into the binary: monochrome ones are drawn as a mask and get their color from the
-//! theme, as Slint's `colorize` (the text color, grey when disabled, the color on the accent); the file types and the
+//! theme, colorized (the text color, grey when disabled, the color on the accent); the file types and the
 //! logos keep their own colors. Every icon is a variant of [`Icon`], so a name in the view cannot drift from a file on disk.
 
 use zelazo::{assets::SvgAssets, ir::tokens::color, svg::SvgSource};
 
-use crate::tokens;
+use crate::widgets::tokens;
 
 /// The color of a monochrome icon: the text's, grey (disabled, inactive) or the one on the accent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tint {
     Plain,
     Dim,
-    /// The icon of a disabled button: Slint draws it in the disabled text colour.
+    /// The icon of a disabled button: it is drawn in the disabled text colour.
     Disabled,
     /// Krokiet's resting icons: the text color at about 65%.
     Muted,
@@ -63,7 +63,7 @@ macro_rules! icons {
         }
 
         const FILES: &[(Icon, &[u8])] = &[
-            $((Icon::$variant, include_bytes!(concat!("../assets/icons/", $file, ".svg")))),*
+            $((Icon::$variant, include_bytes!(concat!("../../assets/icons/", $file, ".svg")))),*
         ];
     };
 }
@@ -153,7 +153,7 @@ pub fn source_in(icon: Icon, width: f32, height: f32) -> String {
     if icon.is_monochrome() { source } else { source.colors() }.to_string()
 }
 
-/// The source of any icon drawn as a mask: the color comes from the node's foreground, whatever the file's own. Slint's gallery stretches the two add icons over a square, unlike the bottom panel.
+/// The source of any icon drawn as a mask: the color comes from the node's foreground, whatever the file's own. The gallery stretches the two add icons over a square, unlike the bottom panel.
 pub fn masked(icon: Icon, size: f32) -> String {
     let pixel = size.round().max(1.0) as u32;
     let source = SvgSource::new(icon.as_str(), pixel, pixel);

@@ -35,6 +35,7 @@
 - Added the `--keep-outdated-cache` option, which stops removing cache entries of missing or modified files - [#2208](https://github.com/qarmin/czkawka/pull/2208)
 
 ### Krokiet
+- Rewrote Krokiet from Slint to zelazo ui library, with the same look and features, and relicensed it to MIT - [#2220](https://github.com/qarmin/czkawka/pull/2220)
 - New look of the application: redesigned left panel with tool icons, collapsible panel, icon buttons, settings as a large popup with sections, popups with borders - [#2165](https://github.com/qarmin/czkawka/pull/2165), [#2129](https://github.com/qarmin/czkawka/pull/2129)
 - Added the Disk Usage tool with treemap and rings views, zooming, file type colors and filters, extension list, folder headers, context menu, moving to the trash and detail settings - [#2124](https://github.com/qarmin/czkawka/pull/2124), [#2136](https://github.com/qarmin/czkawka/pull/2136), [#2139](https://github.com/qarmin/czkawka/pull/2139)
 - Added the File Search tool with filter bar, type icons, sortable columns and deleting - [#2167](https://github.com/qarmin/czkawka/pull/2167)
@@ -44,21 +45,18 @@
 - Columns fill the window by default, which can be disabled in settings - [#2165](https://github.com/qarmin/czkawka/pull/2165)
 - Added a splitter between the results list and the preview panel - [#2123](https://github.com/qarmin/czkawka/pull/2123)
 - `PopupContextMenu` stays within the main window bounds - [#2116](https://github.com/qarmin/czkawka/pull/2116)
-- Krokiet automatically restarts with the next available renderer (femtovg, femtovg-wgpu, vello, software) if the current one fails to start - [#2122](https://github.com/qarmin/czkawka/pull/2122)
 - Fixed macOS Krokiet: Homebrew paths are added to `PATH` (so `ffmpeg` is found when started from Finder), settings are saved when quitting from the menu and notifications work - [#2146](https://github.com/qarmin/czkawka/pull/2146)
 - Scan scope (folders, excluded items, extensions and size limits) is kept in named sets shared by all tools, which a tool can follow or override - [#2208](https://github.com/qarmin/czkawka/pull/2208)
 - Added duplicating and deleting of presets, with a warning which tools will move to the default scan scope set - [#2208](https://github.com/qarmin/czkawka/pull/2208)
 - Fixed biggest-size selection inside empty groups - [#2141](https://github.com/qarmin/czkawka/pull/2141)
+- Copying the name and path from reference rows - [#2214](https://github.com/qarmin/czkawka/pull/2214)
 - CJK text works on systems without CJK fonts - release builds bundle Noto Sans CJK as a fallback font (feature `bundled_cjk_font`) - [#2207](https://github.com/qarmin/czkawka/pull/2207)
 
 ### Cedinia
+- Rewrote Cedinia from Slint to zelazo ui library and relicensed it to MIT - [#2220](https://github.com/qarmin/czkawka/pull/2220)
 - Added the Disk Usage tool - [#2128](https://github.com/qarmin/czkawka/pull/2128)
 - Added the File Search tool - [#2167](https://github.com/qarmin/czkawka/pull/2167)
 - Added a setting to detect file types by content in Disk Usage and File Search - [#2167](https://github.com/qarmin/czkawka/pull/2167)
-- Rewrote Cedinia from Slint to zelazo ui library and relicensed it to MIT
-
-### Experimental
-- Added `krokiet_zelazo`, an experimental port of Krokiet to the [zelazo](https://github.com/qarmin/zelazo) UI library, which compiles faster and can be tested more easily, including the UI
 
 ## Version 12.0.2 - 09.09.2026r
 

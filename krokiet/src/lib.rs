@@ -77,13 +77,14 @@ mod tool_options;
 mod tool_settings;
 mod types;
 mod video_presets;
+pub mod widgets;
 
 use std::collections::HashMap;
 
+use crate::widgets::navigation::Navigation;
 pub use cli::{USAGE, harness, run, still};
 pub use compare::{CompareMsg, View as CompareView};
 pub use gallery::PAGES as GALLERY_PAGES;
-use krokiet_widgets::navigation::Navigation;
 pub use presets::PresetAction;
 pub use types::*;
 pub use zelazo::shell::cli::CliError;
@@ -101,7 +102,7 @@ pub const VERSION: &str = "12.0.2";
 
 /// Krokiet's look as it starts: dark.
 pub fn theme() -> Theme {
-    krokiet_widgets::theme(true)
+    crate::widgets::theme(true)
 }
 
 /// Set by the command line before a window opens: closing it ends the process without dropping the state.
@@ -164,7 +165,7 @@ pub struct Krokiet {
     /// The mock measures a big made-up home (tens of thousands of files, terabytes) instead of the small sample.
     pub mock_realistic: bool,
     pub nav: Navigation,
-    pub help: krokiet_widgets::help::HelpState,
+    pub help: crate::widgets::help::HelpState,
     pub columns: results::Columns,
     pub messages_view: messages::MessagesView,
     pub custom: custom_select::CustomSelect,
@@ -303,7 +304,7 @@ impl Krokiet {
             start_scan: false,
             exit_after_scan: false,
             nav: Navigation::default(),
-            help: krokiet_widgets::help::HelpState::default(),
+            help: crate::widgets::help::HelpState::default(),
             columns: results::Columns::default(),
             messages_view: messages::MessagesView::default(),
             custom: custom_select::CustomSelect::default(),
@@ -450,7 +451,7 @@ impl App for Krokiet {
     }
 
     fn view(&self, cx: &ViewCx) -> Element<Msg> {
-        krokiet_widgets::i18n::set_language(self.settings.chosen_index(options::Combo::Language));
+        crate::widgets::i18n::set_language(self.settings.chosen_index(options::Combo::Language));
         self.page(cx)
     }
 }
@@ -618,7 +619,7 @@ impl Krokiet {
             Msg::Scan => {
                 let tool = self.tool;
                 if !self.scans.contains_key(&tool) {
-                    self.summary = krokiet_widgets::i18n::tr("Searching...").into_owned();
+                    self.summary = crate::widgets::i18n::tr("Searching...").into_owned();
                     self.messages.clear();
                     if self.source == DataSource::Real {
                         return self.start_scan();
@@ -667,7 +668,7 @@ impl Krokiet {
                 if let Some(progress) = self.scans.get_mut(&tool) {
                     log::info!("Stopping the scan of {} on request", tool.name());
                     progress.request_stop();
-                    self.summary = krokiet_widgets::i18n::tr("Stopping scan, please wait...").into_owned();
+                    self.summary = crate::widgets::i18n::tr("Stopping scan, please wait...").into_owned();
                 }
             }
             Msg::Note(note) => self.messages.push(note),

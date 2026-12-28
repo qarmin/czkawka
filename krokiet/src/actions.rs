@@ -1,7 +1,7 @@
 //! The row of buttons under the list: scan, then what can be done with the results (enabled once there are results,
 //! the destructive ones once something is checked), and on the right the two toggles of the bottom panel.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{BUTTON_HEIGHT, button, fixed, style, tinted},
     icons::{Icon, Tint},
     tokens,
@@ -189,7 +189,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
     let label = |text: &'static str| if only_icons { "" } else { text };
     let hinted = |key: &str, text: &str, element: Element<Msg>| {
         if only_icons {
-            zelazo::widgets::with_tooltip(cx, key, element, krokiet_widgets::i18n::tr(text))
+            zelazo::widgets::with_tooltip(cx, key, element, crate::widgets::i18n::tr(text))
         } else {
             element
         }

@@ -9,7 +9,7 @@ use std::{
     time::Duration,
 };
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{style, text},
     tokens,
 };

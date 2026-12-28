@@ -54,9 +54,7 @@ If you have installed new `cargo`, you can easily compile and install it via `ca
 
 ## Renderers
 
-The window is drawn on the GPU with wgpu (Vulkan, Metal, DirectX 12) or with glow (OpenGL, Linux), and with a CPU renderer as the last resort. Both GPU renderers are compiled into the default build and the first one that works is used (wgpu, then glow, then the CPU).
-
-To force one, set `ZELAZO_RENDERER`:
+The window is drawn with wgpu, glow (OpenGL, Linux) or the CPU, the first one that works. To force one, set `ZELAZO_RENDERER`:
 
 ```
 ZELAZO_RENDERER=wgpu ./krokiet
@@ -64,11 +62,6 @@ ZELAZO_RENDERER=glow ./krokiet
 ZELAZO_RENDERER=cpu ./krokiet
 ```
 
-The releases also have builds with one renderer only (`krokiet_wgpu`, `krokiet_glow`), which are smaller, and can be compiled with:
-
-```
-cargo build --release --no-default-features --features wgpu
-cargo build --release --no-default-features --features glow
-```
+Smaller single-renderer builds: `--no-default-features --features wgpu` or `glow`.
 
 The start-up log (terminal and the log file) says which renderer and which GPU are used.

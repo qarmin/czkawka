@@ -1,7 +1,7 @@
 //! Built by `tools/krokiet_help.py` from czkawka's `krokiet/src/help` and `krokiet/i18n/en/krokiet.ftl`; build it
 //! again instead of editing it.
 
-use krokiet_widgets::help::{Block, Section, Tab};
+use crate::widgets::help::{Block, Section, Tab};
 
 pub const SECTION: Section = Section {
     title: "Disk Usage",

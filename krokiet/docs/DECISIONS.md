@@ -3,7 +3,7 @@
 ## General
 
 - A member of the czkawka workspace: one `Cargo.lock`, one `target/`; the frontends share `czkawka_core` by path, so a fix there reaches all of them.
-- Krokiet keeps the look of its Slint version (sizes, texts, key bindings, screens): users switch without relearning, and the screens are the way to find what zelazo lacks.
+- Krokiet keeps the look, texts and key bindings of the versions up to 12.0, so users switch without relearning.
 - zelazo as a git dependency on qarmin/zelazo, never a copy of its sources: framework changes are made in the zelazo repository and recorded in `EXTERNAL_DEPS.md`.
 
 ## Data sources
@@ -25,7 +25,7 @@
 
 ## Non-goals
 
-- No Android in this port until the base is solid (see `TODO.md`). No sound after a scan: a notification is enough (removed from Krokiet too). Texts are translated by their English wording from Krokiet's `krokiet.ftl` (`widgets/src/i18n.rs`).
+- No Android in this port until the base is solid (see `TODO.md`). No sound after a scan: a notification is enough (removed from Krokiet too). Texts are translated by their English wording from Krokiet's `krokiet.ftl` (`src/widgets/i18n.rs`).
 - No rendering spinner in Disk Usage: Krokiet shows it while a raster picture is drawn in a worker, the port draws the chart as vector elements on every frame, so there is no wait to show.
 
 ## Millions of items

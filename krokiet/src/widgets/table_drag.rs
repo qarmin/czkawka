@@ -1,7 +1,7 @@
 //! Dragging the separator of a column as Krokiet does it: always computed from the widths captured when the button went
 //! down and the whole movement since, so going back through the start point restores the columns exactly.
 
-use crate::table::MIN_COLUMN;
+use crate::widgets::table::MIN_COLUMN;
 
 const SELECTION_COLUMN: usize = 0;
 

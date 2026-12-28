@@ -3,12 +3,12 @@
 
 use std::sync::Arc;
 
-use czkawka_core::tools::disk_usage::category::click_category;
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{absolute, fixed, text, text_line},
     table::elide,
     tokens,
 };
+use czkawka_core::tools::disk_usage::category::click_category;
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -185,7 +185,7 @@ pub(crate) const WHOLE_SCAN: &str = "Whole scan";
 /// How a node is called on screen: the last part of its name, or "Whole scan" for the nameless folder over several roots.
 pub(crate) fn named(node: &Node) -> String {
     if node.name.is_empty() {
-        krokiet_widgets::i18n::tr(WHOLE_SCAN).into_owned()
+        crate::widgets::i18n::tr(WHOLE_SCAN).into_owned()
     } else {
         crate::disk_tree::display_name(node).to_owned()
     }

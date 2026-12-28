@@ -59,8 +59,6 @@ jobs:
           cargo zigbuild --target ${{ matrix.target }} --bin czkawka_cli --bin krokiet --release --features krokiet/bundled_cjk_font
           mv $TARGET_DIR/release/czkawka_cli linux_czkawka_cli_${{ env.ARCHNAME }}
           mv $TARGET_DIR/release/krokiet linux_krokiet_${{ env.ARCHNAME }}
-          cargo zigbuild --target ${{ matrix.target }} --bin krokiet --release --no-default-features --features "wgpu,bundled_cjk_font"
-          mv $TARGET_DIR/release/krokiet linux_krokiet_wgpu_${{ env.ARCHNAME }}
           cargo zigbuild --target ${{ matrix.target }} --bin krokiet --release --no-default-features --features "glow,bundled_cjk_font"
           mv $TARGET_DIR/release/krokiet linux_krokiet_glow_${{ env.ARCHNAME }}
 
@@ -77,8 +75,6 @@ jobs:
           cargo zigbuild --target ${{ matrix.target }} --bin czkawka_cli --bin krokiet --profile fastci --features krokiet/bundled_cjk_font
           mv $TARGET_DIR/fastci/czkawka_cli linux_czkawka_cli_${{ env.ARCHNAME }}
           mv $TARGET_DIR/fastci/krokiet linux_krokiet_${{ env.ARCHNAME }}
-          cargo zigbuild --target ${{ matrix.target }} --bin krokiet --profile fastci --no-default-features --features "wgpu,bundled_cjk_font"
-          mv $TARGET_DIR/fastci/krokiet linux_krokiet_wgpu_${{ env.ARCHNAME }}
           cargo zigbuild --target ${{ matrix.target }} --bin krokiet --profile fastci --no-default-features --features "glow,bundled_cjk_font"
           mv $TARGET_DIR/fastci/krokiet linux_krokiet_glow_${{ env.ARCHNAME }}
 
@@ -90,7 +86,6 @@ jobs:
           time 7z a -t7z -mx=3 czkawka_all.7z \
             linux_czkawka_cli_${{ env.ARCHNAME }} \
             linux_krokiet_${{ env.ARCHNAME }} \
-            linux_krokiet_wgpu_${{ env.ARCHNAME }} \
             linux_krokiet_glow_${{ env.ARCHNAME }}
 
       - name: Store
@@ -108,13 +103,11 @@ jobs:
           files: |
             linux_czkawka_cli_${{ env.ARCHNAME }}
             linux_krokiet_${{ env.ARCHNAME }}
-            linux_krokiet_wgpu_${{ env.ARCHNAME }}
             linux_krokiet_glow_${{ env.ARCHNAME }}
           token: ${{ secrets.PAT_REPOSITORY }}
 
   ### MUSL CLI and Krokiet Release and Debug
   # GUI not works with MUSL :(
-  # https://github.com/slint-ui/slint/issues/7586
   # https://github.com/rust-windowing/winit/issues/1818
   linux-cli-musl:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository

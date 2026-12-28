@@ -12,7 +12,7 @@ use zelazo::{
     },
 };
 
-use crate::{
+use crate::widgets::{
     controls::{dimmed_when_pressed, fixed, style, text},
     icons::{Icon, source_in},
     tokens,

@@ -1,6 +1,6 @@
 //! The values the application passes around: the screen, the popups, the messages of the Elm loop.
 
-use krokiet_widgets::table_drag::ResizeStep;
+use crate::widgets::table_drag::ResizeStep;
 use zelazo::app::{Key, Modifiers};
 
 use crate::{
@@ -94,7 +94,7 @@ impl Msg {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Msg {
-    /// The message emptied a text field by its clear button; the focus goes back to the field `key`, as in Slint.
+    /// The message emptied a text field by its clear button; the focus goes back to the field `key`.
     Cleared(String, Box<Self>),
     /// The window has this size (width, height) in units of layout.
     WindowResized(u32, u32),

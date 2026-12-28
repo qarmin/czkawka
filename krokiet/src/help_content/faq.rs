@@ -1,7 +1,7 @@
 //! Built by `tools/krokiet_help.py` from czkawka's `krokiet/src/help` and `krokiet/i18n/en/krokiet.ftl`; build it
 //! again instead of editing it.
 
-use krokiet_widgets::help::{Block, Section, Tab};
+use crate::widgets::help::{Block, Section, Tab};
 
 pub const FAQ: Section = Section {
     title: "FAQ",
@@ -24,7 +24,7 @@ pub const FAQ: Section = Section {
                 ),
                 Block::Question("What is the license?"),
                 Block::Answer(
-                    "The engine, the command line tool, the GTK version and the zelazo versions of Krokiet and Cedinia are MIT. The Slint version of Krokiet is GPL-3.0 as a whole, because it uses Slint under its free license, but its own code is MIT. Images and audio are CC BY 4.0.",
+                    "The engine, the command line tool, Krokiet, Cedinia and the GTK version are MIT. Images and audio are CC BY 4.0.",
                 ),
                 Block::Question("Which build should I download?"),
                 Block::Answer(
@@ -131,7 +131,7 @@ pub const FAQ: Section = Section {
             blocks: &[
                 Block::Question("The window is black, empty or crashes."),
                 Block::Answer(
-                    "Try another renderer. Start the build with all backends through its launcher scripts, or set SLINT_BACKEND=software before starting the application. Also update the graphics drivers.",
+                    "Try another renderer. Set ZELAZO_RENDERER to wgpu, glow or cpu before starting the application. Also update the graphics drivers.",
                 ),
                 Block::Question("The text is too small or too big."),
                 Block::Answer(

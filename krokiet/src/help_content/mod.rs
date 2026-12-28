@@ -9,7 +9,7 @@ mod tools_files;
 mod tools_media;
 mod tools_other;
 
-use krokiet_widgets::help::Section;
+use crate::widgets::help::Section;
 
 use crate::data::Tool;
 

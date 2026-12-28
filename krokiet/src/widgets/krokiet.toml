@@ -2,7 +2,7 @@ format = 1
 name = "krokiet"
 text_coverage = "linear"
 focus_ring_width = 0.0
-# Slint's fluent look as Krokiet shows it: the shape both looks share, then the colors of each.
+# The fluent look as Krokiet shows it: the shape both looks share, then the colors of each.
 
 [radius]
 sm = 4
@@ -24,7 +24,7 @@ family = "sans"
 size = 13
 line_height = 17
 
-# The lines of Slint's TextEdit are a pixel further apart than a button label's
+# The lines of a text edit are a pixel further apart than a button label's
 [type.area]
 family = "sans"
 size = 13
@@ -75,7 +75,7 @@ size = 12
 line_height = 16.4
 
 [light]
-# Slint's fluent-light with Krokiet's own light colors (ColorPalette in krokiet/ui/globals/color_palette.slint).
+# The fluent-light look with Krokiet's own light colors.
 name = "krokiet-light"
 extends = "light"
 
@@ -221,7 +221,7 @@ checkbox_edge = "#626262"
 checkbox_edge-hover = "#5e5e5e"
 checkbox_edge-pressed = "#b1b1b1"
 checkbox_edge_disabled = "#c3c3c3"
-# Slint's slider groove, measured from Krokiet
+# The slider groove
 slider_track = "#757575"
 slider_thumb = "#ffffff"
 slider_dot = "#005fb8"
@@ -237,7 +237,7 @@ slider_fill_disabled = "#828282"
 slider_rail_disabled = "#a7a7a7"
 # A disabled text field in a dialog, measured from Krokiet
 field_disabled = "#e0e0e0"
-# Slint's translucent fills over the plain window of the gallery
+# Translucent fills over the plain window of the gallery
 gallery_field = "#fdfdfd"
 gallery_field_disabled = "#f9f9f9"
 gallery_field_border_disabled = "#e9e9e9"
@@ -278,7 +278,7 @@ feature_ok = "#22aa22"
 feature_fail = "#cc2222"
 
 [dark]
-# Slint's fluent-dark as Krokiet shows it; every color sampled from screenshots of Krokiet 12.0.2.
+# The fluent-dark look as Krokiet shows it; every color sampled from screenshots of Krokiet 12.0.2.
 extends = "dark"
 
 [dark.space]
@@ -359,7 +359,7 @@ combo_chevron = "#ffffff82"
 combo_chevron-pressed = "#ffffff59"
 combo_chevron_disabled = "#ffffff3a"
 combo_text_disabled = "#7e7e7e"
-# The result list (ColorPalette in krokiet/ui/globals/color_palette.slint)
+# The result list
 row = "#222222"
 row-hover = "#333333"
 row_zebra = "#282828"
@@ -441,9 +441,9 @@ field_border_disabled = "#424242"
 # Disk usage: the line between boxes (LINE_DARK in Krokiet's disk_usage/render.rs)
 disk_line = "#343840"
 disk_header_text = "#ffffff"
-# Disabled icons: Slint dims them to about #5d5d5d on fluent-dark
+# Disabled icons: dimmed to about #5d5d5d on fluent-dark
 icon_dim = "#7f7f7f"
-# The help icon (HelpIcon in krokiet/ui/components/help_icon.slint): the foreground at 20%, 55% under the pointer
+# The help icon: the foreground at 20%, 55% under the pointer
 help_border = "#ffffff33"
 help_border-hover = "#ffffff8c"
 help_border-pressed = "#ffffff8c"

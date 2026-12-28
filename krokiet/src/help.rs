@@ -1,6 +1,6 @@
 //! The help popup of the question mark: Krokiet's help text, opened on the section of the tool shown.
 
-use krokiet_widgets::help::{self, HelpMsgs, HelpState};
+use crate::widgets::help::{self, HelpMsgs, HelpState};
 use zelazo::app::Element;
 
 use crate::{

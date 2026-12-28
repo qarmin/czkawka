@@ -279,7 +279,7 @@ pub fn broken_files(context: &Context<'_>) -> ScanOutput {
         }
     }
     if types == CheckedTypes::NONE {
-        return ScanOutput::failed(krokiet_widgets::i18n::fl(
+        return ScanOutput::failed(crate::widgets::i18n::fl(
             "rust_no_file_type_selected",
             &[],
             "Cannot find broken files without any selected file type.".to_owned(),

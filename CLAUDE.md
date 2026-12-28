@@ -6,7 +6,7 @@ Cargo workspace (edition 2024) of a file cleaner with many scanning tools: dupli
 |-------|------|
 | `czkawka_core` | scanning engine shared by all frontends, no UI |
 | `czkawka_cli` | command-line frontend |
-| `krokiet` | primary desktop GUI (zelazo, renderers wgpu and glow chosen at run time) |
+| `krokiet` | primary desktop GUI (zelazo) |
 | `cedinia` | Android / mobile GUI (zelazo) |
 | `czkawka_gui` | old GTK4 GUI, maintenance mode only |
 | `misc/` | Python helper scripts (translations, checks), managed with `uv` |

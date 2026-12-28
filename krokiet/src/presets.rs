@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{dialog_button, field_look, focus_line, style, text, with_clear_button},
     i18n::fl,
     tokens,
@@ -307,12 +307,12 @@ fn name_row(state: &SettingsState, cx: &ViewCx, dirty: bool) -> Element<Msg> {
     let chosen = state.chosen_index(Combo::Preset);
     let Some(draft) = &state.presets.draft else {
         let names: Vec<&str> = state.presets.names.iter().map(String::as_str).collect();
-        let combo = krokiet_widgets::combo::Combo {
+        let combo = crate::widgets::combo::Combo {
             key: "preset",
             values: &names,
             chosen,
             open: state.open == Some(Combo::Preset),
-            height: krokiet_widgets::combo::HEIGHT,
+            height: crate::widgets::combo::HEIGHT,
             disabled: dirty,
         }
         .view(

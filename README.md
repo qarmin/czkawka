@@ -19,7 +19,7 @@
 - **Cache support** - second and further scans should be much faster than the first one
 - **Easy to run, easy to compile** - minimal runtime and build dependencies, portable version available
 - **CLI frontend** - for easy automation
-- **GUI frontend** - Krokiet, built with the zelazo framework (pure Rust)
+- **GUI frontend** - Krokiet, built with the zelazo framework
 - **Core library** - allows to reuse functionality in other apps
 - **Android app** - touch-friendly frontend for Android devices
 - **No spying** - Czkawka does not have access to the Internet, nor does it collect any user information or statistics
@@ -203,7 +203,7 @@ The entire code in this repository is licensed under the [MIT](https://mit-licen
 
 All images and audio files are licensed under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
 
-The Czkawka GTK GUI and CLI applications are licensed under the [MIT](https://mit-license.org/) license, and so is Cedinia. Krokiet is licensed under the [MIT](https://mit-license.org/) license too (versions up to 12.0, built with Slint, are [GPL-3.0-only](https://www.gnu.org/licenses/gpl-3.0.en.html)).
+Czkawka (core, CLI, GTK GUI), Krokiet and Cedinia are licensed under the [MIT](https://mit-license.org/) license.
 
 ## Donations
 

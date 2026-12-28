@@ -1,6 +1,6 @@
 //! The table and the dialog frame of the widget gallery, laid out like the Tables page of Krokiet's gallery.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{accent_button, accent_button_disabled, text},
     navigation::Navigation,
     table::{self, Table, TableMsgs},

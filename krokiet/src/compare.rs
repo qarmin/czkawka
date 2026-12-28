@@ -1,4 +1,4 @@
-//! Compare of Similar Images (`image_compare.slint`): two pictures of a group side by side, their difference, a
+//! Compare of Similar Images: two pictures of a group side by side, their difference, a
 //! split or one over the other, with the group's thumbnails under them. The pictures are made up (`pictures`).
 
 use std::ops::Range;

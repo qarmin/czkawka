@@ -124,7 +124,7 @@ impl Krokiet {
         if gone && let Some(rows) = self.rows_mut() {
             selection::remove(rows, |row| row.checked, grouped);
         }
-        self.nav = krokiet_widgets::navigation::Navigation::default();
+        self.nav = crate::widgets::navigation::Navigation::default();
         let done = match popup {
             Popup::Trash => format!("Moved to trash {checked} items"),
             Popup::Move => {
@@ -255,7 +255,7 @@ impl Krokiet {
                 .collect(),
         };
         if paths.is_empty() {
-            self.messages.push(krokiet_widgets::i18n::fl(
+            self.messages.push(crate::widgets::i18n::fl(
                 "rust_no_files_deleted",
                 &[],
                 "No files or folders selected for deletion".to_owned(),
@@ -290,7 +290,7 @@ impl Krokiet {
                 })
                 .collect();
             if files.is_empty() {
-                self.messages.push(krokiet_widgets::i18n::fl(
+                self.messages.push(crate::widgets::i18n::fl(
                     "rust_no_videos_optimized",
                     &[],
                     "No videos selected for optimization".to_owned(),
@@ -317,7 +317,7 @@ impl Krokiet {
                 })
                 .collect();
             if jobs.is_empty() {
-                self.messages.push(krokiet_widgets::i18n::fl(
+                self.messages.push(crate::widgets::i18n::fl(
                     "rust_no_videos_optimized",
                     &[],
                     "No videos selected for optimization".to_owned(),
@@ -341,7 +341,7 @@ impl Krokiet {
                 })
                 .collect();
             if files.is_empty() {
-                self.messages.push(krokiet_widgets::i18n::fl(
+                self.messages.push(crate::widgets::i18n::fl(
                     "rust_no_exif_cleaned",
                     &[],
                     "No files selected for EXIF cleaning".to_owned(),
@@ -365,7 +365,7 @@ impl Krokiet {
                 })
                 .collect();
             if files.is_empty() {
-                self.messages.push(krokiet_widgets::i18n::fl(
+                self.messages.push(crate::widgets::i18n::fl(
                     "rust_no_files_renamed",
                     &[],
                     "No files or folders selected for renaming".to_owned(),
@@ -406,7 +406,7 @@ impl Krokiet {
                 )
             };
             self.messages
-                .push(krokiet_widgets::i18n::fl(key, &[], english.to_owned()));
+                .push(crate::widgets::i18n::fl(key, &[], english.to_owned()));
             return Task::none();
         }
         self.run_action(link_stage(&rework), pairs.len(), move |run| {
@@ -469,7 +469,7 @@ impl Krokiet {
             .map(|row| selection::full_path(tool, row))
             .collect();
         if paths.is_empty() {
-            self.messages.push(krokiet_widgets::i18n::fl(
+            self.messages.push(crate::widgets::i18n::fl(
                 "rust_no_files_moved",
                 &[],
                 "No files or folders selected for moving".to_owned(),
@@ -506,7 +506,7 @@ impl Krokiet {
                     grouped,
                 );
             }
-            self.nav = krokiet_widgets::navigation::Navigation::default();
+            self.nav = crate::widgets::navigation::Navigation::default();
         }
         let (key, done_name, verb) = match rework {
             Rework::Hardlink => ("rust_hardlink_summary", "hardlinked", "Hardlinked"),
@@ -537,7 +537,7 @@ impl Krokiet {
                 grouped,
             );
         }
-        self.nav = krokiet_widgets::navigation::Navigation::default();
+        self.nav = crate::widgets::navigation::Navigation::default();
         let verb = match removal {
             Removal::Permanent => "Deleted",
             Removal::Trash => "Moved to trash",
@@ -569,7 +569,7 @@ fn log_outcome(tool: crate::data::Tool, verb: &str, outcome: &Outcome) {
 
 /// "Deleted 3 items, failed to remove 1 items, out of 4 items" in the chosen language, as Krokiet words it.
 pub(crate) fn summary_line(key: &str, done_name: &str, verb: &str, done: usize, failed: usize) -> String {
-    krokiet_widgets::i18n::fl(
+    crate::widgets::i18n::fl(
         key,
         &[
             (done_name, done.to_string()),

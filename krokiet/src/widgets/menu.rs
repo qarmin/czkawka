@@ -10,7 +10,7 @@ use zelazo::{
     },
 };
 
-use crate::{
+use crate::widgets::{
     controls::{absolute, fixed, style, text_line},
     tokens,
 };
@@ -21,7 +21,7 @@ const CONTEXT_ITEM_PAD: f32 = 8.0;
 /// The bar between two groups of the right-click menu.
 pub const DIVIDER: f32 = 5.0;
 
-/// Slint paints the frame's border over its items, which fill the whole frame; a last child covering it does the same.
+/// The frame's border is painted over its items, which fill the whole frame; a last child covering it does the same.
 fn border_overlay<Msg>(key: &str) -> Element<Msg> {
     let edge = Some(0.0);
     Element::container(format!("{key}-border"))
@@ -186,7 +186,7 @@ pub fn context_menu<Msg: Clone + Send + Sync + 'static>(
             ..absolute(left, top, width, height)
         })
         .style(style(Some(tokens::POPUP), None, Some(radius::MD)))
-        // Opened on a row near the bottom or the right edge, it moves into the window, as Slint's popup does.
+        // Opened on a row near the bottom or the right edge, it moves into the window.
         .kept_in_window()
         .with_children(children)
         .child(border_overlay(key))

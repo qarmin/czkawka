@@ -7,7 +7,6 @@ rust-version = "1.99.0"
 description = "Desktop frontend of Czkawka Core on zelazo"
 license = "MIT"
 repository = "https://github.com/qarmin/czkawka"
-publish = false
 
 [lints]
 workspace = true
@@ -27,7 +26,6 @@ mock = ["zelazo/mock"]
 bundled_cjk_font = []
 
 [dependencies]
-krokiet_widgets = { path = "widgets" }
 czkawka_core = { path = "../czkawka_core" }
 zelazo = { git = "https://github.com/qarmin/zelazo", branch = "master", default-features = false, features = ["cpu", "x11", "wayland", "wayland-csd", "system-fonts", "clipboard", "svg", "protocol", "test", "file-portal"] }
 crossbeam-channel = "0.5.17"
@@ -43,3 +41,6 @@ sys-locale = "0.3.2"
 
 [target.'cfg(windows)'.dependencies]
 rfd = { version = "0.18.0", default-features = false }
+
+[build-dependencies]
+zelazo-build = { git = "https://github.com/qarmin/zelazo", branch = "master" }

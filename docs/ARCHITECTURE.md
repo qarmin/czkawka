@@ -37,9 +37,9 @@ support cancellation.
 
 ## krokiet
 
-The primary desktop GUI, built on zelazo (pure Rust, Elm-style: state, `Msg`, `update`, `view`), MIT licensed. The window draws with wgpu or glow (both compiled by default, chosen at run time, `ZELAZO_RENDERER` forces one; the CPU renderer is the last resort). `widgets/` (`krokiet_widgets`) has Krokiet's look on zelazo primitives and the translations. Modules, data flow and tests: `krokiet/docs/ARCHITECTURE.md`.
+The primary desktop GUI, built on zelazo (Elm-style: state, `Msg`, `update`, `view`). Details: `krokiet/docs/ARCHITECTURE.md`.
 
-**Translation:** Fluent files in `krokiet/i18n/<lang-code>/krokiet.ftl`, embedded by `krokiet/widgets/src/i18n.rs` (texts are looked up by their English wording).
+**Translation:** Fluent files in `krokiet/i18n/<lang-code>/krokiet.ftl`, embedded by `krokiet/src/widgets/i18n.rs` (texts are looked up by their English wording).
 
 ---
 

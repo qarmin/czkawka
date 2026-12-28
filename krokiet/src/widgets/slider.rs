@@ -10,7 +10,7 @@ use zelazo::{
     },
 };
 
-use crate::{
+use crate::widgets::{
     controls::{fixed, style},
     tokens,
 };
@@ -21,7 +21,7 @@ const DOT: f32 = 12.0;
 const DOT_HOVERED: f32 = 14.0;
 const DOT_PRESSED: f32 = 10.0;
 
-/// Slint's dot is 12 px at rest, 14 px under the pointer and 10 px pressed; each size is a layer that only shows in its
+/// The dot is 12 px at rest, 14 px under the pointer and 10 px pressed; each size is a layer that only shows in its
 /// state through its `-hover` and `-pressed` colors.
 fn dots<Msg: 'static>(key: &str, enabled: bool) -> Vec<Element<Msg>> {
     let dot = |name: &str, size: f32, token: &'static str| {
@@ -58,7 +58,7 @@ pub fn at((min, max): (f32, f32), x: f32, width: f32) -> f32 {
 }
 
 /// The value after a press at `x`: one on the thumb keeps it, one elsewhere puts the value at the plain fraction of the
-/// width, as Slint's slider base does (unlike a drag, which maps along the travel of the thumb).
+/// width, (unlike a drag, which maps along the travel of the thumb).
 pub fn on_press((min, max): (f32, f32), value: f32, x: f32, width: f32) -> f32 {
     let fraction = ((value - min) / (max - min)).clamp(0.0, 1.0);
     let thumb_left = fraction * (width - THUMB);
@@ -70,7 +70,7 @@ pub fn on_press((min, max): (f32, f32), value: f32, x: f32, width: f32) -> f32 {
 }
 
 /// Fluent's slider: a grey track, the accent up to the thumb, a dark ring around an accent dot. The thumb sits
-/// between two spacers that share the track by the value, so it travels the track minus its own width, as in Slint.
+/// between two spacers that share the track by the value, so it travels the track minus its own width.
 pub fn slider<Msg: 'static>(
     key: &str,
     name: &str,

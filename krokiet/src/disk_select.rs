@@ -122,7 +122,7 @@ impl DiskState {
         self.disk_path(&self.zoom)
             .filter(|path| !path.as_os_str().is_empty())
             .map_or_else(
-                || krokiet_widgets::i18n::tr(crate::disk_usage::WHOLE_SCAN).into_owned(),
+                || crate::widgets::i18n::tr(crate::disk_usage::WHOLE_SCAN).into_owned(),
                 |path| path.display().to_string(),
             )
     }

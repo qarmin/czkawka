@@ -1,6 +1,6 @@
 //! The Rings view of Disk Usage: the tree list with its folders that open, beside the sunburst of the same tree.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{absolute, fixed, style, text, text_line},
     tokens,
 };
@@ -154,7 +154,7 @@ fn tree_rows(rows_of: &TreeRows, node: &Node, path: &[String], depth: usize, row
     let name = crate::disk_usage::named(node);
     // What is left of the row for the name: the indent, the chevron, the dot, the bar, the size and the gaps.
     let room = TREE_WIDTH - 8.0 - 14.0 * depth as f32 - 10.0 - 7.0 - 56.0 - 70.0 - 4.0 * 6.0;
-    let name = krokiet_widgets::table::elide(cx, &name, room, typography::BODY);
+    let name = crate::widgets::table::elide(cx, &name, room, typography::BODY);
     let selected = rows_of.state.selected.as_deref() == Some(path);
     let expandable = node.is_folder() && !node.children.is_empty() && depth > 0;
     let chevron = if expandable {
@@ -401,7 +401,7 @@ pub(crate) fn rings(cx: &ViewCx, tree: &Node, size: (f32, f32), state: &DiskStat
         ))
         .child(text_line(
             "disk-center-name",
-            krokiet_widgets::table::elide(
+            crate::widgets::table::elide(
                 cx,
                 &crate::disk_usage::named(tree),
                 2.0 * hole - CENTER_MARGIN,

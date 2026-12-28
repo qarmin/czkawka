@@ -1,6 +1,6 @@
 # Architecture
 
-`krokiet` is one zelazo application (`Krokiet: App`) plus `widgets/` (Krokiet's look on zelazo primitives).
+`krokiet` is one zelazo application (`Krokiet: App`) plus `src/widgets/` (Krokiet's look on zelazo primitives).
 
 - Elm loop: `Krokiet` state, `Msg`, `update`, `view` (`src/lib.rs`); `Msg` and the other shared values are in `src/types.rs`; one module per screen part (`left_panel`, `results`, `actions`, `bottom`, `settings*`, `popups`, `confirm` (with `confirm_actions`), `compare*`, `disk_usage` (with `disk_toolbar`, `disk_rings`), `about`, `diagnostic`, `help`).
 - `logging` starts Krokiet's logger for the real window (see DECISIONS); everything else logs through the `log` macros.

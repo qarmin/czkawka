@@ -1,8 +1,8 @@
 //! The Search section of the settings: the scan scope sets and their values, then the settings every tool shares, as
-//! Krokiet's `settings_list.slint`.
+//! The search settings list.
 
-use krokiet_widgets::{
-    controls::{button, colored_icon, std_button, std_button_of_height, text},
+use crate::widgets::{
+    controls::{button, colored_icon, std_button, std_button_of_height, text, text_line},
     i18n::{fl, tr},
     tokens,
 };
@@ -203,7 +203,7 @@ fn sets(app: &Krokiet) -> Vec<Element<Msg>> {
         labelled(
             "default-set",
             &fl("scope_default_set_label", &[], "Default set:".to_owned()),
-            text(
+            text_line(
                 "default-set-name",
                 scope.default_set.clone(),
                 typography::BODY,

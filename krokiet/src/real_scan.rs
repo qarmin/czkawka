@@ -82,7 +82,7 @@ impl Krokiet {
         if tool == self.tool {
             self.summary = output.summary;
             self.messages = output.messages;
-            self.nav = krokiet_widgets::navigation::Navigation::default();
+            self.nav = crate::widgets::navigation::Navigation::default();
         } else {
             if completed {
                 self.unseen.insert(tool);

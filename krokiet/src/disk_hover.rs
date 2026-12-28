@@ -1,7 +1,7 @@
 //! The card that follows the pointer over the Disk Usage treemap: the name of the item under it, its size and share,
 //! its kind and its path, as Krokiet's hover card.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{absolute, fixed, style, verbatim_line},
     table::elide,
     tokens,

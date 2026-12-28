@@ -5,7 +5,6 @@ members = [
     "czkawka_gui",
     "cedinia",
     "krokiet",
-    "krokiet/widgets",
 ]
 exclude = [
     "misc/test_read_perf",
@@ -127,7 +126,7 @@ fn_params_excessive_bools = "allow"
 unnecessary_debug_formatting = "allow" # Debug of a path is intended in logs and errors
 assigning_clones = "allow" # clone_from is rarely measurable and hurts readability
 items_after_statements = "allow" # Local helpers next to their only use
-used_underscore_items = "allow" # GTK/Slint generated items
+used_underscore_items = "allow" # GTK generated items
 unreadable_literal = "allow"
 or_fun_call = "allow" # Cheap constructors in unwrap_or are fine
 should_panic_without_expect = "allow"

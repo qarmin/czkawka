@@ -1,3 +1,4 @@
+use krokiet::widgets::table_drag::ResizeStep;
 use krokiet::{
     Bottom, Krokiet, Msg, Popup, Screen,
     data::Tool,
@@ -5,7 +6,6 @@ use krokiet::{
     options::{General, Pick, Selector, SubCheck, Switch},
     run, still,
 };
-use krokiet_widgets::table_drag::ResizeStep;
 
 /// Steps the application's clock tick by tick: each stage of the made-up scan schedules the next from its own time.
 fn run_for(h: &mut zelazo::test::Harness<Krokiet>, milliseconds: u64) {
@@ -114,7 +114,7 @@ fn every_state_of_the_screenshots_is_clean() {
 fn every_state_is_clean_in_the_light_theme() {
     for state in krokiet::states::State::ALL {
         let mut h = harness(state.build(), (1100, 760));
-        h.set_theme(krokiet_widgets::theme(false));
+        h.set_theme(krokiet::widgets::theme(false));
         h.assert_clean();
     }
 }

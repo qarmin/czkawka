@@ -1,11 +1,11 @@
 //! The dialogs of the Video Optimizer's two modes: Re-encode videos (Transcode) with the encoder, quality, noise
 //! reduction, size and fps limits and the custom ffmpeg command, and Crop videos with the optional re-encode.
 
-use czkawka_core::tools::video_optimizer::{NoiseReductionMethod, VideoCodec};
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{accent_button, dialog_button, fixed, text},
     slider::slider_enabled,
 };
+use czkawka_core::tools::video_optimizer::{NoiseReductionMethod, VideoCodec};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -95,7 +95,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
     )
 }
 
-/// Slint's `PopupCenteredText` stretches vertically and centres its text, so it takes the room a short dialog leaves.
+/// The text stretches vertically and is centred, so it takes the room a short dialog leaves.
 fn centered(key: &str, content: &str) -> Element<Msg> {
     Element::container(key.to_owned())
         .layout(LayoutStyle {

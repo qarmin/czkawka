@@ -1,10 +1,10 @@
-//! Custom Select / Unselect (`popup_custom_select.slint`): a filter per column of the tool, checked rows are the
+//! Custom Select / Unselect: a filter per column of the tool, checked rows are the
 //! ones that match every enabled filter. Text filters take `*` wildcards; a filter starting with `>=`, `<=`, `>`, `<`
 //! or `=` compares sizes in KB and numbers by value, dates as text (YYYY-MM-DD sorts as it reads).
 
 use std::{borrow::Cow, path::MAIN_SEPARATOR};
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{
         BUTTON_HEIGHT, accent_button, checkbox, dialog_button, field_look, focus_line, style, text, with_clear_button,
     },

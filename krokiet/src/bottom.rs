@@ -1,7 +1,7 @@
 //! Under the buttons: the summary of the last scan with the version beside it, and the panel of included and
 //! excluded paths, or the messages of the last scan instead.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{
         BUTTON_HEIGHT, checkbox, fixed, focus_line, icon_button, scope_icon_button, style, text, text_line, verbatim,
     },
@@ -179,7 +179,7 @@ const PATH_ROW: f32 = 30.0;
 const REF_COLUMN: f32 = 33.0;
 const REMOVE: f32 = 50.0;
 
-/// As tall as the two lines of the version beside it, which Slint's row gives the field.
+/// As tall as the two lines of the version beside it.
 const SUMMARY_HEIGHT: f32 = 36.0;
 
 /// The summary line: read-only, as Krokiet's `LineEdit`, so its text can be selected and copied.

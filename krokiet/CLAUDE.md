@@ -1,12 +1,12 @@
 # krokiet
 
-The desktop GUI of Czkawka, built on [zelazo](https://github.com/qarmin/zelazo) (pure Rust GUI framework, Elm-style). A member of the czkawka cargo workspace (shared `Cargo.lock` and `target/`), recipes in its own `justfile` (`just krokiet <recipe>` from the root, or `just <recipe>` here). It uses `czkawka_core` by path. The window draws with wgpu or glow (cargo features `wgpu` and `glow`, both default, chosen at run time, `ZELAZO_RENDERER` forces one); `mock` mode, wide harness tests and screenshots without a window.
+The desktop GUI of Czkawka, built on [zelazo](https://github.com/qarmin/zelazo). A member of the czkawka cargo workspace (shared `Cargo.lock` and `target/`), recipes in its own `justfile` (`just krokiet <recipe>` from the root, or `just <recipe>` here). It uses `czkawka_core` by path. The window draws with wgpu or glow (cargo features `wgpu` and `glow`, both default, chosen at run time, `ZELAZO_RENDERER` forces one); `mock` mode, wide harness tests and screenshots without a window.
 
 Everything (code, comments, docs, commits) is in English. The root `CLAUDE.md` rules apply (no `[AI]` prefix for the owner, never edit `CHANGELOG.md`).
 
 ## Where things are
 
-- `src/` the application (`Krokiet` is the zelazo `App`), `src/backend/` the real scans and file actions on `czkawka_core`, `data.rs`/`samples.rs` the mock data, `widgets/` the Krokiet look on zelazo primitives (tokens, table, menus, icons), `tests/` harness tests.
+- `src/` the application (`Krokiet` is the zelazo `App`), `src/backend/` the real scans and file actions on `czkawka_core`, `data.rs`/`samples.rs` the mock data, `src/widgets/` the Krokiet look on zelazo primitives (tokens, table, menus, icons), `tests/` harness tests.
 - Two sources of data chosen at runtime (`Source`): real (default) and mock (`--mock`, `Krokiet::mock()`): the mock never touches the disk, so every button including delete is safe. Tests and screenshots use the mock unless they test the backend.
 - zelazo is a git dependency on https://github.com/qarmin/zelazo (branch `master`) and imagia comes from crates.io; `just update-zelazo` moves the locked revision, `just upgrade` bumps everything. Never push to the zelazo repository without asking.
 
@@ -18,10 +18,11 @@ Everything (code, comments, docs, commits) is in English. The root `CLAUDE.md` r
 - `just release-shots` makes pictures of the newest features of the mock for release notes into `tmp/release/krokiet/<theme>` (`scripts/release_shots.sh`; Cedinia has the same recipe, which composes four portrait screens into one 1920x1080 picture). `just release-shots-all` puts these and Cedinia's into one folder (`tmp/release/all`). `--light` draws the light theme in `--png`. `--state disk_realistic`, `disk_realistic_rings` and `file_search_realistic` use a big made-up home (`src/disk_realistic.rs`).
 - `just film [script]` makes an MP4 of the mock from a TOML script in `films/` into `tmp/films/<script>/` (needs ffmpeg; check a script first with `--film-check`, look at moments with `--film-frames`; format in zelazo `docs/FILMS.md`).
 - Look at the PNG after every visual change (`just shot`, `just screens`).
+- `assets/krokiet.ico` is the icon of the Windows executable (embedded by `build.rs`); regenerate it from the SVG of the desktop entry with `scripts/make_ico.sh`.
 
 ## Docs
 
 - `docs/DECISIONS.md` design decisions and open questions; read before changing the design.
 - `docs/ARCHITECTURE.md` modules and data flow.
 - `docs/TODO.md` what is missing or to verify.
-- `docs/EXTERNAL_DEPS.md` problems in zelazo, Symphonia, cargo and other dependencies, with workarounds.
+- `docs/EXTERNAL_DEPS.md` problems to report and pitfalls of zelazo and other dependencies, with workarounds.

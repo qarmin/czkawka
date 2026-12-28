@@ -46,7 +46,7 @@ It is derived from hundreds of real user reports and is updated alongside the pr
 
 Both share the same scanning engine (`czkawka_core`). The difference is the frontend:
 
-- **Krokiet** - the current recommended GUI, built with the zelazo framework (pure Rust). Statically linked, no external GUI dependencies, works reliably on Windows, macOS, and Linux. Actively developed.
+- **Krokiet** - the current recommended GUI, built with the zelazo framework. Statically linked, no external GUI dependencies, works reliably on Windows, macOS, and Linux. Actively developed.
 - **czkawka_cli** - the command-line interface for scripting and automation.
 
 Just use Krokiet - it is the recommended frontend for all platforms.
@@ -69,13 +69,7 @@ You can run instances of different tools simultaneously (each tool has its own c
 
 ### Q: What is the project license?
 
-The project is **not** uniformly MIT - it depends on the component (versions of Krokiet up to 12.0, built with Slint, are GPL-3.0-only as a whole):
-
-- **czkawka_core** and **czkawka_cli** - MIT.
-- **Cedinia** and **Krokiet** (built with zelazo) are **MIT**.
-- All **images and audio files** - CC BY 4.0.
-
-The per-component `LICENSE_*` files in each crate directory hold the exact texts.
+All code (**czkawka_core**, **czkawka_cli**, **Krokiet**, **Cedinia**) is MIT; all **images and audio files** are CC BY 4.0. The `LICENSE_*` files in each crate directory hold the exact texts.
 
 ### Q: Is there a web-based UI or Docker-based web interface for Czkawka?
 
@@ -107,17 +101,10 @@ There are ready-made scripts in the repo that install these dependencies for you
 Per platform:
 
 - **Linux**: download `linux_krokiet_x86_64` (or `_arm64`), `chmod +x` it, and run. To install `ffmpeg` you can run `sudo misc/install_scripts/install_linux.sh`.
-- **Windows**: download a `windows_krokiet_on_*` build and run the `.exe` - no runtime to install for the core app. Install `ffmpeg` (e.g. `winget install Gyan.FFmpeg` or `misc/install_scripts/install_windows.bat`) only if you need Similar Videos.
-- **macOS**: download `mac_krokiet_arm64.dmg`, open it and drag `Krokiet.app` to `Applications`. The app is not signed with an Apple Developer certificate, so on the first start macOS refuses to open it - go to System Settings -> Privacy & Security and click "Open Anyway" (or run `xattr -dr com.apple.quarantine /Applications/Krokiet.app`). The app contains the all-backends build, which picks a working renderer by itself. Raw binaries are still available - download `mac_krokiet_arm64`, then:
+- **Windows**: download `windows_krokiet.exe` and run the `.exe` - no runtime to install for the core app. Install `ffmpeg` (e.g. `winget install Gyan.FFmpeg` or `misc/install_scripts/install_windows.bat`) only if you need Similar Videos.
+- **macOS**: download `mac_krokiet_arm64.dmg`, open it and drag `Krokiet.app` to `Applications`. The app is not signed with an Apple Developer certificate, so on the first start macOS refuses to open it - go to System Settings -> Privacy & Security and click "Open Anyway" (or run `xattr -dr com.apple.quarantine /Applications/Krokiet.app`). To install `ffmpeg` use `brew install ffmpeg` (or run `misc/install_scripts/install_macos.sh`); `Krokiet.app` started from Finder finds it in `/opt/homebrew/bin` and `/usr/local/bin`.
 
-  ```bash
-  chmod +x mac_krokiet_arm64
-  ./mac_krokiet_arm64
-  ```
-
-  If macOS says "cannot be opened because it is from an unidentified developer", allow it in System Settings -> Privacy & Security -> "Open Anyway". If it opens as text in TextEdit, the executable bit is not set - run `chmod +x` first. To install `ffmpeg` use `brew install ffmpeg` (or run `misc/install_scripts/install_macos.sh`); `Krokiet.app` started from Finder finds it in `/opt/homebrew/bin` and `/usr/local/bin`.
-
-  To scan protected locations (e.g. the Photos or Mail library, other users' folders, Time Machine backups), add `Krokiet.app` in System Settings -> Privacy & Security -> Full Disk Access. With the raw binary the permission belongs to the terminal app it is started from (e.g. Terminal or iTerm), not to the binary itself.
+  To scan protected locations (e.g. the Photos or Mail library, other users' folders, Time Machine backups), add `Krokiet.app` in System Settings -> Privacy & Security -> Full Disk Access.
 
 ### Q: Which Linux packages are available?
 

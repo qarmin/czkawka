@@ -1,5 +1,16 @@
 fn main() {
     bundle_cjk_font();
+    embed_windows_resources();
+}
+
+/// The icon and the version information of `krokiet.exe`; does nothing for other targets.
+fn embed_windows_resources() {
+    zelazo_build::WindowsResources::from_cargo()
+        .icon("assets/krokiet.ico")
+        .product("Krokiet")
+        .copyright("Rafał Mikrut, MIT")
+        .embed()
+        .expect("the resources of the executable");
 }
 
 const FONT_ENV: &str = "CZKAWKA_CJK_FONT";

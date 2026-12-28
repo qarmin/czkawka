@@ -47,8 +47,6 @@ jobs:
           cargo build --bin czkawka_cli --bin krokiet --release --features krokiet/bundled_cjk_font
           mv target/release/czkawka_cli mac_czkawka_cli_${{ env.ARCHNAME }}
           mv target/release/krokiet mac_krokiet_${{ env.ARCHNAME }}
-          cargo build --bin krokiet --release --no-default-features --features "wgpu,bundled_cjk_font"
-          mv target/release/krokiet mac_krokiet_wgpu_${{ env.ARCHNAME }}
 
       - name: Build Debug
         if: ${{ github.ref != 'refs/heads/master' }}
@@ -62,8 +60,6 @@ jobs:
           cargo build --bin czkawka_cli --bin krokiet --profile fastci --features krokiet/bundled_cjk_font
           mv target/fastci/czkawka_cli mac_czkawka_cli_${{ env.ARCHNAME }}
           mv target/fastci/krokiet mac_krokiet_${{ env.ARCHNAME }}
-          cargo build --bin krokiet --profile fastci --no-default-features --features "wgpu,bundled_cjk_font"
-          mv target/fastci/krokiet mac_krokiet_wgpu_${{ env.ARCHNAME }}
 
       - name: Package krokiet as DMG
         run: |
@@ -76,8 +72,6 @@ jobs:
           path: |
             mac_krokiet_${{ env.ARCHNAME }}.dmg
             mac_czkawka_cli_${{ env.ARCHNAME }}
-            mac_krokiet_${{ env.ARCHNAME }}
-            mac_krokiet_wgpu_${{ env.ARCHNAME }}
 
       - name: Release
         if: ${{ github.ref == 'refs/heads/master' && vars.HAVE_PAT_REPOSITORY_TOKEN == '1' }}
@@ -87,6 +81,4 @@ jobs:
           files: |
             mac_krokiet_${{ env.ARCHNAME }}.dmg
             mac_czkawka_cli_${{ env.ARCHNAME }}
-            mac_krokiet_${{ env.ARCHNAME }}
-            mac_krokiet_wgpu_${{ env.ARCHNAME }}
           token: ${{ secrets.PAT_REPOSITORY }}

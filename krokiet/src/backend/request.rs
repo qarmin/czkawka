@@ -24,14 +24,14 @@ impl ScanRequest {
     /// Why the scan cannot start, as Krokiet words it.
     pub fn problem(&self) -> Option<String> {
         if self.included.is_empty() {
-            return Some(krokiet_widgets::i18n::fl(
+            return Some(crate::widgets::i18n::fl(
                 "rust_no_included_paths",
                 &[],
                 "Cannot start scan when no included paths are set.".to_owned(),
             ));
         }
         if self.included.iter().all(|path| self.referenced.contains(path)) {
-            return Some(krokiet_widgets::i18n::fl(
+            return Some(crate::widgets::i18n::fl(
                 "rust_all_paths_referenced",
                 &[],
                 "Cannot start scan when all included paths are set as referenced paths, you need to disable reference checkbox next to input path.".to_owned(),

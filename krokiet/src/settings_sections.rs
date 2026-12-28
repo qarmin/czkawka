@@ -1,6 +1,6 @@
 //! The Search, Tools and Cache sections of the settings, row for row as Krokiet shows them.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{checkbox, dialog_button, fixed, focus_line, style, text, with_clear_button},
     slider::slider,
     tokens,

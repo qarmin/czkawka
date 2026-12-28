@@ -2,11 +2,11 @@
 
 use std::path::Path;
 
+use crate::widgets::i18n::fl;
 use czkawka_core::common::fs_ops::{
     make_file_symlink, make_hard_link, remove_folder_if_contains_only_empty_folders, remove_single_file,
     remove_single_folder,
 };
-use krokiet_widgets::i18n::fl;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
 use super::action_run::ActionRun;

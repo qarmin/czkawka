@@ -1,11 +1,11 @@
 # Decisions
 
 - Touch first: every pressable thing is at least 52 px high, lists are `virtual_list`, one column, three places in a bottom bar. Why: that is what Cedinia is for, and a desktop window is only a phone-sized preview.
-- A separate crate from `krokiet_zelazo`, with its own small backend. Why: the two use zelazo from different sources (path here, git there), so they cannot share a crate yet; sharing is a TODO decision for when both use the same zelazo.
+- A separate crate from `krokiet`, with its own small backend. Why: the two use zelazo from different sources (path here, git there), so they cannot share a crate yet; sharing is a TODO decision for when both use the same zelazo.
 - Real and mock sources behind one switch (`Source`). Why: an agent or a person may click everything, delete included, in the mock.
 - Removal moves to the trash on a desktop and is permanent on Android. Why: a phone has no trash shared by file managers.
 - The phone profile of cargo (`phone`: optimized, signed with a throwaway key from `tmp/`) is the default for `just android`. Why: the debug build lags behind the finger and cannot be used to judge the interface.
-- TODO decision: share the backend and the settings model with `krokiet_zelazo` as a crate once both use the same zelazo.
+- TODO decision: share the backend and the settings model with `krokiet` as a crate once both use the same zelazo.
 - TODO decision: the zelazo dependency moves from the path to the git dependency when the Android support is on its default branch.
 - Own look as a module (`src/look/`: `cedinia.toml` theme, tokens, icons, top bar, bottom bar, tool card, FAB), not yet a crate. Why: the pieces are small; split when a second consumer appears.
 - A tool screen shows the line of its own last scan, not the global status message of the last tool that changed it (Home, Directories and Settings show the global one). Why: after switching tools the bar would keep the text of another tool.

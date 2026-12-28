@@ -601,3 +601,57 @@ lint:
 [group('setup')]
 sync:
     # cd frontend && npm ci && npm run build
+
+# `just publish`: skips every package whose version is already on crates.io (so a failed run can be repeated), tests and lints the rest, dry-runs the first one and lists the others, then asks; only a capital Y publishes them in order (czkawka_core, czkawka_cli, krokiet). Fails unless the branch is master with a clean tree. Needs `cargo login`.
+[group('release')]
+publish:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    branch=$(git branch --show-current)
+    if [ "$branch" != "master" ]; then
+        echo "publish only from the master branch, this is '$branch'" >&2
+        exit 1
+    fi
+    if [ -n "$(git status --porcelain)" ]; then
+        echo "publish needs a clean working tree" >&2
+        exit 1
+    fi
+    is_published() {
+        local name=$1 version=$2 path
+        case ${#name} in
+            1) path="1/$name" ;;
+            2) path="2/$name" ;;
+            3) path="3/${name:0:1}/$name" ;;
+            *) path="${name:0:2}/${name:2:2}/$name" ;;
+        esac
+        curl -fsS "https://index.crates.io/$path" | grep -q "\"vers\":\"$version\""
+    }
+    pending=()
+    for crate in czkawka_core czkawka_cli krokiet; do
+        version=$(cargo pkgid -p "$crate" | sed 's/.*[#@]//')
+        if is_published "$crate" "$version"; then
+            echo "== $crate $version is already published, skipped"
+        else
+            pending+=("$crate")
+        fi
+    done
+    if [ ${#pending[@]} -eq 0 ]; then
+        echo "Everything is published."
+        exit 0
+    fi
+    packages=()
+    for crate in "${pending[@]}"; do packages+=(-p "$crate"); done
+    cargo test "${packages[@]}" --all-features --no-fail-fast
+    cargo clippy --all-targets --all-features "${packages[@]}" -- -D warnings
+    echo "== dry run: ${pending[0]}"
+    cargo publish --dry-run -p "${pending[0]}"
+    for crate in "${pending[@]:1}"; do
+        echo "== package listing: $crate (its dry run needs the earlier packages on crates.io)"
+        cargo package -p "$crate" --list
+    done
+    read -r -p "Publish ${pending[*]} to crates.io? Type Y to confirm: " answer
+    if [ "$answer" != "Y" ]; then
+        echo "Not published."
+        exit 1
+    fi
+    for crate in "${pending[@]}"; do cargo publish -p "$crate"; done

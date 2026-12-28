@@ -4,7 +4,7 @@
 
 use std::{borrow::Cow, sync::Arc};
 
-use krokiet_widgets::icons::Icon;
+use crate::widgets::icons::Icon;
 use rayon::prelude::*;
 use zelazo::theme::Color;
 

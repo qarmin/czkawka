@@ -5,7 +5,7 @@
 
 use zelazo::app::{Key, Modifiers};
 
-use crate::table::TableRow;
+use crate::widgets::table::TableRow;
 
 /// Where the keyboard is in the list: the row the last move ended on, and the end a Shift range starts from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -139,7 +139,7 @@ impl Navigation {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::table::tests::TestRow;
+    use crate::widgets::table::tests::TestRow;
 
     fn rows() -> Vec<TestRow> {
         [true, false, false, true, false, false].map(TestRow::new).to_vec()

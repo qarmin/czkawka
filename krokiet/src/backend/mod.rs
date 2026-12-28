@@ -216,9 +216,9 @@ impl Context<'_> {
         let mut args = vec![("items_found", counts.0.to_string()), ("time", self.elapsed())];
         args.extend(counts.1.map(|groups| ("groups", groups.to_string())));
         args.extend(size.map(|size| ("size", size)));
-        let found = krokiet_widgets::i18n::fl(key, &args, english);
+        let found = crate::widgets::i18n::fl(key, &args, english);
         if stopped && matches!(self.request.tool, Tool::FileSearch | Tool::DiskUsage) {
-            krokiet_widgets::i18n::fl(
+            crate::widgets::i18n::fl(
                 "rust_scan_stopped_incomplete",
                 &[("summary", found.clone())],
                 format!("Scan was stopped, {found}"),

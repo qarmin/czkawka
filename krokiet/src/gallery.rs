@@ -1,7 +1,7 @@
 //! The widget gallery (`--gallery`): every base widget of the application beside itself in every state, so each form
 //! can be looked at and tested. Hovered, pressed and focused are painted statically (`shown_as`), nothing here reacts.
 
-use krokiet_widgets::{
+use crate::widgets::{
     combo::{self, Combo},
     controls::{
         ICON, accent_button, button, button_in, checkbox_in, dialog_button, dimmed_when_pressed, field_look, fixed,
@@ -27,9 +27,9 @@ pub(crate) const NAME_WIDTH: f32 = 170.0;
 const CELL_WIDTH: f32 = 150.0;
 pub(crate) const ROW_GAP: f32 = 8.0;
 const SLIDER_VALUE: f32 = 40.0;
-/// Slint's gallery focuses the slider with the right arrow, one step of 1.
+/// The gallery focuses the slider with the right arrow, one step of 1.
 const FOCUSED_SLIDER_VALUE: f32 = SLIDER_VALUE + 1.0;
-/// Slint's button is as wide as its label and the cell clips it, so the cell shows no right border.
+/// The button is as wide as its label and the cell clips it, so the cell shows no right border.
 const LONG_ITEM_WIDTH: f32 = 282.0;
 const LONG_TEXT: &str = "A rather long button label that does not fit";
 const ICON_SIZE: f32 = 26.0;
@@ -75,7 +75,7 @@ impl Look {
     }
 }
 
-/// Slint cannot focus these, so its gallery shows them at rest in the focused column.
+/// These cannot be focused, so the gallery shows them at rest in the focused column.
 const UNFOCUSABLE_ROWS: [&str; 9] = [
     "tool, plain",
     "tool, chosen",
@@ -87,7 +87,7 @@ const UNFOCUSABLE_ROWS: [&str; 9] = [
     "help icon",
     "framed icon",
 ];
-/// Slint's slider takes its pressed look while it has the focus.
+/// The slider takes its pressed look while it has the focus.
 const FOCUS_LOOKS_PRESSED_ROWS: [&str; 1] = ["slider"];
 const FOOTER_ROWS: [&str; 2] = ["dialog button", "dialog, icon"];
 const DIALOG_ROWS: [&str; 4] = ["combo box", "slider", "menu item", "menu item long"];
@@ -144,7 +144,7 @@ pub(crate) fn flow(key: &str, direction: FlexDirection, gap: f32, children: Vec<
         .with_children(children)
 }
 
-/// Slint's header labels come out a pixel taller than the port's.
+/// The header labels are a pixel taller than the default.
 fn taller_head(head: Element<Msg>, gap: f32) -> Element<Msg> {
     head.layout(LayoutStyle {
         padding: Edges {

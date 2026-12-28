@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{accent_button, button_in, focus_line, style, text},
     tokens,
 };

@@ -9,12 +9,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use czkawka_core::common::cache::{CacheProgressCleaning, clean_all_cache_files};
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{dialog_button, text},
     i18n::tr,
     tokens,
 };
+use czkawka_core::common::cache::{CacheProgressCleaning, clean_all_cache_files};
 use zelazo::{
     app::{Element, Task},
     ir::{

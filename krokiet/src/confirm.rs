@@ -2,7 +2,7 @@
 //! Optimize), as Krokiet's popups: a title, the question, the options of Move, Clean and Optimize, OK and Cancel.
 //! What OK does is in `confirm_actions`.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{
         BUTTON_HEIGHT, accent_button, button_in, checkbox, close_button, destructive_button, dialog_button, focus_line,
         style, text,
@@ -67,7 +67,7 @@ fn wording(popup: Popup) -> Option<(&'static str, String)> {
             "Move items to trash",
             format!(
                 "Are you sure you want to move the selected items to trash?\n\n{}",
-                krokiet_widgets::i18n::fl(
+                crate::widgets::i18n::fl(
                     "rust_trash_confirmation_unsupported_volumes",
                     &[],
                     "Note: not all volumes support moving to trash. For unsupported volumes, this operation will always fail.".to_owned(),
@@ -166,7 +166,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Option<Element<Msg>> {
             if all > 0 {
                 lines.push(text(
                     "dialog-all-in-group",
-                    krokiet_widgets::i18n::fl(
+                    crate::widgets::i18n::fl(
                         &format!("rust_{}_confirmation_selected_all_in_group", popup.ftl_stem()),
                         &[("groups", all.to_string())],
                         format!("All items selected in {all} groups."),
@@ -350,7 +350,7 @@ pub fn close_in_title(key: &str) -> Element<Msg> {
         .child(close_button(key, Msg::ClosePopup))
 }
 
-/// Slint paints a popup's border over its content; a last child covering the dialog does the same here.
+/// A popup's border is painted over its content; a last child covering the dialog does that.
 pub fn border_overlay(key: &str) -> Element<Msg> {
     let edge = Some(0.0);
     Element::container(format!("{key}-border"))
@@ -641,13 +641,13 @@ pub fn scrim_suffixed(dialog: Element<Msg>, id_suffix: &str) -> Element<Msg> {
 fn count_text(popup: Popup, checked: usize, groups: usize) -> String {
     let stem = popup.ftl_stem();
     if groups > 0 {
-        krokiet_widgets::i18n::fl(
+        crate::widgets::i18n::fl(
             &format!("rust_{stem}_confirmation_number_groups"),
             &[("items", checked.to_string()), ("groups", groups.to_string())],
             format!("{checked} items selected in {groups} groups."),
         )
     } else {
-        krokiet_widgets::i18n::fl(
+        crate::widgets::i18n::fl(
             &format!("rust_{stem}_confirmation_number_simple"),
             &[("items", checked.to_string())],
             format!("{checked} items selected."),

@@ -1,7 +1,7 @@
 //! Krokiet's popups: the menus of the Select and Sort buttons (a column of grey buttons above the button), the
 //! confirmation dialog of Delete and Trash, and the context menu of a result row.
 
-use krokiet_widgets::menu::{self, context_item, item, menu};
+use crate::widgets::menu::{self, context_item, item, menu};
 use zelazo::{
     app::{Element, Task, ViewCx},
     ir::tokens::typography,
@@ -14,7 +14,7 @@ use crate::{
 
 const CUSTOM_LABEL: &str = "Custom Select/Unselect";
 const MENU_PITCH: f32 = 30.0;
-/// The room Slint's `Button` adds to its text, so the menu is as wide as its widest label.
+/// The room a button adds to its text, so the menu is as wide as its widest label.
 const SELECT_PADDING: f32 = 24.0;
 /// Where the centre of the menu sits, from the left edge of the Select button.
 const SELECT_CENTRE: f32 = 42.0;

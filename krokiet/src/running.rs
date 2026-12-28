@@ -42,7 +42,7 @@ impl Krokiet {
     pub(crate) fn stop_action(&mut self) {
         if let Some(run) = self.action.as_ref() {
             run.request_stop();
-            self.summary = krokiet_widgets::i18n::tr("Stopping scan, please wait...").into_owned();
+            self.summary = crate::widgets::i18n::tr("Stopping scan, please wait...").into_owned();
         }
     }
 }

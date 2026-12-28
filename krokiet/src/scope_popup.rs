@@ -1,7 +1,7 @@
 //! The Scan scope window of a tool and the small questions around the scan scope sets (their name, their deletion), as
-//! Krokiet's `popup_scan_scope.slint`, `popup_folder_set_name.slint` and `PopupActionConfirm`.
+//! The scan scope, folder set name and action confirmation popups.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{
         accent_button, accent_button_disabled, destructive_button, dialog_button, field_look, fixed, focus_line, style,
         text,
@@ -423,12 +423,12 @@ pub fn set_combo(app: &Krokiet, combo: Combo, chosen: usize, enabled: bool) -> E
     } else {
         "viewed-set"
     };
-    let element = krokiet_widgets::combo::Combo {
+    let element = crate::widgets::combo::Combo {
         key,
         values: &names,
         chosen,
         open: app.settings.open == Some(combo),
-        height: krokiet_widgets::combo::HEIGHT,
+        height: crate::widgets::combo::HEIGHT,
         disabled: !enabled,
     }
     .view(Msg::ToggleCombo(combo), Msg::ToggleCombo(combo), move |index| {

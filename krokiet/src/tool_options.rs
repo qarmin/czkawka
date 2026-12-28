@@ -1,5 +1,5 @@
 //! What the tool settings popup holds for each tool, in the order and with the English texts of Krokiet's
-//! `tool_settings.slint`. A tool without any (Empty Folders, Invalid Symlinks, Bad Extensions) has no button for it.
+//! The settings button of a tool. A tool without any (Empty Folders, Invalid Symlinks, Bad Extensions) has no button for it.
 
 use crate::{
     data::Tool,

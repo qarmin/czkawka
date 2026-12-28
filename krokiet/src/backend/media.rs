@@ -203,7 +203,7 @@ pub fn music(context: &Context<'_>) -> ScanOutput {
         )
         .unwrap_or(CheckingMethod::AudioTags);
     if method == CheckingMethod::AudioTags && similarity == MusicSimilarity::NONE {
-        return ScanOutput::failed(krokiet_widgets::i18n::fl(
+        return ScanOutput::failed(crate::widgets::i18n::fl(
             "rust_no_music_tags_selected",
             &[],
             "Select at least one tag to compare, or switch the check type to audio content.".to_owned(),

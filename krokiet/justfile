@@ -47,7 +47,7 @@ film script="scan_and_clean" *args:
 # clippy with automatic fixes, no formatting: the check after every change
 [group('check')]
 lint-noformat:
-    bash scripts/timed.sh lint-noformat cargo clippy --fix --allow-dirty -p krokiet -p krokiet_widgets --all-targets --all-features -- -D warnings
+    bash scripts/timed.sh lint-noformat cargo clippy --fix --allow-dirty -p krokiet --all-targets --all-features -- -D warnings
 
 # formatting and clippy: before a commit
 [group('check')]
@@ -92,11 +92,11 @@ perf *args:
 [group('profiling')]
 perf-window *args:
     WINDOW=1 bash scripts/timed.sh perf-window bash scripts/perf.sh {{args}}
-
+# bump only incompatible (major) requirements in Cargo.toml, compatible ones are left to cargo update, then check that it still compiles
 # bump every dependency of the workspace to the newest version (Cargo.toml and Cargo.lock), then check that it still compiles
 [group('deps')]
 upgrade:
-    cd .. && cargo upgrade --incompatible
+    cd .. && cargo upgrade --compatible ignore --incompatible allow
     cargo update
     just check-deps
 
@@ -109,7 +109,7 @@ update-zelazo:
 # everything compiles: all workspace members, targets and features
 [group('deps')]
 check-deps:
-    bash scripts/timed.sh check-deps cargo check -p krokiet -p krokiet_widgets --all-targets --all-features
+    bash scripts/timed.sh check-deps cargo check -p krokiet --all-targets --all-features
 
 # report which of the needed tools are missing
 [group('setup')]

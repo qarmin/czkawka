@@ -3,6 +3,11 @@
 
 use std::sync::Arc;
 
+use crate::widgets::{
+    controls::{colored_icon, field_look, fixed, focus_line, style, text, with_clear_button},
+    icons::Icon,
+    tokens,
+};
 use czkawka_core::tools::{
     disk_usage::category::FileCategory,
     file_search::{
@@ -10,11 +15,6 @@ use czkawka_core::tools::{
         filter::{FilterParams, TextMode},
         removal::RemovalPlan,
     },
-};
-use krokiet_widgets::{
-    controls::{colored_icon, field_look, fixed, focus_line, style, text, with_clear_button},
-    icons::Icon,
-    tokens,
 };
 use zelazo::{
     app::{Element, Task, ViewCx},
@@ -306,7 +306,7 @@ impl Krokiet {
         {
             crate::reaper::discard(old);
         }
-        self.nav = krokiet_widgets::navigation::Navigation::default();
+        self.nav = crate::widgets::navigation::Navigation::default();
     }
 
     pub(crate) fn file_search_msg(&mut self, msg: FileSearchMsg) -> Task<Msg> {
@@ -450,7 +450,7 @@ fn category_toggle(cx: &ViewCx, category: FileCategory, active: bool, count: usi
     } else {
         INACTIVE_CATEGORY.to_owned()
     };
-    let tip = format!("{} ({count})", krokiet_widgets::i18n::tr(category.name()));
+    let tip = format!("{} ({count})", crate::widgets::i18n::tr(category.name()));
     let button = Element::new(key.clone(), Role::Button)
         .named(format!("{} ({count})", category.name()))
         .state(State {
@@ -606,7 +606,7 @@ impl Krokiet {
             "{} files and {} folders ({size}) are selected. A selected folder is removed with everything inside.",
             plan.files, plan.directories
         );
-        let text = krokiet_widgets::i18n::fl(
+        let text = crate::widgets::i18n::fl(
             "file_search_confirm_summary",
             &[
                 ("files", plan.files.to_string()),
@@ -672,7 +672,7 @@ fn caption(app: &Krokiet, cx: &ViewCx) -> Option<Element<Msg>> {
         .table
         .as_ref()
         .map(|table| table.read().len().saturating_sub(app.file_search.removed))?;
-    let shown = krokiet_widgets::i18n::fl(
+    let shown = crate::widgets::i18n::fl(
         "file_search_status",
         &[
             ("shown", app.file_search.matching.to_string()),
@@ -683,7 +683,7 @@ fn caption(app: &Krokiet, cx: &ViewCx) -> Option<Element<Msg>> {
     let checked = app.checked();
     let line = if checked > 0 {
         let size = cells::size(checked_bytes(app));
-        let selected = krokiet_widgets::i18n::fl(
+        let selected = crate::widgets::i18n::fl(
             "file_search_selected",
             &[("count", checked.to_string()), ("size", size.clone())],
             format!("Selected: {checked} entries, {size}"),
@@ -693,7 +693,7 @@ fn caption(app: &Krokiet, cx: &ViewCx) -> Option<Element<Msg>> {
         shown
     };
     let room = cx.viewport("file-search").map_or(f32::MAX, |size| size.width);
-    let line = krokiet_widgets::table::elide(cx, &line, room, typography::BODY);
+    let line = crate::widgets::table::elide(cx, &line, room, typography::BODY);
     let caption = text("file-search-caption", line, typography::BODY, color::ON_SURFACE);
     if !app.file_search.running {
         return Some(caption);

@@ -18,9 +18,6 @@ cargo-apk signs only `release` with a configured keystore and every other profil
 ### 2.3 Needs the NDK toolchain in the environment
 A plain `cargo check --target aarch64-linux-android` fails in `blake3` (and any `cc` build script) without `aarch64-linux-android-clang`; use `cargo apk build` (`just check-android`) which sets the toolchain. Status: pitfall.
 
-## 3. Symphonia and czkawka_core
-Same as `krokiet_zelazo/docs/EXTERNAL_DEPS.md` (the fork `all_decoders` listed in `[patch.crates-io]`, every crate of it).
-
 ### winit 0.30 on Android: no way to leave the event loop from the activity side
 winit ignores `MainEvent::Destroy` (it logs "TODO: forward onDestroy"), and android-activity's `onDestroy` blocks the Java main thread until `android_main` returns. Finishing the activity (Back, `Activity.finish()`) while the loop runs therefore deadlocks the process: the next launch shows the splash forever. Workaround: Back is Escape in zelazo, the app handles it (`src/back.rs`) and quits with `Task::quit` (zelazo), which ends the loop. winit also cannot make a second `EventLoop` in a process ("EventLoop can't be recreated") and Android reuses the process, so `android_main` ends with `process::exit`. Status: pitfall, not a bug of ours.
 

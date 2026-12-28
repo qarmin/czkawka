@@ -1,6 +1,6 @@
 //! The right click menu of a Disk Usage item: open it, open its parent, copy its path, move it to the trash.
 
-use krokiet_widgets::menu::{self, item};
+use crate::widgets::menu::{self, item};
 use zelazo::app::{Element, Task};
 
 use crate::{Msg, disk_select::exact, disk_tree::Node, disk_usage::DiskState};

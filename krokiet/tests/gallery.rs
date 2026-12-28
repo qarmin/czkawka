@@ -6,7 +6,7 @@ use zelazo::test::PoseSweep;
 fn page(index: usize, dark: bool) -> zelazo::test::Harness<Krokiet> {
     let mut app = Krokiet::mock();
     app.gallery = Some(index);
-    let mut window = harness(app, (1100, 900)).theme(krokiet_widgets::theme(dark));
+    let mut window = harness(app, (1100, 900)).theme(krokiet::widgets::theme(dark));
     window.send(Msg::GalleryPage(index));
     window
 }

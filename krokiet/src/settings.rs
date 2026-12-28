@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{BUTTON_HEIGHT, accent_button, checkbox, dialog_button, style, text},
     slider::slider,
     tokens,
@@ -30,7 +30,7 @@ const CATEGORY_WIDTH: f32 = 150.0;
 const POPUP_MAX: (f32, f32) = (960.0, 880.0);
 const POPUP_MARGIN: f32 = 10.0;
 const POPUP_PADDING: f32 = 12.0;
-/// Slint's popup border does not take room from the 12 px padding, the port's does.
+/// The popup border takes no room from the 12 px padding.
 const POPUP_SIDE_EXTRA: f32 = 2.0;
 const POPUP_TITLE_HEIGHT: f32 = 32.0;
 zelazo::ir::named_enum! {
@@ -127,7 +127,7 @@ impl crate::Krokiet {
             Msg::Switch(switch) => {
                 state.flip(switch);
                 if switch == Switch::General(General::DarkTheme) {
-                    return Task::set_theme(krokiet_widgets::theme(state.is_on(switch)));
+                    return Task::set_theme(crate::widgets::theme(state.is_on(switch)));
                 }
             }
             Msg::SettingText(field, ref text) => drop(state.texts.insert(field, text.clone())),
@@ -194,7 +194,7 @@ impl crate::Krokiet {
                 }
                 let state = &self.settings;
                 let dark = state.is_on(Switch::General(General::DarkTheme));
-                return Task::set_theme(krokiet_widgets::theme(dark));
+                return Task::set_theme(crate::widgets::theme(dark));
             }
             _ => {}
         }
@@ -204,7 +204,7 @@ impl crate::Krokiet {
 
 /// A combo box of the settings with its list open when it is the open one.
 pub fn combo_box(state: &SettingsState, key: &str, combo: Combo) -> Element<Msg> {
-    sized_combo_box(state, key, combo, krokiet_widgets::combo::HEIGHT)
+    sized_combo_box(state, key, combo, crate::widgets::combo::HEIGHT)
 }
 
 pub fn disabled_combo_box(state: &SettingsState, key: &str, combo: Combo, height: f32) -> Element<Msg> {
@@ -216,7 +216,7 @@ pub fn sized_combo_box(state: &SettingsState, key: &str, combo: Combo, height: f
 }
 
 fn combo_with(state: &SettingsState, key: &str, combo: Combo, height: f32, disabled: bool) -> Element<Msg> {
-    krokiet_widgets::combo::Combo {
+    crate::widgets::combo::Combo {
         key,
         values: combo.values(),
         chosen: state.chosen_index(combo),

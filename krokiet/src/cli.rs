@@ -1,5 +1,5 @@
+use crate::widgets::icons;
 use czkawka_core::common::basic_gui_cli::process_cli_args;
-use krokiet_widgets::icons;
 use zelazo::{
     app::App,
     protocol::Server,
@@ -191,7 +191,7 @@ fn show_startup_error(error: &CliError) {
         log::error!("Error during creating main window: {error}");
         rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Error)
-            .set_title(krokiet_widgets::i18n::tr("Critical Error During App Startup"))
+            .set_title(crate::widgets::i18n::tr("Critical Error During App Startup"))
             .set_description(error.to_string())
             .show();
     }
@@ -265,7 +265,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
             Server::new(
                 harness
                     .size(size.0, size.1)
-                    .theme(krokiet_widgets::theme(dark))
+                    .theme(crate::widgets::theme(dark))
                     .assets(icons::assets().or(crate::compare_images::store().clone().or(crate::pictures::pictures()))),
             )
         })?;
@@ -305,7 +305,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
             drop(app.update(Msg::Switch(Switch::General(General::DarkTheme))));
             return Harness::new(app)
                 .size(size.0, size.1)
-                .theme(krokiet_widgets::theme(false))
+                .theme(crate::widgets::theme(false))
                 .assets(icons::assets().or(crate::compare_images::store().clone().or(crate::pictures::pictures())));
         }
         harness(app, size)

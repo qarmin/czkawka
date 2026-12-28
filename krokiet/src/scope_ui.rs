@@ -1,7 +1,7 @@
 //! What the scan scope popup and the Search section of the settings do: the messages, and the texts of the fields that
 //! are typed (the folder lists and the sizes) which cannot be parsed after every key.
 
-use krokiet_widgets::i18n::fl;
+use crate::widgets::i18n::fl;
 use zelazo::app::Task;
 
 use crate::{

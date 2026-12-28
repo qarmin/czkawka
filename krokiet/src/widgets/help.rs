@@ -1,4 +1,4 @@
-//! Krokiet's help popup (`popup_help.slint`): sections on the left (the tools folded into one group), the tabs of
+//! Krokiet's help popup: sections on the left (the tools folded into one group), the tabs of
 //! the chosen section as buttons, and its text in blocks: headings, paragraphs, bullets, questions with answers.
 
 use zelazo::{
@@ -10,7 +10,7 @@ use zelazo::{
     },
 };
 
-use crate::{
+use crate::widgets::{
     controls::{BUTTON_HEIGHT, accent_button, button, fixed, style, text},
     tokens,
 };

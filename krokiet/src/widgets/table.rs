@@ -14,7 +14,7 @@ use zelazo::{
     widgets::{RowBlock, with_tooltip},
 };
 
-use crate::{
+use crate::widgets::{
     controls::{checkbox, fixed, icon_image, style, tinted_mask, verbatim, verbatim_line},
     icons::{Icon, Tint},
     navigation::{self, Navigation},
@@ -23,7 +23,7 @@ use crate::{
 };
 
 pub const ROW: f32 = 23.0;
-/// Slint sets a row's text one pixel lower than the centred line box of the port.
+/// A row's text sits one pixel lower than the centred line box.
 const TEXT_NUDGE: f32 = 1.0;
 /// The width of the checkbox column.
 pub const CHECK: f32 = 35.0;
@@ -120,10 +120,10 @@ pub struct Table<'a, R, Msg> {
 /// The layout measures a text a little wider than the caret offsets say; this much of the room stays free.
 const FIT_SLACK: f32 = 1.0;
 
-/// The one-character ellipsis Slint's `overflow: elide` ends with.
+/// The one-character ellipsis a cut text ends with.
 const ELLIPSIS: &str = "\u{2026}";
 
-/// `content` cut to `width` with an ellipsis, as Slint's `overflow: elide`; whole when the view cannot measure.
+/// `content` cut to `width` with an ellipsis; whole when the view cannot measure.
 pub fn elide(cx: &ViewCx, content: &str, width: f32, typography: &str) -> String {
     let key = cache_key(content, width, typography);
     if let Some(cut) = ELIDED.with(|cache| {
@@ -238,12 +238,12 @@ fn header<Msg: Clone + 'static>(
     msgs: TableMsgs<Msg>,
     hold_width: f32,
 ) -> Element<Msg> {
-    // Slint's header is as wide as the rows, which leave the room of the scroll bar free.
+    // The header is as wide as the rows, which leave the room of the scroll bar free.
     let min_width = cx.viewport(key).map(|size| (size.width - SCROLLBAR).max(hold_width));
     // As in Krokiet, a column holds its title and, at its right edge, a 1 px separator.
     let titles = columns.iter().copied().enumerate().map(|(index, (title, width))| {
         let title_key = format!("{key}-column-{index}");
-        let title = crate::i18n::tr(title).into_owned();
+        let title = crate::widgets::i18n::tr(title).into_owned();
         let title = title.as_str();
         let is_locked = locked.get(index).copied().unwrap_or(false);
         let text_width = cx
@@ -465,7 +465,7 @@ fn row_view<R: TableRow, Msg: Clone + 'static>(
             values.push(cell(
                 format!("{row_key}-cell-{column}"),
                 *width,
-                with_tooltip(cx, &icon_key, image, crate::i18n::tr(&value)),
+                with_tooltip(cx, &icon_key, image, crate::widgets::i18n::tr(&value)),
             ));
             continue;
         }

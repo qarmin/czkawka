@@ -1,7 +1,7 @@
 //! The toolbar of Disk Usage (Treemap and Rings, view toggles, the file types in their colours, the zoom) and the
 //! line under it with the folder shown.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{accent_button, button, colored_icon, fixed, style, text},
     icons::Icon,
     table::elide,
@@ -40,7 +40,7 @@ const TIP_ZOOM_RESET: &str = "Back to the whole scan";
 
 /// `element` with the hint `tip` (translated) under it, which still takes only the room of the element.
 fn tipped(cx: &ViewCx, key: &str, element: Element<Msg>, tip: &str) -> Element<Msg> {
-    zelazo::widgets::with_tooltip(cx, key, element, krokiet_widgets::i18n::tr(tip)).layout(LayoutStyle {
+    zelazo::widgets::with_tooltip(cx, key, element, crate::widgets::i18n::tr(tip)).layout(LayoutStyle {
         direction: FlexDirection::Column,
         shrink: 0.0,
         ..LayoutStyle::default()
@@ -192,7 +192,7 @@ pub(crate) fn toolbar(cx: &ViewCx, state: &DiskState, view: &DiskView) -> Elemen
                     color::ON_SURFACE,
                 ))
                 .child(
-                    krokiet_widgets::slider::slider(
+                    crate::widgets::slider::slider(
                         "disk-levels-slider",
                         "Levels",
                         view.levels as f32,

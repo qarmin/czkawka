@@ -1,7 +1,7 @@
 //! The popup of a tool's own settings ("Subsettings - Duplicate Files"): rows of combo boxes, checkboxes and sliders
 //! in a dialog with an OK button; what each tool has is in `tool_options`.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{BUTTON_HEIGHT, accent_button, checkbox, dialog_button, style, text},
     tokens,
 };
@@ -305,7 +305,7 @@ pub fn view(cx: &ViewCx, state: &SettingsState, (tool, source): (Tool, DataSourc
                                 typography::BODY,
                                 color::ON_SURFACE,
                             ),
-                            krokiet_widgets::slider::slider(
+                            crate::widgets::slider::slider(
                                 &format!("{key}-slider"),
                                 slider.label(),
                                 value as f32,
@@ -334,7 +334,7 @@ pub fn view(cx: &ViewCx, state: &SettingsState, (tool, source): (Tool, DataSourc
                     &key,
                     vec![
                         text(format!("{key}-label"), spec.label, typography::BODY, color::ON_SURFACE),
-                        krokiet_widgets::slider::slider(
+                        crate::widgets::slider::slider(
                             &format!("{key}-slider"),
                             spec.label,
                             position as f32,

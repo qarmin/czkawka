@@ -1,7 +1,7 @@
 //! The column on the left: the logo (about), the list of tools with a bar at the chosen one, the settings buttons,
 //! and the arrow that folds the column away.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{absolute, fixed, framed_icon_button, help_icon, style, text_line, tinted_mask},
     i18n::tr,
     icons::{Icon, Tint, source},

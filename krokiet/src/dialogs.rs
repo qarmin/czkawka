@@ -1,7 +1,7 @@
 //! The two small dialogs of Krokiet that are not confirmations of file actions: the question before cleaning the
 //! outdated cache, and the list of other applications by the author.
 
-use krokiet_widgets::{
+use crate::widgets::{
     controls::{std_button, style, text},
     tokens,
 };

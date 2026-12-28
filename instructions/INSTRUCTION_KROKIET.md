@@ -55,7 +55,7 @@ cargo install krokiet --locked
 
 ### Renderers
 
-Both GPU renderers (wgpu and glow) are built into the default binary and the first one that starts is used. Force one at runtime:
+The first renderer that starts is used. Force one:
 
 ```shell
 ZELAZO_RENDERER=wgpu ./krokiet   # Vulkan / Metal / DirectX 12

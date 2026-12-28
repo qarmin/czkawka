@@ -1,4 +1,4 @@
-//! Crops of the duplicates list drawn with different text rasters, to pick the one closest to Slint's text.
+//! Crops of the duplicates list drawn with different text rasters, to pick the one closest to the text of Krokiet 12.0.
 use krokiet::{Krokiet, Msg, Screen, data::Tool};
 use zelazo::theme::{Lift, TextCoverage, TextHinting, TextRaster};
 
@@ -22,7 +22,7 @@ fn main() {
         ),
     ];
     for (name, hinting, coverage) in variants {
-        let mut theme = krokiet_widgets::theme(true);
+        let mut theme = krokiet::widgets::theme(true);
         theme.text_raster = TextRaster {
             hinting,
             coverage,
@@ -31,7 +31,7 @@ fn main() {
         let mut window = zelazo::test::Harness::new(Krokiet::mock())
             .size(1100, 900)
             .theme(theme)
-            .assets(krokiet_widgets::icons::assets());
+            .assets(krokiet::widgets::icons::assets());
         window.send(Msg::Show(Screen::Tool(Tool::DuplicateFiles)));
         window.advance(300);
         window.click("scan").expect("scan");
