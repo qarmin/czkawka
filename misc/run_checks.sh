@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
 
 cmds=(
-    "python3 misc/delete_unused_krokiet_slint_imports.py krokiet"
-    "python3 misc/find_unused_fluent_translations.py krokiet"
     "python3 misc/find_unused_fluent_translations.py cedinia"
     "python3 misc/find_unused_fluent_translations.py czkawka_core"
-    "python3 misc/find_unused_slint_translations.py krokiet"
-    "python3 misc/find_unused_callbacks.py krokiet"
-    "python3 misc/find_unused_settings_properties.py krokiet"
 )
 
 failed=""

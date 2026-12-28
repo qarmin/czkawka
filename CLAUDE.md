@@ -6,10 +6,9 @@ Cargo workspace (edition 2024) of a file cleaner with many scanning tools: dupli
 |-------|------|
 | `czkawka_core` | scanning engine shared by all frontends, no UI |
 | `czkawka_cli` | command-line frontend |
-| `krokiet` | primary desktop GUI (Slint) |
+| `krokiet` | primary desktop GUI (zelazo, renderers wgpu and glow chosen at run time) |
 | `cedinia` | Android / mobile GUI (zelazo) |
 | `czkawka_gui` | old GTK4 GUI, maintenance mode only |
-| `krokiet_zelazo` | experimental Krokiet on zelazo, own cargo workspace (see its `CLAUDE.md`) |
 | `misc/` | Python helper scripts (translations, checks), managed with `uv` |
 
 Each crate has its own `CLAUDE.md` (short) and `docs/ARCHITECTURE.md` (details).
@@ -27,21 +26,17 @@ Each crate has its own `CLAUDE.md` (short) and `docs/ARCHITECTURE.md` (details).
 
 ## Quality gate
 
-After any coding task run `just fix` and resolve everything it reports; it must pass before an MR. It replaces fancy dashes with `-`, formats and type-checks the Python in `misc/`, runs `misc/run_checks.sh` (unused slint imports, translations, callbacks, settings properties), formats Rust (`cargo +nightly fmt`, `cargo fmt`) and runs `cargo clippy --fix --all-features --all-targets`. Output on stderr or a non-zero exit means the code is not ready. `just clip` additionally checks the `--no-default-features --features winit_software` build.
+After any coding task run `just fix` and resolve everything it reports; it must pass before an MR. It replaces fancy dashes with `-`, formats and type-checks the Python in `misc/`, runs `misc/run_checks.sh` (unused translations), formats Rust (`cargo +nightly fmt`, `cargo fmt`) and runs `cargo clippy --fix --all-features --all-targets`. Output on stderr or a non-zero exit means the code is not ready. `just clip` additionally checks the single renderer builds of Krokiet (`--no-default-features --features wgpu` and `glow`).
 
 Code style (formatting, lints, error handling, performance hints): `docs/CODE_STYLE.md`. Clippy is `pedantic` + `nursery`; suppress locally only with `#[expect(lint, reason = "...")]`.
 
 ## i18n
 
-Fluent `.ftl` files, English is the source. Edit only `i18n/en/*.ftl` (`krokiet.ftl`, `cedinia.ftl`, `czkawka_core.ftl`); other languages are managed in Crowdin and overwritten on `just unpack_translations`. Macros: `flk!` (krokiet), `flc!` (core); cedinia (zelazo) embeds `i18n/*/cedinia.ftl` itself.
-
-## Slint conventions
-
-Enums instead of strings for fixed UI states; application state in `global` blocks accessed via `app.global::<Name>()`; off-screen `Text` elements to measure translated label widths (see `LeftSidePanel`).
+Fluent `.ftl` files, English is the source. Edit only `i18n/en/*.ftl` (`krokiet.ftl`, `cedinia.ftl`, `czkawka_core.ftl`); other languages are managed in Crowdin and overwritten on `just unpack_translations`. Core uses the `flc!` macro; krokiet and cedinia (zelazo) embed their `.ftl` files themselves (`krokiet/widgets/src/i18n.rs`, `cedinia/src/i18n.rs`).
 
 ## Useful commands
 
-`just run krokiet`, `just runr krokiet` (fast_release), `just fix`, `just e2e`, `just screens` (dark and light screenshots to `tmp/screens`), `just translate`, `just android`. Build profiles: `release`, `fast_release` (quick iteration), `rdebug` (profiling), `fastest` (benchmarks), `fastci`.
+`just run krokiet`, `just runr krokiet` (fast_release), `just fix`, `just krokiet <recipe>` (recipes of the crate: `shot`, `test`, `perf`, `capture`, `screens`), `just translate`, `just android`. Build profiles: `release`, `fast_release` (quick iteration), `rdebug` (profiling), `fastest` (benchmarks), `fastci`.
 
 ## Docs
 

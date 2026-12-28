@@ -46,7 +46,7 @@ It is derived from hundreds of real user reports and is updated alongside the pr
 
 Both share the same scanning engine (`czkawka_core`). The difference is the frontend:
 
-- **Krokiet** - the current recommended GUI, built with the Slint framework. Statically linked, no external GUI dependencies, works reliably on Windows, macOS, and Linux. Actively developed.
+- **Krokiet** - the current recommended GUI, built with the zelazo framework (pure Rust). Statically linked, no external GUI dependencies, works reliably on Windows, macOS, and Linux. Actively developed.
 - **czkawka_cli** - the command-line interface for scripting and automation.
 
 Just use Krokiet - it is the recommended frontend for all platforms.
@@ -69,11 +69,10 @@ You can run instances of different tools simultaneously (each tool has its own c
 
 ### Q: What is the project license?
 
-The project is **not** uniformly MIT - it depends on the component, and for the Slint apps it depends on whether you mean the source or the finished binary:
+The project is **not** uniformly MIT - it depends on the component (versions of Krokiet up to 12.0, built with Slint, are GPL-3.0-only as a whole):
 
 - **czkawka_core** and **czkawka_cli** - MIT.
-- **Cedinia** (built with zelazo) is **MIT**.
-- **Krokiet** - its **own application source code is MIT** (see `LICENSE_MIT_CODE` in each crate), **but the app as a whole is GPL-3.0-only**. This is because it links the Slint UI framework under its free license, which is GPL-3.0; so the resulting combined work / binary must be distributed under GPL-3.0 (see `LICENSE_GPL_APP`). In other words: you may reuse its code under MIT, but a built Krokiet is GPL.
+- **Cedinia** and **Krokiet** (built with zelazo) are **MIT**.
 - All **images and audio files** - CC BY 4.0.
 
 The per-component `LICENSE_*` files in each crate directory hold the exact texts.
@@ -151,24 +150,24 @@ The release assets stack a few naming components, e.g. `<os>_<app>[_<features>][
 - `cli` (`czkawka_cli`) - command-line version of the app
 - `cedinia` - Android app
 - `arm` / `arm64`, `x86_64` - CPU architecture. Most Windows/Linux machines use `x86_64`, while on Mac the `arm` (Apple Silicon) version is becoming the most common choice
-- `vello`, `femtovg_wgpu`, `all_backends` - alternative Krokiet rendering backends; different builds may fix some problems like blurry fonts or graphics crashes. `all_backends` bundles all of them (plus launcher scripts) in one package
+- `wgpu`, `glow` - Krokiet builds with a single rendering backend (smaller); the default build has both and picks one that works
 - `apk` - Cedinia Android package
 
 ### Q: Which one should I pick?
 
-Pick `krokiet` for your architecture with the **default** backend - it is built to be the most compatible everywhere. Only reach for a `vello` / `femtovg_wgpu` / `all_backends` build if the default one shows blurry text, fails to render, or crashes on your GPU. On Windows, start with `windows_krokiet`.
+Pick `krokiet` for your architecture - the default build has both GPU renderers and a CPU fallback, so it is the most compatible everywhere. On Windows, start with `windows_krokiet`.
 
 ### Q: On Linux Krokiet shows nothing or crashes with a rendering error
 
-Try the software renderer by setting the environment variable before launching:
+Try another renderer by setting the environment variable before launching (`wgpu`, `glow` or `cpu`):
 
 ```bash
-SLINT_BACKEND=software krokiet
+ZELAZO_RENDERER=cpu krokiet
 ```
 
 On systems without a GPU (VMs, headless servers), this is often the only option.
 
-The default `linux_krokiet_*` binary only ships the femtovg and software renderers. If you want to try the wgpu-based backends (femtovg-wgpu, Vello) too, download the **`linux_krokiet_all_backends_*`** build - it is packaged as a **ZIP that contains the binary plus small bash launcher scripts**, one per renderer, that just set the right `SLINT_BACKEND` and start the app. So instead of exporting the variable yourself you can simply run, for example, `./krokiet_winit_femtovg.sh`, `./krokiet_femtovg_wgpu.sh`, `./krokiet_vello.sh`, or `./krokiet_winit_software.sh` until one renders correctly.
+The default `linux_krokiet_*` binary has the wgpu and glow renderers and picks one that works; try `ZELAZO_RENDERER=glow`, `ZELAZO_RENDERER=wgpu` and `ZELAZO_RENDERER=cpu` until one renders correctly.
 
 ### Q: Does Czkawka work on Windows 7 or older Windows versions?
 
@@ -184,8 +183,8 @@ Adjust the value as needed. Alternatively, use Krokiet, which supports a manual 
 
 This is usually a GPU driver or rendering backend issue. Try, in order:
 
-1. **Try a different build / rendering backend.** The default backend is meant to be the most compatible, but no single backend works with every system and GPU driver. Download the `all_backends` build and start it through its per-backend launcher scripts (or set `SLINT_BACKEND` yourself) until one renders correctly.
-2. Force the software renderer: `SLINT_BACKEND=software krokiet` (Linux/macOS), or set `SLINT_BACKEND=software` in Windows system environment variables and restart. On machines without a GPU (VMs, headless servers) this is often the only option.
+1. **Try a different rendering backend.** No single backend works with every system and GPU driver: set `ZELAZO_RENDERER` to `wgpu`, `glow` or `cpu` and start Krokiet again.
+2. Force the CPU renderer: `ZELAZO_RENDERER=cpu krokiet` (Linux/macOS), or set `ZELAZO_RENDERER=cpu` in Windows system environment variables and restart. On machines without a GPU (VMs, headless servers) this is often the only option.
 3. Update your GPU drivers.
 
 ---
@@ -505,7 +504,7 @@ This is expected. System directories and volumes reserved by Windows are inacces
 
 ### Q: Can I use drag and drop to add directories in Krokiet?
 
-Not currently. Drag and drop to add directories is not implemented, because Slint (the UI framework Krokiet uses) does not yet expose drag-and-drop support. Once Slint adds it, it can be implemented in Krokiet. For now, use the "Add" button or type/paste the path directly in the text field.
+Not currently. Drag and drop to add directories is not implemented, because zelazo (the UI framework Krokiet uses) does not expose drag-and-drop support yet. For now, use the "Add" button or type/paste the path directly in the text field.
 
 ---
 
@@ -531,7 +530,7 @@ Tips:
 
 ### Q: The UI becomes very slow / laggy after a scan with thousands of groups
 
-In Krokiet itself this should not happen - the results list is virtualized and Krokiet can render millions of entries without any problem. The one place that can genuinely slow down is the **bottom text/output panel**: when it accumulates a very large amount of text, rendering that text gets slow. That is a Slint text-rendering bug, not a problem with the result list. As a workaround, collapse or hide the bottom panel.
+In Krokiet itself this should not happen - the results list is virtualized and Krokiet can render millions of entries without any problem. The one place that can genuinely slow down is the **bottom text/output panel**: when it accumulates a very large amount of text, rendering that text gets slow. That is slow text rendering, not a problem with the result list. As a workaround, collapse or hide the bottom panel.
 
 ### Q: CPU usage rises sharply during a large Similar Images or Similar Videos scan - is this expected?
 
