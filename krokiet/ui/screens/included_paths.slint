@@ -48,7 +48,7 @@ component PathRow inherits Rectangle {
             font-size: FontSizes.normal;
             horizontal-stretch: 1.0;
             height: parent.height;
-            text: root.path;
+            text: Callabler.path_text_for_display(root.path);
             vertical-alignment: center;
             horizontal-alignment: left;
         }

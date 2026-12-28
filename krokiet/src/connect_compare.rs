@@ -11,7 +11,7 @@ use std::{
 use czkawka_core::{
     common::{
         image::{ImgResizeOptions, load_image_from_path, resize_image_exact},
-        path_utils::text_to_path,
+        path_utils::{text_for_display, text_to_path},
     },
     re_exported::ResizeFilter,
 };
@@ -460,8 +460,8 @@ fn open_group(app: &MainWindow, header_idx: usize) {
                         .checked;
                     CompareImageData {
                         path: r.path.into(),
-                        dir: r.dir.into(),
-                        name: r.name.into(),
+                        dir: text_for_display(&r.dir).as_ref().into(),
+                        name: text_for_display(&r.name).as_ref().into(),
                         size: r.size.into(),
                         resolution: r.resolution.into(),
                         modification_date: r.modification_date.into(),

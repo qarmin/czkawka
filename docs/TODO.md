@@ -17,4 +17,4 @@
 - CLI: a `file-search` subcommand (`--query`, `--regex`, `--category`) on top of `Filter`.
 - Filter: glob mode (`*.jpg`) next to plain text and regex.
 - Krokiet File Search: the Type column of the list is still text (it shows the category name), while the toggles above are icons; decide together with the list redesign.
-
+- Cedinia and Krokiet zelazo: names that are not valid UTF-8 are listed, but the actions still use the text of the path without `text_to_path`, so they fail with an error.
