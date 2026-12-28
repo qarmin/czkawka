@@ -269,3 +269,5 @@ fn table_view_scenarios() {
     .unwrap();
     slint::run_event_loop().unwrap();
 }
+
+mod custom_select;

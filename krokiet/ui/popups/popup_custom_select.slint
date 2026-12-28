@@ -10,8 +10,13 @@ import { GuiState } from "../globals/gui_state.slint";
 import { Settings } from "../globals/settings.slint";
 
 export component PopupCustomSelect inherits Rectangle {
-    private property <length> popup_width: 620px;
-    private property <length> popup_height: 540px;
+    private property <length> body_left_padding: 10px;
+    // The Fluent ScrollView overlays a 14px scrollbar on its content.
+    private property <length> body_right_padding: 14px;
+    // Fluent scrollbars need room for two 16px offsets and a 16px minimum thumb.
+    private property <length> minimum_scrollbar_height: 50px;
+    private property <length> option_row_height: 36px;
+    private property <length> popup_width: min(620px, max(0px, root.width - 20px));
     callback show_popup();
     public function close_popup() {
         popup_window.close();
@@ -26,17 +31,16 @@ export component PopupCustomSelect inherits Rectangle {
         Text { text: Translations.popup_custom_column_name_header_text; font-size: FontSizes.small; }
         for column in GuiState.custom_select_columns: Text { text: column.column_name; font-size: FontSizes.normal; }
     }
-    private property <length> column_name_width: max(180px, m_column_names.preferred-width);
 
     popup_window := PopupWindow {
         width: popup_width;
-        height: popup_height;
+        height: min(max(540px, title_bar.height + column_headers.height + filter_rows.preferred-height + hint_box.height + options_scroll.full_height + footer.height), max(0px, root.height - 20px));
         x: round(((parent.width - popup_width) / 2.0) / 1px) * 1px;
         y: round(((parent.height - self.height) / 2.0) / 1px) * 1px;
         close-policy: PopupClosePolicy.no-auto-close;
 
         PopupBackdrop { }
-        Rectangle {
+        panel := Rectangle {
             width: parent.width;
             height: parent.height;
             border-radius: 10px;
@@ -46,18 +50,21 @@ export component PopupCustomSelect inherits Rectangle {
             clip: true;
             VerticalLayout {
                 // Title bar
-                Rectangle {
+                title_bar := Rectangle {
                     background: ColorPalette.popup_background_title_line;
-                    height: 34px;
-                    Text {
+                    height: max(34px, title_label.preferred-height + 8px);
+                    title_label := Text {
+                        x: close_button.width + 6px;
+                        width: max(0px, parent.width - 2 * self.x);
                         text: Translations.popup_custom_select_title_text;
+                        wrap: word-wrap;
                         vertical-alignment: center;
                         horizontal-alignment: center;
                         font-size: FontSizes.normal;
                         font-weight: 700;
                     }
 
-                    PopupCloseButton {
+                    close_button := PopupCloseButton {
                         x: parent.width - self.width - 6px;
                         y: (parent.height - self.height) / 2;
                         clicked => {
@@ -65,134 +72,185 @@ export component PopupCustomSelect inherits Rectangle {
                         }
                     }
                 }
-                // Column names
-                HorizontalLayout {
-                    height: 24px;
-                    padding-left: 10px;
-                    padding-right: 10px;
-                    spacing: 4px;
-                    Rectangle { width: 32px; }
-                    Text {
-                        width: column_name_width;
-                        text: Translations.popup_custom_column_name_header_text;
-                        font-size: FontSizes.small;
-                        vertical-alignment: center;
-                        color: ColorPalette.hint_color;
-                    }
-                    Text {
-                        horizontal-stretch: 1.0;
-                        text: Translations.popup_custom_filter_value_header_text;
-                        font-size: FontSizes.small;
-                        vertical-alignment: center;
-                        color: ColorPalette.hint_color;
-                    }
-                }
-                // Scrollable column rows
-                ScrollView {
+                body_scroll := ScrollView {
+                    width: root.popup_width;
+                    min-height: 0px;
                     vertical-stretch: 1.0;
-                    VerticalLayout {
-                        padding: 4px;
-                        spacing: 2px;
-                        for column[idx] in GuiState.custom_select_columns: HorizontalLayout {
-                            height: 30px;
-                            padding-left: 6px;
-                            padding-right: 6px;
+                    horizontal-scrollbar-policy: always-off;
+                    content-width: self.visible-width;
+                    // In short windows scroll the full body so the filter and body bars cannot overlap.
+                    content-height: self.visible-height < column_headers.height + hint_box.height + root.minimum_scrollbar_height
+                        ? column_headers.height + filter_rows.preferred-height + hint_box.height : self.visible-height;
+                    body := VerticalLayout {
+                        width: body_scroll.content-width;
+                        height: body_scroll.content-height;
+                        private property <length> column_available_width: max(0px, body_scroll.visible-width - root.body_left_padding - root.body_right_padding);
+                        private property <length> column_name_width: min(max(180px, m_column_names.preferred-width),
+                            max(0px, (column_available_width - 32px - 8px) / 2));
+                        // Column names
+                        column_headers := HorizontalLayout {
+                            height: max(24px, max(column_header.preferred-height, filter_header.preferred-height) + 4px);
+                            padding-left: root.body_left_padding;
+                            padding-right: root.body_right_padding;
                             spacing: 4px;
-                            alignment: stretch;
-                            CheckBox {
-                                width: 32px;
-                                checked: column.enabled;
-                                toggled => {
-                                    Callabler.update_custom_select_column({ col_idx: idx, enabled: self.checked, filter_value: column.filter_value });
-                                }
-                            }
-                            Text {
-                                width: column_name_width;
-                                text: column.column_name;
+                            Rectangle { width: 32px; }
+                            column_header := Text {
+                                width: body.column_name_width;
+                                text: Translations.popup_custom_column_name_header_text;
+                                font-size: FontSizes.small;
                                 vertical-alignment: center;
-                                font-size: FontSizes.normal;
-                                opacity: column.enabled ? 1.0 : 0.5;
+                                color: ColorPalette.hint_color;
+                                wrap: word-wrap;
                             }
-                            LineEdit {
+                            filter_header := Text {
                                 horizontal-stretch: 1.0;
-                                enabled: column.enabled;
-                                text: column.filter_value;
-                                placeholder-text: column.column_type == ColumnType.Int
-                                    ? ">= 1024  or  < 512"
-                                    : column.column_type == ColumnType.Date
-                                        ? ">= 2020-01-01 12:00 or 12:00 or < 30-12-2025"
-                                        : column.column_type == ColumnType.FullPath
-                                            ? "/home/user/*.rs  or  *backup*"
-                                            : "name*  or  *.rs";
-                                edited(val) => {
-                                    Callabler.update_custom_select_column({ col_idx: idx, enabled: column.enabled, filter_value: val });
+                                text: Translations.popup_custom_filter_value_header_text;
+                                font-size: FontSizes.small;
+                                vertical-alignment: center;
+                                color: ColorPalette.hint_color;
+                                wrap: word-wrap;
+                            }
+                        }
+                        // Keep the hints visible while the column rows scroll when space allows.
+                        filter_scroll := ScrollView {
+                            min-height: 36px;
+                            vertical-stretch: 1.0;
+                            horizontal-scrollbar-policy: always-off;
+                            content-width: self.visible-width;
+                            content-height: max(self.visible-height, filter_rows.preferred-height);
+                            filter_rows := VerticalLayout {
+                                width: filter_scroll.content-width;
+                                height: filter_scroll.content-height;
+                                alignment: start;
+                                padding: 4px;
+                                spacing: 2px;
+                                for column[idx] in GuiState.custom_select_columns: HorizontalLayout {
+                                    height: max(30px, column_label.preferred-height + 4px);
+                                    padding-left: root.body_left_padding - 4px;
+                                    padding-right: root.body_right_padding - 4px;
+                                    spacing: 4px;
+                                    alignment: stretch;
+                                    CheckBox {
+                                        width: 32px;
+                                        checked: column.enabled;
+                                        toggled => {
+                                            Callabler.update_custom_select_column({ col_idx: idx, enabled: self.checked, filter_value: column.filter_value });
+                                        }
+                                    }
+                                    column_label := Text {
+                                        width: body.column_name_width;
+                                        text: column.column_name;
+                                        vertical-alignment: center;
+                                        font-size: FontSizes.normal;
+                                        opacity: column.enabled ? 1.0 : 0.5;
+                                        wrap: word-wrap;
+                                    }
+                                    LineEdit {
+                                        min-width: 0px;
+                                        horizontal-stretch: 1.0;
+                                        enabled: column.enabled;
+                                        text: column.filter_value;
+                                        placeholder-text: column.column_type == ColumnType.Int
+                                            ? ">= 1024  or  < 512"
+                                            : column.column_type == ColumnType.Date
+                                                ? ">= 2020-01-01 12:00 or 12:00 or < 30-12-2025"
+                                                : column.column_type == ColumnType.FullPath
+                                                    ? "/home/user/*.rs  or  *backup*"
+                                                    : "name*  or  *.rs";
+                                        edited(val) => {
+                                            Callabler.update_custom_select_column({ col_idx: idx, enabled: column.enabled, filter_value: val });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        // Alternative for non-implemented in slint popup hints
+                        hint_box := Rectangle {
+                            height: max(84px, hints.preferred-height);
+                            border-width: 1px;
+                            border-color: ColorPalette.popup_border_color;
+                            background: ColorPalette.popup_background_title_line;
+                            hints := VerticalLayout {
+                                padding: 6px;
+                                padding-right: root.body_right_padding;
+                                spacing: 2px;
+                                Text {
+                                    text: Translations.popup_custom_hint_str_text;
+                                    font-size: FontSizes.small;
+                                    color: ColorPalette.hint_color;
+                                    wrap: word-wrap;
+                                }
+                                Text {
+                                    text: Translations.popup_custom_hint_int_text;
+                                    font-size: FontSizes.small;
+                                    color: ColorPalette.hint_color;
+                                    wrap: word-wrap;
+                                }
+                                Text {
+                                    text: Translations.popup_custom_hint_date_text;
+                                    font-size: FontSizes.small;
+                                    color: ColorPalette.hint_color;
+                                    wrap: word-wrap;
                                 }
                             }
                         }
                     }
                 }
-                // Alternative for non-implemented in slint popup hints
-                Rectangle {
-                    height: 84px;
-                    border-width: 1px;
-                    border-color: ColorPalette.popup_border_color;
-                    background: ColorPalette.popup_background_title_line;
-                    VerticalLayout {
-                        padding: 6px;
-                        spacing: 2px;
-                        Text {
-                            text: Translations.popup_custom_hint_str_text;
-                            font-size: FontSizes.small;
-                            color: ColorPalette.hint_color;
-                            wrap: word-wrap;
+                // Keep the options above the footer. Very long labels can scroll horizontally.
+                options_scroll := ScrollView {
+                    // The Fluent scrollbar overlays the bottom of the content.
+                    private property <length> scrollbar_height: self.content-width > self.visible-width ? 14px : 0px;
+                    private property <length> full_height: option_rows.preferred-height + scrollbar_height;
+                    private property <length> available_height: max(0px, panel.height - title_bar.height - footer.height);
+                    vertical-stretch: 0;
+                    // Leave room for filters and a usable vertical scrollbar above the horizontal bar.
+                    height: min(full_height, available_height, max(root.minimum_scrollbar_height + scrollbar_height,
+                        available_height - column_headers.height - filter_scroll.min-height));
+                    content-width: max(self.visible-width, option_rows.min-width);
+                    content-height: max(self.visible-height, full_height);
+                    option_rows := VerticalLayout {
+                        y: 0px;
+                        width: options_scroll.content-width;
+                        height: self.preferred-height;
+                        FlexboxLayout {
+                            vertical-stretch: 0;
+                            padding-left: root.body_left_padding;
+                            padding-right: root.body_right_padding;
+                            spacing-horizontal: 14px;
+                            spacing-vertical: 0px;
+                            alignment: start;
+                            CheckBox {
+                                min-height: root.option_row_height;
+                                text: Translations.popup_custom_case_sensitive_text;
+                                checked <=> case_sensitive;
+                            }
+                            if GuiState.tool_with_groups: CheckBox {
+                                min-height: root.option_row_height;
+                                text: Translations.popup_custom_leave_one_in_group_text;
+                                checked <=> leave_one_in_group;
+                            }
                         }
-                        Text {
-                            text: Translations.popup_custom_hint_int_text;
-                            font-size: FontSizes.small;
-                            color: ColorPalette.hint_color;
-                            wrap: word-wrap;
+                        HorizontalLayout {
+                            height: root.option_row_height;
+                            padding-left: root.body_left_padding;
+                            padding-right: root.body_right_padding;
+                            alignment: start;
+                            CheckBox {
+                                text: Translations.popup_custom_save_restore_text;
+                                checked <=> Settings.popup_custom_select_save_restore;
+                            }
                         }
-                        Text {
-                            text: Translations.popup_custom_hint_date_text;
-                            font-size: FontSizes.small;
-                            color: ColorPalette.hint_color;
-                            wrap: word-wrap;
-                        }
-                    }
-                }
-                // All in group, case sensitive, and save/restore options
-                HorizontalLayout {
-                    height: 36px;
-                    padding-left: 10px;
-                    padding-right: 10px;
-                    spacing: 14px;
-                    alignment: start;
-                    CheckBox {
-                        text: Translations.popup_custom_case_sensitive_text;
-                        checked <=> case_sensitive;
-                    }
-                    if GuiState.tool_with_groups: CheckBox {
-                        text: Translations.popup_custom_leave_one_in_group_text;
-                        checked <=> leave_one_in_group;
-                    }
-                }
-                HorizontalLayout {
-                    height: 36px;
-                    padding-left: 10px;
-                    padding-right: 10px;
-                    spacing: 14px;
-                    alignment: start;
-                    CheckBox {
-                        text: Translations.popup_custom_save_restore_text;
-                        checked <=> Settings.popup_custom_select_save_restore;
                     }
                 }
                 // Buttons
-                Rectangle {
-                    height: 46px;
+                footer := Rectangle {
+                    height: max(46px, footer_buttons.preferred-height);
                     background: ColorPalette.popup_background_footer;
-                    HorizontalLayout {
+                    footer_buttons := FlexboxLayout {
+                        alignment: stretch;
                         padding: 8px;
+                        padding-top: 7px;
+                        padding-bottom: 7px;
                         spacing: 8px;
                         Button {
                             text: Translations.popup_custom_select_button_text;
@@ -219,7 +277,7 @@ export component PopupCustomSelect inherits Rectangle {
                                 popup_window.close();
                             }
                         }
-                        Rectangle { horizontal-stretch: 1.0; }
+                        Rectangle { preferred-width: 0px; horizontal-stretch: 1.0; }
                         Button {
                             text: Translations.cancel_button_text;
                             clicked => { popup_window.close(); }
