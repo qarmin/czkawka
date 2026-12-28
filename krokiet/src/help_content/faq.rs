@@ -137,10 +137,6 @@ pub const FAQ: Section = Section {
                 Block::Answer(
                     "Check Use manual application scale in Settings, set the application scale and restart the application. Without the checkbox the scale is detected automatically.",
                 ),
-                Block::Question("Similar Videos or Broken Files report that ffmpeg is missing."),
-                Block::Answer(
-                    "Install ffmpeg so that ffmpeg and ffprobe are in PATH, and restart the application. On Windows ffmpeg.exe can be put next to the Krokiet executable.",
-                ),
                 Block::Question("HEIC, AVIF or RAW pictures are not found."),
                 Block::Answer(
                     "Use a build with the matching feature and install its library. Plain builds do not include HEIF and AVIF.",

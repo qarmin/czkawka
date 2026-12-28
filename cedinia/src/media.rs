@@ -1,4 +1,4 @@
-//! The scans of audio and video: similar videos (compared by their sound, which needs no `FFmpeg`) and the same music.
+//! The scans of audio and video: similar videos (compared by their sound) and the same music.
 
 use std::sync::{Arc, atomic::AtomicBool};
 

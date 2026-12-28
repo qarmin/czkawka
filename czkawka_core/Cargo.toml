@@ -53,9 +53,6 @@ xxhash-rust = { version = "0.8", features = ["xxh3"] }
 # Broken videos, video properties and frames, similar videos
 vidia = { git = "https://github.com/qarmin/rust-multimedia", default-features = false, features = ["containers", "codecs", "check", "similar", "transcode", "encode", "mmap", "serde"] }
 
-# For extracting video properties using ffprobe CLI
-# https://github.com/theduke/ffprobe-rs/issues/33
-#ffprobe = "0.4.0"
 
 # Saving/Loading Cache
 serde = "1.0"

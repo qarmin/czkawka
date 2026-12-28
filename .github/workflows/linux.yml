@@ -248,7 +248,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Install basic libraries
-        run: sudo apt update || true; sudo apt install libasound2-dev xvfb imagemagick ffmpeg libgl1-mesa-dri mesa-vulkan-drivers libxkbcommon-x11-0 -y
+        run: sudo apt update || true; sudo apt install libasound2-dev xvfb imagemagick libgl1-mesa-dri mesa-vulkan-drivers libxkbcommon-x11-0 -y
 
       - name: Setup rust version
         run: rustup default 1.99.0
@@ -264,9 +264,6 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6
-
-      - name: Install basic libraries
-        run: sudo apt update || true; sudo apt install ffmpeg -y
 
       - name: Setup rust version
         run: rustup default 1.99.0

@@ -2,7 +2,7 @@
 
 use czkawka_core::{
     common::progress_data::ToolStage,
-    tools::video_optimizer::{HardwareEncoder, NoiseReductionMethod, VideoCodec},
+    tools::video_optimizer::{NoiseReductionMethod, VideoCodec},
 };
 use zelazo::app::Task;
 
@@ -191,20 +191,6 @@ impl Krokiet {
                     limit_fps: on(DialogOption::LimitFps),
                     codec,
                     quality: self.settings.number(TextField::VideoQuality).unwrap_or(23),
-                    hardware: self
-                        .settings
-                        .pick(
-                            Combo::HardwareEncoder,
-                            [
-                                HardwareEncoder::None,
-                                HardwareEncoder::Nvenc,
-                                HardwareEncoder::Vaapi,
-                                HardwareEncoder::Qsv,
-                                HardwareEncoder::VideoToolbox,
-                                HardwareEncoder::Amf,
-                            ],
-                        )
-                        .unwrap_or_default(),
                     noise_reduction: if self
                         .settings
                         .pick(Combo::NoiseReduction, [false, true])

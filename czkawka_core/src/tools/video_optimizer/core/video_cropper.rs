@@ -90,7 +90,7 @@ impl Rectangle {
 }
 
 fn rgb_samples(frame: &Image) -> &[u8] {
-    frame.as_u8().expect("Frames extracted by ffmpeg are always 8-bit RGB")
+    frame.as_u8().expect("Extracted frames are always 8-bit RGB")
 }
 
 fn is_pixel_black(samples: &[u8], width: u32, x: u32, y: u32, black_pixel_threshold: u8) -> bool {
@@ -259,7 +259,7 @@ fn diff_between_dynamic_images(img_original: &Image, mut consumed_temp_img: Imag
     );
     let consumed_samples = consumed_temp_img
         .as_u8_mut()
-        .expect("Frames extracted by ffmpeg are always 8-bit RGB");
+        .expect("Extracted frames are always 8-bit RGB");
     consumed_samples
         .iter_mut()
         .zip(rgb_samples(img_original))

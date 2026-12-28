@@ -12,7 +12,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-pub use self::encoding::{HardwareEncoder, NoiseReductionMethod, VideoCodec, quality_from_crf};
+pub use self::encoding::{NoiseReductionMethod, VideoCodec, quality_from_crf};
 use crate::{
     common::{model::FileEntry, tool_data::CommonToolData, traits::ResultEntry},
     flc,
@@ -50,7 +50,6 @@ pub enum VideoOptimizerFixParams {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct VideoTranscodeFixParams {
     pub codec: VideoCodec,
-    pub hardware_encoder: HardwareEncoder,
     pub quality: u32,
     pub fail_if_not_smaller: bool,
     pub overwrite_original: bool,

@@ -70,7 +70,7 @@ impl Search for BrokenFiles {
             if self
                 .get_params()
                 .checked_types
-                .intersects(CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG)
+                .intersects(CheckedTypes::VIDEO_STRUCTURE | CheckedTypes::VIDEO_FULL)
             {
                 extensions.extend_from_slice(VIDEO_FILES_EXTENSIONS);
             }

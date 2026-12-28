@@ -97,7 +97,7 @@ pub const VIDEO_OPTIMIZER: Section = Section {
         blocks: &[
             Block::Heading("Making videos smaller"),
             Block::Paragraph(
-                "Video Optimizer finds videos that can be made smaller and processes them with ffmpeg. It works in one of two modes.",
+                "Video Optimizer finds videos that can be made smaller and processes them. It works in one of two modes.",
             ),
             Block::Bullet(
                 "Crop: finds videos with black bars or with a static area and cuts them off. Black Bars is the default type, with a threshold of the black pixels (20 by default) and a minimal percentage of the bars (90 by default). The second type is Static Content.",
@@ -106,7 +106,7 @@ pub const VIDEO_OPTIMIZER: Section = Section {
                 "Transcode, the default mode: re-encodes videos to a better codec. Videos that already use the codecs from the excluded list, by default h265, hevc, av1 and vp9, are skipped. The Reset button restores the list.",
             ),
             Block::Paragraph(
-                "Press Optimize to open a popup with the output settings and to start the processing. For transcoding the popup offers the video codec, the hardware encoder, the CRF quality, noise reduction, limits of the size and of the frame rate, overwriting of files, and a custom ffmpeg command. The tool needs ffmpeg installed.",
+                "Press Optimize to open a popup with the output settings and to start the processing. For transcoding the popup offers the video codec, the CRF quality, noise reduction, limits of the size and of the frame rate, and overwriting of files.",
             ),
         ],
     }],

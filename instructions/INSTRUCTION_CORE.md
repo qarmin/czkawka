@@ -310,7 +310,7 @@ for (reference, similars) in tool.get_similar_images_referenced() { }
 
 ### Similar Videos
 
-Finds visually similar videos using perceptual frame hashing. Requires **ffmpeg** at runtime.
+Finds visually similar videos using perceptual frame hashing.
 
 **How it works**: Videos are grouped by duration (within a configurable tolerance). For each video, several frames are extracted at regular intervals (temporal windows) and perceptual hashes are computed. Two videos are considered similar if a sufficient fraction of their window hashes match within the given tolerance. Subclip detection identifies cases where a shorter video is contained within a longer one.
 
@@ -380,8 +380,8 @@ Finds files that fail to open or validate with their expected library.
 | `ARCHIVE` | zip, 7z, gz/tgz, tar, zst, bz2, xz | on |
 | `FONT` | ttf, otf, ttc | on |
 | `MARKUP` | JSON, XML, TOML, YAML, SVG | on |
-| `VIDEO_FFPROBE` | mp4, mkv, avi, mov, webm, and others - fast headers-only check | off (requires ffmpeg) |
-| `VIDEO_FFMPEG` | same as above - slow full decode | off (requires ffmpeg) |
+| `VIDEO_STRUCTURE` | mp4, mkv, avi, mov, webm, and others - fast headers-only check | off |
+| `VIDEO_FULL` | same as above - slow full decode | off |
 
 **Integration:**
 
@@ -390,8 +390,8 @@ use czkawka_core::tools::broken_files::{BrokenFiles, BrokenFilesParameters, Chec
 
 let checked_types = CheckedTypes::IMAGE | CheckedTypes::AUDIO | CheckedTypes::PDF
     | CheckedTypes::ARCHIVE | CheckedTypes::FONT | CheckedTypes::MARKUP;
-// Add video types if ffmpeg is available:
-// | CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG
+// Add video types:
+// | CheckedTypes::VIDEO_STRUCTURE | CheckedTypes::VIDEO_FULL
 
 let params = BrokenFilesParameters::new(checked_types);
 let mut tool = BrokenFiles::new(params);
@@ -525,11 +525,11 @@ tool.fix_items(&stop_flag, progress_sender, true);  // true  = overwrite origina
 
 Identifies videos that are candidates for optimization. Two modes:
 
-**Transcode mode** - finds videos not already using efficient codecs. The user supplies a list of "excluded" codecs (e.g. `["h265", "av1"]`); any video using a codec not in that list is flagged as a candidate for transcoding. With `-F`/`fix_items`, the tool actually re-encodes the files using ffmpeg.
+**Transcode mode** - finds videos not already using efficient codecs. The user supplies a list of "excluded" codecs (e.g. `["h265", "av1"]`); any video using a codec not in that list is flagged as a candidate for transcoding. With `-F`/`fix_items`, the tool actually re-encodes the files.
 
-**Crop mode** - analyzes video frames to detect black bars (letterbox/pillarbox) or static edge content. Reports the optimal crop rectangle for each video. With `-F`/`fix_items`, the tool applies the crop with ffmpeg.
+**Crop mode** - analyzes video frames to detect black bars (letterbox/pillarbox) or static edge content. Reports the optimal crop rectangle for each video. With `-F`/`fix_items`, the tool applies the crop.
 
-Optional features: noise reduction (`hqdn3d`), hardware-accelerated encoding (needs the `ffmpeg` program), thumbnail generation.
+Optional features: noise reduction (`hqdn3d`), thumbnail generation.
 
 **Integration:**
 
@@ -581,8 +581,6 @@ czkawka_core = { path = "../czkawka_core" }
 # OR from git:
 # czkawka_core = { git = "https://github.com/qarmin/czkawka" }
 ```
-
-The `similar_videos` tool requires **ffmpeg** at runtime only (not a build dependency).
 
 ---
 

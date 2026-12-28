@@ -34,9 +34,6 @@ core_allowed_extensions_all_invalid = Cannot start scan, because none of the all
 core_needs_to_set_at_least_one_broken_option = Cannot start scan, when there is no broken option set to scan for
 core_needs_to_set_at_least_one_bad_name_option = Cannot start scan, when there is no bad name option set to scan for
 
-core_ffmpeg_not_found = Cannot find a proper installation of FFmpeg or FFprobe. These are external programs that must be installed manually.
-core_ffmpeg_not_found_windows = Be sure that ffmpeg.exe and ffprobe.exe are available in PATH or are placed directly in the same folder as the app executable
-core_ffmpeg_missing_programs = Missing programs: { $programs }
 
 core_invalid_symlink_infinite_recursion = Infinite recursion
 core_invalid_symlink_non_existent_destination = Non-existent destination file
@@ -50,9 +47,6 @@ core_hardlink_unsupported_filesystem = The filesystem at "{ $path }" does not su
 
 core_no_similarity_method_selected = Cannot find similar music files without a selected similarity method
 
-core_failed_to_spawn_command = Failed to spawn command: { $reason }
-core_failed_to_check_process_status = Failed to check process status: { $reason }
-core_failed_to_wait_for_process = Failed to wait for process: { $reason }
 core_failed_to_read_video_properties = Failed to read video properties: { $reason }
 core_failed_to_load_image_frame = Failed to load image frame: { $reason }
 core_failed_to_extract_frame = Failed to extract frame at { $time } seconds from "{ $file }": { $reason }
@@ -111,8 +105,6 @@ core_cannot_create_or_open_cache_file = Cannot create or open cache file "{ $fil
 core_cannot_set_config_cache_path = Cannot set config/cache path - config and cache will not be used.
 core_invalid_extension_contains_space = { $extension } is not a valid extension because it contains empty space inside
 core_invalid_extension_contains_dot = { $extension } is not a valid extension because it contains dot inside
-core_ffmpeg_unknown_encoder = Cannot encode { $file } using the { $encoder } encoder. The current FFmpeg build does not support this encoder. Use a different FFmpeg version with the required codec support or select another encoder.
-core_ffmpeg_error = FFmpeg error while processing { $file }, status code { $code }, reason { $reason }
 # Scan stage labels
 # Collecting / scanning files (the { $entries_checked } counter grows while the disk is walked)
 stage_collecting_files = Scanning { $entries_checked } file

@@ -678,7 +678,7 @@ fn broken_files_search(
         checked_types |= CheckedTypes::ARCHIVE;
     }
     if check_button_broken_files_video.is_active() {
-        checked_types |= CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
+        checked_types |= CheckedTypes::VIDEO_STRUCTURE | CheckedTypes::VIDEO_FULL;
     }
 
     if checked_types == CheckedTypes::NONE {

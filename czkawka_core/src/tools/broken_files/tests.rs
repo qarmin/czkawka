@@ -398,9 +398,9 @@ fn make_broken_entry(name: &str, errors: &[(CheckedTypesSingle, Option<&str>)]) 
 }
 
 #[test]
-fn test_video_entry_checked_only_with_ffprobe_needs_recheck_when_both_methods_enabled() {
-    let entry = make_broken_entry("a.mp4", &[(CheckedTypesSingle::VideoFfprobe, None)]);
-    let both = CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
+fn test_video_entry_checked_only_with_structure_needs_recheck_when_both_methods_enabled() {
+    let entry = make_broken_entry("a.mp4", &[(CheckedTypesSingle::VideoStructure, None)]);
+    let both = CheckedTypes::VIDEO_STRUCTURE | CheckedTypes::VIDEO_FULL;
     assert!(BrokenFiles::video_entry_missing_required_checks(&entry, both));
 }
 
@@ -409,11 +409,11 @@ fn test_video_entry_checked_with_both_methods_does_not_need_recheck() {
     let entry = make_broken_entry(
         "a.mp4",
         &[
-            (CheckedTypesSingle::VideoFfprobe, None),
-            (CheckedTypesSingle::VideoFfmpeg, None),
+            (CheckedTypesSingle::VideoStructure, None),
+            (CheckedTypesSingle::VideoFull, None),
         ],
     );
-    let both = CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
+    let both = CheckedTypes::VIDEO_STRUCTURE | CheckedTypes::VIDEO_FULL;
     assert!(!BrokenFiles::video_entry_missing_required_checks(&entry, both));
 }
 
@@ -421,23 +421,23 @@ fn test_video_entry_checked_with_both_methods_does_not_need_recheck() {
 fn test_move_cached_video_entries_promotes_only_entries_missing_required_checks() {
     let mut records_already_cached = BTreeMap::from([
         (
-            "ffprobe_only.mp4".to_string(),
-            make_broken_entry("ffprobe_only.mp4", &[(CheckedTypesSingle::VideoFfprobe, None)]),
+            "structure_only.mp4".to_string(),
+            make_broken_entry("structure_only.mp4", &[(CheckedTypesSingle::VideoStructure, None)]),
         ),
         (
             "both.mp4".to_string(),
             make_broken_entry(
                 "both.mp4",
                 &[
-                    (CheckedTypesSingle::VideoFfprobe, None),
-                    (CheckedTypesSingle::VideoFfmpeg, None),
+                    (CheckedTypesSingle::VideoStructure, None),
+                    (CheckedTypesSingle::VideoFull, None),
                 ],
             ),
         ),
     ]);
     let mut non_cached_files_to_check = BTreeMap::new();
 
-    let both = CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
+    let both = CheckedTypes::VIDEO_STRUCTURE | CheckedTypes::VIDEO_FULL;
     BrokenFiles::move_cached_entries_missing_required_checks(
         &mut records_already_cached,
         &mut non_cached_files_to_check,
@@ -449,20 +449,20 @@ fn test_move_cached_video_entries_promotes_only_entries_missing_required_checks(
         "fully checked entry should stay cached"
     );
     assert!(
-        !records_already_cached.contains_key("ffprobe_only.mp4"),
+        !records_already_cached.contains_key("structure_only.mp4"),
         "partially checked entry should be promoted"
     );
-    assert!(non_cached_files_to_check.contains_key("ffprobe_only.mp4"));
+    assert!(non_cached_files_to_check.contains_key("structure_only.mp4"));
 
-    let promoted = &non_cached_files_to_check["ffprobe_only.mp4"];
-    assert!(promoted.errors.contains_key(&CheckedTypesSingle::VideoFfprobe));
-    assert!(!promoted.errors.contains_key(&CheckedTypesSingle::VideoFfmpeg));
+    let promoted = &non_cached_files_to_check["structure_only.mp4"];
+    assert!(promoted.errors.contains_key(&CheckedTypesSingle::VideoStructure));
+    assert!(!promoted.errors.contains_key(&CheckedTypesSingle::VideoFull));
 }
 
 #[test]
 fn test_non_video_entry_never_needs_recheck_when_video_modes_enabled() {
     let entry = make_broken_entry("image.jpg", &[(CheckedTypesSingle::Image, None)]);
-    let both = CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
+    let both = CheckedTypes::VIDEO_STRUCTURE | CheckedTypes::VIDEO_FULL;
     assert!(!BrokenFiles::video_entry_missing_required_checks(&entry, both));
 }
 
@@ -480,7 +480,7 @@ fn test_move_cached_entries_keeps_non_video_entries_cached_when_video_modes_enab
     ]);
     let mut non_cached_files_to_check = BTreeMap::new();
 
-    let both = CheckedTypes::VIDEO_FFPROBE | CheckedTypes::VIDEO_FFMPEG;
+    let both = CheckedTypes::VIDEO_STRUCTURE | CheckedTypes::VIDEO_FULL;
     BrokenFiles::move_cached_entries_missing_required_checks(
         &mut records_already_cached,
         &mut non_cached_files_to_check,

@@ -10,25 +10,6 @@ Core scanning library shared by Czkawka GUI, Czkawka CLI, Krokiet, and Cedinia.
 
 The build has no native dependencies - it is pure Rust (including HEIC/HEIF and AVIF decoding).
 
-The `similar_videos` tool requires **ffmpeg** at runtime (not a build dependency).
-
-### Linux (Ubuntu / Debian)
-
-```shell
-# Runtime: similar videos
-sudo apt install ffmpeg
-```
-
-### macOS
-
-```shell
-brew install ffmpeg
-```
-
-### Windows
-
-- ffmpeg: `choco install ffmpeg` or download from [ffmpeg.org](https://ffmpeg.org/download.html#build-windows) and place `ffmpeg.exe` in your `PATH`.
-
 ## Compilation
 
 ```shell

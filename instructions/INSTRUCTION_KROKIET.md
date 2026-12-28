@@ -38,14 +38,6 @@ Prebuilt binaries (no extra dependencies required) are available for Windows 10/
 
 Download from the [GitHub releases page](https://github.com/qarmin/czkawka/releases).
 
-For the **Similar Videos** tool, **ffmpeg** must be installed separately:
-
-| OS | Command |
-|----|---------|
-| Linux | `sudo apt install ffmpeg` |
-| macOS | `brew install ffmpeg` |
-| Windows | `choco install ffmpeg` or download from ffmpeg.org and place `ffmpeg.exe` in `PATH` |
-
 ### Compile from source
 
 ```shell
@@ -219,7 +211,7 @@ Hash size, hash type, resize algorithm and geometric invariance are part of the 
 
 ### Similar Videos
 
-Finds visually or acoustically similar videos. Visual mode samples frames (engine: `similario_core`), compares sequences in short windows and can also find a shorter clip inside a longer video (subclip). Visual mode and thumbnails require **ffmpeg** and **ffprobe** in `PATH`; the audio fingerprint mode does not.
+Finds visually or acoustically similar videos. Visual mode samples frames (engine: `vidia`), compares sequences in short windows and can also find a shorter clip inside a longer video (subclip).
 
 **Sub-settings (options popup):**
 
@@ -277,8 +269,8 @@ Finds files that fail to open with their expected library (corrupted or truncate
 - PDF - on by default
 - Archive (zip, jar, 7z, gz, tar, zst, bz2, xz) - on by default
 - Image - on by default
-- Video (ffprobe) - off; quick header check, requires ffmpeg
-- Video (ffmpeg) - off; full decode, very slow, requires ffmpeg
+- Video (structure) - off; quick header check
+- Video (full decode) - off; very slow
 - Font - on by default
 - Markup (JSON/XML/TOML/YAML/SVG) - on by default
 
@@ -334,7 +326,7 @@ When Crop:
 When Transcode:
 - Excluded codecs - codecs to skip (default: `h265,hevc,av1,vp9`; Reset button available)
 
-Use the **Optimize** button to process checked videos. For transcoding the popup offers the codec (default h265), a hardware encoder (Nvenc, Vaapi, Qsv, VideoToolbox, Amf), CRF (default 23), noise reduction, fail-if-bigger, overwrite, size limit (1920x1920) and fps limit (60). The `ffmpeg` program is needed only for a hardware encoder.
+Use the **Optimize** button to process checked videos. For transcoding the popup offers the codec (default h265), CRF (default 23), noise reduction, fail-if-bigger, overwrite, size limit (1920x1920) and fps limit (60).
 
 ### Disk Usage
 

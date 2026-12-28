@@ -167,7 +167,7 @@ fn in_parallel<T: Send>(items: Vec<T>, run: &ActionRun, work: impl Fn(T) -> Resu
     outcome
 }
 
-/// Like [`in_parallel`] but one item after another, as Krokiet does for videos: every ffmpeg already uses all cores
+/// Like [`in_parallel`] but one item after another, as Krokiet does for videos: every transcode already uses all cores
 /// and several of them at once can exhaust the memory.
 fn in_sequence<T>(items: Vec<T>, run: &ActionRun, work: impl Fn(T) -> Result<String, String>) -> Outcome {
     let mut outcome = Outcome::default();
@@ -481,7 +481,6 @@ pub struct Encoding {
     pub limit_fps: bool,
     pub codec: czkawka_core::tools::video_optimizer::VideoCodec,
     pub quality: u32,
-    pub hardware: czkawka_core::tools::video_optimizer::HardwareEncoder,
     pub noise_reduction: czkawka_core::tools::video_optimizer::NoiseReductionMethod,
     pub noise_strength: u32,
     pub max_size: (u32, u32),
@@ -493,7 +492,6 @@ pub fn optimize(videos: Vec<(String, String)>, encoding: Encoding, run: &ActionR
     use czkawka_core::tools::video_optimizer::{VideoTranscodeFixParams, core::process_video};
     let params = VideoTranscodeFixParams {
         codec: encoding.codec,
-        hardware_encoder: encoding.hardware,
         quality: encoding.quality,
         fail_if_not_smaller: encoding.fail_if_bigger,
         overwrite_original: encoding.overwrite,
@@ -502,7 +500,7 @@ pub fn optimize(videos: Vec<(String, String)>, encoding: Encoding, run: &ActionR
         noise_reduction: encoding.noise_reduction,
         noise_reduction_strength: encoding.noise_strength,
     };
-    let target = encoding.codec.as_ffprobe_codec_name();
+    let target = encoding.codec.as_codec_name();
     in_sequence(videos, run, |(path, codec)| {
         if codec == target {
             return Ok(path);

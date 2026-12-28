@@ -16,7 +16,7 @@
 
 - Windows glow: zelazo builds the glow renderer (EGL through glutin) only on Linux, on Windows and macOS `zelazo-gpu/src/gl/unavailable.rs` stands in, so a glow-only build would draw on the CPU. Needs a WGL context in zelazo (glutin has the `wgl` feature); then CI can add `windows_krokiet_glow.exe`.
 
-- Video Optimizer transcode and crop are covered by tests with a short ffmpeg generated video (skipped when ffmpeg is missing); other tools' scans only run on small test directories. Disk Usage and File Search read the content detection combo.
+- Video Optimizer transcode and crop have no real-backend tests yet (see `docs/TODO.md`); other tools' scans only run on small test directories. Disk Usage and File Search read the content detection combo.
 - Table: a drag of a separator is computed from the widths captured when the button went down and the whole movement since (`widgets::table_drag`), as in Krokiet: a plain drag changes the dragged column and its right neighbour, Ctrl squeezes the unlocked columns on the other side (Ctrl is read when the button goes down, zelazo gives no later modifiers); a middle click on a title locks the column at the width it shows without changing any other column; fill mode scales the unlocked columns by their widths as weights, locking is a middle click as in Krokiet.
 - The thread count applies once per process (the global pool is built once).
 - Optimize uses the codec, quality, hardware encoder, noise reduction, size and fps limits and custom command of the tool settings; the crop mode re-encodes with the chosen codec and quality when Re-encode is checked. Clean EXIF removes the tags kept in the row (the ignored ones stay). Delete, Trash, Open, Move and Copy (system chooser through `zelazo::app::FileDialog`, zenity or kdialog; folders only inside one file system), Hardlink, Softlink and Rename of Bad Extensions and Bad Names work (Rename takes the detected extension kept in the row, `backend/files.rs`).
@@ -52,7 +52,7 @@ Open differences found by comparing with Krokiet 12.0; items already described a
 - Rows of File Search are one `Row` per result (millions, 48 bytes each: the crop and the hidden value of a row sit in a box that most rows do not have); a list that only holds the visible rows would cut the memory and the time of the filter further.
 
 ## Verify
-- Windows, not checked yet: the trash of folders found by File Search, the folder chooser, Move between drives, the video tools (no ffmpeg on the tested machine), symlinks made with the needed rights, the MinGW binary of the CI.
+- Windows, not checked yet: the trash of folders found by File Search, the folder chooser, Move between drives, the video tools, symlinks made with the needed rights, the MinGW binary of the CI.
 - The row of action buttons scrolls sideways in a narrow window and its scroll bar covers the bottom of the buttons.
 - `just perf-window` times the requests of the control protocol (not the frame: the wall of an input is short, the frames are in `capture/frames.jsonl`); the context menu (no right click in the protocol) and the typed File Search query (messages) are only in the harness run `just perf`; no step of the window run has been checked on a real display, only under Xvfb.
 - The indeterminate segment of the left panel is a zelazo sliding line (`left_panel::sliding_bar`, moved by the animator, 1300 ms a pass as Krokiet); only checked in the harness for the node, not looked at in a real window.
@@ -63,7 +63,7 @@ Open differences found by comparing with Krokiet 12.0; items already described a
 - The window size and the manual scale were checked in the harness and in the preset file round trip, not in a real window (the first size message applies the saved scale; the size is read for the first preset only, saved into the chosen one on close).
 - The folder chooser falls back to the desktop portal (`file-portal`) where zenity and kdialog are missing; zelazo wrote it without a portal to test against.
 
-- `src/backend/` was only run on small directories made by tests; similar videos and music duplicates are covered by a test with two files made by ffmpeg, EXIF by a scan and clean of one test photo.
+- `src/backend/` was only run on small directories made by tests; EXIF by a scan and clean of one test photo.
 
 
 - Crop with Re-encode is tested with the default codec only (no other codec or quality combination).

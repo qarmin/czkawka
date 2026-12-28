@@ -189,12 +189,12 @@ pub(crate) fn parse_broken_files(src: &str) -> Result<CheckedTypes, &'static str
         "audio" => Ok(CheckedTypes::AUDIO),
         "image" => Ok(CheckedTypes::IMAGE),
         "archive" => Ok(CheckedTypes::ARCHIVE),
-        "video_ffprobe" => Ok(CheckedTypes::VIDEO_FFPROBE),
-        "video_ffmpeg" => Ok(CheckedTypes::VIDEO_FFMPEG),
+        "video_structure" => Ok(CheckedTypes::VIDEO_STRUCTURE),
+        "video_full" => Ok(CheckedTypes::VIDEO_FULL),
         "font" => Ok(CheckedTypes::FONT),
         "markup" => Ok(CheckedTypes::MARKUP),
         _ => Err(
-            "Couldn't parse the broken files type (allowed: PDF, AUDIO, IMAGE, ARCHIVE, FONT, MARKUP, VIDEO_FFPROBE, VIDEO_FFMPEG)",
+            "Couldn't parse the broken files type (allowed: PDF, AUDIO, IMAGE, ARCHIVE, FONT, MARKUP, VIDEO_STRUCTURE, VIDEO_FULL)",
         ),
     }
 }

@@ -48,7 +48,7 @@ The primary desktop GUI, built on zelazo (Elm-style: state, `Msg`, `update`, `vi
 The Android (and secondary desktop) GUI, built on zelazo. It is a member of the czkawka cargo workspace (the APK is built with `cargo apk build -p cedinia`); `czkawka_core` is used by path. Compiled as `cdylib` for Android and as a binary for the desktop. Modules, entry points and decisions: `cedinia/docs/ARCHITECTURE.md`.
 
 **Differences from Krokiet:**
-- Has `SimilarVideos` (audio-fingerprint matching only, via `rusty-chromaprint`), but not `VideoOptimizer` - ffmpeg-based transcoding/crop-detection is not available on Android.
+- Has `SimilarVideos` (audio-fingerprint matching only, via `rusty-chromaprint`), but not `VideoOptimizer` - transcoding and crop detection are not available on Android.
 - Touch-optimised UI: momentum-scroll views, bottom sheets, FAB.
 
 **Translation:** Fluent files in `cedinia/i18n/<lang-code>/cedinia.ftl`, embedded by `cedinia/src/i18n.rs`.
@@ -80,9 +80,7 @@ for progress bars. No GUI code. Results printed via the tool's `PrintResults` tr
 - `flathub.sh` - Generates Flatpak cargo-sources metadata for the Flathub manifest.
 - `docker/` - `Dockerfile` for containerized builds.
 - `nix/` - Nix flake (`flake.nix`, `packages.nix`) for Nix-based builds.
-- `install_scripts/` - `install_linux.sh`, `install_macos.sh`, `install_windows.bat` end-user
-  installers.
-
+- 
 **Dev utilities:**
 - `remove_comments.py` - Strips comments from source files (one-off cleanup tool).
 - `compare_files.sh` - Diffs MD5 hashes of CI build artifacts across runs to check determinism.

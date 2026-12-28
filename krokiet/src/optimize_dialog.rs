@@ -285,7 +285,6 @@ fn reencode_lines(app: &Krokiet, cx: &ViewCx) -> Vec<Element<Msg>> {
             "Are you sure you want to re-encode the selected videos?",
         ),
         combo_line(app, "optimize-codec", Combo::VideoCodec, true),
-        combo_line(app, "optimize-hardware", Combo::HardwareEncoder, true),
         slider_line(
             app,
             cx,

@@ -359,25 +359,21 @@ impl BrokenFiles {
         stop_flag: &Arc<AtomicBool>,
         checked_types: CheckedTypes,
     ) -> Option<BrokenEntry> {
-        if checked_types.contains(CheckedTypes::VIDEO_FFPROBE)
-            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfprobe)
+        if checked_types.contains(CheckedTypes::VIDEO_STRUCTURE)
+            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoStructure)
         {
             file_entry = Self::check_broken_video_with_vidia(
                 file_entry,
                 stop_flag,
                 Depth::Structure,
-                CheckedTypesSingle::VideoFfprobe,
+                CheckedTypesSingle::VideoStructure,
             )?;
         }
-        if checked_types.contains(CheckedTypes::VIDEO_FFMPEG)
-            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfmpeg)
+        if checked_types.contains(CheckedTypes::VIDEO_FULL)
+            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFull)
         {
-            file_entry = Self::check_broken_video_with_vidia(
-                file_entry,
-                stop_flag,
-                Depth::Full,
-                CheckedTypesSingle::VideoFfmpeg,
-            )?;
+            file_entry =
+                Self::check_broken_video_with_vidia(file_entry, stop_flag, Depth::Full, CheckedTypesSingle::VideoFull)?;
         }
         Some(file_entry)
     }
@@ -386,10 +382,10 @@ impl BrokenFiles {
         if check_extension_availability(&file_entry.path) != Some(TypeOfFile::Video) {
             return false;
         }
-        (checked_types.contains(CheckedTypes::VIDEO_FFPROBE)
-            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfprobe))
-            || (checked_types.contains(CheckedTypes::VIDEO_FFMPEG)
-                && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfmpeg))
+        (checked_types.contains(CheckedTypes::VIDEO_STRUCTURE)
+            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoStructure))
+            || (checked_types.contains(CheckedTypes::VIDEO_FULL)
+                && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFull))
     }
 
     pub(crate) fn move_cached_entries_missing_required_checks(
@@ -447,7 +443,7 @@ impl BrokenFiles {
             | TypeOfFile::ArchiveXz => CheckedTypesSingle::Archive,
             TypeOfFile::Audio => CheckedTypesSingle::Audio,
             TypeOfFile::Pdf => CheckedTypesSingle::Pdf,
-            TypeOfFile::Video => CheckedTypesSingle::VideoFfprobe,
+            TypeOfFile::Video => CheckedTypesSingle::VideoStructure,
             TypeOfFile::Font => CheckedTypesSingle::Font,
             TypeOfFile::Json | TypeOfFile::Xml | TypeOfFile::Toml | TypeOfFile::Yaml | TypeOfFile::Svg => {
                 CheckedTypesSingle::Markup
