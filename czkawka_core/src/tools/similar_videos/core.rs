@@ -4,8 +4,8 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use indexmap::{IndexMap, IndexSet};
 use log::debug;
 use rayon::prelude::*;
@@ -74,12 +74,12 @@ impl SimilarVideos {
         }
     }
 
-    #[fun_time(message = "check_for_similar_videos", level = "debug")]
     pub(crate) fn check_for_similar_videos(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_for_similar_videos");
         let result = DirTraversalBuilder::new()
             .group_by(inode)
             .stop_flag(stop_flag)
@@ -190,12 +190,12 @@ impl SimilarVideos {
         file_entry
     }
 
-    #[fun_time(message = "sort_videos", level = "debug")]
     pub(crate) fn sort_videos(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("sort_videos");
         if self.videos_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -288,12 +288,12 @@ impl SimilarVideos {
         }
     }
 
-    #[fun_time(message = "create_thumbnails", level = "debug")]
     pub(crate) fn create_thumbnails(
         &mut self,
         progress_sender: Option<&Sender<ProgressData>>,
         stop_flag: &Arc<AtomicBool>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("create_thumbnails");
         let mode = if self.params.check_audio_content {
             SimilarVideosMode::AudioContent
         } else {
@@ -371,8 +371,8 @@ impl SimilarVideos {
         WorkContinueStatus::Continue
     }
 
-    #[fun_time(message = "save_cache", level = "debug")]
     fn save_cache(&mut self, vec_file_entry: &[VideosEntry], loaded_hash_map: BTreeMap<String, VideosEntry>) {
+        let _timer = ScopeTimer::debug("save_cache");
         save_and_connect_cache_generalized_by_path(
             &get_similar_videos_cache_file(
                 self.params.skip_forward_amount,
@@ -386,7 +386,6 @@ impl SimilarVideos {
         );
     }
 
-    #[fun_time(message = "load_cache_at_start", level = "debug")]
     fn load_cache_at_start(
         &mut self,
     ) -> (
@@ -394,6 +393,7 @@ impl SimilarVideos {
         BTreeMap<String, VideosEntry>,
         BTreeMap<String, VideosEntry>,
     ) {
+        let _timer = ScopeTimer::debug("load_cache_at_start");
         load_and_split_cache_generalized_by_path(
             &get_similar_videos_cache_file(
                 self.params.skip_forward_amount,
@@ -406,12 +406,12 @@ impl SimilarVideos {
         )
     }
 
-    #[fun_time(message = "match_groups_of_videos", level = "debug")]
     fn match_groups_of_videos(
         &mut self,
         signatures: &[VideoSignature],
         hashmap_with_file_entries: &IndexMap<String, VideosEntry>,
     ) {
+        let _timer = ScopeTimer::debug("match_groups_of_videos");
         let cmp_config = self.compare_config();
         let groups = find_similar(signatures, &cmp_config);
 
@@ -447,8 +447,8 @@ impl SimilarVideos {
         self.similar_vectors = collected_similar_videos;
     }
 
-    #[fun_time(message = "remove_from_reference_folders", level = "debug")]
     fn remove_from_reference_folders(&mut self) {
+        let _timer = ScopeTimer::debug("remove_from_reference_folders");
         if self.common_data.use_reference_folders {
             self.similar_referenced_vectors = self
                 .common_data
@@ -456,12 +456,12 @@ impl SimilarVideos {
                 .filter_reference_folders(mem::take(&mut self.similar_vectors));
         }
     }
-    #[fun_time(message = "calculate_audio_fingerprints", level = "debug")]
     pub(crate) fn calculate_audio_fingerprints(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("calculate_audio_fingerprints");
         if self.audio_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -565,12 +565,12 @@ impl SimilarVideos {
         WorkContinueStatus::Continue
     }
 
-    #[fun_time(message = "compare_audio_fingerprints", level = "debug")]
     pub(crate) fn compare_audio_fingerprints(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("compare_audio_fingerprints");
         if self.audio_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }

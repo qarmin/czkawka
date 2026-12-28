@@ -5,8 +5,8 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use log::debug;
 use rayon::prelude::*;
 
@@ -37,12 +37,12 @@ impl ExifRemover {
         }
     }
 
-    #[fun_time(message = "find_exif_files", level = "debug")]
     pub(crate) fn find_exif_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("find_exif_files");
         let result = DirTraversalBuilder::new()
             .common_data(&self.common_data)
             .group_by(|_fe| ())
@@ -81,7 +81,6 @@ impl ExifRemover {
         }
     }
 
-    #[fun_time(message = "load_cache", level = "debug")]
     fn load_cache(
         &mut self,
         _stop_flag: &Arc<AtomicBool>,
@@ -91,6 +90,7 @@ impl ExifRemover {
         BTreeMap<String, ExifEntry>,
         BTreeMap<String, ExifEntry>,
     ) {
+        let _timer = ScopeTimer::debug("load_cache");
         let progress_handler = prepare_thread_handler_common(
             progress_sender,
             ToolStage::ExifRemover(ExifRemoverStage::LoadingCache(CacheLoadPhase::Loading)),
@@ -107,7 +107,6 @@ impl ExifRemover {
         res
     }
 
-    #[fun_time(message = "save_to_cache", level = "debug")]
     fn save_to_cache(
         &mut self,
         vec_file_entry: &[ExifEntry],
@@ -115,6 +114,7 @@ impl ExifRemover {
         _stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) {
+        let _timer = ScopeTimer::debug("save_to_cache");
         let progress_handler = prepare_thread_handler_common(
             progress_sender,
             ToolStage::ExifRemover(ExifRemoverStage::SavingCache),
@@ -132,12 +132,12 @@ impl ExifRemover {
         progress_handler.join_thread();
     }
 
-    #[fun_time(message = "check_exif_in_files", level = "debug")]
     pub(crate) fn check_exif_in_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_exif_in_files");
         if self.files_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -230,13 +230,13 @@ impl ExifRemover {
         }
     }
 
-    #[fun_time(message = "fix_files", level = "debug")]
     pub(crate) fn fix_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         _progress_sender: Option<&Sender<ProgressData>>,
-        fix_params: ExifTagsFixerParams,
+        fix_params: &ExifTagsFixerParams,
     ) {
+        let _timer = ScopeTimer::debug("fix_files");
         let warnings: Vec<_> = mem::take(&mut self.exif_files)
             .into_par_iter()
             .map(|entry| {

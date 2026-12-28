@@ -10,9 +10,9 @@ use std::{
     path::Path,
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use bincode::Options;
 pub use cleaning::{CacheCleaningStatistics, CacheProgressCleaning, clean_all_cache_files};
-use fun_time::fun_time;
 use humansize::{BINARY, format_size};
 use indexmap::IndexMap;
 use log::{debug, error};
@@ -64,7 +64,6 @@ fn publish_cache_file(cache_file: &Path) -> Result<(), String> {
     })
 }
 
-#[fun_time(message = "save_cache_to_file_generalized", level = "debug")]
 pub fn save_cache_to_file_generalized<T>(
     cache_file_name: &str,
     hashmap: &BTreeMap<String, T>,
@@ -74,6 +73,7 @@ pub fn save_cache_to_file_generalized<T>(
 where
     T: Serialize + ResultEntry + Sized + Send + Sync,
 {
+    let _timer = ScopeTimer::debug("save_cache_to_file_generalized");
     let mut text_messages = Messages::new();
     if let Some(((file_handler, cache_file), (file_handler_json, cache_file_json))) =
         open_cache_folder(cache_file_name, true, save_also_as_json, &mut text_messages.warnings)
@@ -159,7 +159,6 @@ pub(crate) fn extract_loaded_cache<T>(
     }
 }
 
-#[fun_time(message = "load_cache_from_file_generalized_by_path", level = "debug")]
 pub fn load_cache_from_file_generalized_by_path<T>(
     cache_file_name: &str,
     delete_outdated_cache: bool,
@@ -168,6 +167,7 @@ pub fn load_cache_from_file_generalized_by_path<T>(
 where
     for<'a> T: Deserialize<'a> + ResultEntry + Sized + Send + Sync + Clone,
 {
+    let _timer = ScopeTimer::debug("load_cache_from_file_generalized_by_path");
     let check_file = |file_entry: &T| {
         let file_entry_path_str = file_entry.get_path().to_string_lossy();
         let key: &str = file_entry_path_str.as_ref();
@@ -203,7 +203,6 @@ where
     (text_messages, Some(map_loaded_entries))
 }
 
-#[fun_time(message = "load_cache_from_file_generalized_by_size", level = "debug")]
 pub fn load_cache_from_file_generalized_by_size<T>(
     cache_file_name: &str,
     delete_outdated_cache: bool,
@@ -212,6 +211,7 @@ pub fn load_cache_from_file_generalized_by_size<T>(
 where
     for<'a> T: Deserialize<'a> + ResultEntry + Sized + Send + Sync + Clone,
 {
+    let _timer = ScopeTimer::debug("load_cache_from_file_generalized_by_size");
     debug!("Converting cache BtreeMap<u64, Vec<T>> into IndexMap<String, (u64, u64)>");
     let used_files: IndexMap<String, (u64, u64)> = cache_not_converted
         .iter()
@@ -264,7 +264,6 @@ where
     (text_messages, Some(map_loaded_entries))
 }
 
-#[fun_time(message = "load_cache_from_file_generalized", level = "debug")]
 fn load_cache_from_file_generalized<T, F>(
     cache_file_name: &str,
     delete_outdated_cache: bool,
@@ -274,6 +273,7 @@ where
     for<'a> T: Deserialize<'a> + ResultEntry + Sized + Send + Sync + Clone,
     F: Fn(&T) -> bool + Send + Sync,
 {
+    let _timer = ScopeTimer::debug("load_cache_from_file_generalized");
     let mut text_messages = Messages::new();
 
     if let Some(((file_handler, cache_file), (file_handler_json, cache_file_json))) =

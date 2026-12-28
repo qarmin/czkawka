@@ -4,8 +4,8 @@ use std::{
     time::Instant,
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use humansize::BINARY;
 
 use crate::{
@@ -22,12 +22,12 @@ use crate::{
 impl AllTraits for ExifRemover {}
 
 impl DeletingItems for ExifRemover {
-    #[fun_time(message = "delete_files", level = "debug")]
     fn delete_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("delete_files");
         match self.common_data.delete_method {
             DeleteMethod::Delete => {
                 let files_to_delete: Vec<ExifEntry> = self.exif_files.clone();
@@ -45,14 +45,14 @@ impl DeletingItems for ExifRemover {
 
 impl FixingItems for ExifRemover {
     type FixParams = ExifTagsFixerParams;
-    #[fun_time(message = "fix_items", level = "debug")]
     fn fix_items(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
         fix_params: Self::FixParams,
     ) {
-        self.fix_files(stop_flag, progress_sender, fix_params);
+        let _timer = ScopeTimer::debug("fix_items");
+        self.fix_files(stop_flag, progress_sender, &fix_params);
     }
 }
 
@@ -112,8 +112,8 @@ impl PrintResults for ExifRemover {
 }
 
 impl Search for ExifRemover {
-    #[fun_time(message = "find_exif_data", level = "info")]
     fn search(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) {
+        let _timer = ScopeTimer::info("find_exif_data");
         let start_time = Instant::now();
 
         let () = (|| {

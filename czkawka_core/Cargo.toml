@@ -39,7 +39,6 @@ ttf-parser = "0.25"
 quick-xml = "0.43"
 toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 yaml-rust2 = "0.13"
-usvg = { version = "0.51", default-features = false }
 bzip2-rs = "0.1"
 lzma-rs = "0.3"
 
@@ -75,14 +74,13 @@ mime_guess = "2.0"
 infer = "0.22"
 
 # Image decoding, resizing and EXIF editing (pure Rust)
-imagia = { version = "0.4.1", default-features = false, features = ["common", "raw", "resize", "metadata"] }
+imagia = { version = "0.4.1", default-features = false, features = ["common", "raw", "resize", "metadata", "svg"] }
 
 dunce = "1.0.5"
 
 os_info = { version = "3", default-features = false }
 log = "0.4.35"
 handsome_logger = "0.10"
-fun_time = { version = "0.3", features = ["log"] }
 itertools = "0.16"
 static_assertions = "1.1.0"
 

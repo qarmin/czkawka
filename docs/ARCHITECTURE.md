@@ -78,7 +78,6 @@ for progress bars. No GUI code. Results printed via the tool's `PrintResults` tr
 - `gen_android_icons.py` - Generates cedinia's Android adaptive-icon assets from an SVG logo.
 - `simplify_and_minify_svg.py` - Minifies SVG icons via Inkscape.
 - `flathub.sh` - Generates Flatpak cargo-sources metadata for the Flathub manifest.
-- `add_icon_exe/` - Cargo helper crate that embeds the `.ico` into Windows binaries at build time.
 - `docker/` - `Dockerfile` for containerized builds.
 - `nix/` - Nix flake (`flake.nix`, `packages.nix`) for Nix-based builds.
 - `install_scripts/` - `install_linux.sh`, `install_macos.sh`, `install_windows.bat` end-user

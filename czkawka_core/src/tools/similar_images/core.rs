@@ -4,8 +4,8 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use image_hasher::{FilterType, HashAlg, HasherConfig};
 use indexmap::{IndexMap, IndexSet};
 use log::{debug, error};
@@ -45,12 +45,12 @@ impl SimilarImages {
         }
     }
 
-    #[fun_time(message = "check_for_similar_images", level = "debug")]
     pub(crate) fn check_for_similar_images(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_for_similar_images");
         let result = DirTraversalBuilder::new()
             .group_by(inode)
             .stop_flag(stop_flag)
@@ -112,7 +112,6 @@ impl SimilarImages {
         }
     }
 
-    #[fun_time(message = "hash_images_load_cache", level = "debug")]
     fn hash_images_load_cache(
         &mut self,
     ) -> (
@@ -120,6 +119,7 @@ impl SimilarImages {
         BTreeMap<String, ImagesEntry>,
         BTreeMap<String, ImagesEntry>,
     ) {
+        let _timer = ScopeTimer::debug("hash_images_load_cache");
         load_and_split_cache_generalized_by_path(
             &get_similar_images_cache_file(
                 self.get_params().hash_size,
@@ -132,8 +132,8 @@ impl SimilarImages {
         )
     }
 
-    #[fun_time(message = "save_to_cache", level = "debug")]
     fn save_to_cache(&mut self, vec_file_entry: &[ImagesEntry], loaded_hash_map: BTreeMap<String, ImagesEntry>) {
+        let _timer = ScopeTimer::debug("save_to_cache");
         save_and_connect_cache_generalized_by_path(
             &get_similar_images_cache_file(
                 self.get_params().hash_size,
@@ -147,12 +147,12 @@ impl SimilarImages {
         );
     }
 
-    #[fun_time(message = "hash_images", level = "debug")]
     pub(crate) fn hash_images(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("hash_images");
         if self.images_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -284,11 +284,11 @@ impl SimilarImages {
     }
 
     // Split hashes at 2 parts, base hashes and hashes to compare, 3 argument is set of hashes with multiple images
-    #[fun_time(message = "split_hashes", level = "debug")]
     fn split_hashes(
         &mut self,
         all_hashed_images: &IndexMap<ImHash, Vec<ImagesEntry>>,
     ) -> (Vec<ImHash>, IndexSet<ImHash>) {
+        let _timer = ScopeTimer::debug("split_hashes");
         let mut hashes_with_multiple_images: IndexSet<ImHash> = all_hashed_images
             .iter()
             .filter_map(|(hash, vec_file_entry)| {
@@ -336,15 +336,14 @@ impl SimilarImages {
         (base_hashes, hashes_with_multiple_images)
     }
 
-    #[fun_time(message = "collect_hash_compare_result", level = "debug")]
     fn collect_hash_compare_result(
-        &self,
         hashes_parents: IndexMap<ImHash, u32>,
         hashes_with_multiple_images: &IndexSet<ImHash>,
         all_hashed_images: &IndexMap<ImHash, Vec<ImagesEntry>>,
         collected_similar_images: &mut IndexMap<ImHash, Vec<ImagesEntry>>,
         hashes_similarity: IndexMap<ImHash, (ImHash, u32)>,
     ) {
+        let _timer = ScopeTimer::debug("collect_hash_compare_result");
         // Collecting results to vector
         for (parent_hash, child_number) in hashes_parents {
             // If hash contains other hasher OR multiple images are available for checked hash
@@ -366,7 +365,6 @@ impl SimilarImages {
         }
     }
 
-    #[fun_time(message = "compare_hashes_with_non_zero_tolerance", level = "debug")]
     fn compare_hashes_with_non_zero_tolerance(
         &mut self,
         all_hashed_images: &IndexMap<ImHash, Vec<ImagesEntry>>,
@@ -375,6 +373,7 @@ impl SimilarImages {
         stop_flag: &Arc<AtomicBool>,
         tolerance: u32,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("compare_hashes_with_non_zero_tolerance");
         // Don't use hashes with multiple images in bktree, because they will always be master of group and cannot be find by other hashes
         let (base_hashes, hashes_with_multiple_images) = self.split_hashes(all_hashed_images);
 
@@ -438,7 +437,7 @@ impl SimilarImages {
                 return WorkContinueStatus::Stop;
             }
 
-            SimilarImages::connect_results_simplified(
+            Self::connect_results_simplified(
                 partial_results,
                 &mut hashes_parents,
                 &mut hashes_similarity,
@@ -461,7 +460,7 @@ impl SimilarImages {
             all_hashed_images,
             "post-grouping",
         );
-        self.collect_hash_compare_result(
+        Self::collect_hash_compare_result(
             hashes_parents,
             &hashes_with_multiple_images,
             all_hashed_images,
@@ -559,12 +558,12 @@ impl SimilarImages {
         }
     }
 
-    #[fun_time(message = "find_similar_hashes", level = "debug")]
     pub(crate) fn find_similar_hashes(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("find_similar_hashes");
         if self.image_hashes.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -624,8 +623,8 @@ impl SimilarImages {
         WorkContinueStatus::Continue
     }
 
-    #[fun_time(message = "exclude_items_with_same_size", level = "debug")]
     fn exclude_items_with_same_size(&mut self) {
+        let _timer = ScopeTimer::debug("exclude_items_with_same_size");
         if self.get_params().exclude_images_with_same_size {
             for vec_file_entry in mem::take(&mut self.similar_vectors) {
                 let mut bt_sizes: BTreeSet<u64> = Default::default();
@@ -642,8 +641,8 @@ impl SimilarImages {
         }
     }
 
-    #[fun_time(message = "exclude_items_with_same_resolution", level = "debug")]
     fn exclude_items_with_same_resolution(&mut self) {
+        let _timer = ScopeTimer::debug("exclude_items_with_same_resolution");
         if self.get_params().exclude_images_with_same_resolution {
             for vec_file_entry in mem::take(&mut self.similar_vectors) {
                 let mut bt_resolutions: BTreeSet<(u32, u32)> = Default::default();
@@ -713,8 +712,8 @@ impl SimilarImages {
         self.similar_vectors = merged.into_values().filter(|group| group.len() > 1).collect();
     }
 
-    #[fun_time(message = "remove_multiple_records_from_reference_folders", level = "debug")]
     fn remove_multiple_records_from_reference_folders(&mut self) {
+        let _timer = ScopeTimer::debug("remove_multiple_records_from_reference_folders");
         if self.common_data.use_reference_folders {
             self.similar_referenced_vectors = self
                 .common_data

@@ -1,4 +1,4 @@
-use fun_time::fun_time;
+use czkawka_core::common::scope_timer::ScopeTimer;
 use gtk4::{ListStore, TreeView, prelude::*};
 
 use crate::{
@@ -49,8 +49,8 @@ pub(crate) fn get_from_list_store_fnc<T>(
 }
 
 // After e.g. deleting files, header may become orphan or have one child, so should be deleted in this case
-#[fun_time(message = "clean_invalid_headers", level = "debug")]
 pub(crate) fn clean_invalid_headers(model: &ListStore, column_header: i32, column_path: i32) {
+    let _timer = ScopeTimer::debug("clean_invalid_headers");
     // Remove only child from header
     if let Some(first_iter) = model.iter_first() {
         let mut vec_tree_path_to_delete: Vec<gtk4::TreePath> = Vec::new();

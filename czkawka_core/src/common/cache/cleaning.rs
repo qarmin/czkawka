@@ -8,9 +8,9 @@ use std::{
     },
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use bincode::Options;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use log::{debug, error};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -227,11 +227,11 @@ impl CacheType {
     }
 }
 
-#[fun_time(message = "clean_all_cache_files", level = "debug")]
 pub fn clean_all_cache_files(
     stop_flag: &Arc<AtomicBool>,
     cache_progress_sender: Option<&Sender<CacheProgressCleaning>>,
 ) -> Result<CacheCleaningStatistics, String> {
+    let _timer = ScopeTimer::debug("clean_all_cache_files");
     let mut stats = CacheCleaningStatistics::default();
 
     let Some(config_cache_path) = get_config_cache_path() else {
