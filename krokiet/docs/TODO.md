@@ -6,6 +6,11 @@
 
 ## Port
 
+- Scroll bar: zelazo now keeps the node the pointer scrolls in the hover chain (`Interaction::scroller`), so the bar can widen under the pointer as in Krokiet 12.0: give `space.scroll_bar_hover` a wider value than `space.scroll_bar` and the idle color in `src/widgets/krokiet.toml`, then check `tests/scrollbar.rs`.
+- Combo box: `Style::lit_whole()` makes a combo box change its fill, not only its border, when pressed; apply it in `src/widgets/combo.rs` so `combo_fill-pressed` shows.
+- Disk Usage treemap: `ViewCx::window().scale` gives the scale factor, so the picture can be painted at the real resolution instead of 1x.
+- Text size: `ViewCx::text_width` and `ViewCx::measure` exist; use them instead of caret offsets in `left_panel::panel_width` and for eliding table cells.
+
 - Start and quit: the locked zelazo has `App::init` and `Task::quit`; the port still starts the `--scan` scan from the first `WindowResized` message and ends `--exit` with `std::process::exit(0)` after `on_close` (`src/startup.rs`, `src/lib.rs`).
 - Notifications: zelazo's `Task::notify` now has a Windows implementation; verify it and drop `notify-rust` (`src/notifications.rs`) if it is enough.
 
