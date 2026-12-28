@@ -155,14 +155,16 @@ pub fn remove_single_file<P: AsRef<Path>>(full_path: P, remove_to_trash: bool) -
 ///
 /// Note: if used on Android or iOS platforms, ensure `remove_to_trash` is false, as trash is not supported
 /// and will always return an [`Error`].
-pub fn remove_single_folder(full_path: &str, remove_to_trash: bool) -> Result<(), String> {
+pub fn remove_single_folder<P: AsRef<Path>>(full_path: P, remove_to_trash: bool) -> Result<(), String> {
+    let full_path = full_path.as_ref();
+    let shown_path = || full_path.to_string_lossy().to_string();
     if remove_to_trash {
         if let Err(e) = trash_delete(full_path) {
-            return Err(flc!("core_error_moving_to_trash", file = full_path, error = e));
+            return Err(flc!("core_error_moving_to_trash", file = shown_path(), error = e));
         }
     } else {
         if let Err(e) = fs::remove_dir_all(full_path) {
-            return Err(flc!("core_error_removing", file = full_path, error = e.to_string()));
+            return Err(flc!("core_error_removing", file = shown_path(), error = e.to_string()));
         }
     }
     Ok(())

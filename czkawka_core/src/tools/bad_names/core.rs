@@ -13,6 +13,7 @@ use crate::{
     common::{
         dir_traversal::{DirTraversalBuilder, DirTraversalResult},
         model::{ToolType, WorkContinueStatus},
+        path_utils::{path_to_text, text_to_path},
         progress_data::{ProgressData, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
         tool_data::CommonToolData,
@@ -130,7 +131,7 @@ impl BadNames {
                     return None;
                 }
 
-                let new_path = entry.path.with_file_name(&entry.new_name);
+                let new_path = entry.path.with_file_name(text_to_path(&entry.new_name).as_ref());
 
                 if new_path.exists() {
                     return Some(Some(format!(
@@ -157,9 +158,9 @@ impl BadNames {
 
 // Check file name against NameIssues and generate a new fixed name if issues are found
 pub fn check_and_generate_new_name(path: &Path, checked_issues: &NameIssues) -> Option<String> {
-    let file_name = path.file_name()?.to_string_lossy();
-    let mut stem = path.file_stem()?.to_string_lossy().to_string();
-    let mut extension = path.extension().map(|e| e.to_string_lossy().to_string());
+    let file_name = path_to_text(path.file_name()?);
+    let mut stem = path_to_text(path.file_stem()?).into_owned();
+    let mut extension = path.extension().map(|e| path_to_text(e).into_owned());
 
     if checked_issues.uppercase_extension
         && let Some(ref mut ext) = extension

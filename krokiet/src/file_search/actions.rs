@@ -144,7 +144,7 @@ fn delete_targets(targets: &[Target], remove_to_trash: bool) -> DeleteOutcome {
     };
     for target in targets {
         let result = if target.is_directory {
-            remove_single_folder(&target.path.to_string_lossy(), remove_to_trash)
+            remove_single_folder(&target.path, remove_to_trash)
         } else {
             remove_single_file(&target.path, remove_to_trash)
         };

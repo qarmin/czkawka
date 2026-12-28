@@ -1,5 +1,6 @@
 use std::path::MAIN_SEPARATOR;
 
+use czkawka_core::common::{text_for_display, text_to_path};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use super::{clipboard::set_clipboard, reset_selection};
@@ -370,7 +371,7 @@ fn connect_copy_file_name(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_row_copy_file_name(move |idx| {
         if let Some((_path, name)) = clicked_path_and_name(&a.upgrade().expect("Failed to upgrade app"), idx as usize) {
-            set_clipboard(name);
+            copy_path(&name);
         }
     });
 }
@@ -379,7 +380,7 @@ fn connect_copy_parent_folder_path(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_row_copy_parent_folder_path(move |idx| {
         if let Some((path, _name)) = clicked_path_and_name(&a.upgrade().expect("Failed to upgrade app"), idx as usize) {
-            set_clipboard(path);
+            copy_path(&path);
         }
     });
 }
@@ -388,13 +389,18 @@ fn connect_copy_full_path(app: &MainWindow) {
     let a = app.as_weak();
     app.global::<Callabler>().on_row_copy_full_path(move |idx| {
         if let Some((path, name)) = clicked_path_and_name(&a.upgrade().expect("Failed to upgrade app"), idx as usize) {
-            set_clipboard(if path.is_empty() {
+            copy_path(&if path.is_empty() {
                 name
             } else {
                 format!("{path}{MAIN_SEPARATOR}{name}")
             });
         }
     });
+}
+
+/// Other programs do not know the characters that `path_to_text` uses for broken bytes.
+fn copy_path(text: &str) {
+    set_clipboard(text_to_path(text).to_string_lossy().into_owned());
 }
 
 fn clicked_path_and_name(app: &MainWindow, idx: usize) -> Option<(String, String)> {
@@ -440,7 +446,7 @@ fn connect_rename_item(app: &MainWindow) {
             return;
         }
         let name = row.val_str.iter().nth(name_idx).map_or_default(|s| s.to_string());
-        app.invoke_show_rename_single_file_popup(idx, name.into());
+        app.invoke_show_rename_single_file_popup(idx, text_for_display(&name).as_ref().into());
     });
 }
 

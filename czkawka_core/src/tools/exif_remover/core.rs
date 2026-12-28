@@ -17,6 +17,7 @@ use crate::{
         },
         dir_traversal::{DirTraversalBuilder, DirTraversalResult},
         model::{ToolType, WorkContinueStatus},
+        path_utils::path_to_text,
         progress_data::{CacheLoadPhase, ExifRemoverStage, ProgressData, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
         tool_data::CommonToolData,
@@ -67,7 +68,7 @@ impl ExifRemover {
                             exif_tags: Vec::new(),
                             error: None,
                         };
-                        (fe.path.to_string_lossy().to_string(), exif_entry)
+                        (path_to_text(&fe.path).into_owned(), exif_entry)
                     })
                     .collect();
 
@@ -249,11 +250,7 @@ impl ExifRemover {
                     .iter()
                     .map(|item_tag| (item_tag.code, item_tag.group.clone()))
                     .collect();
-                match clean_exif_tags(
-                    &entry.path.to_string_lossy(),
-                    &exif_data_to_remove,
-                    fix_params.override_file,
-                ) {
+                match clean_exif_tags(&entry.path, &exif_data_to_remove, fix_params.override_file) {
                     Ok(_number_removed_tags) => Some(None),
                     Err(e) => Some(Some(format!(
                         "Failed to clean EXIF tags for file \"{}\": {}",
@@ -270,16 +267,20 @@ impl ExifRemover {
     }
 }
 
-pub fn clean_exif_tags(file_path: &str, tags_to_remove: &[(u16, String)], override_file: bool) -> Result<u32, String> {
+pub fn clean_exif_tags<P: AsRef<Path>>(
+    file_path: P,
+    tags_to_remove: &[(u16, String)],
+    override_file: bool,
+) -> Result<u32, String> {
+    let file_path = file_path.as_ref();
     panic::catch_unwind(|| {
-        let file_path = Path::new(file_path);
         let file_data = fs::read(file_path).map_err(|e| e.to_string())?;
         let (cleaned, removed) = exif_io::clean_tags(&file_data, tags_to_remove)?;
         write_cleaned_file(file_path, cleaned, override_file)?;
         Ok(removed)
     })
     .map_err(|e| format!("Panic occurred while reading EXIF: {e:?}"))?
-    .map_err(|e: String| format!("Failed to remove EXIF from file {file_path} - {e}"))
+    .map_err(|e: String| format!("Failed to remove EXIF from file {} - {e}", file_path.to_string_lossy()))
 }
 
 fn write_cleaned_file(file_path: &Path, data: Vec<u8>, override_file: bool) -> Result<(), String> {

@@ -35,6 +35,7 @@ pub const DEFAULT_TEMP_EXTENSIONS_STR: &str =
 
 #[derive(Clone, Serialize, Debug)]
 pub struct TemporaryFileEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub modified_date: u64,
     pub size: u64,

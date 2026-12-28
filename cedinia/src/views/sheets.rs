@@ -407,6 +407,7 @@ pub fn row_menu(app: &Cedinia, tool: Tool, index: usize) -> Element<Msg> {
     let folder = std::path::Path::new(path)
         .parent()
         .map_or("", |parent| parent.to_str().unwrap_or_default());
+    let folder = &*czkawka_core::common::text_for_display(folder);
     let mut body = Vec::new();
     let spaced = |element: Element<Msg>| {
         element.layout(LayoutStyle {

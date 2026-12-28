@@ -7,7 +7,10 @@ use std::{
 };
 
 use czkawka_core::{
-    common::image::{ImgResizeOptions, load_image_from_path, resize_image_exact},
+    common::{
+        image::{ImgResizeOptions, load_image_from_path, resize_image_exact},
+        path_utils::text_to_path,
+    },
     re_exported::{Image, ResizeFilter},
 };
 use zelazo::assets::{Rgba8Image, SharedAssets};
@@ -103,7 +106,7 @@ fn make_thumbnail(image: &Image) -> Option<Rgba8Image> {
 
 fn decode(path: &str) -> Option<(Rgba8Image, Option<Rgba8Image>)> {
     let loaded = load_image_from_path(
-        path,
+        text_to_path(path),
         Some(ImgResizeOptions {
             max_width: MAX_WIDTH,
             max_height: MAX_HEIGHT,
@@ -152,8 +155,8 @@ pub fn make_diff(left: &str, right: &str) -> Option<Preview> {
         max_width: MAX_WIDTH,
         max_height: MAX_HEIGHT,
     });
-    let first = load_image_from_path(left, options).ok()?.image;
-    let second = load_image_from_path(right, options).ok()?.image;
+    let first = load_image_from_path(text_to_path(left), options).ok()?.image;
+    let second = load_image_from_path(text_to_path(right), options).ok()?.image;
     let (width, height) = (first.width(), first.height());
     let second = if (second.width(), second.height()) == (width, height) {
         second

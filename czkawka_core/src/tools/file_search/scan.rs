@@ -8,7 +8,7 @@ use std::{
 use rayon::prelude::*;
 
 use crate::{
-    common::progress_stop_handler::check_if_stop_received,
+    common::{path_utils::path_to_text, progress_stop_handler::check_if_stop_received},
     tools::{
         disk_usage::{
             category::FileCategory,
@@ -88,7 +88,7 @@ pub(crate) fn scan(roots: &[PathBuf], context: &ScanContext, recursive: bool) ->
 }
 
 fn root_entry(root: &Path, context: &ScanContext) -> Entry {
-    let name = root.to_string_lossy();
+    let name = path_to_text(root);
     match fs::metadata(root) {
         Ok(metadata) if metadata.is_dir() => directory_entry(&name, modified_seconds(&metadata)),
         Ok(metadata) => file_entry(
@@ -113,7 +113,7 @@ fn read_directory(directory: &PendingDirectory, context: &ScanContext) -> Scanne
                 continue;
             }
             context.entries_counter.fetch_add(1, Ordering::Relaxed);
-            let name = dir_entry.file_name().to_string_lossy().into_owned();
+            let name = path_to_text(&dir_entry.file_name()).into_owned();
             entries.push(read_entry(&dir_entry, &name, path, file_type, context));
         }
     }

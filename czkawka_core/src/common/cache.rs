@@ -24,6 +24,7 @@ use crate::{
     common::{
         cache::cleaning::{should_clean_cache, update_cleaning_timestamp},
         config_cache_path::{open_cache_folder, temporary_cache_path},
+        path_utils::path_to_text,
         tool_data::CommonData,
         traits::ResultEntry,
     },
@@ -169,7 +170,7 @@ where
     for<'a> T: Deserialize<'a> + ResultEntry + Sized + Send + Sync + Clone,
 {
     let check_file = |file_entry: &T| {
-        let file_entry_path_str = file_entry.get_path().to_string_lossy();
+        let file_entry_path_str = path_to_text(file_entry.get_path());
         let key: &str = file_entry_path_str.as_ref();
         if let Some(used_file) = used_files.get(key) {
             if file_entry.get_size() != used_file.get_size() {
@@ -193,7 +194,7 @@ where
     let start_time = std::time::Instant::now();
     let map_loaded_entries: BTreeMap<String, T> = vec_loaded_entries
         .into_iter()
-        .map(|file_entry| (file_entry.get_path().to_string_lossy().into_owned(), file_entry))
+        .map(|file_entry| (path_to_text(file_entry.get_path()).into_owned(), file_entry))
         .collect();
     debug!(
         "Converted cache Vec<T>({number_of_entries} results) into BTreeMap<String, T> in {:?}",
@@ -218,7 +219,7 @@ where
         .flat_map(|(size, vec)| {
             vec.iter().map(move |file_entry| {
                 (
-                    file_entry.get_path().to_string_lossy().into_owned(),
+                    path_to_text(file_entry.get_path()).into_owned(),
                     (*size, file_entry.get_modified_date()),
                 )
             })
@@ -227,7 +228,7 @@ where
     debug!("Converted cache BtreeMap<u64, Vec<T>> into IndexMap<String, (u64, u64)>");
 
     let check_file = |file_entry: &T| {
-        let file_entry_path_str = file_entry.get_path().to_string_lossy();
+        let file_entry_path_str = path_to_text(file_entry.get_path());
         let key: &str = file_entry_path_str.as_ref();
         if let Some((size, modification_date)) = used_files.get(key) {
             if file_entry.get_size() != *size {
@@ -515,7 +516,7 @@ pub(crate) fn save_and_connect_cache_generalized_by_path<C: CommonData, K>(
         all_results.insert(name, file_entry);
     }
     for file_entry in vec_file_entry.iter().cloned() {
-        all_results.insert(file_entry.get_path().to_string_lossy().to_string(), file_entry);
+        all_results.insert(path_to_text(file_entry.get_path()).into_owned(), file_entry);
     }
 
     let messages =
@@ -737,7 +738,7 @@ mod tests {
         let mut flat_cache = BTreeMap::new();
         for entries in cache_to_save.values() {
             for entry in entries {
-                flat_cache.insert(entry.path.to_string_lossy().to_string(), entry.clone());
+                flat_cache.insert(path_to_text(&entry.path).into_owned(), entry.clone());
             }
         }
 

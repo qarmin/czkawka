@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use czkawka_core::common::path_utils::text_to_path;
 use fs_extra::dir::CopyOptions;
 use gtk4::{ResponseType, TreePath, prelude::*};
 use log::debug;
@@ -157,14 +158,16 @@ fn move_files_common(
         let path = model.get::<String>(&iter, column_path);
 
         let thing = get_full_name_from_path_name(&path, &file_name);
-        let destination_file = destination_folder.join(&file_name);
-        if Path::new(&thing).is_dir() {
-            if let Err(e) = fs_extra::dir::move_dir(&thing, &destination_file, &CopyOptions::new()) {
+        let destination_file = destination_folder.join(text_to_path(&file_name));
+        let source = text_to_path(&thing);
+        if source.is_dir() {
+            if let Err(e) = fs_extra::dir::move_dir(&source, &destination_file, &CopyOptions::new()) {
                 messages += flg!("move_folder_failed", name = thing, reason = e.to_string()).as_str();
                 messages += "\n";
                 continue 'next_result;
             }
-        } else if let Err(e) = fs_extra::file::move_file(&thing, &destination_file, &fs_extra::file::CopyOptions::new())
+        } else if let Err(e) =
+            fs_extra::file::move_file(&source, &destination_file, &fs_extra::file::CopyOptions::new())
         {
             messages += flg!("move_file_failed", name = thing, reason = e.to_string()).as_str();
             messages += "\n";

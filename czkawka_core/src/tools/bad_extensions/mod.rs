@@ -15,6 +15,7 @@ use crate::common::{model::FileEntry, tool_data::CommonToolData, traits::ResultE
 
 #[derive(Clone, Serialize, Debug)]
 pub struct BadFileEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub modified_date: u64,
     pub size: u64,

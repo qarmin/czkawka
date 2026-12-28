@@ -7,7 +7,7 @@ use std::{
 use rayon::prelude::*;
 
 use crate::{
-    common::progress_stop_handler::check_if_stop_received,
+    common::{path_utils::path_to_text, progress_stop_handler::check_if_stop_received},
     tools::disk_usage::{
         category::FileCategory,
         scan::{ScanContext, TreeSource},
@@ -25,7 +25,7 @@ impl TreeSource for PortableSource {
 }
 
 fn scan_root(root: &Path, context: &ScanContext) -> DiskNode {
-    let name = root.to_string_lossy();
+    let name = path_to_text(root);
     match fs::metadata(root) {
         Ok(metadata) if metadata.is_dir() => scan_directory(root, &name, context),
         Ok(metadata) => DiskNode::file(&*name, metadata.len(), file_category(root, metadata.len(), context)),
@@ -52,7 +52,7 @@ fn scan_directory(path: &Path, name: &str, context: &ScanContext) -> DiskNode {
             continue;
         }
         context.entries_counter.fetch_add(1, Ordering::Relaxed);
-        let entry_name = entry.file_name().to_string_lossy().into_owned();
+        let entry_name = path_to_text(&entry.file_name()).into_owned();
         if file_type.is_dir() {
             subdirectories.push((entry_path, entry_name));
         } else if file_type.is_symlink() {

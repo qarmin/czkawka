@@ -1,5 +1,5 @@
 use std::{
-    path::{MAIN_SEPARATOR, Path},
+    path::MAIN_SEPARATOR,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -8,7 +8,10 @@ use std::{
 };
 
 use crossbeam_channel::Sender;
-use czkawka_core::common::progress_data::ProgressData;
+use czkawka_core::common::{
+    path_utils::{text_for_display, text_to_path},
+    progress_data::ProgressData,
+};
 use log::{error, info, warn};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
@@ -81,7 +84,7 @@ fn connect_rename_single_file(app: &MainWindow) {
         }
         let folder = row.val_str.iter().nth(path_idx).map_or_default(|s| s.to_string());
         let old_name = row.val_str.iter().nth(name_idx).map_or_default(|s| s.to_string());
-        if new_name == old_name.as_str() {
+        if new_name == text_for_display(&old_name) {
             warn!("Single rename skipped (row {idx}): new name equals current name {old_name:?}");
             report_failure(&app, crate::flk!("rust_rename_single_same_name"));
             return;
@@ -90,19 +93,19 @@ fn connect_rename_single_file(app: &MainWindow) {
         let old_full_path = build_full_path(&folder, &old_name);
         let new_full_path = build_full_path(&folder, new_name);
 
-        if Path::new(&new_full_path).exists() {
+        if text_to_path(&new_full_path).exists() {
             warn!("Single rename rejected: target {new_full_path:?} already exists");
             report_failure(&app, crate::flk!("rust_rename_single_target_exists"));
             return;
         }
-        if let Err(e) = std::fs::rename(&old_full_path, &new_full_path) {
+        if let Err(e) = std::fs::rename(text_to_path(&old_full_path), text_to_path(&new_full_path)) {
             error!("Failed to rename {old_full_path:?} to {new_full_path:?}: {e}");
             report_failure(
                 &app,
                 crate::flk!(
                     "rust_failed_to_rename_file",
-                    old_path = old_full_path,
-                    new_path = new_full_path,
+                    old_path = text_for_display(&old_full_path).into_owned(),
+                    new_path = text_for_display(&new_full_path).into_owned(),
                     error = e.to_string()
                 ),
             );
@@ -124,7 +127,7 @@ fn connect_rename_single_file(app: &MainWindow) {
         app.global::<GuiState>().set_info_text(
             crate::flk!(
                 "rust_renamed_file",
-                old_name = old_name,
+                old_name = text_for_display(&old_name).into_owned(),
                 new_name = new_name.to_string()
             )
             .into(),
@@ -159,17 +162,18 @@ fn connect_rename_single_file(app: &MainWindow) {
         }
         let folder = row.val_str.iter().nth(path_idx).map_or_default(|s| s.to_string());
         let old_name = row.val_str.iter().nth(name_idx).map_or_default(|s| s.to_string());
-        if new_name == old_name.as_str() {
+        if new_name == text_for_display(&old_name) {
             return false;
         }
 
         let new_full_path = build_full_path(&folder, new_name);
-        Path::new(&new_full_path).exists()
+        text_to_path(&new_full_path).exists()
     });
 }
 
 fn is_valid_rename_target_name(new_name: &str) -> bool {
-    !new_name.is_empty() && !new_name.contains('/') && !new_name.contains('\\')
+    // U+FFFD in the popup stands for a broken byte, saving it would lose the original one
+    !new_name.is_empty() && !new_name.contains(['/', '\\', '\u{FFFD}'])
 }
 
 fn build_full_path(folder: &str, name: &str) -> String {
@@ -258,11 +262,11 @@ fn rename_single_file_name_item(
     let new_full_path = format!("{folder}{MAIN_SEPARATOR}{new_file_name}");
     let old_full_path = format!("{folder}{MAIN_SEPARATOR}{file_name}");
 
-    if let Err(e) = std::fs::rename(&old_full_path, &new_full_path) {
+    if let Err(e) = std::fs::rename(text_to_path(&old_full_path), text_to_path(&new_full_path)) {
         Err(crate::flk!(
             "rust_failed_to_rename_file",
-            old_path = old_full_path,
-            new_path = new_full_path,
+            old_path = text_for_display(&old_full_path).into_owned(),
+            new_path = text_for_display(&new_full_path).into_owned(),
             error = e.to_string()
         ))
     } else {
@@ -288,11 +292,11 @@ fn rename_single_extension_item(
     let new_full_path = format!("{folder}{MAIN_SEPARATOR}{file_stem}.{new_extension}");
     let old_full_path = format!("{folder}{MAIN_SEPARATOR}{file_name}");
 
-    if let Err(e) = std::fs::rename(&old_full_path, &new_full_path) {
+    if let Err(e) = std::fs::rename(text_to_path(&old_full_path), text_to_path(&new_full_path)) {
         Err(crate::flk!(
             "rust_failed_to_rename_file",
-            old_path = old_full_path,
-            new_path = new_full_path,
+            old_path = text_for_display(&old_full_path).into_owned(),
+            new_path = text_for_display(&new_full_path).into_owned(),
             error = e.to_string()
         ))
     } else {
@@ -422,6 +426,7 @@ mod tests {
         assert!(!is_valid_rename_target_name(""));
         assert!(!is_valid_rename_target_name("has/slash"));
         assert!(!is_valid_rename_target_name("has\\backslash"));
+        assert!(!is_valid_rename_target_name("still broken \u{FFFD}.txt"));
     }
 
     #[test]

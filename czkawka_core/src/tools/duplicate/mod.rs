@@ -46,6 +46,7 @@ thread_local! {
 
 #[derive(Clone, Serialize, Deserialize, Debug, Default)]
 pub struct DuplicateEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub modified_date: u64,
     pub size: u64,

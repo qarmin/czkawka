@@ -204,9 +204,9 @@ fn set_common_settings<T>(component: &mut T, custom_settings: &SettingsCustom)
 where
     T: CommonData,
 {
-    component.set_included_paths(custom_settings.included_paths.clone());
-    component.set_reference_paths(custom_settings.included_paths_referenced.clone());
-    component.set_excluded_paths(custom_settings.excluded_paths.clone());
+    component.set_included_paths(paths_from_settings(&custom_settings.included_paths));
+    component.set_reference_paths(paths_from_settings(&custom_settings.included_paths_referenced));
+    component.set_excluded_paths(paths_from_settings(&custom_settings.excluded_paths));
     component.set_recursive_search(custom_settings.recursive_search);
     component.set_minimal_file_size(custom_settings.minimum_file_size as u64 * 1024);
     component.set_maximal_file_size(custom_settings.maximum_file_size as u64 * 1024);
@@ -238,4 +238,12 @@ fn content_detection_from_index(index: i32) -> ContentDetection {
         2 => ContentDetection::AllFiles,
         _ => ContentDetection::LargeFiles,
     }
+}
+
+/// The settings keep folders in the text form of `path_to_text`, because the config file cannot hold paths with broken encoding.
+fn paths_from_settings(paths: &[std::path::PathBuf]) -> Vec<std::path::PathBuf> {
+    paths
+        .iter()
+        .map(|path| czkawka_core::common::text_to_path(&path.to_string_lossy()).into_owned())
+        .collect()
 }

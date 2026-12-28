@@ -17,4 +17,3 @@
 - CLI: a `file-search` subcommand (`--query`, `--regex`, `--category`) on top of `Filter`.
 - Filter: glob mode (`*.jpg`) next to plain text and regex.
 - Krokiet File Search: the Type column of the list is still text (it shows the category name), while the toggles above are icons; decide together with the list redesign.
-

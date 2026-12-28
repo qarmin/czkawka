@@ -20,6 +20,7 @@ use crate::{
         dir_traversal::{DirTraversalBuilder, DirTraversalResult, inode, take_1_per_inode},
         image::load_image_from_path,
         model::{ToolType, WorkContinueStatus},
+        path_utils::path_to_text,
         progress_data::{ProgressData, SimilarImagesStage, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
         tool_data::{CommonData, CommonToolData},
@@ -89,7 +90,7 @@ impl SimilarImages {
                         |(_, fes)| fes
                     })
                     .map(|fe| {
-                        let fe_str = fe.path.to_string_lossy().to_string();
+                        let fe_str = path_to_text(&fe.path).into_owned();
                         let image_entry = fe.into_images_entry();
 
                         (fe_str, image_entry)
@@ -209,7 +210,7 @@ impl SimilarImages {
     }
 
     fn collect_image_file_entry(&self, mut file_entry: ImagesEntry) -> Result<ImagesEntry, String> {
-        let img = load_image_from_path(&file_entry.path.to_string_lossy(), None)?.image;
+        let img = load_image_from_path(&file_entry.path, None)?.image;
 
         file_entry.width = img.width();
         file_entry.height = img.height();
@@ -671,7 +672,7 @@ impl SimilarImages {
 
         for group in &groups {
             for entry in group {
-                let key = entry.path.to_string_lossy().to_string();
+                let key = path_to_text(&entry.path).into_owned();
                 if let Some(id) = path_to_id.get(&key).copied() {
                     if let Some(existing_entry) = entries_by_id.get_mut(id) {
                         existing_entry.difference = existing_entry.difference.min(entry.difference);
@@ -688,7 +689,7 @@ impl SimilarImages {
         for group in groups {
             let mut ids = group
                 .iter()
-                .filter_map(|entry| path_to_id.get(entry.path.to_string_lossy().as_ref()).copied())
+                .filter_map(|entry| path_to_id.get(path_to_text(&entry.path).as_ref()).copied())
                 .collect::<Vec<_>>();
             ids.sort_unstable();
             ids.dedup();
@@ -746,7 +747,7 @@ impl SimilarImages {
 
             let mut group_paths: IndexSet<String> = Default::default();
             for entry in vec_file_entry {
-                let path_str = entry.path.to_string_lossy().to_string();
+                let path_str = path_to_text(&entry.path).into_owned();
 
                 if path_str.is_empty() {
                     error!("Found Invalid entries - entry with empty path in group");
@@ -948,7 +949,7 @@ fn check_for_duplicated_things(
             hashmap_hashes.insert((*hash).clone());
 
             for i in &all_hashed_images[hash] {
-                let name = i.path.to_string_lossy().to_string();
+                let name = path_to_text(&i.path).into_owned();
                 if hashmap_names.contains(&name) {
                     error!("[{phase}] file path appears in more than one parent group: {name:?}");
                     found_broken_thing = true;
@@ -968,7 +969,7 @@ fn check_for_duplicated_things(
         hashmap_hashes.insert((*hash).clone());
 
         for i in &all_hashed_images[hash] {
-            let name = i.path.to_string_lossy().to_string();
+            let name = path_to_text(&i.path).into_owned();
             if hashmap_names.contains(&name) {
                 error!("[{phase}] file path appears under both a parent group and the similarity map: {name:?}");
                 found_broken_thing = true;
@@ -1184,7 +1185,7 @@ mod tests {
                     .get_similar_images()
                     .iter()
                     .map(|g| {
-                        let mut v: Vec<String> = g.iter().map(|e| e.path.to_string_lossy().into_owned()).collect();
+                        let mut v: Vec<String> = g.iter().map(|e| path_to_text(&e.path).into_owned()).collect();
                         v.sort();
                         v
                     })
@@ -1295,7 +1296,7 @@ mod tests {
 
         let mut paths = similar_images.similar_vectors[0]
             .iter()
-            .map(|entry| entry.path.to_string_lossy().to_string())
+            .map(|entry| path_to_text(&entry.path).into_owned())
             .collect::<Vec<_>>();
         paths.sort();
         assert_eq!(paths, vec!["abc.txt", "bcd.txt", "cde.txt"]);
@@ -1505,7 +1506,7 @@ mod tests {
             assert_eq!(res.len(), 1);
             let mut path = res[0]
                 .iter()
-                .map(|e| e.path.to_string_lossy().to_string())
+                .map(|e| path_to_text(&e.path).into_owned())
                 .collect::<Vec<_>>();
             path.sort();
             if res[0].len() == 3 {

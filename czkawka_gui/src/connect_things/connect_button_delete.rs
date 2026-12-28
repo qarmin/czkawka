@@ -1,4 +1,4 @@
-use czkawka_core::common::{remove_folder_if_contains_only_empty_folders, remove_single_file};
+use czkawka_core::common::{remove_folder_if_contains_only_empty_folders, remove_single_file, text_to_path};
 use gtk4::{Align, CheckButton, Dialog, Orientation, ResponseType, TextView, prelude::*};
 use log::debug;
 use rayon::prelude::*;
@@ -322,9 +322,9 @@ pub(crate) fn common_file_remove(
         .into_par_iter()
         .map(|(idx, path)| {
             if file_remove {
-                remove_single_file(&path, use_trash)?;
+                remove_single_file(text_to_path(&path), use_trash)?;
             } else {
-                remove_folder_if_contains_only_empty_folders(&path, use_trash)?;
+                remove_folder_if_contains_only_empty_folders(text_to_path(&path), use_trash)?;
             }
             Ok(idx)
         })

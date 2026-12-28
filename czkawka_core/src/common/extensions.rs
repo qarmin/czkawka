@@ -93,9 +93,7 @@ impl Extensions {
         }
 
         // Using entry_data.path().extension() is a lot of slower, even 5 times
-        let Some(file_name_str) = file_name.to_str() else {
-            return false;
-        };
+        let file_name_str = file_name.to_string_lossy();
         let Some(extension_idx) = file_name_str.rfind('.') else {
             // A file without extension cannot match an allow list, but it is not excluded either
             return self.allowed_extensions_hashset.is_empty();

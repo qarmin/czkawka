@@ -1,5 +1,6 @@
 //! The right click menu of a Disk Usage item: open it, open its parent, copy its path, move it to the trash.
 
+use czkawka_core::common::path_utils::path_to_text;
 use krokiet_zelazo_widgets::menu::{self, item};
 use zelazo::app::{Element, Task};
 
@@ -124,10 +125,10 @@ impl crate::Krokiet {
             return Task::none();
         };
         match action {
-            DiskAction::OpenItem => self.open_path(&full.to_string_lossy()),
+            DiskAction::OpenItem => self.open_path(&path_to_text(&full)),
             DiskAction::OpenParent => {
                 if let Some(parent) = self.disk.parent_disk_path(&path) {
-                    self.open_path(&parent.to_string_lossy());
+                    self.open_path(&path_to_text(&parent));
                 }
             }
             DiskAction::CopyPath => return Task::copy_to_clipboard(full.to_string_lossy().into_owned()),

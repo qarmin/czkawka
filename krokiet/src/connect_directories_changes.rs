@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use czkawka_core::common::path_utils::path_to_text;
 use rfd::FileDialog;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
@@ -93,10 +94,7 @@ fn connect_add_directories(app: &MainWindow) {
             hide_file_dialog_overlay(&weak);
 
             if let Some(folders) = folders {
-                let folders = folders
-                    .iter()
-                    .map(|x| x.to_string_lossy().to_string())
-                    .collect::<Vec<_>>();
+                let folders = folders.iter().map(|x| path_to_text(x).into_owned()).collect::<Vec<_>>();
                 weak.upgrade_in_event_loop(move |app| {
                     let settings = app.global::<Settings>();
                     if included_paths {
@@ -126,10 +124,7 @@ fn connect_add_files(app: &MainWindow) {
             hide_file_dialog_overlay(&weak);
 
             if let Some(files) = files {
-                let files = files
-                    .iter()
-                    .map(|x| x.to_string_lossy().to_string())
-                    .collect::<Vec<_>>();
+                let files = files.iter().map(|x| path_to_text(x).into_owned()).collect::<Vec<_>>();
                 weak.upgrade_in_event_loop(move |app| {
                     let settings = app.global::<Settings>();
                     if included_paths {

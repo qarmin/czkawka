@@ -10,6 +10,7 @@ use std::{
 use czkawka_core::common::{
     config_cache_path::get_config_cache_path,
     image::{ImgResizeOptions, LoadedImage, decode_png_as_rgba, encode_rgba_as_png, load_image_from_path},
+    path_utils::text_to_path,
 };
 use xxhash_rust::xxh3::Xxh3;
 
@@ -34,7 +35,7 @@ fn key(path: &str, modified_secs: u64, size: u64) -> String {
 }
 
 fn file_key(path: &str) -> String {
-    let (modified, size) = fs::metadata(path).map_or((0, 0), |meta| {
+    let (modified, size) = fs::metadata(text_to_path(path)).map_or((0, 0), |meta| {
         let secs = meta
             .modified()
             .ok()
@@ -63,7 +64,7 @@ pub fn load(path: &str) -> Option<Pixels> {
         original_width,
         original_height,
     } = load_image_from_path(
-        path,
+        text_to_path(path),
         Some(ImgResizeOptions {
             max_width: SIDE,
             max_height: SIDE,

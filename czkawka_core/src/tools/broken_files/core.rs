@@ -31,6 +31,7 @@ use crate::{
         image_extensions::BROKEN_IMAGE_FILES_EXTENSIONS,
         model::{ToolType, WorkContinueStatus},
         normalize_error_string,
+        path_utils::path_to_text,
         process_utils::run_command_interruptible,
         progress_data::{ProgressData, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
@@ -78,7 +79,7 @@ impl BrokenFiles {
                     .flatten()
                     .map(|fe| {
                         let broken_entry = fe.into_broken_entry();
-                        (broken_entry.path.to_string_lossy().to_string(), broken_entry)
+                        (path_to_text(&broken_entry.path).into_owned(), broken_entry)
                     })
                     .collect();
                 self.common_data.text_messages.warnings.extend(warnings);
@@ -91,7 +92,7 @@ impl BrokenFiles {
     }
 
     fn check_broken_image(mut file_entry: BrokenEntry) -> BrokenEntry {
-        let error = check_image_decodes_strictly(&file_entry.path.to_string_lossy())
+        let error = check_image_decodes_strictly(&file_entry.path)
             .err()
             .map(|e| normalize_error_string(&e));
         file_entry.errors.insert(CheckedTypesSingle::Image, error);
@@ -671,7 +672,7 @@ fn check_extension_availability(full_name: &Path) -> Option<TypeOfFile> {
     };
 
     // Faster manual conversion than using Path::extension()
-    let file_name_str = file_name.to_str()?;
+    let file_name_str = file_name.to_string_lossy();
     let extension_idx = file_name_str.rfind('.')?;
     let extension_str = &file_name_str[extension_idx + 1..];
 

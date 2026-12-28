@@ -103,7 +103,7 @@ pub fn cell(table: &EntryTable, index: u32, column: usize) -> String {
     match column {
         Column::Size => cells::size(entry.size),
         Column::FileName => entry.name.to_string(),
-        Column::Path => table.parent_path(index).to_string_lossy().into_owned(),
+        Column::Path => czkawka_core::common::path_to_text(&table.parent_path(index)).into_owned(),
         Column::ModificationDate => cells::date_minutes(entry.modified),
         Column::Category => entry.category.name().to_owned(),
         _ => String::new(),

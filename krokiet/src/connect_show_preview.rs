@@ -5,7 +5,10 @@ use std::{
 };
 
 use czkawka_core::{
-    common::image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path},
+    common::{
+        image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path},
+        path_utils::text_to_path,
+    },
     helpers::debug_timer::Timer,
     re_exported::Image,
 };
@@ -50,7 +53,7 @@ pub(crate) fn connect_show_preview(app: &MainWindow, shared_models: Arc<Mutex<Sh
         }
 
         // Video Thumbnails files can be empty if generation failed or thumbnails are disabled
-        if metadata(&image_path).is_ok_and(|m| m.len() == 0) {
+        if metadata(text_to_path(&image_path)).is_ok_and(|m| m.len() == 0) {
             set_preview_visible(&gui_state, None);
             return;
         }
@@ -60,7 +63,7 @@ pub(crate) fn connect_show_preview(app: &MainWindow, shared_models: Arc<Mutex<Sh
             return;
         }
 
-        let path = Path::new(image_path.as_str());
+        let path = text_to_path(&image_path);
 
         let images_in_thumbnails_line = if active_tab == ActiveTab::VideoOptimizer {
             shared_models
@@ -75,7 +78,7 @@ pub(crate) fn connect_show_preview(app: &MainWindow, shared_models: Arc<Mutex<Sh
             1
         };
 
-        if let Some((mut timer, img)) = load_image(path) {
+        if let Some((mut timer, img)) = load_image(&path) {
             let (width, height) = (img.width(), img.height());
             let mut rgba = img.into_rgba8();
 
@@ -137,7 +140,7 @@ fn load_image(image_path: &Path) -> Option<(Timer, Image)> {
     let mut debug_timer = Timer::new("Loading and converting image in slint");
 
     let img = match load_image_from_path(
-        &image_path.to_string_lossy(),
+        image_path,
         Some(ImgResizeOptions {
             max_width: 1024,
             max_height: 1024,

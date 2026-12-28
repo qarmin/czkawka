@@ -52,6 +52,7 @@ pub enum CheckingMethod {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct FileEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub size: u64,
     pub modified_date: u64,

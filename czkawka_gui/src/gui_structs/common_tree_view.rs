@@ -667,7 +667,7 @@ pub(crate) fn show_preview(
             }
 
             let image = match load_image_from_path(
-                &file_name,
+                czkawka_core::common::text_to_path(&file_name),
                 Some(ImgResizeOptions {
                     max_width: 1024,
                     max_height: 1024,

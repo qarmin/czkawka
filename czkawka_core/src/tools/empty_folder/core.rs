@@ -16,6 +16,7 @@ use crate::{
         directories::Directories,
         items::ExcludedItems,
         model::{ToolType, WorkContinueStatus},
+        path_utils::path_to_text,
         progress_data::{ProgressData, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
         tool_data::CommonToolData,
@@ -99,7 +100,7 @@ impl EmptyFolder {
                     let mut non_empty_folder = None;
                     let mut folder_entries_list = Vec::new();
 
-                    let current_folder_as_string = current_folder.to_string_lossy().to_string();
+                    let current_folder_as_string = path_to_text(&current_folder).into_owned();
 
                     let Some(read_dir) = common_read_dir(&current_folder, &mut warnings) else {
                         return (
@@ -165,11 +166,11 @@ impl EmptyFolder {
             start_folder_entries.len() + new_folder_entries_list.iter().map(Vec::len).sum::<usize>(),
         );
         for fe in start_folder_entries {
-            folder_entries.insert(fe.path.to_string_lossy().to_string(), fe);
+            folder_entries.insert(path_to_text(&fe.path).into_owned(), fe);
         }
         for fe_list in new_folder_entries_list {
             for fe in fe_list {
-                folder_entries.insert(fe.path.to_string_lossy().to_string(), fe);
+                folder_entries.insert(path_to_text(&fe.path).into_owned(), fe);
             }
         }
 

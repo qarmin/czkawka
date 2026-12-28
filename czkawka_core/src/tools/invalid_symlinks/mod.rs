@@ -50,12 +50,14 @@ impl Display for ErrorType {
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct SymlinkInfo {
+    #[serde(with = "crate::common::serde_path_text")]
     pub destination_path: PathBuf,
     pub type_of_error: ErrorType,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SymlinksFileEntry {
+    #[serde(with = "crate::common::serde_path_text")]
     pub path: PathBuf,
     pub size: u64,
     pub modified_date: u64,

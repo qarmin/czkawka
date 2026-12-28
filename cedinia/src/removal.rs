@@ -1,11 +1,11 @@
 //! Removing and repairing the checked rows.
 
-use std::{
-    path::Path,
-    sync::atomic::{AtomicBool, Ordering},
-};
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use czkawka_core::tools::exif_remover::core::{clean_exif_tags, extract_exif_tags_public};
+use czkawka_core::{
+    common::path_utils::{text_for_display, text_to_path},
+    tools::exif_remover::core::{clean_exif_tags, extract_exif_tags_public},
+};
 
 use crate::data::{Fix, Row};
 
@@ -30,7 +30,7 @@ pub fn remove(paths: &[String], stop: &AtomicBool, progress: Progress) -> Remove
             Ok(()) => removed.done.push(path.clone()),
             Err(error) => {
                 log::warn!("remove {path}: {error}");
-                removed.errors.push(format!("{path}\n  {error}"));
+                removed.errors.push(format!("{}\n  {error}", text_for_display(path)));
             }
         }
         progress(index + 1, paths.len());
@@ -40,11 +40,12 @@ pub fn remove(paths: &[String], stop: &AtomicBool, progress: Progress) -> Remove
 
 #[cfg(not(target_os = "android"))]
 fn remove_one(path: &str) -> Result<(), String> {
-    trash::delete(path).map_err(|error| error.to_string())
+    trash::delete(text_to_path(path)).map_err(|error| error.to_string())
 }
 
 #[cfg(target_os = "android")]
 fn remove_one(path: &str) -> Result<(), String> {
+    let path = &text_to_path(path);
     let is_folder = std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir());
     let result = if is_folder {
         std::fs::remove_dir_all(path)
@@ -67,7 +68,7 @@ pub fn fix(kind: Fix, rows: &[Row], stop: &AtomicBool, progress: Progress) -> Re
         }
         match fix_one(kind, row) {
             Ok(()) => fixed.done.push(row.path.clone()),
-            Err(error) => fixed.errors.push(format!("{}\n  {error}", row.path)),
+            Err(error) => fixed.errors.push(format!("{}\n  {error}", text_for_display(&row.path))),
         }
         progress(index + 1, rows.len());
     }
@@ -75,17 +76,23 @@ pub fn fix(kind: Fix, rows: &[Row], stop: &AtomicBool, progress: Progress) -> Re
 }
 
 fn fix_one(kind: Fix, row: &Row) -> Result<(), String> {
-    let path = Path::new(&row.path);
+    let path = &text_to_path(&row.path);
     match kind {
         Fix::Extension => {
             let stem = path.file_stem().ok_or("the file has no name")?;
-            let target = path.with_file_name(format!("{}.{}", stem.to_string_lossy(), row.fix));
+            let target = path.with_file_name({
+                let mut name = stem.to_os_string();
+                name.push(".");
+                name.push(&row.fix);
+                name
+            });
             std::fs::rename(path, target).map_err(|error| error.to_string())
         }
-        Fix::Name => std::fs::rename(path, path.with_file_name(&row.fix)).map_err(|error| error.to_string()),
+        Fix::Name => std::fs::rename(path, path.with_file_name(text_to_path(&row.fix).as_ref()))
+            .map_err(|error| error.to_string()),
         Fix::ExifTags => {
             let tags = extract_exif_tags_public(path)?;
-            clean_exif_tags(&row.path, &tags, true).map(|_| ())
+            clean_exif_tags(path, &tags, true).map(|_| ())
         }
     }
 }
@@ -107,5 +114,30 @@ mod tests {
         let stopped = remove(&paths, &AtomicBool::new(true), &report);
         assert_eq!(stopped, Removed::default());
         assert_eq!(seen.lock().unwrap().len(), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_with_a_broken_name_is_renamed_and_repaired() {
+        use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+
+        use czkawka_core::common::path_to_text;
+
+        let folder = std::env::temp_dir().join(format!("cedinia_broken_name_{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = |name: &[u8]| folder.join(OsStr::from_bytes(name));
+        std::fs::write(path(b"p\xF8iloha.JPG"), "x").unwrap();
+        let text = path_to_text(&path(b"p\xF8iloha.JPG")).into_owned();
+        let mut row = Row::file(text, String::new(), String::new());
+        row.fix = "png".to_owned();
+        let fixed = fix(Fix::Extension, &[row], &AtomicBool::new(false), &|_, _| {});
+        assert_eq!(fixed.errors, Vec::<String>::new());
+        assert!(path(b"p\xF8iloha.png").exists());
+
+        let text = path_to_text(&path(b"p\xF8iloha.png")).into_owned();
+        let renamed = crate::rename::renamed_path(&text, "příloha.png").unwrap();
+        assert_eq!(text_to_path(&renamed), path("příloha.png".as_bytes()));
+        crate::rename::renamed_path(&text, "p\u{FFFD}iloha 2.png").unwrap_err();
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

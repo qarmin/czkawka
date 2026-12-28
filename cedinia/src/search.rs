@@ -10,7 +10,12 @@ use std::{
 };
 
 use czkawka_core::{
-    common::{progress_data::ProgressData, tool_data::CommonData, traits::Search as _},
+    common::{
+        path_utils::{path_to_text, text_for_display},
+        progress_data::ProgressData,
+        tool_data::CommonData,
+        traits::Search as _,
+    },
     tools::{
         disk_usage::category::{CATEGORY_COUNT, FileCategory},
         file_search::{
@@ -161,10 +166,10 @@ impl SearchJob {
             .iter()
             .filter_map(|&index| {
                 let entry = table.get(index)?;
-                let directory = table.parent_path(index).to_string_lossy().into_owned();
+                let directory = text_for_display(&path_to_text(&table.parent_path(index))).into_owned();
                 let mut row = Row::file(
-                    table.path(index).to_string_lossy().into_owned(),
-                    entry.name.to_string(),
+                    path_to_text(&table.path(index)).into_owned(),
+                    text_for_display(&entry.name).into_owned(),
                     directory,
                 )
                 .with_size(entry.size)
@@ -305,14 +310,14 @@ impl FileSearchData {
         let indices: Vec<u32> = table
             .iter()
             .map(|(index, _)| index)
-            .filter(|&index| selected.contains(table.path(index).to_string_lossy().as_ref()))
+            .filter(|&index| selected.contains(path_to_text(&table.path(index)).as_ref()))
             .collect();
         let plan = table.removal_plan(&indices);
         RemovalSummary {
             top_level: plan
                 .top_level
                 .iter()
-                .map(|&index| table.path(index).to_string_lossy().into_owned())
+                .map(|&index| path_to_text(&table.path(index)).into_owned())
                 .collect(),
             files: plan.files,
             directories: plan.directories,
@@ -328,7 +333,7 @@ impl FileSearchData {
             table
                 .iter()
                 .map(|(index, _)| index)
-                .filter(|&index| gone.contains(table.path(index).to_string_lossy().as_ref()))
+                .filter(|&index| gone.contains(path_to_text(&table.path(index)).as_ref()))
                 .collect()
         };
         self.write().remove(&doomed);

@@ -1147,3 +1147,42 @@ fn copying_a_folder_keeps_its_links_as_links() {
     assert_eq!(fs::read_link(copy.join("broken")).unwrap(), Path::new("missing_target"));
     assert_eq!(fs::read_link(copy.join("loop")).unwrap(), folder);
 }
+
+/// Names that are not valid UTF-8 are drawn with U+FFFD, but renaming, linking and deleting reach the real file.
+#[cfg(unix)]
+#[test]
+fn files_with_broken_names_are_renamed_linked_and_deleted() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+
+    use czkawka_core::common::path_to_text;
+    use krokiet_zelazo::{
+        Msg,
+        backend::files::{Removal, Rework, link, remove},
+        popups::ContextAction,
+    };
+    let root = directory("broken_names");
+    let path = |name: &[u8]| root.join(OsStr::from_bytes(name));
+    fs::write(path(b"p\xF8\xEDloha.txt"), b"").unwrap();
+    let mut h = harness(app_over(&root, Tool::EmptyFiles), (1100, 760));
+    h.click("scan").unwrap();
+    assert!(h.wait_until(Duration::from_secs(30), |app| app.scanning().is_none()));
+    assert_eq!(h.app().rows().len(), 1);
+    h.send(Msg::Context(0, ContextAction::Rename));
+    assert_eq!(h.app().manual_draft, "p\u{FFFD}\u{FFFD}loha.txt");
+    h.send(Msg::ManualDraft("příloha.txt".to_owned()));
+    h.send(Msg::Confirm);
+    assert!(path("příloha.txt".as_bytes()).exists() && !path(b"p\xF8\xEDloha.txt").exists());
+
+    let (original, derived) = (path(b"a\xE8"), path(b"a\xE9"));
+    fs::write(&original, b"same").unwrap();
+    fs::write(&derived, b"same").unwrap();
+    let texts = [&original, &derived].map(|path| path_to_text(path).into_owned());
+    let pair = vec![(texts[0].clone(), texts[1].clone())];
+    let linked = link(pair, &Rework::Hardlink, &ActionRun::new(1));
+    assert!(linked.errors.is_empty(), "{:?}", linked.errors);
+    assert_eq!(fs::read_dir(&root).unwrap().count(), 3);
+
+    let removed = remove(vec![texts[1].clone()], Removal::Permanent, &ActionRun::new(1));
+    assert!(removed.errors.is_empty(), "{:?}", removed.errors);
+    assert!(original.exists() && !derived.exists());
+}

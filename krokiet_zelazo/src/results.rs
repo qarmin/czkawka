@@ -2,6 +2,7 @@
 
 use std::{borrow::Cow, collections::HashMap};
 
+use czkawka_core::common::path_utils::{text_for_display, text_to_path};
 use krokiet_zelazo_widgets::{
     navigation::KeyOutcome,
     table::{self, CHECK, Table, TableMsgs, TableRow},
@@ -42,7 +43,11 @@ impl TableRow for Row {
     }
 
     fn value(&self, column: usize) -> Cow<'_, str> {
-        Self::value(self, column)
+        // Only what is drawn: the logic uses the texts of the row, which lead back to the real path
+        match Self::value(self, column) {
+            Cow::Borrowed(text) => text_for_display(text),
+            Cow::Owned(text) => Cow::Owned(text_for_display(&text).into_owned()),
+        }
     }
 }
 
@@ -314,7 +319,7 @@ impl Krokiet {
     pub(crate) fn open_path(&mut self, path: &str) {
         if self.source == crate::DataSource::Mock {
             self.messages.push(format!("Open {path}: not available in the mock"));
-        } else if let Err(error) = crate::backend::files::open(std::path::Path::new(path)) {
+        } else if let Err(error) = crate::backend::files::open(&text_to_path(path)) {
             self.messages.push(error);
         }
     }
