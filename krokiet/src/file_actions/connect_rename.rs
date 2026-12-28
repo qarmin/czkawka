@@ -8,7 +8,7 @@ use std::{
 };
 
 use crossbeam_channel::Sender;
-use czkawka_core::common::progress_data::ProgressData;
+use czkawka_core::common::{fs_ops::rename_without_overwriting, progress_data::ProgressData};
 use log::{error, info, warn};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
@@ -95,7 +95,7 @@ fn connect_rename_single_file(app: &MainWindow) {
             report_failure(&app, crate::flk!("rust_rename_single_target_exists"));
             return;
         }
-        if let Err(e) = std::fs::rename(&old_full_path, &new_full_path) {
+        if let Err(e) = rename_without_overwriting(&old_full_path, &new_full_path) {
             error!("Failed to rename {old_full_path:?} to {new_full_path:?}: {e}");
             report_failure(
                 &app,
@@ -258,7 +258,7 @@ fn rename_single_file_name_item(
     let new_full_path = format!("{folder}{MAIN_SEPARATOR}{new_file_name}");
     let old_full_path = format!("{folder}{MAIN_SEPARATOR}{file_name}");
 
-    if let Err(e) = std::fs::rename(&old_full_path, &new_full_path) {
+    if let Err(e) = rename_without_overwriting(&old_full_path, &new_full_path) {
         Err(crate::flk!(
             "rust_failed_to_rename_file",
             old_path = old_full_path,
@@ -288,7 +288,7 @@ fn rename_single_extension_item(
     let new_full_path = format!("{folder}{MAIN_SEPARATOR}{file_stem}.{new_extension}");
     let old_full_path = format!("{folder}{MAIN_SEPARATOR}{file_name}");
 
-    if let Err(e) = std::fs::rename(&old_full_path, &new_full_path) {
+    if let Err(e) = rename_without_overwriting(&old_full_path, &new_full_path) {
         Err(crate::flk!(
             "rust_failed_to_rename_file",
             old_path = old_full_path,

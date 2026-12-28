@@ -1,4 +1,9 @@
-use std::{fs, io, io::Error, path::Path};
+use std::{
+    fs, io,
+    io::{Error, ErrorKind},
+    path::Path,
+    sync::{Mutex, PoisonError},
+};
 
 use crate::flc;
 
@@ -168,6 +173,33 @@ pub fn remove_single_folder(full_path: &str, remove_to_trash: bool) -> Result<()
     Ok(())
 }
 
+static RENAME_LOCK: Mutex<()> = Mutex::new(());
+
+/// Renames a file or a folder, but fails with [`ErrorKind::AlreadyExists`] when `dst` exists, while `fs::rename` silently
+/// replaces it on Unix. Calls are serialized, so files renamed in parallel to the same name cannot replace each other either.
+///
+/// Changing only the case of a name works also on case-insensitive file systems.
+pub fn rename_without_overwriting<P: AsRef<Path>, Q: AsRef<Path>>(src: P, dst: Q) -> io::Result<()> {
+    let (src, dst) = (src.as_ref(), dst.as_ref());
+    let _guard = RENAME_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    // Not `exists`, which follows links and so does not see a broken one
+    if fs::symlink_metadata(dst).is_ok() && !is_same_entry_in_other_case(src, dst) {
+        return Err(Error::new(ErrorKind::AlreadyExists, "target file already exists"));
+    }
+    fs::rename(src, dst)
+}
+
+/// On a case-insensitive file system `dst` "exists" when it is `src` itself, but the folder has no entry spelled like that.
+fn is_same_entry_in_other_case(src: &Path, dst: &Path) -> bool {
+    let (Some(src_name), Some(dst_name), Some(folder)) = (src.file_name(), dst.file_name(), dst.parent()) else {
+        return false;
+    };
+    src.parent() == Some(folder)
+        && src_name.to_string_lossy().to_lowercase() == dst_name.to_string_lossy().to_lowercase()
+        && fs::read_dir(folder)
+            .is_ok_and(|mut entries| !entries.any(|entry| entry.is_ok_and(|entry| entry.file_name() == dst_name)))
+}
+
 // Function to create hardlink, when destination exists
 // This is always true in this app, because creating hardlink, to newly created file is pointless
 pub fn make_hard_link<P: AsRef<Path>, Q: AsRef<Path>>(src: P, dst: Q) -> io::Result<()> {
@@ -283,9 +315,72 @@ pub fn debug_save_file(path: &str, data: &str) {
 
 #[cfg(test)]
 mod tests {
-    use std::io::ErrorKind;
+    use rayon::prelude::*;
 
     use super::*;
+
+    #[test]
+    fn rename_never_replaces_an_existing_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let (old, new) = (dir.path().join("old"), dir.path().join("new"));
+        fs::write(&old, "old").unwrap();
+        fs::write(&new, "new").unwrap();
+        assert_eq!(
+            rename_without_overwriting(&old, &new).unwrap_err().kind(),
+            ErrorKind::AlreadyExists
+        );
+        assert_eq!(fs::read_to_string(&old).unwrap(), "old");
+        assert_eq!(fs::read_to_string(&new).unwrap(), "new");
+
+        fs::remove_file(&new).unwrap();
+        rename_without_overwriting(&old, &new).unwrap();
+        assert_eq!(fs::read_to_string(&new).unwrap(), "old");
+    }
+
+    #[test]
+    fn rename_changes_the_case_of_a_name_but_not_over_another_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let (upper, lower) = (dir.path().join("photo.JPG"), dir.path().join("photo.jpg"));
+        fs::write(&upper, "a").unwrap();
+        rename_without_overwriting(&upper, &lower).unwrap();
+        let names: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(names, ["photo.jpg"]);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn rename_keeps_other_case_broken_link_and_hard_link() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = |name: &str| dir.path().join(name);
+        fs::write(path("photo.JPG"), "a").unwrap();
+        fs::write(path("photo.jpg"), "b").unwrap();
+        std::os::unix::fs::symlink("nowhere", path("link")).unwrap();
+        fs::hard_link(path("photo.JPG"), path("PHOTO.JPG")).unwrap();
+        for target in ["photo.jpg", "link", "PHOTO.JPG"] {
+            let error = rename_without_overwriting(path("photo.JPG"), path(target)).unwrap_err();
+            assert_eq!(error.kind(), ErrorKind::AlreadyExists, "{target}");
+        }
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 4);
+    }
+
+    #[test]
+    fn only_one_of_files_renamed_in_parallel_to_the_same_name_wins() {
+        let dir = tempfile::tempdir().unwrap();
+        let sources: Vec<_> = (0..16).map(|i| dir.path().join(format!("file {i}"))).collect();
+        for source in &sources {
+            fs::write(source, "x").unwrap();
+        }
+        let target = dir.path().join("target");
+        let renamed = sources
+            .par_iter()
+            .filter(|source| rename_without_overwriting(source, &target).is_ok())
+            .count();
+        assert_eq!(renamed, 1);
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), sources.len());
+    }
 
     #[test]
     fn describe_hardlink_error_explains_unsupported_filesystem() {
