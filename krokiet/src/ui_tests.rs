@@ -6,6 +6,8 @@ use slint::{
 
 use crate::{MainWindow, Settings, SingleMainListModel, test_common::get_main_list_model};
 
+mod external_programs;
+
 const WINDOW_SIZE: PhysicalSize = PhysicalSize::new(1400, 850);
 const SORT_AREA_ID: &str = "TableHeader::sort-area";
 const HANDLE_ID: &str = "TableHeader::resize-handle";
@@ -264,6 +266,7 @@ fn table_view_scenarios() {
         middle_click_locks_column_width_in_fill_mode(&app).await;
         fixed_mode_drag_follows_the_mouse(&app);
         wide_columns_can_be_scrolled_and_narrowed(&app);
+        external_programs::all_scenarios().await;
         slint::quit_event_loop().unwrap();
     })
     .unwrap();

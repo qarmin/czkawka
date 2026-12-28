@@ -2,7 +2,7 @@ use std::{
     collections::HashMap,
     hash::{Hash, Hasher},
     mem,
-    sync::{LazyLock, RwLock, RwLockWriteGuard},
+    sync::{LazyLock, RwLock, RwLockReadGuard, RwLockWriteGuard},
 };
 
 use czkawka_core::TOOLS_NUMBER;
@@ -11,6 +11,7 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use crate::{
     ActiveTab, Callabler, GuiState, MainWindow, RowSelectItemsWithShiftRequest, SingleMainListModel,
+    connect_external_programs::{refresh_available_state, set_available_state},
     connect_row_selection::checker::change_number_of_enabled_items,
 };
 
@@ -29,13 +30,28 @@ pub(crate) struct SelectionData {
 pub(crate) static TOOLS_SELECTION: LazyLock<RwLock<HashMap<ActiveTab, SelectionData>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
 
-// pub(crate) fn get_selection_data(active_tab: ActiveTab) -> SelectionData {
-//     let lock = TOOLS_SELECTION.read().expect("Selection data is not initialized or is poisoned");
-//     let keys = lock.keys().cloned().collect::<Vec<_>>();
-//     lock.get(&active_tab)
-//         .unwrap_or_else(|| panic!("Failed to get selection data for tab {active_tab:?} - {keys:?}"))
-//         .clone()
-// }
+// Tabs without their own selection data(e.g. file search) have no highlighted rows here
+pub(crate) fn get_number_of_highlighted_rows(active_tab: ActiveTab) -> usize {
+    get_read_selection_lock()
+        .get(&active_tab)
+        .map_or(0, |selection| selection.number_of_selected_rows)
+}
+
+// Indexes are sorted
+pub(crate) fn get_highlighted_rows(active_tab: ActiveTab, model: &ModelRc<SingleMainListModel>) -> Vec<usize> {
+    let lock = get_read_selection_lock();
+    let Some(selection) = lock.get(&active_tab) else {
+        return Vec::new();
+    };
+    if !selection.exceeded_limit {
+        return selection.selected_rows.clone();
+    }
+    model
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, e)| e.focused_row.then_some(idx))
+        .collect()
+}
 
 pub(crate) fn reset_selection(app: &MainWindow, active_tab: ActiveTab, reset_all_selection: bool) {
     if reset_all_selection {
@@ -50,6 +66,7 @@ pub(crate) fn reset_selection(app: &MainWindow, active_tab: ActiveTab, reset_all
     }
 
     app.invoke_reset_selection(active_tab);
+    refresh_available_state(app);
 }
 
 // E.g. when sorting things, selected rows in vector, may be invalid
@@ -108,7 +125,10 @@ pub(crate) fn initialize_selection_struct() {
     let map: HashMap<_, _> = tools.into_iter().map(|tool| (tool, SelectionData::default())).collect();
     let mut tool = TOOLS_SELECTION.write().expect("Failed to get write selection lock");
     if cfg!(test) {
-        let _ = mem::replace(&mut *tool, map);
+        // Tests run in parallel and share this map, so one must not clear the selection of another
+        if tool.is_empty() {
+            *tool = map;
+        }
     } else {
         let data = mem::replace(&mut *tool, map);
         assert!(
@@ -118,10 +138,11 @@ pub(crate) fn initialize_selection_struct() {
     }
 }
 
-// fn get_read_selection_lock() -> RwLockReadGuard<'static, HashMap<ActiveTab, SelectionData>> {
-//     let selection = TOOLS_SELECTION.get().expect("Selection data is not initialized");
-//     selection.read().expect("Failed to lock selection data")
-// }
+fn get_read_selection_lock() -> RwLockReadGuard<'static, HashMap<ActiveTab, SelectionData>> {
+    TOOLS_SELECTION
+        .read()
+        .expect("Selection data is not initialized or is poisoned")
+}
 fn get_write_selection_lock() -> RwLockWriteGuard<'static, HashMap<ActiveTab, SelectionData>> {
     TOOLS_SELECTION
         .write()
@@ -166,6 +187,7 @@ pub(crate) fn connect_select_all_rows(app: &MainWindow) {
             validate_selection_and_model(selection, &new_model);
             active_tab.set_tool_model(&app, new_model);
         }
+        set_available_state(&app, active_tab, selection.number_of_selected_rows);
     });
 }
 
@@ -191,6 +213,7 @@ pub(crate) fn reverse_single_unique_item(app: &MainWindow) {
         let model = active_tab.get_tool_model(&app);
         reverse_selection_of_item_with_id(selection, &model, id as usize);
         validate_selection_and_model(selection, &model);
+        set_available_state(&app, active_tab, selection.number_of_selected_rows);
     });
 }
 
@@ -227,6 +250,7 @@ pub(crate) fn reverse_selection_on_specific_item(app: &MainWindow) {
         validate_selection_and_model(selection, &model);
         reverse_selection_of_item_with_id(selection, &model, id as usize);
         validate_selection_and_model(selection, &model);
+        set_available_state(&app, active_tab, selection.number_of_selected_rows);
     });
 }
 
@@ -254,6 +278,7 @@ pub(crate) fn select_items_with_shift(app: &MainWindow) {
                 validate_selection_and_model(selection, &new_model);
                 active_tab.set_tool_model(&app, new_model);
             }
+            set_available_state(&app, active_tab, selection.number_of_selected_rows);
         });
 }
 

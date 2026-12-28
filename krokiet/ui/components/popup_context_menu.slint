@@ -1,4 +1,5 @@
 import { Button } from "std-widgets.slint";
+import { GuiState } from "../globals/gui_state.slint";
 import { Translations } from "../globals/translations.slint";
 import { ContextMenuDivider, ContextMenuFrame, ContextMenuItem, ContextMenuMetrics } from "context_menu_parts.slint";
 
@@ -42,6 +43,9 @@ export component PopupContextMenu inherits Rectangle {
     out property <length> popup_menu_height: menu_item_height * 13 + divider_height * 5;
 
     callback show_popup();
+
+    property <bool> is_open: popup_window.is-open;
+    changed is_open => { GuiState.row_menu_open = root.is_open; }
 
     popup_window := PopupWindow {
         width: popup_menu_width;

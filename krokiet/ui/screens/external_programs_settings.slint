@@ -1,0 +1,401 @@
+import { Button, CheckBox, ComboBox, LineEdit, Palette } from "std-widgets.slint";
+import { Settings } from "../globals/settings.slint";
+import { Callabler } from "../globals/callabler.slint";
+import { Translations } from "../globals/translations.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
+import { FontSizes } from "../globals/fonts.slint";
+import { ExternalProgram, ExternalProgramFiles, ShortcutConflict, ShortcutLabel } from "../globals/common.slint";
+import { HintText } from "../components/hint_text.slint";
+import { ShortcutText } from "../components/shortcut_text.slint";
+import { MaxTextMeasure } from "../globals/text_size.slint";
+
+component FieldLabel inherits Text {
+    horizontal-stretch: 0;
+    vertical-alignment: center;
+    font-size: FontSizes.normal;
+}
+
+component ShortcutBox inherits Rectangle {
+    in property <ShortcutLabel> shortcut;
+    in property <bool> is_default;
+    in property <ShortcutConflict> conflict;
+    callback record() -> bool;
+    callback reset();
+
+    horizontal-stretch: 0;
+    // Longer content makes it wider
+    width: max(usual.preferred-width, current.preferred-width, press_text.preferred-width) + 32px;
+    height: 30px;
+    border-radius: 3px;
+    border-width: 1px;
+    border-color: scope.has-focus ? ColorPalette.accent_color : Palette.border;
+    background: Palette.control-background;
+    accessible-role: button;
+    accessible-label: root.shortcut.text;
+    accessible-action-default => { scope.focus(); }
+
+    usual := ShortcutText {
+        x: -10000px;
+        y: -10000px;
+        height: 0;
+        shortcut: { modifiers: "Ctrl+Alt+", shift: true, key: "Scroll", key_second_row: "Lock" };
+    }
+
+    current := ShortcutText {
+        x: -10000px;
+        y: -10000px;
+        height: 0;
+        shortcut: root.shortcut;
+    }
+
+    press_text := Text {
+        x: -10000px;
+        y: -10000px;
+        font-size: FontSizes.normal;
+        text: Translations.settings_external_program_shortcut_press_text;
+    }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Tab || event.text == Key.Backtab) {
+                return reject;
+            }
+            if (event.repeat) {
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                self.clear-focus();
+            } else if (event.text == Key.Backspace && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.shift) {
+                root.reset();
+                self.clear-focus();
+            } else if (root.record()) {
+                self.clear-focus();
+            }
+            return accept;
+        }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { scope.focus(); }
+    }
+
+    if scope.has-focus: Text {
+        x: 10px;
+        height: parent.height;
+        vertical-alignment: center;
+        font-size: press_text.font-size;
+        color: ColorPalette.hint_color;
+        text: press_text.text;
+    }
+
+    if !scope.has-focus: ShortcutText {
+        x: 10px;
+        height: parent.height;
+        shortcut: root.shortcut;
+        color: root.conflict == ShortcutConflict.Full ? ColorPalette.error_text_color : root.conflict == ShortcutConflict.OneRow ? ColorPalette.warning_text_color : root.is_default ? ColorPalette.hint_color : Palette.control-foreground;
+    }
+
+    Tooltip {
+        text: @markdown("\{root.conflict == ShortcutConflict.Full ? Translations.settings_external_program_shortcut_conflict_text : root.conflict == ShortcutConflict.OneRow ? Translations.settings_external_program_shortcut_partial_conflict_text : Translations.settings_external_program_shortcut_tooltip_text}");
+    }
+}
+
+component DragHandle inherits Rectangle {
+    // Positions of the cursor in the window
+    callback drag_started(length);
+    callback drag_moved(length);
+    callback drag_ended(/* finished */ bool);
+
+    private property <length> cursor_y: touch_area.absolute-position.y + touch_area.mouse-y;
+
+    horizontal-stretch: 0;
+    width: 16px;
+
+    Image {
+        width: 16px;
+        height: 16px;
+        source: @image-url("../../icons/krokiet_drag.svg");
+        colorize: touch_area.has-hover || touch_area.pressed ? Palette.foreground : ColorPalette.hint_color;
+        accessible-role: none;
+    }
+
+    touch_area := TouchArea {
+        mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+        pointer-event(event) => {
+            if (event.button != PointerEventButton.left) {
+                return;
+            }
+            if (event.kind == PointerEventKind.down) {
+                root.drag_started(root.cursor_y);
+            } else if (event.kind == PointerEventKind.up) {
+                root.drag_ended(true);
+            } else if (event.kind == PointerEventKind.cancel) {
+                root.drag_ended(false);
+            }
+        }
+        moved => { root.drag_moved(root.cursor_y); }
+    }
+}
+
+component ExternalProgramRow inherits Rectangle {
+    in-out property <ExternalProgram> program;
+    in property <length> label_width;
+    in property <length> files_width;
+    callback changed();
+    callback browse();
+    callback remove();
+    callback record() -> bool;
+    callback reset();
+    callback drag_started(length);
+    callback drag_moved(length);
+    callback drag_ended(bool);
+
+    height: layout.preferred-height;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: ColorPalette.popup_border_color;
+
+    layout := HorizontalLayout {
+        padding: 8px;
+        spacing: 5px;
+
+        DragHandle {
+            drag_started(y) => { root.drag_started(y); }
+            drag_moved(y) => { root.drag_moved(y); }
+            drag_ended(finished) => { root.drag_ended(finished); }
+        }
+
+        VerticalLayout {
+            spacing: 6px;
+
+            HorizontalLayout {
+                spacing: 5px;
+                FieldLabel {
+                    width: root.label_width;
+                    text: Translations.settings_external_program_command_text;
+                }
+
+                LineEdit {
+                    horizontal-stretch: 1.0;
+                    height: 30px;
+                    font-size: FontSizes.normal;
+                    placeholder-text: Platform.os == OperatingSystemType.windows ? "\"C:\\Program Files\\WinMerge\\WinMergeU.exe\" %1 %2" : "meld %1 %2";
+                    text <=> root.program.command;
+                    edited => { root.changed(); }
+                }
+
+            }
+
+            HorizontalLayout {
+                spacing: 5px;
+                FieldLabel {
+                    width: root.label_width;
+                    text: Translations.settings_external_program_files_text;
+                }
+
+                ComboBox {
+                    width: root.files_width;
+                    height: 30px;
+                    model: [
+                        Translations.settings_external_program_files_any_text,
+                        Translations.settings_external_program_files_images_text,
+                        Translations.settings_external_program_files_videos_text,
+                    ];
+                    current-index: root.program.files == ExternalProgramFiles.Images ? 1 : root.program.files == ExternalProgramFiles.Videos ? 2 : 0;
+                    selected => {
+                        root.program.files = self.current-index == 1 ? ExternalProgramFiles.Images : self.current-index == 2 ? ExternalProgramFiles.Videos : ExternalProgramFiles.Any;
+                        root.changed();
+                    }
+                }
+
+                Rectangle { }
+
+                FieldLabel {
+                    text: Translations.settings_external_program_shortcut_text;
+                }
+
+                ShortcutBox {
+                    shortcut: root.program.shortcut_label;
+                    is_default: root.program.shortcut == "";
+                    conflict: root.program.shortcut_conflict;
+                    record => { root.record() }
+                    reset => { root.reset(); }
+                }
+
+                Button {
+                    height: 30px;
+                    text: Translations.settings_external_program_browse_text;
+                    clicked => { root.browse(); }
+                }
+
+                Button {
+                    height: 30px;
+                    text: Translations.settings_external_program_remove_text;
+                    clicked => { root.remove(); }
+                }
+            }
+        }
+    }
+}
+
+component ExternalProgramList inherits Rectangle {
+    in-out property <length> viewport_y;
+    in property <length> viewport_height;
+    in property <length> visible_height;
+    in property <length> visible_top;
+
+    private property <length> spacing: 8px;
+    private property <length> row_step: (rows.preferred-height + root.spacing) / max(1, Settings.external_programs.length);
+    // Padding and the arrow of ComboBox
+    private property <length> files_width: files.measure_width + 46px;
+    private property <length> label_width: labels.measure_width + 5px;
+
+    private property <int> dragged: -1;
+    private property <length> cursor_y;
+    private property <length> grab_offset;
+    private property <length> dragged_y: max(0px, min(root.height - root.row_step + root.spacing, root.cursor_y - root.grab_offset - root.absolute-position.y));
+    private property <int> target: round(root.dragged_y / root.row_step);
+
+    function end_drag(finished: bool) {
+        let from = root.dragged;
+        let to = root.target;
+        root.dragged = -1;
+        if (finished && from >= 0 && from != to) {
+            Callabler.move_external_program(from, to);
+        }
+    }
+
+    // Space between rows that opens under the dragged one
+    pure function shift_of(idx: int) -> length {
+        if (root.dragged < 0) {
+            return 0px;
+        }
+        if (idx > root.dragged && idx <= root.target) {
+            return -root.row_step;
+        }
+        if (idx < root.dragged && idx >= root.target) {
+            return root.row_step;
+        }
+        return 0px;
+    }
+
+    height: rows.preferred-height;
+
+    labels := MaxTextMeasure {
+        font-size: FontSizes.normal;
+        texts: [
+            Translations.settings_external_program_command_text,
+            Translations.settings_external_program_files_text,
+        ];
+    }
+
+    files := MaxTextMeasure {
+        font-size: 14px;
+        texts: [
+            Translations.settings_external_program_files_any_text,
+            Translations.settings_external_program_files_images_text,
+            Translations.settings_external_program_files_videos_text,
+        ];
+    }
+
+    // Reaching rows that are not visible
+    Timer {
+        interval: 16ms;
+        running: root.dragged >= 0;
+        triggered => {
+            let edge = 30px;
+            let above = root.visible_top + edge - root.cursor_y;
+            let below = root.cursor_y - (root.visible_top + root.visible_height - edge);
+            let step = above > 0px ? min(above, edge) / 3 : below > 0px ? -min(below, edge) / 3 : 0px;
+            root.viewport_y = min(0px, max(min(0px, root.visible_height - root.viewport_height), root.viewport_y + step));
+        }
+    }
+
+    rows := VerticalLayout {
+        spacing: root.spacing;
+        for program[idx] in Settings.external_programs: Rectangle {
+            height: row.height;
+            row := ExternalProgramRow {
+                y: root.shift_of(idx);
+                // It has to stay in place to receive the rest of the drag
+                opacity: root.dragged == idx ? 0 : 1;
+                label_width: root.label_width;
+                files_width: root.files_width;
+                program <=> program;
+                changed => { Callabler.external_programs_changed(); }
+                browse => { Callabler.browse_external_program(idx); }
+                remove => { Callabler.remove_external_program(idx); }
+                record => { Callabler.record_external_program_shortcut(idx) }
+                reset => { Callabler.reset_external_program_shortcut(idx); }
+                drag_started(y) => {
+                    root.cursor_y = y;
+                    root.grab_offset = y - self.absolute-position.y;
+                    root.dragged = idx;
+                }
+                drag_moved(y) => { root.cursor_y = y; }
+                drag_ended(finished) => { root.end_drag(finished); }
+
+                animate y { duration: root.dragged >= 0 ? 120ms : 0ms; }
+            }
+        }
+    }
+
+    if root.dragged >= 0: ExternalProgramRow {
+        y: root.dragged_y;
+        background: ColorPalette.popup_background;
+        border-color: ColorPalette.accent_color;
+        label_width: root.label_width;
+        files_width: root.files_width;
+        program: Settings.external_programs[root.dragged];
+    }
+}
+
+export component ExternalProgramsSettings inherits VerticalLayout {
+    in-out property <length> viewport_y <=> list.viewport_y;
+    in property <length> viewport_height <=> list.viewport_height;
+    in property <length> visible_height <=> list.visible_height;
+    in property <length> visible_top <=> list.visible_top;
+
+    alignment: start;
+    spacing: 8px;
+
+    HintText {
+        hint_text: Translations.settings_external_programs_hint_text;
+    }
+
+    HorizontalLayout {
+        spacing: 5px;
+        CheckBox {
+            horizontal-stretch: 1;
+            text: Translations.settings_external_programs_direct_shortcuts_text;
+            checked <=> Settings.external_programs_direct_shortcuts;
+            toggled => { Callabler.external_programs_changed(); }
+        }
+
+        FieldLabel {
+            text: Translations.settings_external_programs_menu_key_text;
+        }
+
+        ShortcutBox {
+            shortcut: Settings.external_programs_menu_key_label;
+            is_default: Settings.external_programs_menu_key == "F8";
+            conflict: Settings.external_programs_menu_key_conflict;
+            record => { Callabler.record_external_programs_menu_key() }
+            reset => { Callabler.reset_external_programs_menu_key(); }
+        }
+
+        // Lines up with the content of programs
+        Rectangle { width: 3px; }
+    }
+
+    list := ExternalProgramList { }
+
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: Translations.settings_external_program_add_text;
+            clicked => { Callabler.add_external_program(); }
+        }
+    }
+}

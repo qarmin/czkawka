@@ -1,0 +1,61 @@
+import { Palette } from "std-widgets.slint";
+import { FontSizes } from "../globals/fonts.slint";
+import { ShortcutLabel } from "../globals/common.slint";
+
+component Part inherits Text {
+    horizontal-stretch: 0;
+    vertical-alignment: center;
+    font-size: FontSizes.normal;
+    accessible-role: none;
+}
+
+component SmallPart inherits Text {
+    horizontal-alignment: center;
+    font-size: 9px;
+    accessible-role: none;
+}
+
+// Shift is drawn, because not every font has its symbol, and names like Num Lock have two rows like on a keyboard
+export component ShortcutText inherits HorizontalLayout {
+    in property <ShortcutLabel> shortcut;
+    in property <color> color: Palette.foreground;
+
+    alignment: start;
+
+    // Empty text also takes some width
+    if root.shortcut.modifiers != "": Part {
+        text: root.shortcut.modifiers;
+        color: root.color;
+    }
+
+    if root.shortcut.shift: Image {
+        width: 13px;
+        source: @image-url("../../icons/krokiet_shift.svg");
+        image-fit: contain;
+        colorize: root.color;
+        accessible-role: none;
+    }
+
+    if root.shortcut.shift: Part {
+        text: "+";
+        color: root.color;
+    }
+
+    if root.shortcut.key_second_row == "": Part {
+        text: root.shortcut.key;
+        color: root.color;
+    }
+
+    if root.shortcut.key_second_row != "": VerticalLayout {
+        alignment: center;
+        SmallPart {
+            text: root.shortcut.key;
+            color: root.color;
+        }
+
+        SmallPart {
+            text: root.shortcut.key_second_row;
+            color: root.color;
+        }
+    }
+}

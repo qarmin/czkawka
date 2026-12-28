@@ -288,4 +288,47 @@ export enum SettingsSection {
     Tools,
     Thumbnails,
     Cache,
+    ExternalPrograms,
+}
+
+// How the shortcut of an external program gets along with other keys
+export enum ShortcutConflict {
+    None,
+    // The results use it for one file, so it works only with more highlighted rows
+    OneRow,
+    // Does not work
+    Full,
+}
+
+// Files that an external program can open
+export enum ExternalProgramFiles {
+    Any,
+    Images,
+    Videos,
+}
+
+// Text of a shortcut in parts, because Shift is a symbol and a long key name has two rows
+export struct ShortcutLabel {
+    text: string,
+    modifiers: string,
+    shift: bool,
+    key: string,
+    key_second_row: string,
+}
+
+export struct ExternalProgram {
+    // %1 and %2 are replaced by two files, %* by all highlighted ones; two are added at the end when none is used
+    command: string,
+    files: ExternalProgramFiles,
+    // Chosen by the user, empty for an automatic one
+    shortcut: string,
+    // Set by Rust: the shortcut that works now, chosen or automatic
+    active_shortcut: string,
+    shortcut_label: ShortcutLabel,
+    shortcut_conflict: ShortcutConflict,
+}
+
+export struct ExternalProgramMenuItem {
+    name: string,
+    shortcut: ShortcutLabel,
 }

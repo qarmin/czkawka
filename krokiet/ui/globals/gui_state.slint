@@ -1,4 +1,4 @@
-import { ActiveTab, BottomPanelVisibility, CacheCleaningProgress, CacheCleaningResult, CompareImageData, CustomSelectColumnModel, SelectMode, SelectModel, SortMode, SortModel, TabScan } from "common.slint";
+import { ActiveTab, BottomPanelVisibility, CacheCleaningProgress, CacheCleaningResult, CompareImageData, CustomSelectColumnModel, ExternalProgramMenuItem, SelectMode, SelectModel, SortMode, SortModel, TabScan } from "common.slint";
 import { Translations } from "translations.slint";
 
 // State Gui state that shows the current state of the GUI
@@ -96,6 +96,21 @@ export global GuiState {
     ];
 
     in-out property <BottomPanelVisibility> bottom_panel_visibility: BottomPanelVisibility.Directories;
+
+    // External programs: any is configured, the highlighted rows give two files, names of the programs shown in the menu
+    in-out property <bool> external_programs_configured: false;
+    in-out property <bool> external_programs_available: false;
+    in-out property <[ExternalProgramMenuItem]> matching_external_programs: [];
+    // Result lists are far from the button in the element tree, so they only count presses of its key and the button reacts to the change
+    in-out property <int> external_programs_key_presses: 0;
+    // Index of the program started by that key, or -1 when the key works like the button
+    in-out property <int> external_program_of_key: -1;
+    // The key press that is delivered now, like "Ctrl+Shift+1", empty for a modifier alone
+    in-out property <string> pressed_shortcut;
+
+    // Both remember an index of a row, so rows must not be removed while one of them is open
+    in-out property <bool> row_menu_open: false;
+    in-out property <bool> rename_popup_open: false;
 
     // Bad workaround for missing i64 support in Slint(2 i32 are used instead):
     in-out property <int> selected_results_duplicates: 0;

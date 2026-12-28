@@ -1,0 +1,105 @@
+import { Button, Palette } from "std-widgets.slint";
+import { Callabler } from "../globals/callabler.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
+import { ExternalProgramMenuItem } from "../globals/common.slint";
+import { GuiState } from "../globals/gui_state.slint";
+import { ShortcutText } from "../components/shortcut_text.slint";
+
+export component PopupExternalPrograms inherits Rectangle {
+    callback show_popup();
+    property <[ExternalProgramMenuItem]> model: GuiState.matching_external_programs;
+    property <length> item_height: 30px;
+    property <length> item_padding: 12px;
+    out property <length> all_items_height: item_height * model.length;
+    out property <length> item_width: item_padding * 3 + m_shortcuts.preferred-width + m_names.preferred-width;
+
+    m_names := VerticalLayout {
+        x: -10000px;
+        y: -10000px;
+        height: 0;
+        for program in model: Text {
+            text: program.name;
+        }
+    }
+
+    m_shortcuts := VerticalLayout {
+        x: -10000px;
+        y: -10000px;
+        height: 0;
+        for program in model: ShortcutText {
+            shortcut: program.shortcut;
+        }
+    }
+
+    popup_window := PopupWindow {
+        width <=> item_width;
+        height: all_items_height;
+
+        close-policy: PopupClosePolicy.close-on-click-outside;
+
+        function choose(idx: int) {
+            popup_window.close();
+            Callabler.open_in_chosen_external_program(idx);
+        }
+
+        FocusScope {
+            width: parent.width;
+            height: parent.height;
+            property <int> pressed_idx;
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    popup_window.close();
+                } else if (!event.repeat) {
+                    self.pressed_idx = Callabler.external_program_of_pressed_key();
+                    if (self.pressed_idx >= 0) {
+                        popup_window.choose(self.pressed_idx);
+                    }
+                }
+                return accept;
+            }
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: 5px;
+                background: ColorPalette.popup_background;
+                clip: true;
+                VerticalLayout {
+                    for program[idx] in model: Rectangle {
+                        height: item_height;
+
+                        Button {
+                            width: parent.width;
+                            height: parent.height;
+                            accessible-label: "\{program.shortcut.text}  \{program.name}";
+                            clicked => {
+                                popup_window.choose(idx);
+                            }
+                        }
+
+                        ShortcutText {
+                            x: item_padding;
+                            height: parent.height;
+                            shortcut: program.shortcut;
+                            color: Palette.control-foreground;
+                        }
+
+                        Text {
+                            x: item_padding * 2 + m_shortcuts.preferred-width;
+                            height: parent.height;
+                            text: program.name;
+                            color: Palette.control-foreground;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    show_popup() => {
+        popup_window.show();
+    }
+}

@@ -1,4 +1,4 @@
-import { ChangedRows, ExcludedPathsModel, IncludedPathsModel, ScopeState, SettingsSection, ToolOwnScope, ToolVisibilityModel } from "common.slint";
+import { ChangedRows, ExcludedPathsModel, ExternalProgram, IncludedPathsModel, ScopeState, SettingsSection, ShortcutLabel, ShortcutConflict, ToolOwnScope, ToolVisibilityModel } from "common.slint";
 
 export global Settings {
     in-out property <int> settings_preset_idx: 0;
@@ -48,6 +48,13 @@ export global Settings {
     in-out property <bool> show_only_icons: false;
     in-out property <[ToolVisibilityModel]> tools_visibility: [];
     in-out property <int> visible_tools_count: 0;
+    in-out property <[ExternalProgram]> external_programs: [];
+    // Opens the list of programs, or starts the only one
+    in-out property <string> external_programs_menu_key: "F8";
+    in-out property <ShortcutLabel> external_programs_menu_key_label;
+    in-out property <ShortcutConflict> external_programs_menu_key_conflict: ShortcutConflict.None;
+    // Shortcuts of programs work also without opening the list
+    in-out property <bool> external_programs_direct_shortcuts: false;
     in-out property <bool> load_windows_size_at_startup: true;
     in-out property <bool> load_tabs_sizes_at_startup: true;
     in-out property <bool> fill_column_widths: true;

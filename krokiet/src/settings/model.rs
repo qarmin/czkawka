@@ -25,9 +25,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     connect_translation::find_the_closest_language_idx_to_system,
+    external_program_shortcuts::DEFAULT_MENU_KEY,
     settings::{
         combo_box::StringComboBoxItem,
         disk_usage::DiskUsageSettings,
+        external_programs::ExternalProgramSettings,
         file_search::FileSearchSettings,
         scope_model::{FolderSet, ToolScopeOverride},
     },
@@ -361,6 +363,12 @@ pub struct BasicSettings {
     pub show_only_icons: bool,
     #[serde(default)]
     pub hidden_tools: Vec<String>,
+    #[serde(default)]
+    pub external_programs: Vec<ExternalProgramSettings>,
+    #[serde(default = "default_external_programs_menu_key")]
+    pub external_programs_menu_key: String,
+    #[serde(default)]
+    pub external_programs_direct_shortcuts: bool,
     #[serde(default = "ttrue")]
     pub settings_load_windows_size_at_startup: bool,
     #[serde(default = "ttrue")]
@@ -416,6 +424,10 @@ pub struct BasicSettings {
     pub select_show_except_shortest_path: bool,
     #[serde(default = "ttrue")]
     pub select_show_except_longest_path: bool,
+}
+
+fn default_external_programs_menu_key() -> String {
+    DEFAULT_MENU_KEY.to_string()
 }
 
 impl Default for BasicSettings {
