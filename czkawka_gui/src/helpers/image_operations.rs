@@ -1,13 +1,9 @@
 use std::cmp::Ordering;
 
-use czkawka_core::re_exported::{ColorType, Image as RustImage};
+use czkawka_core::re_exported::{Image as RustImage, decode_image};
 use gdk4::gdk_pixbuf::{InterpType, Pixbuf};
 use glib::Bytes;
 use gtk4::{Image, Widget, gdk_pixbuf::Colorspace, prelude::*};
-use resvg::{
-    tiny_skia,
-    usvg::{Options, Resolvers, Tree},
-};
 
 use crate::gtk_traits::WidgetTraits;
 
@@ -36,13 +32,7 @@ pub(crate) fn resize_pixbuf_dimension(
 }
 
 fn svg_to_image(svg_data: &[u8]) -> Option<RustImage> {
-    let opt = Options::default();
-    let tree = Tree::from_data(svg_data, &opt, &Resolvers::default()).ok()?;
-
-    let mut pixmap = tiny_skia::Pixmap::new(tree.size().width() as u32, tree.size().height() as u32)?;
-    resvg::render(&tree, tiny_skia::Transform::default(), &mut (pixmap.as_mut()));
-
-    RustImage::from_u8(pixmap.width(), pixmap.height(), ColorType::Rgba, pixmap.data().to_vec()).ok()
+    decode_image(svg_data).ok()
 }
 
 fn image_to_pixbuf(img: RustImage) -> Pixbuf {
@@ -102,7 +92,16 @@ pub(crate) fn get_pixbuf_from_image(image: RustImage) -> Pixbuf {
 
 #[cfg(test)]
 mod test {
+    use czkawka_core::re_exported::ColorType;
+
     use super::*;
+
+    #[test]
+    fn svg_icon_is_rendered_with_content() {
+        let image = svg_to_image(crate::gui_structs::gui_data::CZK_ICON_ADD).expect("the icon is rendered");
+        assert!(image.width() > 0 && image.height() > 0);
+        assert!(image.into_rgba8().iter().skip(3).step_by(4).any(|&alpha| alpha > 0));
+    }
 
     #[test]
     fn test_pixbuf_from_image() {

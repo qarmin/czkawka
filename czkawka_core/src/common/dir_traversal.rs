@@ -9,8 +9,8 @@ use std::{
     time::UNIX_EPOCH,
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use log::debug;
 use rayon::prelude::*;
 
@@ -227,8 +227,8 @@ where
     F: Fn(&FileEntry) -> T,
     T: Ord + PartialOrd,
 {
-    #[fun_time(message = "run(collecting files/dirs)", level = "debug")]
     pub(crate) fn run(self) -> DirTraversalResult<T> {
+        let _timer = ScopeTimer::debug("run(collecting files/dirs)");
         assert_ne!(self.tool_type, ToolType::None, "Tool type cannot be None");
 
         let mut all_warnings = Vec::new();

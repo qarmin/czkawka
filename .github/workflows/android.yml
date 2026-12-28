@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-26.04
     env:
       # NDK releases: https://developer.android.com/ndk/downloads/revision_history
-      # r30 or newer: the prebuilt Skia of Slint needs its libc++, slint-ui/slint#14824
+      # r30 or newer
       NDK_VERSION: 30.0.16138531
       # API levels & cumulative device share: https://apilevels.com/
       # 21=Android 5.0 (99.8%), 26=Android 8.0 (94.8%), 28=Android 9.0 (91.8%)

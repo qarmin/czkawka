@@ -4,8 +4,8 @@ use std::{
     time::Instant,
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 
 use crate::{
     common::{
@@ -81,8 +81,8 @@ impl PrintResults for DiskUsage {
 }
 
 impl Search for DiskUsage {
-    #[fun_time(message = "find_disk_usage", level = "info")]
     fn search(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) {
+        let _timer = ScopeTimer::info("find_disk_usage");
         let start_time = Instant::now();
 
         let () = (|| {

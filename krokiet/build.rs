@@ -1,14 +1,16 @@
-use std::env;
-
 fn main() {
     bundle_cjk_font();
-    // UI tests find elements through debug info, which cargo test (debug profile) needs without extra env variables
-    let debug_info = env::var("PROFILE").is_ok_and(|profile| profile == "debug");
-    let mut config = slint_build::CompilerConfiguration::new().with_debug_info(debug_info);
-    if env::var("SLINT_STYLE").is_err() || env::var("SLINT_STYLE") == Ok(String::new()) {
-        config = config.with_style("fluent-dark".into());
-    }
-    slint_build::compile_with_config("ui/main_window.slint", config).expect("Unable to compile slint file");
+    embed_windows_resources();
+}
+
+/// The icon and the version information of `krokiet.exe`; does nothing for other targets.
+fn embed_windows_resources() {
+    zelazo_build::WindowsResources::from_cargo()
+        .icon("assets/krokiet.ico")
+        .product("Krokiet")
+        .copyright("Rafał Mikrut, MIT")
+        .embed()
+        .expect("the resources of the executable");
 }
 
 const FONT_ENV: &str = "CZKAWKA_CJK_FONT";

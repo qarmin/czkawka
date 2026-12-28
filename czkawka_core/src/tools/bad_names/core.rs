@@ -4,8 +4,8 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use log::debug;
 use rayon::prelude::*;
 
@@ -31,12 +31,12 @@ impl BadNames {
         }
     }
 
-    #[fun_time(message = "check_files", level = "debug")]
     pub(crate) fn check_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_files");
         let result = DirTraversalBuilder::new()
             .group_by(|_fe| ())
             .stop_flag(stop_flag)
@@ -60,12 +60,12 @@ impl BadNames {
         }
     }
 
-    #[fun_time(message = "look_for_bad_names_files", level = "debug")]
     pub(crate) fn look_for_bad_names_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("look_for_bad_names_files");
         if self.files_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }
@@ -121,8 +121,8 @@ impl BadNames {
         }
     }
 
-    #[fun_time(message = "fix_bad_names", level = "debug")]
     pub fn fix_bad_names(&mut self, _fix_params: NameFixerParams, stop_flag: &Arc<AtomicBool>) {
+        let _timer = ScopeTimer::debug("fix_bad_names");
         let warnings: Vec<_> = mem::take(&mut self.bad_names_files)
             .into_par_iter()
             .map(|entry| {

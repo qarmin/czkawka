@@ -17,6 +17,7 @@ pub mod model;
 pub mod process_utils;
 pub mod progress_data;
 pub mod progress_stop_handler;
+pub mod scope_timer;
 pub mod tool_data;
 pub mod traits;
 pub mod video_utils;

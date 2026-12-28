@@ -27,7 +27,7 @@ Krokiet-specific or tool-focused terms:
 | **Similarity threshold** | For similar images/videos/music: the maximum allowed difference between two items for them to be considered similar. Lower = stricter. |
 | **Preset** | A saved configuration profile storing tool parameters and the scan scope overrides of single tools. Any number of presets can be created and switched between. |
 | **Scan scope set** | A named, global collection of folders, excluded items, extensions and size limits. Every tool uses the default set unless it overrides it. |
-| **Backend / renderer** | The graphics API used to draw the Krokiet window. Options: femtovg (OpenGL, default), femtovg-wgpu, vello, software. Use `software` on unusual setups or when OpenGL is unavailable. |
+| **Backend / renderer** | The graphics API used to draw the Krokiet window. Options: wgpu (Vulkan, Metal, DirectX 12), glow (OpenGL, Linux) and cpu. The first one that works is used; set `ZELAZO_RENDERER` to force one. Use `cpu` on unusual setups or when no GPU driver works. |
 | **Hard link** | A filesystem feature where two filenames point to the same inode. Krokiet detects hard links and counts them only once by default to avoid false duplicates. |
 
 ---
@@ -53,23 +53,17 @@ For the **Similar Videos** tool, **ffmpeg** must be installed separately:
 cargo install krokiet --locked
 ```
 
-### Alternative renderers
+### Renderers
 
-By default femtovg (OpenGL) and software renderers are built in. Switch at runtime:
-
-```shell
-SLINT_BACKEND=software ./krokiet        # pure software rendering, safest fallback
-SLINT_BACKEND=winit-femtovg ./krokiet  # OpenGL via femtovg (default)
-SLINT_BACKEND=femtovg-wgpu ./krokiet   # femtovg on wgpu (requires femtovg_wgpu compile feature)
-SLINT_BACKEND=vello ./krokiet          # Vello on wgpu (requires vello compile feature)
-```
-
-To verify which backend is active:
+The first renderer that starts is used. Force one:
 
 ```shell
-SLINT_DEBUG_PERFORMANCE=refresh_lazy,console,overlay ./krokiet
-# Prints: "Slint: Build config: release; Backend: femtovg"
+ZELAZO_RENDERER=wgpu ./krokiet   # Vulkan / Metal / DirectX 12
+ZELAZO_RENDERER=glow ./krokiet   # OpenGL (Linux)
+ZELAZO_RENDERER=cpu ./krokiet    # pure CPU rendering, safest fallback
 ```
+
+The log written at start (terminal and the log file) says which renderer and GPU are in use.
 
 ---
 
@@ -384,7 +378,7 @@ Open settings via the gear icon at the bottom of the left panel. Settings is a s
 - **Dark theme** - toggle dark/light theme; applies immediately
 - **Show only icons** - hide button labels in the action bar
 - **Hide hard links** - count hard-linked files only once in results (on by default; applied in Duplicate Files, Similar Images and Similar Videos)
-- **Load window size**, **play sound** and **show notification** when a scan ends, buttons that open the config and cache folders, and counters of cache, thumbnail and log size
+- **Load window size** and **show notification** when a scan ends, buttons that open the config and cache folders, and counters of cache, thumbnail and log size
 
 **Performance:**
 - **Thread number** - CPU threads to use, 0 means all; requires restart to take effect

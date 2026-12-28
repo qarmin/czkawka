@@ -9,7 +9,7 @@ pub mod tools;
 
 pub mod re_exported {
     pub use image_hasher::{FilterType, HashAlg};
-    pub use imagia::{ColorType, Image, ops::Filter as ResizeFilter};
+    pub use imagia::{ColorType, Image, decode as decode_image, ops::Filter as ResizeFilter};
 }
 
 pub const CZKAWKA_VERSION: &str = env!("CARGO_PKG_VERSION");

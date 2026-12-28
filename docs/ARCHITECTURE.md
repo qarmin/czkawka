@@ -6,7 +6,7 @@
 czkawka/
 ├-- czkawka_core/   # Scanning logic - shared library used by all frontends
 ├-- czkawka_cli/    # Command-line interface
-├-- krokiet/        # Primary desktop GUI - Slint-based
+├-- krokiet/        # Primary desktop GUI - zelazo-based
 ├-- cedinia/        # Android / mobile GUI - zelazo-based
 └-- misc/           # Scripts: AI translation, validation, benchmarks, CI helpers
 ```
@@ -37,45 +37,15 @@ support cancellation.
 
 ## krokiet
 
-The primary desktop GUI. Built with [Slint](https://slint.dev/) (GPL-3.0). The UI is declared
-in `ui/*.slint`; Rust connects callbacks and drives the Slint model.
+The primary desktop GUI, built on zelazo (Elm-style: state, `Msg`, `update`, `view`). Details: `krokiet/docs/ARCHITECTURE.md`.
 
-**Build:** `slint_build` compiles `.slint` sources at build time; `slint::include_modules!()`
-exposes the generated types.
-
-**Entry point:** `src/main.rs`
-- Loads settings, creates `MainWindow`, wires up all callbacks, starts the event loop.
-
-**Callback pattern:**
-```rust
-let weak = app.as_weak();
-app.global::<Callabler>().on_some_action(move || {
-    let app = weak.upgrade().expect("MainWindow dropped while callback is still live");
-    // ...
-});
-```
-Each feature area lives in a dedicated `connect_*.rs` file (e.g. `connect_scan.rs`,
-`connect_compare.rs`, `connect_delete_button.rs`).
-
-**`SharedModels`** (`src/shared_models.rs`):
-An `Arc<Mutex<SharedModels>>` holds the last scan result and parameters of scan of each tool. It is passed to every
-`connect_*` function that needs to access or mutate scan state from a background thread.
-
-**Model layer:**
-- The Slint UI is driven by `ModelRc<VecModel<SingleMainListModel>>`.
-- `SingleMainListModel` carries `val_str: [string]` and `val_int: [int]` vectors - a flat,
-  index-based row representation.
-- Column indices for each tool are defined as constants in `src/common.rs`
-  (`StrDataSimilarImages`, `StrDataDuplicates`, ...).
-
-**Translation:** `flk!("key")` / `flk!("key", var = value)` macros defined in
-`src/localizer_krokiet.rs`. Language files in `i18n/<lang-code>/krokiet.ftl`.
+**Translation:** Fluent files in `krokiet/i18n/<lang-code>/krokiet.ftl`, embedded by `krokiet/src/widgets/i18n.rs` (texts are looked up by their English wording).
 
 ---
 
 ## cedinia
 
-The Android (and secondary desktop) GUI, built on zelazo. It is a member of the czkawka cargo workspace (the APK is built with `cargo apk build -p cedinia`); `czkawka_core` is used by path. It uses the released Symphonia, not the git fork that `krokiet_zelazo` patches in. Compiled as `cdylib` for Android and as a binary for the desktop. Modules, entry points and decisions: `cedinia/docs/ARCHITECTURE.md`.
+The Android (and secondary desktop) GUI, built on zelazo. It is a member of the czkawka cargo workspace (the APK is built with `cargo apk build -p cedinia`); `czkawka_core` is used by path. Compiled as `cdylib` for Android and as a binary for the desktop. Modules, entry points and decisions: `cedinia/docs/ARCHITECTURE.md`.
 
 **Differences from Krokiet:**
 - Has `SimilarVideos` (audio-fingerprint matching only, via `rusty-chromaprint`), but not `VideoOptimizer` - ffmpeg-based transcoding/crop-detection is not available on Android.
@@ -100,20 +70,14 @@ for progress bars. No GUI code. Results printed via the tool's `PrintResults` tr
   Pass `--fix` to automatically remove invalid entries.
 
 **Dead-code detection** (run by `run_checks.sh`, see `just fix` above):
-- `find_unused_fluent_translations.py` / `find_unused_slint_translations.py` - Unused
+- `find_unused_fluent_translations.py` - Unused
   translation keys.
-- `find_unused_callbacks.py` - Slint callbacks never invoked from Rust.
-- `find_unused_settings_properties.py` - Settings struct fields never read by the UI.
-- `delete_unused_krokiet_slint_imports.py` - Removes dead `import` lines from `.slint` files.
 
 **Packaging / release:**
 - `gen_cedinia_licenses.py` - Generates `THIRD_PARTY_LICENSES.txt` from Cargo metadata.
 - `gen_android_icons.py` - Generates cedinia's Android adaptive-icon assets from an SVG logo.
 - `simplify_and_minify_svg.py` - Minifies SVG icons via Inkscape.
-- `pack_all_backends.sh` / `.ps1` - Bundles an all-backends krokiet binary with per-backend
-  launcher scripts into a release zip.
 - `flathub.sh` - Generates Flatpak cargo-sources metadata for the Flathub manifest.
-- `add_icon_exe/` - Cargo helper crate that embeds the `.ico` into Windows binaries at build time.
 - `docker/` - `Dockerfile` for containerized builds.
 - `nix/` - Nix flake (`flake.nix`, `packages.nix`) for Nix-based builds.
 - `install_scripts/` - `install_linux.sh`, `install_macos.sh`, `install_windows.bat` end-user

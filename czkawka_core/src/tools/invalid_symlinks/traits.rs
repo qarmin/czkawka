@@ -4,8 +4,8 @@ use std::{
     time::Instant,
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 
 use crate::{
     common::{
@@ -20,8 +20,8 @@ use crate::{
 impl AllTraits for InvalidSymlinks {}
 
 impl Search for InvalidSymlinks {
-    #[fun_time(message = "find_invalid_links", level = "info")]
     fn search(&mut self, stop_flag: &Arc<AtomicBool>, progress_sender: Option<&Sender<ProgressData>>) {
+        let _timer = ScopeTimer::info("find_invalid_links");
         let start_time = Instant::now();
 
         let () = (|| {
@@ -110,12 +110,12 @@ impl CommonData for InvalidSymlinks {
     }
 }
 impl DeletingItems for InvalidSymlinks {
-    #[fun_time(message = "delete_files", level = "debug")]
     fn delete_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("delete_files");
         match self.common_data.delete_method {
             DeleteMethod::Delete => self.delete_simple_elements_and_add_to_messages(
                 stop_flag,

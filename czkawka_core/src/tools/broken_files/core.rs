@@ -7,8 +7,8 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
+use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
-use fun_time::fun_time;
 use log::{debug, error};
 use lopdf::Document;
 use rayon::prelude::*;
@@ -54,12 +54,12 @@ impl BrokenFiles {
         }
     }
 
-    #[fun_time(message = "check_files", level = "debug")]
     pub(crate) fn check_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("check_files");
         let result = DirTraversalBuilder::new()
             .group_by(|_fe| ())
             .stop_flag(stop_flag)
@@ -245,7 +245,7 @@ impl BrokenFiles {
     fn check_broken_svg(mut file_entry: BrokenEntry) -> Option<BrokenEntry> {
         match std::fs::read(&file_entry.path) {
             Ok(data) => {
-                let error = match usvg::Tree::from_data(&data, &usvg::Options::default(), &usvg::Resolvers::default()) {
+                let error = match imagia::Decode::new(&data).svg_tree() {
                     Err(e) => Some(normalize_error_string(&format!("{e:?}"))),
                     Ok(_) => None,
                 };
@@ -498,7 +498,6 @@ impl BrokenFiles {
         }
     }
 
-    #[fun_time(message = "load_cache", level = "debug")]
     fn load_cache(
         &mut self,
     ) -> (
@@ -506,6 +505,7 @@ impl BrokenFiles {
         BTreeMap<String, BrokenEntry>,
         BTreeMap<String, BrokenEntry>,
     ) {
+        let _timer = ScopeTimer::debug("load_cache");
         load_and_split_cache_generalized_by_path(
             &get_broken_files_cache_file(),
             mem::take(&mut self.files_to_check),
@@ -513,8 +513,8 @@ impl BrokenFiles {
         )
     }
 
-    #[fun_time(message = "save_to_cache", level = "debug")]
     fn save_to_cache(&mut self, vec_file_entry: &[BrokenEntry], loaded_hash_map: BTreeMap<String, BrokenEntry>) {
+        let _timer = ScopeTimer::debug("save_to_cache");
         save_and_connect_cache_generalized_by_path(
             &get_broken_files_cache_file(),
             vec_file_entry,
@@ -587,12 +587,12 @@ impl BrokenFiles {
         }
     }
 
-    #[fun_time(message = "look_for_broken_files", level = "debug")]
     pub(crate) fn look_for_broken_files(
         &mut self,
         stop_flag: &Arc<AtomicBool>,
         progress_sender: Option<&Sender<ProgressData>>,
     ) -> WorkContinueStatus {
+        let _timer = ScopeTimer::debug("look_for_broken_files");
         if self.files_to_check.is_empty() {
             return WorkContinueStatus::Continue;
         }

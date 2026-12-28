@@ -4,88 +4,43 @@ version = "12.0.2"
 authors = ["Rafał Mikrut <mikrutrafal@protonmail.com>"]
 edition = "2024"
 rust-version = "1.99.0"
-description = "Slint frontend of Czkawka Core"
-license = "GPL-3.0-only"
+description = "Desktop frontend of Czkawka Core on zelazo"
+license = "MIT"
 repository = "https://github.com/qarmin/czkawka"
-build = "build.rs"
-
-[dependencies]
-czkawka_core = { version = "12.0.2", path = "../czkawka_core" }
-chrono = "0.4.45"
-open = "5.4"
-crossbeam-channel = "0.5"
-rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
-home = "0.5"
-log = "0.4.35"
-serde = "1.0"
-serde_json = "1.0"
-humansize = "2.1"
-rayon = "1.12"
-fs_extra = "1.3" # TODO replace with less buggy library
-num_enum = "0.7.6"
-regex = "1.13"
-arboard = "3"
-
-# Translations
-i18n-embed = { version = "0.16", features = ["fluent-system", "desktop-requester"] }
-i18n-embed-fl = "0.10"
-rust-embed = { version = "8.13", features = ["debug-embed"] }
-
-# Try to use only needed features from https://github.com/slint-ui/slint/blob/master/api/rs/slint/Cargo.toml#L23-L31
-#slint = { path = "../test/slint/api/rs/slint", default-features = false, features = [
-#slint = { git = "https://github.com/slint-ui/slint.git", rev = "fdde7a535305d2ab2d4072dee637bad186a49723", default-features = false, features = [
-slint = { version = "1.18.1", default-features = false, features = [
-    "std",
-    "backend-winit",
-    "compat-1-2",
-] }
-
-rodio = { version = "0.23.0", default-features = false, features = ["playback", "symphonia-all"], optional = true }
-notify-rust = { version = "4" }
-
-# Easier cross-compilation of app to e.g. 32 bit os, by using dlopen instead of linking libraries at compile time
-# Must match version used in slint
-fontique = { version = "=0.12.0", default-features = false, features = ["fontconfig-dlopen", "std"] }
-image = { version = "0.25.10", default-features = false, features = ["png"] }
-
-[target.'cfg(target_os = "macos")'.dependencies]
-slint = { version = "1.18.1", default-features = false, features = ["unstable-winit-030"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSString"] }
-
-[build-dependencies]
-#slint-build = { path = "../test/slint/api/rs/build" }
-#slint-build = { git = "https://github.com/slint-ui/slint.git", rev = "fdde7a535305d2ab2d4072dee637bad186a49723" }
-slint-build = "1.18.1"
-
-[[bench]]
-name = "disk_usage_render"
-harness = false
-
-[features]
-default = ["winit_femtovg", "winit_software"]
-
-# Audio support
-audio = ["rodio"]
-
-# Renderers
-software = ["slint/renderer-software"]
-femtovg = ["slint/renderer-femtovg"]
-femtovg_wgpu = ["slint/renderer-femtovg-wgpu", "slint/unstable-wgpu-30"]
-vello = ["slint/renderer-vello", "slint/unstable-wgpu-29"]
-winit_femtovg = ["slint/renderer-winit-femtovg"]
-winit_software = ["slint/renderer-winit-software"]
-
-# Additional features
-
-# Compiles the Noto Sans CJK font into the binary (file from the CZKAWKA_CJK_FONT env variable) so CJK text shows on machines without such a system font; CI turns it on
-bundled_cjk_font = ["slint/unstable-fontique-012"]
-
-# Allows to use trash on Linux when using xdg-portal, needed by e.g. flatpak where normal trash access always fails
-# No-op on other OSes, it is slower and provides less helpful error messages
-xdg_portal_trash = ["czkawka_core/xdg_portal_trash"]
 
 [lints]
 workspace = true
 
-[dev-dependencies]
-i-slint-backend-testing = "1.18.1"
+[[bin]]
+name = "krokiet"
+path = "src/main.rs"
+
+[features]
+default = ["wgpu", "glow"]
+# The renderers the window can use (chosen at run time, `ZELAZO_RENDERER`); the CPU one is always there as the last resort.
+wgpu = ["zelazo/wgpu"]
+glow = ["zelazo/glow"]
+# Mock mode: made-up scan results and no access to the disk, safe to click everything (including delete).
+mock = ["zelazo/mock"]
+# Compiles the Noto Sans CJK font (file from the CZKAWKA_CJK_FONT env variable) into the binary so CJK text shows without a system font; CI turns it on
+bundled_cjk_font = []
+
+[dependencies]
+czkawka_core = { path = "../czkawka_core" }
+zelazo = { git = "https://github.com/qarmin/zelazo", branch = "master", default-features = false, features = ["cpu", "x11", "wayland", "wayland-csd", "system-fonts", "clipboard", "svg", "protocol", "test", "file-portal"] }
+crossbeam-channel = "0.5.17"
+humansize = "2.1.3"
+chrono = "0.4.46"
+open = "5.4.5"
+serde_json = "1.0.157"
+serde = { version = "1.0.230", features = ["derive"] }
+rayon = "1.12.0"
+log = "0.4.35"
+notify-rust = "4.19.1"
+sys-locale = "0.3.2"
+
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.18.0", default-features = false }
+
+[build-dependencies]
+zelazo-build = { git = "https://github.com/qarmin/zelazo", branch = "master" }

@@ -19,6 +19,7 @@
 - The all-files permission (`MANAGE_EXTERNAL_STORAGE`) card in Directories and the warning with a Grant button under the empty state of a tool are wired to the Android settings page but not tried on a phone; `just android` grants it through `appops` only for development.
 
 ## Verify
+- The wgpu painter keeps its device across Back and return (`Painter::suspend`, `Painter::resume` in the local zelazo checkout, not pushed): check on a phone that the gap is gone and the Mali driver no longer logs `setpriority success to 100 : mali-cmar-backend` for a new context; then the author pushes it to zelazo.
 - `just perf-window` was run only under Xvfb (llvmpipe, 20 000 results); the frames of a phone GPU and of a real touch screen are not measured, and the context menu through a long press (`Msg::OpenMenu`) is only in the harness run `just perf`.
 - Switching back from another app: the gap before the first frame should show the page colour (theme `CediniaTheme`), not black; the launcher icon and the app name come from `res/`. Only the APK build was checked (`just check-android`).
 - Notification: the foreground check is the window focus, not the process.
