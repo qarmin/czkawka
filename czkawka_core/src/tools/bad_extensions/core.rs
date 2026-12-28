@@ -255,14 +255,7 @@ impl BadExtensions {
 
                 let new_path = entry.path.with_extension(&entry.proper_extension);
 
-                if new_path.exists() {
-                    return Some(Some(format!(
-                        "Cannot rename {:?} to {:?}: target file already exists",
-                        entry.path, new_path
-                    )));
-                }
-
-                match std::fs::rename(&entry.path, &new_path) {
+                match crate::common::fs_ops::rename_without_overwriting(&entry.path, &new_path) {
                     Ok(()) => Some(None),
                     Err(e) => Some(Some(format!(
                         "Failed to rename {:?} to {:?}: {}",

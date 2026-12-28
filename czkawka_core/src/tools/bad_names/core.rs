@@ -1,5 +1,5 @@
 use std::{
-    fs, mem,
+    mem,
     path::Path,
     sync::{Arc, atomic::AtomicBool},
 };
@@ -132,14 +132,7 @@ impl BadNames {
 
                 let new_path = entry.path.with_file_name(&entry.new_name);
 
-                if new_path.exists() {
-                    return Some(Some(format!(
-                        "Cannot rename {:?} to {:?}: target file already exists",
-                        entry.path, new_path
-                    )));
-                }
-
-                match fs::rename(&entry.path, &new_path) {
+                match crate::common::fs_ops::rename_without_overwriting(&entry.path, &new_path) {
                     Ok(()) => Some(None),
                     Err(e) => Some(Some(format!(
                         "Failed to rename {:?} to {:?}: {}",
