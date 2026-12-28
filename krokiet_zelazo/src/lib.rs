@@ -46,6 +46,7 @@ pub mod krokiet_config;
 mod left_panel;
 pub mod logging;
 mod messages;
+mod notifications;
 mod optimize_dialog;
 pub mod options;
 pub mod persist;
@@ -89,7 +90,7 @@ pub use presets::PresetAction;
 pub use types::*;
 pub use zelazo::shell::cli::CliError;
 use zelazo::{
-    app::{App, Element, Modifiers, Task, ViewCx},
+    app::{App, Element, Modifiers, Task, ViewCx, WindowPlacement, WindowState},
     ir::{Align, Dimension, Edges, FlexDirection, LayoutStyle, Size},
     theme::Theme,
 };
@@ -229,7 +230,7 @@ impl Krokiet {
         if matches!(loaded_preset, Ok(false)) {
             app.settings
                 .choices
-                .insert(options::Combo::Language, system_language::from_environment());
+                .insert(options::Combo::Language, system_language::index());
         }
         let had_sets = base_config::has_folder_sets();
         base_config::load(&mut app.settings);
@@ -434,15 +435,16 @@ impl App for Krokiet {
         task
     }
 
-    fn window_resized(&self, width: f32, height: f32) -> Option<Msg> {
-        Some(Msg::WindowResized(width.round() as u32, height.round() as u32))
+    fn window_changed(&self, window: &WindowState) -> Option<Msg> {
+        (window.width > 0.0).then(|| Msg::WindowResized(window.width.round() as u32, window.height.round() as u32))
     }
 
-    fn on_close(&mut self) {
+    fn on_close(&mut self, _window: Option<WindowPlacement>) {
         self.save_on_close();
         // Everything is saved: the system frees the memory of millions of results at once, dropping them one by one
         // keeps the closed window's process around for seconds.
         if EXIT_AFTER_CLOSE.load(std::sync::atomic::Ordering::Relaxed) {
+            notifications::wait_for_pending();
             std::process::exit(0);
         }
     }
@@ -579,7 +581,7 @@ impl Krokiet {
             Msg::CacheCleanTick => return self.clean_cache_tick(),
             Msg::CacheCleanStop => self.clean_cache_stop(),
             Msg::CacheCleaned(report) => self.clean_cache_done(report),
-            Msg::ActionDone(removal, outcome) => self.finish_removal(removal, outcome),
+            Msg::ActionDone(removal, outcome) => return self.finish_removal(removal, outcome),
             Msg::ReworkDone(rework, outcome) => self.finish_rework(&rework, outcome),
             Msg::SaveChosen(chosen) => return self.save_into(chosen),
             Msg::Saved(result) => match result {
@@ -638,7 +640,8 @@ impl Krokiet {
                 };
                 let task = self.finish_real_scan(tool, output);
                 if self.exit_after_scan {
-                    self.on_close();
+                    self.on_close(None);
+                    notifications::wait_for_pending();
                     std::process::exit(0);
                 }
                 return task;

@@ -1,7 +1,7 @@
 //! The Rings view of Disk Usage: the tree list with its folders that open, beside the sunburst of the same tree.
 
 use krokiet_zelazo_widgets::{
-    controls::{absolute, fixed, style, text},
+    controls::{absolute, fixed, style, text, text_line},
     tokens,
 };
 use zelazo::{
@@ -390,15 +390,16 @@ pub(crate) fn rings(cx: &ViewCx, tree: &Node, size: (f32, f32), state: &DiskStat
             direction: FlexDirection::Column,
             align_items: Align::Center,
             justify: Justify::Center,
+            overflow_x: Overflow::Clip,
             ..absolute(center.0 - hole, center.1 - 20.0, 2.0 * hole, 40.0)
         })
-        .child(text(
+        .child(text_line(
             "disk-center-size",
             disk_tree::format_size(tree.size),
             typography::BODY,
             color::ON_SURFACE,
         ))
-        .child(text(
+        .child(text_line(
             "disk-center-name",
             krokiet_zelazo_widgets::table::elide(
                 cx,

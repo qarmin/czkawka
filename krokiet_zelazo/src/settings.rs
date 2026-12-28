@@ -468,28 +468,13 @@ fn layout(state: &SettingsState) -> Vec<Element<Msg>> {
     ]
 }
 
-const SOUND_HINT: &str = "Needs canberra-gtk-play, paplay or pw-play; the checkbox is disabled when none is installed";
-const SOUND_PLAYERS: [&str; 3] = ["canberra-gtk-play", "paplay", "pw-play"];
-
-fn sound_player_available() -> bool {
-    static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *AVAILABLE.get_or_init(|| {
-        cfg!(feature = "mock")
-            || std::env::var_os("PATH").is_some_and(|path| {
-                std::env::split_paths(&path).any(|dir| SOUND_PLAYERS.iter().any(|player| dir.join(player).is_file()))
-            })
-    })
-}
-
 fn notifications(state: &SettingsState) -> Vec<Element<Msg>> {
     vec![
         settings_sections::header("notifications-header", "Notifications"),
-        toggle_row(state, Switch::General(General::PlaySound), sound_player_available()),
-        hint("sound-hint", SOUND_HINT),
         toggle_row(state, Switch::General(General::ShowNotification), true),
         hint(
             "notification-hint",
-            "Uses notify-send; nothing is shown when the program is missing. Only scans of the real source notify.",
+            "Notification may not appear as a popup when the app window is focused",
         ),
     ]
 }

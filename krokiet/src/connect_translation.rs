@@ -563,10 +563,6 @@ fn translate_items(app: &MainWindow) {
     translation.set_settings_load_tabs_sizes_at_startup_text(flk!("settings_load_tabs_sizes_at_startup").into());
     translation.set_settings_fill_column_widths_text(flk!("settings_fill_column_widths").into());
     translation.set_settings_load_windows_size_at_startup_text(flk!("settings_load_windows_size_at_startup").into());
-    translation
-        .set_settings_play_audio_on_scan_completion_text(flk!("settings_play_audio_on_scan_completion_text").into());
-    translation.set_settings_audio_feature_hint_text(flk!("settings_audio_feature_hint_text").into());
-    translation.set_settings_audio_env_variable_hint_text(flk!("settings_audio_env_variable_hint_text").into());
     translation.set_settings_show_notification_on_scan_completion_text(
         flk!("settings_show_notification_on_scan_completion_text").into(),
     );

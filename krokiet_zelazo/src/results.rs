@@ -147,6 +147,13 @@ impl Columns {
     }
 
     /// The checkbox column, then the tool's own, at their widths.
+    /// The width the columns had when a drag of this tool's separator began, zero when none is dragged.
+    pub fn dragged_width(&self, tool: Tool) -> f32 {
+        self.drag.as_ref().filter(|drag| drag.tool == tool).map_or(0.0, |drag| {
+            table::total_width(&drag.base.iter().map(|width| ("", *width)).collect::<Vec<_>>())
+        })
+    }
+
     pub fn of(&self, tool: Tool) -> Vec<(&'static str, f32)> {
         let defaults = std::iter::once(("Selection", CHECK)).chain(
             tool.columns()
@@ -182,6 +189,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
             msgs: MSGS,
             menu,
             icons: (tool == Tool::FileSearch).then_some((0, crate::file_search::icon_of)),
+            hold_width: app.columns.dragged_width(tool),
             posed_hover: None,
         },
     )
@@ -213,6 +221,10 @@ impl Krokiet {
     /// A step of dragging a separator: the widths follow the whole movement since the button went down, from the
     /// widths captured then, so Ctrl and going back through the start work as in Krokiet.
     pub(crate) fn resize_column(&mut self, step: ResizeStep) {
+        if step.ended {
+            self.columns.drag = None;
+            return;
+        }
         let tool = self.tool;
         // A locked column keeps its width against the window, but its own separator still moves it.
         let locked_columns = self.columns.locked_set(tool);

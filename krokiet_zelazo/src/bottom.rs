@@ -2,7 +2,9 @@
 //! excluded paths, or the messages of the last scan instead.
 
 use krokiet_zelazo_widgets::{
-    controls::{BUTTON_HEIGHT, checkbox, fixed, focus_line, icon_button, scope_icon_button, style, text, text_line},
+    controls::{
+        BUTTON_HEIGHT, checkbox, fixed, focus_line, icon_button, scope_icon_button, style, text, text_line, verbatim,
+    },
     i18n::{fl, tr},
     icons::Icon,
     tokens,
@@ -14,7 +16,7 @@ use zelazo::{
         TextOverflow, Token,
         tokens::{color, radius, typography},
     },
-    widgets::with_tooltip,
+    widgets::{with_rich_tooltip, with_tooltip},
 };
 
 use crate::{Bottom, Krokiet, Msg, PathEntry, VERSION, scope_ui::ScopeMsg};
@@ -25,6 +27,7 @@ const TIP_ADD_MANUALLY: &str = "Add paths manually";
 const TIP_REMOVE_PATH: &str = "Remove from the list";
 
 const PANEL: f32 = 150.0;
+const TOOLTIP_LINE_GAP: f32 = 4.0;
 
 /// Where an added path comes from: the folder or file chooser, or typed in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -326,6 +329,36 @@ fn hinted(cx: &ViewCx, key: &str, element: Element<Msg>, tip: &str) -> Element<M
     })
 }
 
+/// A tooltip of several lines: `with_tooltip` has a box of one line only.
+fn hinted_lines(cx: &ViewCx, key: &str, element: Element<Msg>, tip: &str) -> Element<Msg> {
+    let lines = tip
+        .lines()
+        .filter(|line| !line.is_empty())
+        .enumerate()
+        .map(|(index, line)| {
+            verbatim(
+                format!("{key}-tooltip-line-{index}"),
+                line.to_owned(),
+                typography::CAPTION,
+                color::ON_SURFACE,
+            )
+        });
+    let content = || {
+        Element::container(format!("{key}-tooltip-lines"))
+            .layout(LayoutStyle {
+                direction: FlexDirection::Column,
+                gap: TOOLTIP_LINE_GAP,
+                ..LayoutStyle::default()
+            })
+            .with_children(lines)
+    };
+    with_rich_tooltip(cx, key, element, tip, content).layout(LayoutStyle {
+        direction: FlexDirection::Column,
+        shrink: 0.0,
+        ..LayoutStyle::default()
+    })
+}
+
 fn head_button(cx: &ViewCx, key: &str, icon: Icon, tip: &str, msg: Msg) -> Element<Msg> {
     let button = icon_button(key, icon, 44.0, msg).layout(LayoutStyle {
         size: fixed(44.0, 32.0),
@@ -487,7 +520,7 @@ fn scope_column(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
             ..LayoutStyle::default()
         })
         .style(style(Some(tokens::DIVIDER), None, None));
-    let scope = hinted(
+    let scope = hinted_lines(
         cx,
         "scope-open",
         scope_icon_button("scope-open-button", Icon::Scope, differs, Msg::Scope(ScopeMsg::Open)),

@@ -185,6 +185,14 @@ impl crate::Krokiet {
         let path_column = selection::column(tool, crate::data::Column::Path);
         let path_of = |other: &crate::data::Row| selection::value(other, path_column).into_owned();
         let grouped = tool.has_groups();
+        if row.header
+            && !matches!(
+                action,
+                ContextAction::CopyName | ContextAction::CopyFolder | ContextAction::CopyPath
+            )
+        {
+            return Task::none();
+        }
         match action {
             ContextAction::Remove => {
                 if let Some(rows) = self.rows_mut() {

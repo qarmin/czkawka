@@ -170,7 +170,11 @@ fn every_wired_tool_scans_an_empty_directory_and_says_so() {
     let root = directory("every_tool");
     fs::write(root.join("note.txt"), b"text").unwrap();
     let stop = Arc::new(AtomicBool::new(false));
+    let ffmpeg = czkawka_core::common::ffmpeg_utils::check_if_ffprobe_ffmpeg_exists();
     for tool in Tool::ALL {
+        if !ffmpeg && matches!(tool, Tool::SimilarVideos | Tool::VideoOptimizer) {
+            continue;
+        }
         let output = scan(&request(&root, tool), &stop, &|_| {});
         if tool == Tool::FileSearch {
             assert!(output.table.is_some(), "the table of files");
@@ -262,6 +266,40 @@ fn file_search_lists_what_the_scan_found_and_the_query_filters_it() {
 }
 
 #[test]
+fn file_search_deletes_a_checked_folder_once_and_does_not_list_it_again() {
+    use krokiet_zelazo::{Msg, Popup};
+    let root = directory("file_search_delete");
+    fs::create_dir_all(root.join("docs/inner")).unwrap();
+    fs::write(root.join("docs/report.pdf"), b"pdf").unwrap();
+    fs::write(root.join("docs/inner/deep.txt"), b"deep").unwrap();
+    fs::write(root.join("keep.txt"), b"keep").unwrap();
+    let mut h = harness(app_over(&root, Tool::FileSearch), (1100, 760));
+    h.click("scan").unwrap();
+    assert!(h.wait_until(Duration::from_secs(30), |app| app.scanning().is_none()));
+    h.settle();
+    let names: Vec<String> = h.app().rows().iter().map(|row| row.value(1).into_owned()).collect();
+    for wanted in ["docs", "report.pdf", "deep.txt"] {
+        let at = names.iter().position(|name| name == wanted).unwrap();
+        h.send(Msg::Check(at));
+    }
+    h.send(Msg::Open(Popup::Delete));
+    h.send(Msg::Confirm);
+    assert!(h.wait_until(Duration::from_secs(30), |app| app.action.is_none()));
+    h.settle();
+    assert!(!root.join("docs").exists() && root.join("keep.txt").exists());
+    assert!(h.app().messages.is_empty(), "{:?}", h.app().messages);
+    h.send(Msg::FileSearch(krokiet_zelazo::file_search::FileSearchMsg::Query(
+        "report".to_owned(),
+    )));
+    h.settle();
+    assert_eq!(
+        h.app().file_search.matching,
+        0,
+        "a removed entry does not come back with a filter"
+    );
+}
+
+#[test]
 fn disk_usage_measures_the_directory_into_a_tree_for_the_treemap() {
     let root = directory("disk_usage");
     fs::create_dir_all(root.join("music")).unwrap();
@@ -300,6 +338,11 @@ fn hardlink_and_softlink_replace_the_derived_file_with_a_link_to_the_original() 
         &Rework::Softlink,
         &ActionRun::default(),
     );
+    // Windows lets only an administrator or the developer mode make symlinks; the file then has to stay as it was.
+    if cfg!(windows) && !outcome.errors.is_empty() {
+        assert_eq!(fs::read(&soft).unwrap(), b"same");
+        return;
+    }
     assert_eq!(outcome.errors, Vec::<String>::new());
     assert!(fs::symlink_metadata(&soft).unwrap().file_type().is_symlink());
     assert_eq!(fs::read(&hard).unwrap(), b"same");
@@ -439,7 +482,7 @@ fn clean_exif_removes_the_tags_the_scan_listed() {
 
 #[test]
 fn an_empty_folder_that_gained_a_file_is_not_removed() {
-    use krokiet_zelazo::backend::files::{Removal, remove};
+    use krokiet_zelazo::backend::files::{Folders, Removal, remove};
     let root = directory("folders");
     let empty = root.join("empty");
     let filled = root.join("filled");
@@ -450,11 +493,20 @@ fn an_empty_folder_that_gained_a_file_is_not_removed() {
     let outcome = remove(
         vec![name(&empty), name(&filled)],
         Removal::Permanent,
+        Folders::OnlyEmpty,
         &ActionRun::default(),
     );
     assert_eq!(outcome.done, vec![name(&empty)]);
     assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
     assert!(filled.join("new.txt").exists() && !empty.exists());
+    let outcome = remove(
+        vec![name(&filled)],
+        Removal::Permanent,
+        Folders::Whole,
+        &ActionRun::default(),
+    );
+    assert_eq!(outcome.done, vec![name(&filled)]);
+    assert!(!filled.exists(), "File Search removes a folder with its files");
 }
 
 #[test]
@@ -889,7 +941,6 @@ fn the_optimize_button_crops_the_black_bars_of_a_real_scan() {
 
 #[test]
 fn the_hardlink_button_links_the_later_checked_duplicates_to_the_first_checked_one() {
-    use std::os::unix::fs::MetadataExt;
     let root = directory("hardlink_window");
     fs::write(root.join("a.bin"), vec![5_u8; BIG]).unwrap();
     fs::write(root.join("b.bin"), vec![5_u8; BIG]).unwrap();
@@ -902,8 +953,12 @@ fn the_hardlink_button_links_the_later_checked_duplicates_to_the_first_checked_o
     h.click("hardlink").unwrap();
     h.click("dialog-ok").unwrap();
     assert!(h.wait_until(Duration::from_secs(30), |app| { app.summary.starts_with("Hardlinked") }));
-    let inode = |name: &str| fs::metadata(root.join(name)).unwrap().ino();
-    assert_eq!(inode("a.bin"), inode("b.bin"));
+    fs::write(root.join("a.bin"), b"changed").unwrap();
+    assert_eq!(
+        fs::read(root.join("b.bin")).unwrap(),
+        b"changed",
+        "both names are one file"
+    );
 }
 
 #[test]
@@ -1001,7 +1056,7 @@ fn context_rename_gives_the_row_a_new_name_without_overwriting() {
 
 #[test]
 fn removing_many_files_in_parallel_reports_every_one_and_takes_an_empty_folder_along() {
-    use krokiet_zelazo::backend::files::{Removal, remove};
+    use krokiet_zelazo::backend::files::{Folders, Removal, remove};
     let root = directory("remove_parallel");
     let mut paths: Vec<String> = (0..200)
         .map(|index| {
@@ -1014,7 +1069,7 @@ fn removing_many_files_in_parallel_reports_every_one_and_takes_an_empty_folder_a
     fs::create_dir_all(&folder).unwrap();
     paths.push(root.join("empty").to_string_lossy().into_owned());
     let run = ActionRun::new(paths.len());
-    let outcome = remove(paths, Removal::Permanent, &run);
+    let outcome = remove(paths, Removal::Permanent, Folders::OnlyEmpty, &run);
     assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
     assert_eq!(outcome.done.len(), 201);
     assert!(!root.join("empty").exists() && !root.join("file_7.txt").exists());
@@ -1046,7 +1101,7 @@ fn closing_the_window_saves_the_settings_the_paths_and_the_window_size_of_the_pr
     app.settings.choices.insert(Combo::Preset, 3);
     app.settings.choices.insert(Combo::HashSize, 1);
     app.window = Some((910, 640));
-    app.on_close();
+    app.on_close(None);
     let mut fresh = SettingsState::default();
     assert!(persist::load(&mut fresh, 3).unwrap());
     assert_eq!(fresh.chosen_index(Combo::HashSize), 1);
@@ -1078,7 +1133,7 @@ fn a_start_from_the_command_line_without_a_preset_uses_the_reserved_one_and_keep
     });
     assert_eq!(app.settings.chosen_index(Combo::Preset), reserved);
     app.window = Some((700, 500));
-    app.on_close();
+    app.on_close(None);
     let mut reloaded = krokiet_zelazo::settings::SettingsState::default();
     base_config::load_preset_list(&mut reloaded);
     assert_eq!(reloaded.presets.default, 2);
@@ -1104,7 +1159,7 @@ fn the_diagnostic_popup_probes_the_real_tools() {
 
 #[test]
 fn stopping_an_action_leaves_the_remaining_files_alone() {
-    use krokiet_zelazo::backend::files::{Removal, remove};
+    use krokiet_zelazo::backend::files::{Folders, Removal, remove};
     let root = directory("stop_action");
     let files: Vec<String> = ["a.txt", "b.txt"]
         .iter()
@@ -1116,7 +1171,7 @@ fn stopping_an_action_leaves_the_remaining_files_alone() {
         .collect();
     let run = ActionRun::new(files.len());
     run.request_stop();
-    let outcome = remove(files, Removal::Permanent, &run);
+    let outcome = remove(files, Removal::Permanent, Folders::OnlyEmpty, &run);
     assert!(outcome.done.is_empty() && outcome.errors.is_empty());
     assert!(root.join("a.txt").exists() && root.join("b.txt").exists());
 }
@@ -1146,4 +1201,33 @@ fn copying_a_folder_keeps_its_links_as_links() {
     let copy = target.join("folder");
     assert_eq!(fs::read_link(copy.join("broken")).unwrap(), Path::new("missing_target"));
     assert_eq!(fs::read_link(copy.join("loop")).unwrap(), folder);
+}
+
+#[test]
+fn preserving_the_folder_structure_puts_the_whole_source_path_below_the_target() {
+    use std::path::Component;
+
+    use krokiet_zelazo::backend::files::{Placement, relocate};
+    let root = directory("relocate_structure");
+    let source = root.join("deep/er/b.txt");
+    fs::create_dir_all(source.parent().unwrap()).unwrap();
+    fs::write(&source, b"1").unwrap();
+    let target = root.join("target");
+    let placement = Placement {
+        copy: true,
+        preserve_folders: true,
+        rename_on_conflict: false,
+    };
+    let outcome = relocate(
+        vec![source.to_string_lossy().into_owned()],
+        &target,
+        placement,
+        &ActionRun::default(),
+    );
+    assert_eq!(outcome.done.len(), 1, "{:?}", outcome.errors);
+    let below: std::path::PathBuf = source
+        .components()
+        .filter(|component| matches!(component, Component::Normal(_)))
+        .collect();
+    assert!(target.join(below).exists());
 }

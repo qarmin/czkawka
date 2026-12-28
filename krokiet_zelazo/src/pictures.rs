@@ -5,6 +5,7 @@
 use zelazo::{
     raster::Frame,
     scene::{MemoryAssets, Rgba8Image},
+    shell::WindowIcon,
 };
 
 use crate::data::{Row, Tool};
@@ -28,9 +29,11 @@ const PICTURES: [(&str, u8, u8); 9] = [
 /// The picture of the About screen: Slint draws its raster logo, whose lettering is larger than the SVG's.
 pub const LOGO_SOURCE: &str = "picture:about-logo";
 const LOGO_PNG: &[u8] = include_bytes!("../widgets/assets/logo_flag_name_vertical.png");
+/// `krokiet_logo_flag.png` of Krokiet made smaller.
+const WINDOW_ICON_PNG: &[u8] = include_bytes!("../widgets/assets/window_icon.png");
 
-fn logo() -> Option<Rgba8Image> {
-    let frame = Frame::from_png(LOGO_PNG).ok()?;
+fn decode(png: &[u8]) -> Option<Rgba8Image> {
+    let frame = Frame::from_png(png).ok()?;
     let data = frame
         .data()
         .as_chunks::<4>()
@@ -51,6 +54,15 @@ fn logo() -> Option<Rgba8Image> {
         height: frame.height(),
         data,
     })
+}
+
+fn logo() -> Option<Rgba8Image> {
+    decode(LOGO_PNG)
+}
+
+pub fn window_icon() -> Option<WindowIcon> {
+    let image = decode(WINDOW_ICON_PNG)?;
+    WindowIcon::new(image.data, image.width, image.height)
 }
 
 pub fn source(name: &str) -> String {

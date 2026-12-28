@@ -378,8 +378,6 @@ pub struct BasicSettings {
     pub manual_application_scale: f32,
     #[serde(default = "default_use_manual_application_scale")]
     pub use_manual_application_scale: bool,
-    #[serde(default = "ttrue")]
-    pub play_audio_on_scan_completion: bool,
     #[serde(default)]
     pub show_notification_on_scan_completion: bool,
 

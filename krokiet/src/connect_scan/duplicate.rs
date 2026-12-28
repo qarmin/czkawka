@@ -183,9 +183,6 @@ fn write_duplicate_results(
     if let Some(critical) = messages_data.critical {
         finish_scan(app, ActiveTab::DuplicateFiles, critical.into());
     } else {
-        if !stopped_search && sd.basic_settings.play_audio_on_scan_completion {
-            sd.audio_player.play_scan_completed();
-        }
         let result_message = if lost_space > 0 {
             flk!(
                 "rust_found_duplicate_files",

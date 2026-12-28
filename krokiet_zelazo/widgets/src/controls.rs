@@ -87,11 +87,14 @@ pub fn dimmed_when_pressed<Msg>(
     typography: &'static str,
     color: &'static str,
 ) -> Element<Msg> {
-    text(key, content, typography, color).style(Style {
-        typography: Some(Token::new(typography)),
-        foreground: Some(Token::new(color)),
-        ..Style::default().part()
-    })
+    text_line(key, content, typography, color).style(
+        Style {
+            typography: Some(Token::new(typography)),
+            foreground: Some(Token::new(color)),
+            ..Style::default().part()
+        }
+        .text_overflow(TextOverflow::Ellipsis),
+    )
 }
 
 /// A text that is shown as it is, never translated: a file name, a path, a value of a result.
@@ -106,6 +109,23 @@ pub fn verbatim<Msg>(
         foreground: Some(Token::new(color)),
         ..Style::default()
     })
+}
+
+/// [`verbatim`] on one line, with an ellipsis where its box is too narrow.
+pub fn verbatim_line<Msg>(
+    key: impl Into<String>,
+    content: impl Into<String>,
+    typography: &'static str,
+    color: &'static str,
+) -> Element<Msg> {
+    Element::text(key.into(), content.into()).style(
+        Style {
+            typography: Some(Token::new(typography)),
+            foreground: Some(Token::new(color)),
+            ..Style::default()
+        }
+        .text_overflow(TextOverflow::Ellipsis),
+    )
 }
 
 /// A one line text that ends in an ellipsis where its box is too narrow: a path of any length.

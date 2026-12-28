@@ -61,6 +61,7 @@ jobs:
           cd krokiet_zelazo
           cargo build --release --target x86_64-pc-windows-gnu --features bundled_cjk_font
           mv target/x86_64-pc-windows-gnu/release/krokiet_zelazo.exe ../experimental_zelazo_windows_krokiet.exe
+          wine ../rcedit-x64.exe ../experimental_zelazo_windows_krokiet.exe --set-icon ../krokiet/icons/krokiet_logo_flag.ico
 
       - name: Compile Krokiet Debug
         if: ${{ github.ref != 'refs/heads/master' }}
@@ -84,6 +85,7 @@ jobs:
           cd krokiet_zelazo
           cargo build --profile fastci --target x86_64-pc-windows-gnu --features bundled_cjk_font
           mv target/x86_64-pc-windows-gnu/fastci/krokiet_zelazo.exe ../experimental_zelazo_windows_krokiet.exe
+          wine ../rcedit-x64.exe ../experimental_zelazo_windows_krokiet.exe --set-icon ../krokiet/icons/krokiet_logo_flag.ico
 
       - name: Set default Krokiet backend
         run: cp windows_krokiet_femtovg_opengl.exe windows_krokiet.exe
@@ -136,3 +138,8 @@ jobs:
       - name: Test
         run: |
           cargo test -p czkawka_core -p krokiet
+
+      - name: Test Krokiet zelazo
+        run: |
+          cd krokiet_zelazo
+          cargo test --workspace --profile fastci

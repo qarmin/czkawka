@@ -754,20 +754,6 @@ export component SettingsList inherits VerticalLayout {
                 }
 
                 CheckBoxComponent {
-                    enabled <=> GuiState.audio_feature_enabled;
-                    name <=> Translations.settings_play_audio_on_scan_completion_text;
-                    model <=> Settings.play_audio_on_scan_completion;
-                }
-
-                if !GuiState.audio_feature_enabled: HintText {
-                    hint_text: Translations.settings_audio_feature_hint_text;
-                }
-
-                if GuiState.audio_feature_enabled: HintText {
-                    hint_text: Translations.settings_audio_env_variable_hint_text;
-                }
-
-                CheckBoxComponent {
                     enabled <=> GuiState.notifications_feature_enabled;
                     name <=> Translations.settings_show_notification_on_scan_completion_text;
                     model <=> Settings.show_notification_on_scan_completion;

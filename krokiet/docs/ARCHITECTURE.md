@@ -23,7 +23,6 @@ krokiet/
 │   ├-- set_initial_gui_info.rs       # Asserts Slint combo lists == Rust enums
 │   ├-- set_initial_scroll_list_data_indexes.rs
 │   ├-- simpler_model.rs              # Minimal serializable row struct for threading
-│   ├-- audio_player.rs               # Play sound on scan completion
 │   ├-- notification_manager.rs       # Desktop notifications
 │   ├-- create_calculate_task_size.rs # Background total-size calculator
 │   ├-- clear_outdated_video_thumbnails.rs
@@ -317,12 +316,10 @@ Cross-thread updates use `weak.upgrade_in_event_loop(|app| { ... })`.
 | `image` | Thumbnail loading |
 | `rfd` 0.17 | File picker (xdg-portal backend) |
 | `notify-rust` | Desktop notifications |
-| `rodio` | Scan-complete sound (optional `audio` feature) |
 | `fontique` | Font discovery (dlopen, avoids C dep) |
 
 ### Optional features
 
-- `audio` - scan-complete sound via `rodio`
 - Renderer features: `winit_femtovg` (default), `winit_software` (default),
   `femtovg_wgpu`, `vello` - select GPU backend at compile time. Without `SLINT_BACKEND`, `src/renderer_selection.rs`
   tries them in the order femtovg, femtovg-wgpu, vello, software and restarts the process with the next one on failure

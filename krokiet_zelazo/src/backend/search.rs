@@ -1,11 +1,8 @@
 //! File Search: every file and folder below the included paths as a table that the application filters.
 
-use czkawka_core::{
-    common::traits::Search,
-    tools::{
-        disk_usage::ContentDetection,
-        file_search::{FileSearch, FileSearchParameters, entry::EntryKind},
-    },
+use czkawka_core::tools::{
+    disk_usage::ContentDetection,
+    file_search::{FileSearch, FileSearchParameters, entry::EntryKind},
 };
 
 use super::{Context, ScanOutput, SharedTable, messages_of};
@@ -28,7 +25,7 @@ pub fn file_search(context: &Context<'_>) -> ScanOutput {
     );
     let mut tool = FileSearch::new(params);
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let (critical, messages) = messages_of(&tool);
     let failed = critical.is_some();
     let stopped = czkawka_core::common::tool_data::CommonData::get_stopped_search(&tool);

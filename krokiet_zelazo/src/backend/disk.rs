@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use czkawka_core::{
-    common::{tool_data::CommonData, traits::Search},
+    common::tool_data::CommonData,
     tools::disk_usage::{
         ContentDetection, DiskUsage, DiskUsageParameters,
         category::FileCategory,
@@ -72,7 +72,7 @@ pub fn disk_usage(context: &Context<'_>) -> ScanOutput {
     );
     let mut tool = DiskUsage::new(params);
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let (critical, messages) = messages_of(&tool);
     let failed = critical.is_some();
     let stopped = tool.get_stopped_search();

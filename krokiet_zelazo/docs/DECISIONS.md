@@ -22,9 +22,12 @@
 - The number of presets is variable as in Krokiet (3 regular ones by default, at most 50, then the reserved one); New, Duplicate and Delete shift the files `krokiet_zelazo_preset_N.json` and `config_preset_N.json`. A preset with unsaved changes (orange dots, as Krokiet's `ChangeDot`) cannot be switched away from until it is saved or loaded.
 - The scan scope (folders, excluded items, extensions, sizes) lives in named sets shared by all presets (`folder_sets`, `default_folder_set` of `config_general.json`), and a tool may have its own set or own values (`tool_scopes` of the preset file); the shown tool's folders and the text fields are its working copy and are flushed into the store on a tool change, on opening a popup, on save and on close (`scope_sync.rs`). Why: the same JSON as Krokiet, so both programs share the sets.
 
+- Bulk rename, Fix extension and Move never overwrite an existing file (Krokiet renames over it where the system allows): a rename that silently destroys another file is data loss, so it fails with "already exists" instead. Rename of a bad name rejects `\\` too.
+- Dates are shown as `%Y-%m-%d %H:%M:%S` and sorted as that text, which is the order of the timestamps (only the repeated hour of a clock change can differ).
+
 ## Non-goals
 
-- No Android and no audio playback in this port until the base is solid (see `TODO.md`). Texts are translated by their English wording from Krokiet's `krokiet.ftl` (`widgets/src/i18n.rs`).
+- No Android in this port until the base is solid (see `TODO.md`). No sound after a scan: a notification is enough (removed from Krokiet too). Texts are translated by their English wording from Krokiet's `krokiet.ftl` (`widgets/src/i18n.rs`).
 - No rendering spinner in Disk Usage: Krokiet shows it while a raster picture is drawn in a worker, the port draws the chart as vector elements on every frame, so there is no wait to show.
 
 ## Millions of items

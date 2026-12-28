@@ -14,6 +14,8 @@ pub struct ActionRun {
     started: Arc<AtomicUsize>,
     total: usize,
     stage: Option<ToolStage>,
+    /// How many threads the parallel actions use; 0 means all, as the setting says.
+    threads: usize,
 }
 
 impl ActionRun {
@@ -29,6 +31,17 @@ impl ActionRun {
             stage: Some(stage),
             ..Self::new(total)
         }
+    }
+
+    /// The thread count of the Threads setting, which Krokiet's actions follow through the shared rayon pool.
+    #[must_use]
+    pub const fn with_threads(mut self, threads: usize) -> Self {
+        self.threads = threads;
+        self
+    }
+
+    pub const fn threads(&self) -> usize {
+        self.threads
     }
 
     /// What `czkawka_core` would report for this action: the items finished so far out of all.

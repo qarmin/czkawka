@@ -391,6 +391,6 @@ mod tests {
             1 + node.children.iter().map(nodes).sum::<usize>()
         }
         let tree = home();
-        assert_eq!(table(&tree).0.len(), nodes(&tree));
+        assert_eq!(table(&tree).read().len(), nodes(&tree));
     }
 }

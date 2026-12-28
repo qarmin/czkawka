@@ -13,7 +13,6 @@ zelazo::ir::named_enum! {
         LoadTabSizes => "Load tabs sizes at startup",
         FillColumnWidths => "Columns fill the window (off - fixed widths with scrolling)",
         ManualScale => "Use manual application scale",
-        PlaySound => "Play sound when scan completes successfully",
         ShowNotification => "Show notification when scan completes",
     }
 }
@@ -354,7 +353,6 @@ impl Switch {
             Self::General(General::LoadWindowSize),
             Self::General(General::LoadTabSizes),
             Self::General(General::FillColumnWidths),
-            Self::General(General::PlaySound),
             Self::Search(Search::Recursive),
             Self::Search(Search::UseCache),
             Self::Search(Search::DeleteOutdated),

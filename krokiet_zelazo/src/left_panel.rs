@@ -166,7 +166,7 @@ fn tool_item(app: &Krokiet, tool: Tool, chosen: bool, width: f32) -> Element<Msg
             .file_search
             .table
             .as_ref()
-            .is_some_and(|table| table.0.len() > app.file_search.removed),
+            .is_some_and(|table| table.read().len() > app.file_search.removed),
         _ => app.results.get(&tool).is_some_and(|rows| !rows.is_empty()),
     };
     tool_tab_sized(

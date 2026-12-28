@@ -109,3 +109,17 @@ fn a_spinner_turns_beside_the_caption_while_the_list_is_made_again() {
     assert!(!h.app().file_search.running);
     h.node_json("file-search-busy").unwrap_err();
 }
+
+#[test]
+fn a_new_filter_keeps_the_checks_of_entries_it_hid_and_shows_again() {
+    let mut h = harness(still(Tool::FileSearch), (1100, 760));
+    let first = h.app().rows()[0].value(1).into_owned();
+    h.send(Msg::Check(0));
+    h.send(Msg::FileSearch(FileSearchMsg::Query("zzz-no-such-entry".to_owned())));
+    h.settle();
+    assert_eq!(matching(&h), 0);
+    h.send(Msg::FileSearch(FileSearchMsg::Query(String::new())));
+    h.settle();
+    let at = h.app().rows().iter().position(|row| row.value(1) == first).unwrap();
+    assert!(h.app().rows()[at].checked, "the check survived the filter");
+}

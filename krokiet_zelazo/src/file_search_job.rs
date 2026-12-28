@@ -120,8 +120,8 @@ pub fn compute(
     params: &FilterParams,
     generation: u64,
 ) -> Computed {
-    let order = order.unwrap_or_else(|| Arc::new(sorted_by_size(&table.0)));
-    let matches = match matches_of(&table.0, &order, &cache, params) {
+    let order = order.unwrap_or_else(|| Arc::new(sorted_by_size(&table.read())));
+    let matches = match matches_of(&table.read(), &order, &cache, params) {
         Ok(matches) => matches,
         Err(error) => {
             return Computed {
@@ -144,12 +144,12 @@ pub fn compute(
     let rows = if categories.is_empty() {
         matches.indices.par_iter().map(|&index| row_of(table, index)).collect()
     } else {
+        let guard = table.read();
         matches
             .indices
             .par_iter()
             .filter(|&&index| {
-                table
-                    .0
+                guard
                     .get(index)
                     .is_some_and(|entry| categories.contains(entry.category))
             })
@@ -221,7 +221,7 @@ mod tests {
         done.rows
             .iter()
             .map(|row| row.value(1).into_owned())
-            .chain(std::iter::once(table.0.len().to_string()))
+            .chain(std::iter::once(table.read().len().to_string()))
             .collect()
     }
 
@@ -242,7 +242,7 @@ mod tests {
             .rows
             .iter()
             .filter_map(|row| match &row.values {
-                Values::Entry(table, index) => table.0.get(*index).map(|entry| entry.size),
+                Values::Entry(table, index) => table.read().get(*index).map(|entry| entry.size),
                 _ => None,
             })
             .collect();

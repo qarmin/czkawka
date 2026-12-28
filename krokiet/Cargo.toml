@@ -11,7 +11,7 @@ build = "build.rs"
 
 [dependencies]
 czkawka_core = { version = "12.0.2", path = "../czkawka_core" }
-chrono = "0.4.45"
+chrono = "0.4.46"
 open = "5.4"
 crossbeam-channel = "0.5"
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
@@ -29,18 +29,17 @@ arboard = "3"
 # Translations
 i18n-embed = { version = "0.16", features = ["fluent-system", "desktop-requester"] }
 i18n-embed-fl = "0.10"
-rust-embed = { version = "8.13", features = ["debug-embed"] }
+rust-embed = { version = "8.14", features = ["debug-embed"] }
 
 # Try to use only needed features from https://github.com/slint-ui/slint/blob/master/api/rs/slint/Cargo.toml#L23-L31
 #slint = { path = "../test/slint/api/rs/slint", default-features = false, features = [
 #slint = { git = "https://github.com/slint-ui/slint.git", rev = "fdde7a535305d2ab2d4072dee637bad186a49723", default-features = false, features = [
-slint = { version = "1.18.1", default-features = false, features = [
+slint = { version = "1.19.1", default-features = false, features = [
     "std",
     "backend-winit",
     "compat-1-2",
 ] }
 
-rodio = { version = "0.23.0", default-features = false, features = ["playback", "symphonia-all"], optional = true }
 notify-rust = { version = "4" }
 
 # Easier cross-compilation of app to e.g. 32 bit os, by using dlopen instead of linking libraries at compile time
@@ -49,13 +48,13 @@ fontique = { version = "=0.12.0", default-features = false, features = ["fontcon
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-slint = { version = "1.18.1", default-features = false, features = ["unstable-winit-030"] }
+slint = { version = "1.19.1", default-features = false, features = ["unstable-winit-030"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSString"] }
 
 [build-dependencies]
 #slint-build = { path = "../test/slint/api/rs/build" }
 #slint-build = { git = "https://github.com/slint-ui/slint.git", rev = "fdde7a535305d2ab2d4072dee637bad186a49723" }
-slint-build = "1.18.1"
+slint-build = "1.19.1"
 
 [[bench]]
 name = "disk_usage_render"
@@ -63,9 +62,6 @@ harness = false
 
 [features]
 default = ["winit_femtovg", "winit_software"]
-
-# Audio support
-audio = ["rodio"]
 
 # Renderers
 software = ["slint/renderer-software"]
@@ -88,4 +84,4 @@ xdg_portal_trash = ["czkawka_core/xdg_portal_trash"]
 workspace = true
 
 [dev-dependencies]
-i-slint-backend-testing = "1.18.1"
+i-slint-backend-testing = "1.19.1"

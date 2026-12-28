@@ -119,6 +119,12 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Option<Element<Msg>> {
         return Some(crate::optimize_dialog::view(app, cx));
     }
     let (title, mut question) = wording(popup)?;
+    if matches!(popup, Popup::Delete | Popup::Trash)
+        && app.tool == crate::data::Tool::FileSearch
+        && let Some(summary) = app.file_search_removal_summary()
+    {
+        question = format!("{question}\n\n{summary}");
+    }
     if popup == Popup::Move && app.checked() > 0 {
         let count = count_text(popup, app.checked(), 0);
         let folder = app
@@ -148,7 +154,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Option<Element<Msg>> {
         })
         .collect();
     let (checked, groups) = (app.checked(), app.groups_with_checks());
-    if checked > 0 && !matches!(popup, Popup::Move | Popup::Save) {
+    if checked > 0 && !matches!(popup, Popup::Move | Popup::Save) && app.tool != crate::data::Tool::FileSearch {
         lines.push(text(
             "dialog-count",
             count_text(popup, checked, groups),
@@ -700,6 +706,10 @@ mod tests {
             file("g", true),
         ];
         let pairs = link_pairs(tool, &rows);
+        let native = |path: &str| {
+            let (folder, name) = path.rsplit_once('/').unwrap();
+            format!("{folder}{}{name}", std::path::MAIN_SEPARATOR)
+        };
         let expected = [
             ("/x/b", "/x/c"),
             ("/x/b", "/x/d"),
@@ -710,7 +720,7 @@ mod tests {
             pairs,
             expected
                 .iter()
-                .map(|(from, to)| ((*from).to_owned(), (*to).to_owned()))
+                .map(|(from, to)| (native(from), native(to)))
                 .collect::<Vec<_>>()
         );
     }

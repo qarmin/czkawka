@@ -55,6 +55,15 @@ impl<T: Send + 'static> Deref for Reaped<T> {
     }
 }
 
+impl<T: Send + 'static> std::ops::DerefMut for Reaped<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        match &mut self.0 {
+            Some(value) => value,
+            None => unreachable!("a value is taken only by the drop"),
+        }
+    }
+}
+
 impl<T: Send + 'static> Drop for Reaped<T> {
     fn drop(&mut self) {
         if let Some(value) = self.0.take() {

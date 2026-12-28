@@ -1,7 +1,7 @@
 //! What Compare shows: the buttons, the two pictures in the chosen view, the info bar and the group's thumbnails.
 
 use krokiet_zelazo_widgets::{
-    controls::{button, checkbox, checked_button, fixed, style, text},
+    controls::{button, checked_button, fixed, style, text, text_line},
     i18n::tr,
     icons::Icon,
     slider::slider,
@@ -32,6 +32,19 @@ const STAGE: &str = "compare-stage";
 const DIFF_BACKGROUND: &str = "#000000";
 const LOADING_WIDTH: f32 = 300.0;
 const LOADING_HEIGHT: f32 = 180.0;
+const FRAME_WIDTH: f32 = 2.0;
+const PANE_FRAME_WIDTH: f32 = 3.0;
+const TOOLBAR_HEIGHT: f32 = 32.0;
+const PANE_PADDING: f32 = 2.0;
+const PANE_SEAM: f32 = 1.0;
+const CORNER_BUTTON_WIDTH: f32 = 38.0;
+const CORNER_BUTTON_HEIGHT: f32 = 34.0;
+const CORNER_INSET: f32 = 6.0;
+const INFO_ROW_HEIGHT: f32 = 18.0;
+const INFO_ROW_GAP: f32 = 2.0;
+const INFO_PADDING: f32 = 6.0;
+const INFO_VALUE_PADDING: f32 = 8.0;
+const INFO_LABEL_PADDING: f32 = 12.0;
 const THUMB_WIDTH: f32 = 125.0;
 const CHECK_BUTTON_WIDTH: f32 = 38.0;
 const NAME_HEIGHT: f32 = 28.0;
@@ -105,6 +118,10 @@ fn toolbar(state: CompareState, groups: usize) -> Element<Msg> {
     Element::container("compare-toolbar")
         .layout(LayoutStyle {
             gap: 5.0,
+            size: Size {
+                width: Dimension::Auto,
+                height: Dimension::Px(TOOLBAR_HEIGHT),
+            },
             align_items: Align::Center,
             overflow_x: Overflow::Clip,
             shrink: 0.0,
@@ -153,19 +170,28 @@ fn toolbar(state: CompareState, groups: usize) -> Element<Msg> {
 }
 
 /// A framed panel `width` by `height` at `left` with a picture fitted in it.
-fn pane(key: &str, frame: &'static str, (left, width, height): (f32, f32, f32), shown: &Picture) -> Element<Msg> {
-    let (x, y, fit_width, fit_height) = contain(width - 4.0, height - 4.0, shown.size);
+fn pane(
+    key: &str,
+    frame: &'static str,
+    (left, width, height, top): (f32, f32, f32, f32),
+    shown: &Picture,
+) -> Element<Msg> {
+    let (x, y, fit_width, fit_height) = contain(
+        width - 2.0 * PANE_FRAME_WIDTH,
+        height - 2.0 * PANE_FRAME_WIDTH,
+        shown.size,
+    );
     Element::container(key.to_owned())
         .layout(LayoutStyle {
             overflow_x: Overflow::Clip,
             overflow_y: Overflow::Clip,
-            ..placed(left, 0.0, width, height)
+            ..placed(left, top, width, height)
         })
-        .style(style(Some(tokens::COMPARE_PANEL), Some(frame), Some(radius::SM)))
+        .style(style(Some(tokens::COMPARE_PANEL), Some(frame), Some(radius::SM)).border_width(PANE_FRAME_WIDTH))
         .child(picture(
             format!("{key}-picture"),
             shown.source.as_deref(),
-            (x + 2.0, y + 2.0, fit_width, fit_height),
+            (x + PANE_FRAME_WIDTH, y + PANE_FRAME_WIDTH, fit_width, fit_height),
         ))
 }
 
@@ -178,24 +204,42 @@ fn stage(cx: &ViewCx, state: CompareState, (left, right): (&Picture, &Picture), 
     match state.view {
         View::SideBySide => {
             let half = (width - 1.0) / 2.0;
+            let pane_width = half - PANE_PADDING - PANE_SEAM;
+            let pane_height = height - 2.0 * PANE_PADDING;
             for (index, (key, frame, at, shown)) in [
-                ("compare-left", tokens::COMPARE_LEFT, 0.0, left),
-                ("compare-right", tokens::COMPARE_RIGHT, half + 1.0, right),
+                ("compare-left", tokens::COMPARE_LEFT, PANE_PADDING, left),
+                ("compare-right", tokens::COMPARE_RIGHT, half + 1.0 + PANE_SEAM, right),
             ]
             .into_iter()
             .enumerate()
             {
-                children.push(pane(key, frame, (at, half, height), shown));
+                children.push(pane(key, frame, (at, pane_width, pane_height, PANE_PADDING), shown));
                 let which = if index == 0 { state.left } else { state.right };
+                // Slint puts the toggle at the inner corner of each pane, beside the seam.
+                let button_x = if index == 0 {
+                    at + pane_width - CORNER_BUTTON_WIDTH - CORNER_INSET
+                } else {
+                    at + CORNER_INSET
+                };
+                let button_y = PANE_PADDING + pane_height - CORNER_BUTTON_HEIGHT - CORNER_INSET;
                 children.push(
-                    Element::container(format!("{key}-check"))
-                        .layout(placed(at + half - 30.0, height - 30.0, 24.0, 24.0))
-                        .child(checkbox(
-                            &format!("{key}-checkbox"),
-                            &format!("Check {}", shown.name),
-                            shown.values.checked,
-                            compare(CompareMsg::Check(which)),
-                        )),
+                    checked_button(
+                        &format!("{key}-checkbox"),
+                        Some(if shown.values.checked {
+                            Icon::Check
+                        } else {
+                            Icon::Square
+                        }),
+                        "",
+                        shown.values.checked,
+                        compare(CompareMsg::Check(which)),
+                    )
+                    .named(format!("Check {}", shown.name))
+                    .layout(LayoutStyle {
+                        align_items: Align::Center,
+                        justify: Justify::Center,
+                        ..placed(button_x, button_y, CORNER_BUTTON_WIDTH, CORNER_BUTTON_HEIGHT)
+                    }),
                 );
             }
         }
@@ -294,7 +338,7 @@ fn stage(cx: &ViewCx, state: CompareState, (left, right): (&Picture, &Picture), 
         .with_children(children)
 }
 
-fn info(left: &Picture, right: &Picture) -> Element<Msg> {
+fn info(cx: &ViewCx, left: &Picture, right: &Picture) -> Element<Msg> {
     let columns = Tool::SimilarImages.columns();
     let at = |wanted: Column| columns.iter().position(|(column, _)| *column == wanted).unwrap_or(0);
     let rows = [
@@ -304,10 +348,97 @@ fn info(left: &Picture, right: &Picture) -> Element<Msg> {
         ("Resolution", at(Column::Dimensions)),
         ("Modification date", at(Column::ModificationDate)),
     ];
+    let label_width = rows
+        .iter()
+        .map(|(label, _)| {
+            cx.caret_offsets(&tr(label), tokens::SMALL)
+                .and_then(|offsets| offsets.last().copied())
+                .unwrap_or(0.0)
+        })
+        .fold(0.0, f32::max)
+        + INFO_LABEL_PADDING;
+    let cell = |key: String, content: String, color: &'static str, justify: Justify| {
+        Element::container(format!("{key}-box"))
+            .layout(LayoutStyle {
+                size: Size {
+                    width: Dimension::Auto,
+                    height: Dimension::Px(INFO_ROW_HEIGHT),
+                },
+                align_items: Align::Center,
+                justify,
+                overflow_x: Overflow::Clip,
+                shrink: 0.0,
+                ..LayoutStyle::default()
+            })
+            .child(text_line(key, content, tokens::SMALL, color))
+    };
+    let column = |key: &str, width: Option<f32>, cells: Vec<Element<Msg>>| {
+        Element::container(format!("compare-info-{key}"))
+            .layout(LayoutStyle {
+                direction: FlexDirection::Column,
+                gap: INFO_ROW_GAP,
+                grow: if width.is_some() { 0.0 } else { 1.0 },
+                basis: Dimension::Px(width.unwrap_or(0.0)),
+                shrink: 0.0,
+                padding: match key {
+                    "left" => Edges {
+                        right: INFO_VALUE_PADDING,
+                        ..Edges::all(0.0)
+                    },
+                    "right" => Edges {
+                        left: INFO_VALUE_PADDING,
+                        ..Edges::all(0.0)
+                    },
+                    _ => Edges::symmetric(0.0, INFO_LABEL_PADDING / 2.0),
+                },
+                overflow_x: Overflow::Clip,
+                ..LayoutStyle::default()
+            })
+            .with_children(cells)
+    };
+    let divider = |key: &str| {
+        Element::container(format!("compare-info-divider-{key}"))
+            .layout(LayoutStyle {
+                size: Size {
+                    width: Dimension::Px(1.0),
+                    height: Dimension::Auto,
+                },
+                shrink: 0.0,
+                ..LayoutStyle::default()
+            })
+            .style(style(Some(tokens::DIALOG_BORDER), None, None))
+    };
+    let values = |side: &str, picture: &Picture, color: &'static str, justify: Justify| {
+        rows.iter()
+            .enumerate()
+            .map(|(index, (_, column))| {
+                cell(
+                    format!("compare-info-{index}-{side}"),
+                    picture.values.value(*column).into_owned(),
+                    color,
+                    justify,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let labels = rows
+        .iter()
+        .enumerate()
+        .map(|(index, (label, _))| {
+            cell(
+                format!("compare-info-{index}-label"),
+                (*label).to_owned(),
+                tokens::HINT,
+                Justify::Center,
+            )
+        })
+        .collect::<Vec<_>>();
     Element::container("compare-info-bar")
         .layout(LayoutStyle {
-            direction: FlexDirection::Column,
-            padding: Edges::symmetric(4.0, 8.0),
+            padding: Edges {
+                top: INFO_PADDING + 1.0,
+                ..Edges::all(INFO_PADDING)
+            },
             shrink: 0.0,
             ..LayoutStyle::default()
         })
@@ -316,46 +447,19 @@ fn info(left: &Picture, right: &Picture) -> Element<Msg> {
             Some(tokens::DIALOG_BORDER),
             Some(radius::SM),
         ))
-        .with_children(rows.into_iter().enumerate().map(|(index, (label, column))| {
-            let cell = |key: String, content: String, color: &'static str, grow: f32| {
-                Element::container(format!("{key}-box"))
-                    .layout(LayoutStyle {
-                        grow,
-                        basis: if grow > 0.0 {
-                            Dimension::Px(0.0)
-                        } else {
-                            Dimension::Px(140.0)
-                        },
-                        shrink: 0.0,
-                        overflow_x: Overflow::Clip,
-                        ..LayoutStyle::default()
-                    })
-                    .child(text(key, content, typography::BODY, color))
-            };
-            Element::container(format!("compare-info-{index}"))
-                .layout(LayoutStyle {
-                    gap: 8.0,
-                    ..LayoutStyle::default()
-                })
-                .child(cell(
-                    format!("compare-info-{index}-label"),
-                    label.to_owned(),
-                    color::ON_SURFACE_MUTED,
-                    0.0,
-                ))
-                .child(cell(
-                    format!("compare-info-{index}-left"),
-                    left.values.value(column).into_owned(),
-                    tokens::COMPARE_LEFT,
-                    1.0,
-                ))
-                .child(cell(
-                    format!("compare-info-{index}-right"),
-                    right.values.value(column).into_owned(),
-                    tokens::COMPARE_RIGHT,
-                    1.0,
-                ))
-        }))
+        .child(column(
+            "left",
+            None,
+            values("left", left, tokens::COMPARE_LEFT, Justify::End),
+        ))
+        .child(divider("left"))
+        .child(column("label", Some(label_width), labels))
+        .child(divider("right"))
+        .child(column(
+            "right",
+            None,
+            values("right", right, tokens::COMPARE_RIGHT, Justify::Start),
+        ))
 }
 
 fn thumbnail(cx: &ViewCx, state: CompareState, index: usize, shown: &Picture) -> Element<Msg> {
@@ -367,11 +471,24 @@ fn thumbnail(cx: &ViewCx, state: CompareState, index: usize, shown: &Picture) ->
     } else {
         None
     };
-    let (x, y, width, height) = contain(THUMB_WIDTH - 4.0, THUMB_HEIGHT - 4.0, shown.size);
+    let (x, y, width, height) = contain(
+        THUMB_WIDTH - 2.0 * FRAME_WIDTH,
+        THUMB_HEIGHT - 2.0 * FRAME_WIDTH,
+        shown.size,
+    );
     let side = |which: &str, icon: Icon, tip: &str, on: bool, enabled: bool, msg: CompareMsg| {
         let button_key = format!("{key}-{which}");
         let element = if on {
-            checked_button(&button_key, Some(icon), "", true, compare(msg))
+            let chosen = checked_button(&button_key, Some(icon), "", true, compare(msg));
+            if which == "left" {
+                chosen
+            } else {
+                chosen.style(style(
+                    Some(tokens::COMPARE_RIGHT_BUTTON),
+                    Some(tokens::COMPARE_RIGHT_BUTTON),
+                    Some(radius::SM),
+                ))
+            }
         } else {
             button(&button_key, Some(icon), "", enabled, compare(msg))
         };
@@ -413,11 +530,11 @@ fn thumbnail(cx: &ViewCx, state: CompareState, index: usize, shown: &Picture) ->
                     shrink: 0.0,
                     ..LayoutStyle::default()
                 })
-                .style(style(Some(tokens::COMPARE_THUMBNAIL), frame, Some(radius::SM)))
+                .style(style(Some(tokens::COMPARE_THUMBNAIL), frame, Some(radius::SM)).border_width(FRAME_WIDTH))
                 .child(picture(
                     format!("{key}-picture"),
                     shown.thumbnail.as_ref().or(shown.source.as_ref()).map(String::as_str),
-                    (x + 2.0, y + 2.0, width, height),
+                    (x + FRAME_WIDTH, y + FRAME_WIDTH, width, height),
                 )),
         )
         .child(
@@ -554,7 +671,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, state: CompareState) -> Element<Msg> {
         View::SideBySide | View::Diff => {}
     }
     if state.info && state.view != View::Diff {
-        page = page.child(info(left, right));
+        page = page.child(info(cx, left, right));
     }
     page.child(
         Element::container("compare-thumbnails")

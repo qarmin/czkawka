@@ -17,9 +17,6 @@ Patching only `symphonia` keeps the codecs (`symphonia-codec-opus` and others) f
 ### 2.2 `czkawka_core` does not know the new formats
 `czkawka_core/src/common/consts.rs` lists the audio extensions by hand (comment: "features = all"), so files that only the fork can decode (opus, wavpack, ape, tta, ac3, ...) are not even collected by Similar Music and Broken Files. Workaround: none yet, see `docs/TODO.md` (needs a change in `czkawka_core`, shared with the other frontends). Status: to do here.
 
-### 2.3 `rodio` 0.23 depends on Symphonia 0.5
-The audio player of Krokiet would use the registry 0.5 line next to the patched 0.6 one (two copies of every codec). This port has no audio playback yet. Status: pitfall.
-
 ## 3. cargo
 
 ### 3.1 A `[patch]` of a path dependency's crates-io dependencies has to be in the root manifest
@@ -53,8 +50,8 @@ Now public (`czkawka_core/src/common/config_cache_path.rs`), so an integration t
 ### 5.6 No way to scale the whole application at run time
 `Task::set_zoom` (0.5 to 3.0). "Use manual application scale" and the slider apply it at once, also at start (`src/host.rs`); Krokiet needs a restart. Status: fixed in zelazo (verify it is on the default branch).
 
-### 5.7 No sound or notification API
-`Task::notify` and `Task::play_sound(Sound::Complete)`; the shell runs `notify-send`, `canberra-gtk-play`, `paplay` or `pw-play` (Linux only). The port's own helpers are gone. Status: fixed in zelazo (verify it is on the default branch).
+### 5.7 `Task::notify` works on Linux only
+zelazo rev decabda (`zelazo-shell/src/desktop_services.rs`): the notification goes through `notify-send`, on Windows and macOS the task does nothing and says nothing. Workaround: `src/notifications.rs` sends with `notify-rust`, as Krokiet does. Status: to report.
 
 ### 5.8 Hover went through a scroll bar to the items behind it
 The harness and the window resolve the hover with `Harness::hovered_at`, which stops at a scroll bar like a press does. Status: fixed in zelazo (verify it is on the default branch).
@@ -63,7 +60,7 @@ The harness and the window resolve the hover with `Harness::hovered_at`, which s
 The open list of a combo box (`widgets/src/combo.rs`) was hidden by the combo boxes and rows after it in the tool settings popup, and the harness refused a press on its items (`Covered`). Layers compare first, so a Popup list is below everything in a Modal. Workaround: the list is on `Layer::Keyboard`, which sits above dialogs and is not an outside press for them. A proper "popup above its dialog" layer would be cleaner. Status: to report (pitfall).
 
 ### 5.10 No start hook and no quit in the pinned zelazo
-The pinned zelazo revision of `Cargo.lock` has no `App::init` (newer checkouts do) and no `Task::quit`. The port starts the `--scan` scan from the first `WindowResized` message and ends `--exit` with `std::process::exit(0)` after `on_close` (`src/startup.rs`, `src/lib.rs`). Status: pitfall; use `init` and a quit task after updating the dependency. Also no minimum window size in `WindowOptions` (Krokiet 300x300).
+The pinned zelazo revision of `Cargo.lock` has no `App::init` (newer checkouts do) and no `Task::quit`. The port starts the `--scan` scan from the first `WindowResized` message and ends `--exit` with `std::process::exit(0)` after `on_close` (`src/startup.rs`, `src/lib.rs`). Status: pitfall; use `init` and a quit task after updating the dependency.
 
 ### 5.11 An application can measure a text only through the caret offsets
 `ViewCx::caret_offsets` gives the width of a one-line text (the last offset), which is what the port uses to size the left panel to the widest translated tool name (`left_panel::panel_width`) and to elide table cells. There is no direct `measure(text, typography)` and no way to measure a wrapped text's height before building the view; a layout that sizes a column to its widest child (max-content width) would remove the need. Status: pitfall, not a bug.

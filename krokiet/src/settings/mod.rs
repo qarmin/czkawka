@@ -406,7 +406,6 @@ pub(crate) fn set_base_settings_to_gui(app: &MainWindow, basic_settings: &BasicS
     settings.set_load_windows_size_at_startup(basic_settings.settings_load_windows_size_at_startup);
     settings.set_manual_application_scale(basic_settings.manual_application_scale);
     settings.set_use_manual_application_scale(basic_settings.use_manual_application_scale);
-    settings.set_play_audio_on_scan_completion(basic_settings.play_audio_on_scan_completion);
     settings.set_show_notification_on_scan_completion(basic_settings.show_notification_on_scan_completion);
 
     settings.set_select_show_oldest(basic_settings.select_show_oldest);
@@ -1178,7 +1177,6 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
     let settings_load_windows_size_at_startup = settings.get_load_windows_size_at_startup();
     let manual_application_scale = settings.get_manual_application_scale().clamp(0.5, 3.0);
     let use_manual_application_scale = settings.get_use_manual_application_scale();
-    let play_audio_on_scan_completion = settings.get_play_audio_on_scan_completion();
     let show_notification_on_scan_completion = settings.get_show_notification_on_scan_completion();
     BasicSettings {
         folder_sets: folder_sets::all(),
@@ -1199,7 +1197,6 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
         settings_load_windows_size_at_startup,
         manual_application_scale,
         use_manual_application_scale,
-        play_audio_on_scan_completion,
         show_notification_on_scan_completion,
         select_show_oldest: settings.get_select_show_oldest(),
         select_show_newest: settings.get_select_show_newest(),
@@ -1217,5 +1214,32 @@ pub(crate) fn collect_base_settings(app: &MainWindow) -> BasicSettings {
         select_show_except_biggest_resolution: settings.get_select_show_except_biggest_resolution(),
         select_show_except_shortest_path: settings.get_select_show_except_shortest_path(),
         select_show_except_longest_path: settings.get_select_show_except_longest_path(),
+    }
+}
+
+#[cfg(test)]
+mod port_files_tests {
+    use std::path::PathBuf;
+
+    use super::*;
+
+    const PORT_CONFIG_ENV: &str = "KROKIET_PORT_CONFIG_DIR";
+
+    // Files written by krokiet_zelazo (`just check-krokiet-files` there); has to read them without a fallback to defaults.
+    #[test]
+    #[ignore = "needs a folder with files written by krokiet_zelazo in KROKIET_PORT_CONFIG_DIR"]
+    fn files_written_by_the_zelazo_port_are_read() {
+        let dir = PathBuf::from(std::env::var(PORT_CONFIG_ENV).expect("KROKIET_PORT_CONFIG_DIR is not set"));
+        load_data_from_file::<BasicSettings>(Some(dir.join("config_general.json"))).expect("config_general.json");
+        let mut presets = 0;
+        for entry in std::fs::read_dir(&dir).unwrap().flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with("config_preset_") && name.ends_with(".json") {
+                load_data_from_file::<SettingsCustom>(Some(entry.path()))
+                    .unwrap_or_else(|error| panic!("{name}: {error}"));
+                presets += 1;
+            }
+        }
+        assert!(presets > 0, "no config_preset_N.json in {}", dir.display());
     }
 }

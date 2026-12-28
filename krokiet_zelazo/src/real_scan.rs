@@ -71,21 +71,13 @@ impl Krokiet {
             return Task::none();
         };
         let completed = !output.stopped && progress.stage.count > 0;
-        let mut announce = Vec::new();
-        let announce_end = !output.stopped && !output.failed;
-        if announce_end
+        if !output.stopped
+            && !output.failed
             && self.settings.is_on(crate::options::Switch::General(
                 crate::options::General::ShowNotification,
             ))
         {
-            announce.push(Task::notify(tool.name(), output.summary.clone()));
-        }
-        if announce_end
-            && self
-                .settings
-                .is_on(crate::options::Switch::General(crate::options::General::PlaySound))
-        {
-            announce.push(Task::play_sound(zelazo::app::Sound::Complete));
+            crate::notifications::scan_completed(tool, &output.summary);
         }
         if tool == self.tool {
             self.summary = output.summary;
@@ -108,10 +100,10 @@ impl Krokiet {
             self.disk.zoom.clear();
             self.disk.selected = None;
         } else if let Some(table) = output.table {
-            announce.push(self.set_file_search_table(&table));
+            return self.set_file_search_table(&table);
         } else {
             self.put_rows(tool, output.rows);
         }
-        Task::batch(announce)
+        Task::none()
     }
 }

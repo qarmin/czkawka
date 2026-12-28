@@ -43,13 +43,29 @@ use crate::{
     scan::Stage,
 };
 
-/// The table of File Search, shared between the worker, the application and the filter.
+/// The table of File Search, shared between the worker, the application and the filter; a delete marks entries removed
+/// under the write lock, every other user only reads.
 #[derive(Clone, Debug)]
-pub struct SharedTable(pub Arc<crate::reaper::Reaped<czkawka_core::tools::file_search::entry::EntryTable>>);
+pub struct SharedTable(
+    Arc<std::sync::RwLock<crate::reaper::Reaped<czkawka_core::tools::file_search::entry::EntryTable>>>,
+);
 
 impl SharedTable {
     pub fn new(table: czkawka_core::tools::file_search::entry::EntryTable) -> Self {
-        Self(Arc::new(crate::reaper::Reaped::new(table)))
+        Self(Arc::new(std::sync::RwLock::new(crate::reaper::Reaped::new(table))))
+    }
+
+    pub fn read(
+        &self,
+    ) -> std::sync::RwLockReadGuard<'_, crate::reaper::Reaped<czkawka_core::tools::file_search::entry::EntryTable>>
+    {
+        self.0.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Marks the entries (and everything below them) as removed.
+    pub fn remove(&self, indices: &[u32]) {
+        let mut guard = self.0.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard.remove(indices);
     }
 }
 
@@ -168,6 +184,8 @@ pub struct Context<'a> {
     pub stop: &'a Arc<AtomicBool>,
     pub progress: crossbeam_channel::Sender<ProgressData>,
     pub started: Instant,
+    /// How long `czkawka_core` searched, which is the time Krokiet reports (the rows are made after it).
+    searched: std::cell::Cell<Option<std::time::Duration>>,
 }
 
 impl Context<'_> {
@@ -175,10 +193,18 @@ impl Context<'_> {
         FIXED_ELAPSED
             .get()
             .cloned()
-            .unwrap_or_else(|| format_time(self.started.elapsed()))
+            .unwrap_or_else(|| format_time(self.searched.get().unwrap_or_else(|| self.started.elapsed())))
     }
 
-    /// The summary line of a finished scan: Krokiet's message `key` in the chosen language, `english` otherwise.
+    /// Runs the search of `tool` and remembers how long it took.
+    pub fn search<T: czkawka_core::common::traits::Search>(&self, tool: &mut T) {
+        let started = Instant::now();
+        tool.search(self.stop, Some(&self.progress));
+        self.searched.set(Some(started.elapsed()));
+    }
+
+    /// The summary line of a finished scan (only File Search and Disk Usage warn that a stopped scan is incomplete, as
+    /// in Krokiet): Krokiet's message `key` in the chosen language, `english` otherwise.
     pub fn found(
         &self,
         key: &str,
@@ -191,7 +217,7 @@ impl Context<'_> {
         args.extend(counts.1.map(|groups| ("groups", groups.to_string())));
         args.extend(size.map(|size| ("size", size)));
         let found = krokiet_zelazo_widgets::i18n::fl(key, &args, english);
-        if stopped {
+        if stopped && matches!(self.request.tool, Tool::FileSearch | Tool::DiskUsage) {
             krokiet_zelazo_widgets::i18n::fl(
                 "rust_scan_stopped_incomplete",
                 &[("summary", found.clone())],
@@ -258,8 +284,25 @@ fn stage_from(data: &ProgressData) -> Stage {
     }
 }
 
-/// Runs the scan of `request.tool` on the calling thread; `report` gets every stage change.
+/// Runs the scan of `request.tool` on a thread with the stack size Krokiet gives its scans (the task thread's is much
+/// smaller); `report` gets every stage change.
 pub fn scan(request: &ScanRequest, stop: &Arc<AtomicBool>, report: &(dyn Fn(Stage) + Sync)) -> ScanOutput {
+    std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .stack_size(czkawka_core::common::consts::DEFAULT_THREAD_SIZE)
+            .spawn_scoped(scope, || scan_on_this_thread(request, stop, report))
+            .map_or_else(
+                |error| ScanOutput::failed(format!("Cannot start the scan thread: {error}")),
+                |handle| {
+                    handle
+                        .join()
+                        .unwrap_or_else(|_| ScanOutput::failed("The scan crashed, see the log of the application"))
+                },
+            )
+    })
+}
+
+fn scan_on_this_thread(request: &ScanRequest, stop: &Arc<AtomicBool>, report: &(dyn Fn(Stage) + Sync)) -> ScanOutput {
     init_paths(None);
     // The global thread pool can be built once, so a changed number takes effect after a restart.
     THREADS.call_once(|| {
@@ -282,6 +325,7 @@ pub fn scan(request: &ScanRequest, stop: &Arc<AtomicBool>, report: &(dyn Fn(Stag
         stop,
         progress,
         started: Instant::now(),
+        searched: std::cell::Cell::new(None),
     };
     std::thread::scope(|scope| {
         scope.spawn(|| {

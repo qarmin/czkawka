@@ -71,7 +71,6 @@ use crate::{
     tools_visibility::connect_tools_visibility,
 };
 
-mod audio_player;
 mod bundled_font;
 mod clear_outdated_video_thumbnails;
 mod common;
@@ -193,9 +192,6 @@ fn main() {
 
     gpu_info::log_graphics_info_on_renderer_setup(app.window());
 
-    #[cfg(feature = "audio")]
-    app.global::<GuiState>().set_audio_feature_enabled(true);
-
     app.global::<GuiState>().set_notifications_feature_enabled(true);
 
     let (progress_sender, progress_receiver): (Sender<ProgressData>, Receiver<ProgressData>) = unbounded();
@@ -205,9 +201,6 @@ fn main() {
     init_tab_scans(&app);
 
     let shared_models = SharedModels::new_shared();
-
-    // Create audio player for scan completion notifications
-    let audio_player = Arc::new(crate::audio_player::AudioPlayer::new());
 
     set_initial_gui_infos(&app);
 
@@ -242,12 +235,7 @@ fn main() {
     connect_delete_button(&app, progress_sender.clone(), stop_flag.clone());
     connect_trash_button(&app, progress_sender.clone(), stop_flag.clone());
     let scan_sessions = ScanSessions::default();
-    connect_scan_button(
-        &app,
-        scan_sessions.clone(),
-        Arc::clone(&shared_models),
-        Arc::clone(&audio_player),
-    );
+    connect_scan_button(&app, scan_sessions.clone(), Arc::clone(&shared_models));
     connect_disk_usage(&app, Arc::clone(&shared_models));
     connect_file_search(&app);
     connect_stop_button(&app, scan_sessions, stop_flag.clone());
@@ -412,8 +400,6 @@ fn update_available_hardware_encoders(app: &MainWindow) {
 pub(crate) fn print_krokiet_features() {
     let mut features: Vec<&str> = Vec::new();
 
-    #[cfg(feature = "audio")]
-    features.push("audio");
     #[cfg(feature = "software")]
     features.push("software");
     #[cfg(feature = "femtovg")]

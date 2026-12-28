@@ -185,7 +185,10 @@ mod tests {
         };
         assert_eq!(state.zoom_text(), "/home/user/data");
         state.zoom = vec!["bottles".to_owned()];
-        assert_eq!(state.zoom_text(), "/home/user/data/bottles");
+        assert_eq!(
+            state.zoom_text(),
+            Path::new("/home/user/data").join("bottles").to_string_lossy()
+        );
         assert_eq!(state.item_info(&[]).unwrap().title, "data");
         assert_eq!(state.item_info(&[]).unwrap().path, "/home/user/data");
     }

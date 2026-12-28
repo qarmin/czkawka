@@ -15,7 +15,7 @@ use zelazo::{
 };
 
 use crate::{
-    controls::{checkbox, fixed, icon_image, style, tinted_mask, verbatim},
+    controls::{checkbox, fixed, icon_image, style, tinted_mask, verbatim, verbatim_line},
     icons::{Icon, Tint},
     navigation::{self, Navigation},
     table_drag::ResizeStep,
@@ -42,7 +42,7 @@ pub trait TableRow {
     fn set_checked(&mut self, on: bool);
     fn is_selected(&self) -> bool;
     fn set_selected(&mut self, on: bool);
-    /// How many values it has; a header has none.
+    /// How many values it has; a group separator has none, the header of a reference folder carries its original.
     fn values(&self) -> usize;
     fn value(&self, column: usize) -> Cow<'_, str>;
 }
@@ -110,6 +110,9 @@ pub struct Table<'a, R, Msg> {
     pub menu: Option<(usize, Element<Msg>)>,
     /// A value column drawn as an icon instead of its text: the column (after the checkbox) and what its text means.
     pub icons: Option<(usize, fn(&str) -> Option<Icon>)>,
+    /// The least width the list keeps, so that it does not shrink and scroll away from the mouse while a column of a
+    /// fixed-width table is dragged narrower.
+    pub hold_width: f32,
     /// A row drawn as under the pointer without it (a gallery cell).
     pub posed_hover: Option<usize>,
 }
@@ -223,7 +226,7 @@ pub fn fill_columns(columns: &mut [(&str, f32)], locked: &[bool], available: f32
 }
 
 /// The width every column takes with the gaps between them: what the header and the rows need at least.
-fn total_width(columns: &[(&str, f32)]) -> f32 {
+pub fn total_width(columns: &[(&str, f32)]) -> f32 {
     columns.iter().map(|(_, width)| width + GAP).sum::<f32>() - GAP
 }
 
@@ -233,9 +236,10 @@ fn header<Msg: Clone + 'static>(
     columns: &[(&str, f32)],
     (locked, sorted, scale, fill): (&[bool], Option<(usize, bool)>, f32, bool),
     msgs: TableMsgs<Msg>,
+    hold_width: f32,
 ) -> Element<Msg> {
     // Slint's header is as wide as the rows, which leave the room of the scroll bar free.
-    let min_width = cx.viewport(key).map(|size| size.width - SCROLLBAR);
+    let min_width = cx.viewport(key).map(|size| (size.width - SCROLLBAR).max(hold_width));
     // As in Krokiet, a column holds its title and, at its right edge, a 1 px separator.
     let titles = columns.iter().copied().enumerate().map(|(index, (title, width))| {
         let title_key = format!("{key}-column-{index}");
@@ -363,11 +367,23 @@ fn header<Msg: Clone + 'static>(
                             started: drag.started,
                             scale,
                             fill,
+                            ended: false,
+                        })
+                    })
+                    .on_drop(move |drag| {
+                        (msgs.resize)(ResizeStep {
+                            index,
+                            dx: 0.0,
+                            ctrl: drag.modifiers.ctrl,
+                            started: false,
+                            scale,
+                            fill,
+                            ended: true,
                         })
                     })
             }))
     });
-    Element::container(format!("{key}-header"))
+    Element::new(format!("{key}-header"), Role::Row)
         .style(style(Some(tokens::TABLE_HEADER), None, None))
         .layout(LayoutStyle {
             gap: GAP,
@@ -456,7 +472,8 @@ fn row_view<R: TableRow, Msg: Clone + 'static>(
         values.push(cell(
             format!("{row_key}-cell-{column}"),
             *width,
-            verbatim(
+            // `elide` measures too little until the system font of a CJK name is loaded, so the text must not wrap on its own.
+            verbatim_line(
                 format!("{row_key}-cell-{column}-text"),
                 elide(cx, &value, *width - 2.0 * CELL_PAD, weight),
                 weight,
@@ -509,10 +526,10 @@ fn row_view<R: TableRow, Msg: Clone + 'static>(
                 })
                 .with_children(values),
         );
-    if header {
+    if header && row.values() == 0 {
         return element;
     }
-    let element = if table.posed_hover == Some(index) {
+    let element = if !header && table.posed_hover == Some(index) {
         element.map_node(|mut node| {
             node.style = std::mem::take(&mut node.style).shown_as(Shown::Hovered);
             node
@@ -520,12 +537,16 @@ fn row_view<R: TableRow, Msg: Clone + 'static>(
     } else {
         element
     };
-    let element = element
-        .cursor(Cursor::Arrow)
-        .forward_focus(format!("{key}-list"))
-        .on_pointer_down(move |press| (msgs.click)(index, press.modifiers))
-        .on_double_press((msgs.open)(index))
-        .on_context_menu(move |press| (msgs.menu)(index, press.x, press.y));
+    let element = if header {
+        element
+    } else {
+        element
+            .cursor(Cursor::Arrow)
+            .forward_focus(format!("{key}-list"))
+            .on_pointer_down(move |press| (msgs.click)(index, press.modifiers))
+            .on_double_press((msgs.open)(index))
+    }
+    .on_context_menu(move |press| (msgs.menu)(index, press.x, press.y));
     match menu {
         Some(menu) => element.child(menu),
         None => element,
@@ -558,7 +579,7 @@ pub fn view<R: TableRow, Msg: Clone + 'static>(cx: &ViewCx, mut table: Table<'_,
             grow: 1.0,
             overflow_x: Overflow::Clip,
             size: Size {
-                width: Dimension::Px(total_width(&table.columns) + SCROLLBAR),
+                width: Dimension::Px(total_width(&table.columns).max(table.hold_width) + SCROLLBAR),
                 height: Dimension::Px(0.0),
             },
             min_size: Size {
@@ -629,7 +650,7 @@ pub fn view<R: TableRow, Msg: Clone + 'static>(cx: &ViewCx, mut table: Table<'_,
             Navigation::reveal_offset(last, f64::from(ROW), f64::from(viewport), scrolled),
         );
     }
-    Element::container(key.clone())
+    Element::new(key.clone(), Role::Table)
         .layout(LayoutStyle {
             direction: FlexDirection::Column,
             grow: 1.0,
@@ -643,6 +664,7 @@ pub fn view<R: TableRow, Msg: Clone + 'static>(cx: &ViewCx, mut table: Table<'_,
             &table.columns,
             (&table.locked, table.sorted, scale, table.fill),
             msgs,
+            table.hold_width,
         ))
         .child(list)
 }

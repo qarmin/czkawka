@@ -109,6 +109,7 @@ pub enum Msg {
     MaxSize(usize),
     Filter(FilterField, String),
     FilterCommit(FilterField, String),
+    Window(zelazo::app::WindowState),
     Focus(bool),
     Resized(u32, u32),
     Pick(Choice, usize),

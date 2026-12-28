@@ -246,7 +246,7 @@ pub const SETTINGS: Section = Section {
                 Block::Bullet(
                     "Ignore other filesystems: on Linux, does not enter folders that are on other drives than the scanned folder. Off by default.",
                 ),
-                Block::Bullet("Load window size at startup, play a sound and show a notification when a scan ends."),
+                Block::Bullet("Load window size at startup and show a notification when a scan ends."),
                 Block::Bullet(
                     "The buttons for opening the configuration and the cache folder, and counters of the size of the cache, thumbnails and logs.",
                 ),

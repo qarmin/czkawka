@@ -121,9 +121,6 @@ fn write_video_optimizer_transcode_results(
     if let Some(critical) = messages_data.critical {
         finish_scan(app, ActiveTab::VideoOptimizer, critical.into());
     } else {
-        if !stopped_search && sd.basic_settings.play_audio_on_scan_completion {
-            sd.audio_player.play_scan_completed();
-        }
         let result_message = flk!(
             "rust_found_video_optimizer",
             items_found = items_found,
@@ -153,9 +150,6 @@ fn write_video_optimizer_crop_results(
     if let Some(critical) = messages_data.critical {
         finish_scan(app, ActiveTab::VideoOptimizer, critical.into());
     } else {
-        if !stopped_search && sd.basic_settings.play_audio_on_scan_completion {
-            sd.audio_player.play_scan_completed();
-        }
         let result_message = flk!(
             "rust_found_video_optimizer",
             items_found = items_found,

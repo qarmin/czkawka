@@ -22,7 +22,8 @@ impl Krokiet {
         total: usize,
         work: impl FnOnce(ActionRun) -> Msg + Send + 'static,
     ) -> Task<Msg> {
-        let run = ActionRun::with_stage(total, stage);
+        let threads = self.settings.number(crate::options::TextField::Threads).unwrap_or(0);
+        let run = ActionRun::with_stage(total, stage).with_threads(threads);
         self.action = Some(run.clone());
         self.summary = action_summary(&run);
         Task::batch([Task::run(move || work(run)), Task::after(ACTION_TICK, Msg::ActionTick)])

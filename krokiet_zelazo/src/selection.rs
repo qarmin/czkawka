@@ -144,8 +144,9 @@ fn size_of(tool: Tool, row: &Row) -> u64 {
 
 pub fn full_path(tool: Tool, row: &Row) -> String {
     format!(
-        "{}/{}",
+        "{}{}{}",
         value(row, column(tool, Column::Path)),
+        std::path::MAIN_SEPARATOR,
         value(row, column(tool, Column::FileName))
     )
 }
@@ -438,8 +439,9 @@ mod tests {
     fn folder_matching_respects_separators() {
         assert!(in_folder("/a/b", "/a/b", false));
         assert!(!in_folder("/a/bc", "/a/b", true));
-        assert!(!in_folder("/a/b/c", "/a/b", false));
-        assert!(in_folder("/a/b/c", "/a/b", true));
+        let inside = format!("/a/b{}c", std::path::MAIN_SEPARATOR);
+        assert!(!in_folder(&inside, "/a/b", false));
+        assert!(in_folder(&inside, "/a/b", true));
     }
 
     #[test]

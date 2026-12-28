@@ -569,6 +569,7 @@ fn resize_in(index: usize, dx: f32, ctrl: bool, fill: bool) -> Msg {
         started: true,
         scale: 1.0,
         fill,
+        ended: false,
     })
 }
 
@@ -1128,4 +1129,41 @@ fn a_file_type_icon_keeps_only_that_type_and_ctrl_flips_just_that_one() {
     assert!(categories.contains(FileCategory::Audio) && categories.contains(FileCategory::Video));
     assert!(!categories.contains(FileCategory::Image));
     h.assert_clean();
+}
+
+#[test]
+fn the_header_of_a_reference_group_has_a_context_menu_that_only_copies() {
+    use krokiet_zelazo::popups::ContextAction;
+    let mut app = still(Tool::DuplicateFiles);
+    let rows = app.results.get_mut(&Tool::DuplicateFiles).unwrap();
+    let original = rows[1].clone().into_header();
+    rows[0] = original;
+    let mut h = harness(app, (1100, 760));
+    h.context_click("results-duplicate_files-row-0").unwrap();
+    h.rect("context-menu").unwrap();
+    let excluded = h.app().excluded.len();
+    h.send(Msg::Context(0, ContextAction::Remove));
+    h.send(Msg::Context(0, ContextAction::ExcludeItem));
+    assert_eq!(h.app().excluded.len(), excluded, "a reference is never excluded");
+    h.context_click("results-duplicate_files-row-1").unwrap();
+}
+
+#[test]
+fn a_column_drag_holds_the_width_of_the_list_until_the_button_goes_up() {
+    let mut h = harness(still(Tool::DuplicateFiles), (1100, 760));
+    h.send(Msg::Switch(Switch::General(General::FillColumnWidths)));
+    let tool = Tool::DuplicateFiles;
+    assert_eq!(h.app().columns.dragged_width(tool), 0.0);
+    h.send(resize_in(2, -40.0, false, false));
+    assert!(h.app().columns.dragged_width(tool) > 0.0);
+    h.send(Msg::ResizeColumn(ResizeStep {
+        index: 2,
+        dx: 0.0,
+        ctrl: false,
+        started: false,
+        scale: 1.0,
+        fill: false,
+        ended: true,
+    }));
+    assert_eq!(h.app().columns.dragged_width(tool), 0.0);
 }

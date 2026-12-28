@@ -1,3 +1,5 @@
+// No console window beside the application on Windows.
+#![windows_subsystem = "windows"]
 #![expect(
     clippy::print_stdout,
     clippy::print_stderr,

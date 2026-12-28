@@ -39,7 +39,6 @@ pub(crate) use crate::connect_scan::{
 };
 use crate::{
     ActiveTab, DiskUsageState, FileSearchState, MainWindow,
-    audio_player::AudioPlayer,
     common::{check_if_all_included_dirs_are_referenced, check_if_there_are_any_included_folders},
     connect_row_selection::{checker::set_number_of_enabled_items, reset_selection},
     connect_scan::{
@@ -76,7 +75,6 @@ pub struct ScanData {
     pub basic_settings: BasicSettings,
     pub combo_box_items: ComboBoxItems,
     pub shared_models: Arc<Mutex<SharedModels>>,
-    pub audio_player: Arc<AudioPlayer>,
     pub disk_usage_content_detection: ContentDetection,
     pub file_search_content_detection: ContentDetection,
 }
@@ -86,12 +84,7 @@ pub struct MessagesData {
     pub messages: String,
 }
 
-pub(crate) fn connect_scan_button(
-    app: &MainWindow,
-    sessions: ScanSessions,
-    shared_models: Arc<Mutex<SharedModels>>,
-    audio_player: Arc<AudioPlayer>,
-) {
+pub(crate) fn connect_scan_button(app: &MainWindow, sessions: ScanSessions, shared_models: Arc<Mutex<SharedModels>>) {
     let a = app.as_weak();
     app.on_scan_starting(move |active_tab| {
         let app = a.upgrade().expect("Failed to upgrade app :(");
@@ -124,7 +117,6 @@ pub(crate) fn connect_scan_button(
         let cloned_model = Arc::clone(&shared_models);
 
         let a = app.as_weak();
-        let audio_player_clone = Arc::clone(&audio_player);
 
         let scan_data = ScanData {
             progress_sender,
@@ -133,7 +125,6 @@ pub(crate) fn connect_scan_button(
             basic_settings,
             combo_box_items,
             shared_models: cloned_model,
-            audio_player: audio_player_clone,
             disk_usage_content_detection: content_detection_from_index(
                 app.global::<DiskUsageState>().get_content_detection_index(),
             ),

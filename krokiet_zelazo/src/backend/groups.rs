@@ -5,7 +5,7 @@ use czkawka_core::{
         model::{CheckingMethod, HashType},
         split_path_compare,
         tool_data::CommonData,
-        traits::{PrintResults, ResultEntry, Search},
+        traits::{PrintResults, ResultEntry},
     },
     re_exported::{FilterType, HashAlg},
     tools::{
@@ -23,6 +23,8 @@ use crate::{
 };
 
 const DEFAULT_HASH_SIZE: u8 = 16;
+/// Krokiet hands this field to `czkawka_core` as it is typed (its label says KB, the engine counts bytes).
+const MINIMUM_CACHE_SIZE: u64 = 256;
 
 pub(super) fn grouped(groups: Vec<Vec<Row>>) -> Vec<Row> {
     groups
@@ -104,13 +106,19 @@ pub fn duplicates(context: &Context<'_>) -> ScanOutput {
         method,
         hash,
         request.on(Switch::Tools(ToolOption::UsePrehash)),
-        request.kibibytes(TextField::HashMinimum).unwrap_or(0),
-        request.kibibytes(TextField::PrehashMinimum).unwrap_or(0),
+        request
+            .settings
+            .number(TextField::HashMinimum)
+            .unwrap_or(MINIMUM_CACHE_SIZE),
+        request
+            .settings
+            .number(TextField::PrehashMinimum)
+            .unwrap_or(MINIMUM_CACHE_SIZE),
         request.on(Switch::Sub(Tool::DuplicateFiles, SubCheck::CaseSensitive)),
     );
     let mut tool = DuplicateFinder::new(params);
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let referenced = tool.get_use_reference_folders();
     let mut originals: Vec<(DuplicateEntry, Vec<DuplicateEntry>)> = Vec::new();
     if referenced {
@@ -140,6 +148,7 @@ pub fn duplicates(context: &Context<'_>) -> ScanOutput {
         for (_, group) in &mut originals {
             group.sort_unstable_by(|a, b| split_path_compare(a.get_path(), b.get_path()));
         }
+        originals.reverse();
     }
     let mut groups: Vec<Vec<DuplicateEntry>> = match method {
         CheckingMethod::Hash => tool.get_files_sorted_by_hash().values().flatten().cloned().collect(),
@@ -262,13 +271,14 @@ pub fn similar_images(context: &Context<'_>) -> ScanOutput {
     );
     let mut tool = SimilarImages::new(params);
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let referenced = tool.get_use_reference();
     if referenced {
         let mut originals: Vec<(ImagesEntry, Vec<ImagesEntry>)> = tool.get_similar_images_referenced().clone();
         for (_, group) in &mut originals {
             group.sort_unstable_by_key(|entry| (entry.difference, std::cmp::Reverse(entry.size)));
         }
+        originals.sort_by_key(|(_, group)| std::cmp::Reverse(group.iter().map(|entry| entry.size).sum::<u64>()));
         let rows = originals
             .iter()
             .flat_map(|(original, group)| {

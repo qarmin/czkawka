@@ -380,7 +380,7 @@ impl Row {
                 .get(index)
                 .map_or(Cow::Borrowed(""), |value| Cow::Borrowed(value)),
             Values::Generated(n) => Cow::Owned(generated(*n, index)),
-            Values::Entry(table, entry) => Cow::Owned(crate::file_search::cell(&table.0, *entry, index)),
+            Values::Entry(table, entry) => Cow::Owned(crate::file_search::cell(&table.read(), *entry, index)),
         }
     }
 

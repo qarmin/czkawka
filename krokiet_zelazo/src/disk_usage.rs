@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use czkawka_core::tools::disk_usage::category::click_category;
 use krokiet_zelazo_widgets::{
-    controls::{absolute, fixed, text},
+    controls::{absolute, fixed, text, text_line},
     table::elide,
     tokens,
 };
@@ -395,7 +395,12 @@ fn selection_line(state: &DiskState) -> Element<Msg> {
             shrink: 0.0,
             ..LayoutStyle::default()
         })
-        .child(text("disk-selection-text", line, typography::BODY, color::ON_SURFACE))
+        .child(text_line(
+            "disk-selection-text",
+            line,
+            typography::BODY,
+            color::ON_SURFACE,
+        ))
 }
 
 #[cfg(test)]

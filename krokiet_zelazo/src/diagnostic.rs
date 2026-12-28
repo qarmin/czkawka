@@ -3,7 +3,7 @@
 
 use czkawka_core::common::{build_runtime_info::BuildRuntimeInfo, image::load_image_from_path};
 use krokiet_zelazo_widgets::{
-    controls::{std_button, style, text},
+    controls::{std_button, style, text, text_line},
     tokens,
 };
 use zelazo::{
@@ -263,7 +263,12 @@ pub fn view(state: &Diagnostic) -> Element<Msg> {
                             justify: Justify::Center,
                             ..LayoutStyle::default()
                         })
-                        .child(text("diagnostic-runtime", "Runtime", tokens::BOLD, color::ON_SURFACE)),
+                        .child(text_line(
+                            "diagnostic-runtime",
+                            "Runtime",
+                            tokens::BOLD,
+                            color::ON_SURFACE,
+                        )),
                 ),
         )
         .child(feature_row("diagnostic-ffmpeg", "FFmpeg", ffmpeg))

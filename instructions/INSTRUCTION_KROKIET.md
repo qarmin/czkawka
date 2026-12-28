@@ -384,7 +384,7 @@ Open settings via the gear icon at the bottom of the left panel. Settings is a s
 - **Dark theme** - toggle dark/light theme; applies immediately
 - **Show only icons** - hide button labels in the action bar
 - **Hide hard links** - count hard-linked files only once in results (on by default; applied in Duplicate Files, Similar Images and Similar Videos)
-- **Load window size**, **play sound** and **show notification** when a scan ends, buttons that open the config and cache folders, and counters of cache, thumbnail and log size
+- **Load window size** and **show notification** when a scan ends, buttons that open the config and cache folders, and counters of cache, thumbnail and log size
 
 **Performance:**
 - **Thread number** - CPU threads to use, 0 means all; requires restart to take effect

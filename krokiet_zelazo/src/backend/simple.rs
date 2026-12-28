@@ -3,7 +3,7 @@
 use czkawka_core::{
     common::{
         split_path_compare,
-        traits::{PrintResults, ResultEntry, Search},
+        traits::{PrintResults, ResultEntry},
     },
     tools::{
         bad_extensions::{BadExtensions, BadExtensionsParameters},
@@ -73,7 +73,7 @@ fn named_row(tool: Tool, entry: &impl ResultEntry, mut cells: Vec<(Column, Strin
 pub fn empty_folders(context: &Context<'_>) -> ScanOutput {
     let mut tool = EmptyFolder::new();
     context.request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let entries = sorted(tool.get_empty_folder_list().values().cloned().collect());
     let rows = entries
         .iter()
@@ -101,7 +101,7 @@ pub fn empty_files(context: &Context<'_>) -> ScanOutput {
     };
     let mut tool = EmptyFiles::new(params);
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let entries = sorted(tool.get_empty_files().clone());
     let rows = entries
         .iter()
@@ -126,7 +126,7 @@ pub fn big_files(context: &Context<'_>) -> ScanOutput {
         mode,
     ));
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let mut entries = tool.get_big_files().clone();
     match mode {
         SearchMode::BiggestFiles => entries.sort_unstable_by_key(|entry| std::cmp::Reverse(entry.size)),
@@ -160,7 +160,7 @@ pub fn temporary_files(context: &Context<'_>) -> ScanOutput {
     };
     let mut tool = Temporary::new(parameters);
     context.request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let entries = sorted(tool.get_temporary_files().clone());
     let rows = entries
         .iter()
@@ -178,7 +178,7 @@ pub fn temporary_files(context: &Context<'_>) -> ScanOutput {
 pub fn invalid_symlinks(context: &Context<'_>) -> ScanOutput {
     let mut tool = InvalidSymlinks::new();
     context.request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let entries = sorted(tool.get_invalid_symlinks().clone());
     let rows = entries
         .iter()
@@ -205,7 +205,7 @@ pub fn invalid_symlinks(context: &Context<'_>) -> ScanOutput {
 pub fn bad_extensions(context: &Context<'_>) -> ScanOutput {
     let mut tool = BadExtensions::new(BadExtensionsParameters::new());
     context.request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let entries = sorted(tool.get_bad_extensions_files().clone());
     let rows = entries
         .iter()
@@ -241,7 +241,7 @@ pub fn bad_names(context: &Context<'_>) -> ScanOutput {
     };
     let mut tool = BadNames::new(BadNamesParameters::new(issues));
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let entries = sorted(tool.get_bad_names_files().clone());
     let rows = entries
         .iter()
@@ -287,7 +287,7 @@ pub fn broken_files(context: &Context<'_>) -> ScanOutput {
     }
     let mut tool = BrokenFiles::new(BrokenFilesParameters::new(types));
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let entries = sorted(tool.get_broken_files().clone());
     let rows = entries
         .iter()

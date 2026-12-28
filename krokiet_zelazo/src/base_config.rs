@@ -22,11 +22,10 @@ const HIDDEN_TOOLS_KEY: &str = "hidden_tools";
 const FOLDER_SETS_KEY: &str = "folder_sets";
 const DEFAULT_FOLDER_SET_KEY: &str = "default_folder_set";
 
-const FLAGS: [(General, &str); 8] = [
+const FLAGS: [(General, &str); 7] = [
     (General::DarkTheme, "dark_theme"),
     (General::ShowOnlyIcons, "show_only_icons"),
     (General::FillColumnWidths, "fill_column_widths"),
-    (General::PlaySound, "play_audio_on_scan_completion"),
     (General::ShowNotification, "show_notification_on_scan_completion"),
     (General::LoadWindowSize, "settings_load_windows_size_at_startup"),
     (General::LoadTabSizes, "settings_load_tabs_sizes_at_startup"),
@@ -98,7 +97,7 @@ fn tool_id(tool: Tool) -> String {
     }
 }
 
-fn language_index(short_name: &str) -> Option<usize> {
+pub(crate) fn language_index(short_name: &str) -> Option<usize> {
     LANGUAGES
         .iter()
         .position(|known| known.eq_ignore_ascii_case(short_name))
@@ -414,7 +413,7 @@ mod tests {
             "show_only_icons": true, "hidden_tools": ["BadNames"], "settings_load_windows_size_at_startup": true,
             "settings_load_tabs_sizes_at_startup": false, "fill_column_widths": false,
             "manual_application_scale": 1.25, "use_manual_application_scale": true,
-            "play_audio_on_scan_completion": false, "show_notification_on_scan_completion": true,
+            "show_notification_on_scan_completion": true,
             "select_show_oldest": false}"#,
         )
         .unwrap();

@@ -238,12 +238,22 @@ impl Krokiet {
             }
         };
         let tool = self.tool;
-        let paths: Vec<String> = self
-            .rows()
-            .iter()
-            .filter(|row| row.checked && !row.header)
-            .map(|row| selection::full_path(tool, row))
-            .collect();
+        let planned = (tool == crate::data::Tool::FileSearch)
+            .then(|| self.file_search_removal_plan())
+            .flatten();
+        let paths: Vec<String> = match planned {
+            Some((top_level, _)) => {
+                let paths = top_level.iter().map(|(path, _)| path.clone()).collect();
+                self.file_search.pending = top_level;
+                paths
+            }
+            None => self
+                .rows()
+                .iter()
+                .filter(|row| row.checked && !row.header)
+                .map(|row| selection::full_path(tool, row))
+                .collect(),
+        };
         if paths.is_empty() {
             self.messages.push(krokiet_zelazo_widgets::i18n::fl(
                 "rust_no_files_deleted",
@@ -252,8 +262,13 @@ impl Krokiet {
             ));
             return Task::none();
         }
+        let folders = if tool == crate::data::Tool::FileSearch {
+            backend::files::Folders::Whole
+        } else {
+            backend::files::Folders::OnlyEmpty
+        };
         self.run_action(ToolStage::DeletingFiles, paths.len(), move |run| {
-            Msg::ActionDone(removal, backend::files::remove(paths, removal, &run))
+            Msg::ActionDone(removal, backend::files::remove(paths, removal, folders, &run))
         })
     }
 
@@ -508,19 +523,19 @@ impl Krokiet {
     }
 
     /// The worker removed what it could: those rows leave the list, the failures go to the messages.
-    pub(crate) fn finish_removal(&mut self, removal: Removal, outcome: Outcome) {
+    pub(crate) fn finish_removal(&mut self, removal: Removal, outcome: Outcome) -> Task<Msg> {
         self.action = None;
         let (tool, grouped) = (self.tool, self.tool.has_groups());
         let done: std::collections::HashSet<&str> = outcome.done.iter().map(String::as_str).collect();
-        if let Some(rows) = self.rows_mut() {
+        let is_file_search = tool == crate::data::Tool::FileSearch;
+        if is_file_search {
+            self.file_search_removed(&done);
+        } else if let Some(rows) = self.rows_mut() {
             selection::remove(
                 rows,
                 |row| !row.header && done.contains(selection::full_path(tool, row).as_str()),
                 grouped,
             );
-        }
-        if tool == crate::data::Tool::FileSearch {
-            self.file_search.removed += outcome.done.len();
         }
         self.nav = krokiet_zelazo_widgets::navigation::Navigation::default();
         let verb = match removal {
@@ -536,6 +551,7 @@ impl Krokiet {
             outcome.errors.len(),
         );
         self.messages = outcome.errors;
+        if is_file_search { self.refilter() } else { Task::none() }
     }
 }
 

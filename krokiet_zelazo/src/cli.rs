@@ -41,6 +41,7 @@ const GUI_RESULTS: usize = 1_000_000;
 const DEFAULT_SIZE: (u32, u32) = (1100, 760);
 /// The size Krokiet opens with when no preset saved one.
 const REAL_WINDOW_SIZE: (u32, u32) = (800, 600);
+const MIN_WINDOW_SIZE: (u32, u32) = (300, 300);
 
 /// Krokiet's flags that take a value.
 const KROKIET_VALUE_FLAGS: [&str; 8] = [
@@ -176,7 +177,24 @@ pub fn harness(app: Krokiet, size: (u32, u32)) -> Harness<Krokiet> {
 
 /// Runs the command line; the result is what to print, empty when stdout carried the protocol.
 pub fn run(args: impl IntoIterator<Item = String>) -> Result<String, CliError> {
-    run_parsed(args).map_err(|error| error.with_usage(USAGE))
+    run_parsed(args).map_err(|error| {
+        #[cfg(windows)]
+        show_startup_error(&error);
+        error.with_usage(USAGE)
+    })
+}
+
+/// The application has no console on Windows, so a window that cannot open would fail without a word.
+#[cfg(windows)]
+fn show_startup_error(error: &CliError) {
+    if let CliError::Window(error) = error {
+        log::error!("Error during creating main window: {error}");
+        rfd::MessageDialog::new()
+            .set_level(rfd::MessageLevel::Error)
+            .set_title(krokiet_zelazo_widgets::i18n::tr("Critical Error During App Startup"))
+            .set_description(error.to_string())
+            .show();
+    }
 }
 
 fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError> {
@@ -208,6 +226,8 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
             title: format!("Krokiet (zelazo) {}", crate::VERSION),
             control,
             debug_overlay,
+            icon: crate::pictures::window_icon(),
+            min_size: Some(MIN_WINDOW_SIZE),
             slow_frame: options.capture.is_some().then_some(SlowFrame {
                 threshold: std::time::Duration::ZERO,
                 report: crate::capture::frame,
@@ -220,6 +240,8 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
             app
         } else {
             crate::logging::init();
+            #[cfg(target_os = "macos")]
+            crate::notifications::set_macos_sender();
             let mut app = Krokiet::real_with_saved_settings();
             if let Some(cli) = process_cli_args("Krokiet", "krokiet_zelazo", options.krokiet_args.clone()) {
                 app.apply_cli(&cli);
@@ -291,6 +313,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
         Mode::Picture(path) => cli::picture(start(), &path),
         Mode::Film(request) => cli::film_plain(start, &request),
         Mode::Explore(request) => cli::explore_shrinking(start, &request, cli::Data::Mock),
+        Mode::Ask(request) => cli::ask(&request),
         Mode::Window { .. } => Err(CliError::Usage("choose --png FILE or one of --stdio, --mcp".to_owned())),
     }
 }

@@ -109,6 +109,7 @@ pub const CHECKBOX_RADIUS: &str = "radius.checkbox";
 /// The Compare screen: the frames of the left and right image, the panels, the split line, the thumbnails.
 pub const COMPARE_LEFT: &str = "color.compare_left";
 pub const COMPARE_RIGHT: &str = "color.compare_right";
+pub const COMPARE_RIGHT_BUTTON: &str = "color.compare_right_button";
 pub const COMPARE_BACKGROUND: &str = "color.compare_background";
 pub const COMPARE_PANEL: &str = "color.compare_panel";
 pub const COMPARE_SPLIT: &str = "color.compare_split";
@@ -239,6 +240,7 @@ mod tests {
             HELP_ICON,
             COMPARE_LEFT,
             COMPARE_RIGHT,
+            COMPARE_RIGHT_BUTTON,
             COMPARE_BACKGROUND,
             COMPARE_PANEL,
             COMPARE_SPLIT,

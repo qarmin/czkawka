@@ -2,7 +2,7 @@
 //! its kind and its path, as Krokiet's hover card.
 
 use krokiet_zelazo_widgets::{
-    controls::{absolute, fixed, style, verbatim},
+    controls::{absolute, fixed, style, verbatim_line},
     table::elide,
     tokens,
 };
@@ -142,7 +142,7 @@ pub fn card(cx: &ViewCx, info: &ItemInfo, pointer: (f32, f32), chart: (f32, f32)
         .min(limit);
     let width = content + 2.0 * PADDING;
     let line = |key: &str, content: &str, typography: &'static str, tint: &'static str, height: f32| {
-        verbatim(format!("disk-hover-{key}"), content, typography, tint).layout(LayoutStyle {
+        verbatim_line(format!("disk-hover-{key}"), content, typography, tint).layout(LayoutStyle {
             size: Size {
                 width: Dimension::Auto,
                 height: Dimension::Px(height),

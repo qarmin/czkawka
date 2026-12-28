@@ -119,6 +119,20 @@ pub fn load(path: &str) -> Option<Preview> {
     decode(path).map(|images| register(path, images))
 }
 
+/// Gray level of one pixel: colours are compared as shown over black, so the hidden colour of fully transparent pixels
+/// does not count, and alpha differences count on their own (as in Krokiet).
+fn pixel_difference(left: [u8; CHANNELS], right: [u8; CHANNELS]) -> u8 {
+    let [left_red, left_green, left_blue, left_alpha] = left.map(f32::from);
+    let [right_red, right_green, right_blue, right_alpha] = right.map(f32::from);
+    let squared = |left_color: f32, right_color: f32| {
+        (left_color * left_alpha / MAX_CHANNEL - right_color * right_alpha / MAX_CHANNEL).powi(2)
+    };
+    let sum = squared(left_red, right_red) + squared(left_green, right_green) + squared(left_blue, right_blue);
+    let color = (sum / (COLOR_CHANNELS as f32 * MAX_CHANNEL * MAX_CHANNEL)).sqrt() * MAX_CHANNEL;
+    let alpha = (left_alpha - right_alpha).abs();
+    color.max(alpha).clamp(0.0, MAX_CHANNEL) as u8
+}
+
 /// Gray levels: the root of the mean squared difference of the color channels, 255 for black against white.
 fn diff_pixels(left: &Rgba8Image, right: &Rgba8Image) -> Rgba8Image {
     let mut data = Vec::with_capacity(left.data.len());
@@ -129,14 +143,7 @@ fn diff_pixels(left: &Rgba8Image, right: &Rgba8Image) -> Rgba8Image {
         .iter()
         .zip(right.data.as_chunks::<CHANNELS>().0)
     {
-        let squares: f32 = a
-            .iter()
-            .zip(b)
-            .take(COLOR_CHANNELS)
-            .map(|(a, b)| (f32::from(*a) - f32::from(*b)).powi(2))
-            .sum();
-        let level = ((squares / (COLOR_CHANNELS as f32 * MAX_CHANNEL * MAX_CHANNEL)).sqrt() * MAX_CHANNEL)
-            .clamp(0.0, MAX_CHANNEL) as u8;
+        let level = pixel_difference(*a, *b);
         data.extend_from_slice(&[level, level, level, u8::MAX]);
     }
     Rgba8Image {
@@ -292,6 +299,17 @@ mod tests {
             height: 1,
             data: vec![value, value, value, 255, value, value, value, 255],
         }
+    }
+
+    #[test]
+    fn a_change_of_alpha_alone_shows_in_the_difference() {
+        assert_eq!(pixel_difference([10, 20, 30, 255], [10, 20, 30, 255]), 0);
+        assert_eq!(pixel_difference([10, 20, 30, 255], [10, 20, 30, 0]), 255);
+        assert_eq!(
+            pixel_difference([200, 0, 0, 0], [0, 200, 0, 0]),
+            0,
+            "hidden colour does not count"
+        );
     }
 
     #[test]

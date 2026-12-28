@@ -18,6 +18,8 @@ pub struct ResizeStep {
     pub scale: f32,
     /// Fill mode: a drag moves pixels between the neighbours. Without it only the dragged column changes.
     pub fill: bool,
+    /// The button went up: the drag is over and the step moves nothing.
+    pub ended: bool,
 }
 
 /// The widths in pixels while the separator after column `divider` is `delta` pixels from where it was. Without Ctrl

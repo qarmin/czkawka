@@ -108,6 +108,7 @@ fn sample_table(
             msgs: MSGS,
             menu: None,
             icons: None,
+            hold_width: 0.0,
             posed_hover,
         },
     )

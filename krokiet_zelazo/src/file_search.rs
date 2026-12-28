@@ -8,6 +8,7 @@ use czkawka_core::tools::{
     file_search::{
         entry::{Entry, EntryKind, EntryTable, NO_PARENT},
         filter::{FilterParams, TextMode},
+        removal::RemovalPlan,
     },
 };
 use krokiet_zelazo_widgets::{
@@ -92,6 +93,12 @@ pub struct FileSearchState {
     pub removed: usize,
     /// Size of the checked rows, counted once after a change as `Krokiet::checked` does.
     pub checked_bytes: std::cell::Cell<Option<(crate::RowsKey, u64)>>,
+    /// What a delete of the checked rows covers, counted once after a change: the text of the confirmation.
+    pub removal_summary: std::cell::RefCell<Option<(crate::RowsKey, String)>>,
+    /// The entries that are checked, hidden ones included: a new filter makes the rows again and must not lose them.
+    pub checked: std::collections::HashSet<u32>,
+    /// The entries of the delete in flight (the top level of the plan) with their paths.
+    pub pending: Vec<(String, u32)>,
 }
 
 /// Column `index` (after the checkbox) of the entry, as `Tool::FileSearch` lists its columns.
@@ -201,7 +208,7 @@ pub fn many_table(count: usize) -> SharedTable {
 /// The line under the buttons after the mock's scan, worded as Krokiet's.
 pub fn mock_summary(table: &SharedTable) -> String {
     let files = table
-        .0
+        .read()
         .iter()
         .filter(|(_, entry)| entry.kind == EntryKind::File)
         .count();
@@ -209,7 +216,7 @@ pub fn mock_summary(table: &SharedTable) -> String {
         "Found {files} files in 0 ms, {} in total",
         cells::size(
             table
-                .0
+                .read()
                 .iter()
                 .filter(|(_, entry)| entry.kind == EntryKind::File)
                 .map(|(_, entry)| entry.size)
@@ -270,8 +277,31 @@ impl Krokiet {
         }
         self.file_search.counts = done.counts;
         self.file_search.matching = done.rows.len();
+        let mut checked = std::mem::take(&mut self.file_search.checked);
+        for row in self.rows() {
+            if let Values::Entry(table, index) = &row.values
+                && *table == done.table
+            {
+                if row.checked {
+                    checked.insert(*index);
+                } else {
+                    checked.remove(index);
+                }
+            }
+        }
+        let mut rows = done.rows;
+        if !checked.is_empty() {
+            for row in &mut rows {
+                if let Values::Entry(_, index) = &row.values
+                    && checked.contains(index)
+                {
+                    row.checked = true;
+                }
+            }
+        }
+        self.file_search.checked = checked;
         // Millions of rows take their time to free: not on the window's thread.
-        if let Some(old) = self.put_rows(Tool::FileSearch, done.rows)
+        if let Some(old) = self.put_rows(Tool::FileSearch, rows)
             && old.len() > BIG_LIST
         {
             crate::reaper::discard(old);
@@ -324,6 +354,7 @@ impl Krokiet {
     fn forget_file_search_work(&mut self, table: &SharedTable) {
         self.file_search.table = Some(table.clone());
         self.file_search.removed = 0;
+        self.file_search.checked.clear();
         self.file_search.order = None;
         self.file_search.cache.clear();
     }
@@ -534,6 +565,83 @@ fn bar(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
         .child(categories)
 }
 
+impl Krokiet {
+    /// The indices of the checked rows of the list.
+    fn file_search_checked(&self) -> Vec<u32> {
+        self.rows()
+            .iter()
+            .filter(|row| row.checked)
+            .filter_map(|row| match &row.values {
+                Values::Entry(_, index) => Some(*index),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// What deleting the checked rows removes: the selected folders go with everything inside, so a selected
+    /// descendant of a selected folder is not removed on its own, as in Krokiet. Each entry comes with its path.
+    pub(crate) fn file_search_removal_plan(&self) -> Option<(Vec<(String, u32)>, RemovalPlan)> {
+        let table = self.file_search.table.as_ref()?.read();
+        let plan = table.removal_plan(&self.file_search_checked());
+        let top_level = plan
+            .top_level
+            .iter()
+            .map(|&index| (table.path(index).to_string_lossy().into_owned(), index))
+            .collect();
+        Some((top_level, plan))
+    }
+
+    /// The line the delete and trash confirmations add in File Search.
+    pub(crate) fn file_search_removal_summary(&self) -> Option<String> {
+        let key = self.rows_key();
+        if let Some((made_for, text)) = &*self.file_search.removal_summary.borrow()
+            && *made_for == key
+        {
+            return Some(text.clone());
+        }
+        let table = self.file_search.table.as_ref()?.read();
+        let plan = table.removal_plan(&self.file_search_checked());
+        let size = cells::size(plan.bytes);
+        let english = format!(
+            "{} files and {} folders ({size}) are selected. A selected folder is removed with everything inside.",
+            plan.files, plan.directories
+        );
+        let text = krokiet_zelazo_widgets::i18n::fl(
+            "file_search_confirm_summary",
+            &[
+                ("files", plan.files.to_string()),
+                ("directories", plan.directories.to_string()),
+                ("size", size),
+            ],
+            english,
+        );
+        *self.file_search.removal_summary.borrow_mut() = Some((key, text.clone()));
+        Some(text)
+    }
+
+    /// The delete finished: the entries it removed leave the table too, so a later filter does not bring them back.
+    pub(crate) fn file_search_removed(&mut self, done: &std::collections::HashSet<&str>) {
+        let pending = std::mem::take(&mut self.file_search.pending);
+        let Some(table) = self.file_search.table.clone() else {
+            return;
+        };
+        let indices: Vec<u32> = pending
+            .iter()
+            .filter(|(path, _)| done.contains(path.as_str()))
+            .map(|(_, index)| *index)
+            .collect();
+        if indices.is_empty() {
+            return;
+        }
+        let covered = {
+            let plan = table.read().removal_plan(&indices);
+            plan.files + plan.directories
+        };
+        table.remove(&indices);
+        self.file_search.removed += covered;
+    }
+}
+
 /// The size of the checked rows; counted once after a change.
 fn checked_bytes(app: &Krokiet) -> u64 {
     let cache = &app.file_search.checked_bytes;
@@ -548,7 +656,7 @@ fn checked_bytes(app: &Krokiet) -> u64 {
         .iter()
         .filter(|row| row.checked)
         .filter_map(|row| match &row.values {
-            Values::Entry(table, index) => table.0.get(*index).map(|entry| entry.size),
+            Values::Entry(table, index) => table.read().get(*index).map(|entry| entry.size),
             _ => None,
         })
         .sum();
@@ -563,7 +671,7 @@ fn caption(app: &Krokiet, cx: &ViewCx) -> Option<Element<Msg>> {
         .file_search
         .table
         .as_ref()
-        .map(|table| table.0.len().saturating_sub(app.file_search.removed))?;
+        .map(|table| table.read().len().saturating_sub(app.file_search.removed))?;
     let shown = krokiet_zelazo_widgets::i18n::fl(
         "file_search_status",
         &[

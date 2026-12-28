@@ -2,7 +2,7 @@
 //! ones that match every enabled filter. Text filters take `*` wildcards; a filter starting with `>=`, `<=`, `>`, `<`
 //! or `=` compares sizes in KB and numbers by value, dates as text (YYYY-MM-DD sorts as it reads).
 
-use std::borrow::Cow;
+use std::{borrow::Cow, path::MAIN_SEPARATOR};
 
 use krokiet_zelazo_widgets::{
     controls::{
@@ -186,7 +186,7 @@ fn full_path(row: &Row, tool: Tool) -> String {
     if path.is_empty() {
         name.into_owned()
     } else {
-        format!("{}/{name}", path.trim_end_matches('/'))
+        format!("{}{MAIN_SEPARATOR}{name}", path.trim_end_matches(MAIN_SEPARATOR))
     }
 }
 

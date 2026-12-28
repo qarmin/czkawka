@@ -4,6 +4,7 @@ use std::path::Path;
 
 use czkawka_core::common::fs_ops::{
     make_file_symlink, make_hard_link, remove_folder_if_contains_only_empty_folders, remove_single_file,
+    remove_single_folder,
 };
 use krokiet_zelazo_widgets::i18n::fl;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
@@ -56,6 +57,14 @@ pub enum Removal {
     Trash,
 }
 
+/// What a delete does to a folder: the empty-folder tools list folders that must hold no files, File Search lists
+/// folders the user chose to remove with everything inside.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Folders {
+    OnlyEmpty,
+    Whole,
+}
+
 /// What an action did: the full paths it handled and one line for each that failed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outcome {
@@ -67,35 +76,33 @@ pub struct Outcome {
 /// in parallel on a pool of their own (the global one is built once by the first scan, with the chosen thread count,
 /// and a delete must not build it first); the folders one after another, because removing a folder takes the folders
 /// inside it with it.
-pub fn remove(paths: Vec<String>, removal: Removal, run: &ActionRun) -> Outcome {
+pub fn remove(paths: Vec<String>, removal: Removal, folder_rule: Folders, run: &ActionRun) -> Outcome {
     let to_trash = removal == Removal::Trash;
     let is_folder = |path: &String| std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir());
-    let removed_files: Vec<(String, Result<(), String>)> = match rayon::ThreadPoolBuilder::new().build() {
-        Ok(pool) => pool.install(|| {
-            let (folders, files): (Vec<String>, Vec<String>) = paths.into_par_iter().partition(is_folder);
-            let mut removed: Vec<(String, Result<(), String>)> = files
-                .into_par_iter()
-                .filter_map(|path| run.begin().then(|| (remove_single_file(&path, to_trash), path)))
-                .map(|(result, path)| (path, result))
-                .collect();
-            removed.extend(
-                folders
-                    .into_iter()
-                    .map_while(|path| {
-                        run.begin()
-                            .then(|| (remove_folder_if_contains_only_empty_folders(&path, to_trash), path))
-                    })
-                    .map(|(result, path)| (path, result)),
-            );
-            removed
-        }),
-        Err(error) => {
-            return Outcome {
-                errors: vec![error.to_string()],
-                ..Outcome::default()
-            };
-        }
-    };
+    let removed_files: Vec<(String, Result<(), String>)> =
+        match rayon::ThreadPoolBuilder::new().num_threads(run.threads()).build() {
+            Ok(pool) => pool.install(|| {
+                let (folders, files): (Vec<String>, Vec<String>) = paths.into_par_iter().partition(is_folder);
+                let mut removed: Vec<(String, Result<(), String>)> = files
+                    .into_par_iter()
+                    .filter_map(|path| run.begin().then(|| (remove_single_file(&path, to_trash), path)))
+                    .map(|(result, path)| (path, result))
+                    .collect();
+                removed.extend(
+                    folders
+                        .into_iter()
+                        .map_while(|path| run.begin().then(|| (remove_folder(&path, to_trash, folder_rule), path)))
+                        .map(|(result, path)| (path, result)),
+                );
+                removed
+            }),
+            Err(error) => {
+                return Outcome {
+                    errors: vec![error.to_string()],
+                    ..Outcome::default()
+                };
+            }
+        };
     let mut outcome = Outcome::default();
     for (path, result) in removed_files {
         match result {
@@ -104,6 +111,13 @@ pub fn remove(paths: Vec<String>, removal: Removal, run: &ActionRun) -> Outcome 
         }
     }
     outcome
+}
+
+fn remove_folder(path: &str, to_trash: bool, folders: Folders) -> Result<(), String> {
+    match folders {
+        Folders::OnlyEmpty => remove_folder_if_contains_only_empty_folders(path, to_trash),
+        Folders::Whole => remove_single_folder(path, to_trash),
+    }
 }
 
 /// What Hardlink, Softlink and Rename do to the checked files.
@@ -128,23 +142,40 @@ pub enum Rework {
 /// Runs `work` on every item in parallel on a pool of its own (see [`remove`]), keeping the order of the items in the
 /// outcome; an item that starts after Stop was pressed is left alone. `work` gives the name of what was done or the error.
 fn in_parallel<T: Send>(items: Vec<T>, run: &ActionRun, work: impl Fn(T) -> Result<String, String> + Sync) -> Outcome {
-    let results: Vec<Option<Result<String, String>>> = match rayon::ThreadPoolBuilder::new().build() {
-        Ok(pool) => pool.install(|| {
-            items
-                .into_par_iter()
-                .map(|item| run.begin().then(|| work(item)))
-                .collect()
-        }),
-        Err(error) => {
-            return Outcome {
-                errors: vec![error.to_string()],
-                ..Outcome::default()
-            };
-        }
-    };
+    let results: Vec<Option<Result<String, String>>> =
+        match rayon::ThreadPoolBuilder::new().num_threads(run.threads()).build() {
+            Ok(pool) => pool.install(|| {
+                items
+                    .into_par_iter()
+                    .map(|item| run.begin().then(|| work(item)))
+                    .collect()
+            }),
+            Err(error) => {
+                return Outcome {
+                    errors: vec![error.to_string()],
+                    ..Outcome::default()
+                };
+            }
+        };
     let mut outcome = Outcome::default();
     for result in results.into_iter().flatten() {
         match result {
+            Ok(done) => outcome.done.push(done),
+            Err(error) => outcome.errors.push(error),
+        }
+    }
+    outcome
+}
+
+/// Like [`in_parallel`] but one item after another, as Krokiet does for videos: every ffmpeg already uses all cores
+/// and several of them at once can exhaust the memory.
+fn in_sequence<T>(items: Vec<T>, run: &ActionRun, work: impl Fn(T) -> Result<String, String>) -> Outcome {
+    let mut outcome = Outcome::default();
+    for item in items {
+        if !run.begin() {
+            break;
+        }
+        match work(item) {
             Ok(done) => outcome.done.push(done),
             Err(error) => outcome.errors.push(error),
         }
@@ -280,7 +311,10 @@ pub fn relocate(paths: Vec<String>, target: &Path, placement: Placement, run: &A
     let moved = in_parallel(paths, run, |path| {
         let source = Path::new(&path);
         let relative = if placement.preserve_folders {
-            source.strip_prefix("/").unwrap_or(source).to_path_buf()
+            source
+                .components()
+                .filter(|component| matches!(component, std::path::Component::Normal(_)))
+                .collect::<std::path::PathBuf>()
         } else {
             source.file_name().map_or_default(std::path::PathBuf::from)
         };
@@ -424,7 +458,7 @@ fn csv_cell(value: &str) -> String {
 /// Renames each file inside its folder to the new name Bad Names suggests.
 pub fn rename_to(files: Vec<(String, String)>, run: &ActionRun) -> Outcome {
     in_parallel(files, run, |(path, new_name)| {
-        if new_name.is_empty() || new_name.contains('/') {
+        if new_name.is_empty() || new_name.contains(['/', '\\']) {
             return Err(format!("No usable new name for {path}"));
         }
         let target = Path::new(&path).with_file_name(&new_name);
@@ -474,7 +508,7 @@ pub fn optimize(videos: Vec<(String, String)>, encoding: Encoding, run: &ActionR
     };
     let target = encoding.codec.as_ffprobe_codec_name();
     let skip_same = params.custom_ffmpeg_command.is_none();
-    in_parallel(videos, run, |(path, codec)| {
+    in_sequence(videos, run, |(path, codec)| {
         if skip_same && codec == target {
             return Ok(path);
         }
@@ -496,7 +530,7 @@ pub fn crop(
     use czkawka_core::tools::video_optimizer::{
         VideoCropSingleFixParams, VideoCroppingMechanism, core::fix_video_crop,
     };
-    in_parallel(jobs, run, |(path, codec, crop)| {
+    in_sequence(jobs, run, |(path, codec, crop)| {
         let params = VideoCropSingleFixParams {
             overwrite_original: overwrite,
             target_codec: reencode.map(|(codec, _)| codec),

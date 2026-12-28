@@ -1,11 +1,7 @@
 //! The tools that read the content of media files: similar videos, similar music and EXIF tags.
 
 use czkawka_core::{
-    common::{
-        model::CheckingMethod,
-        split_path_compare,
-        traits::{ResultEntry, Search},
-    },
+    common::{model::CheckingMethod, split_path_compare, traits::ResultEntry},
     tools::{
         exif_remover::{ExifEntry, ExifRemover, ExifRemoverParameters},
         same_music::{MusicEntry, MusicSimilarity, SameMusic, SameMusicParameters, core::format_audio_duration},
@@ -34,7 +30,7 @@ use crate::{
 };
 
 /// Krokiet's default tolerance of the visual comparison of videos.
-const VIDEO_TOLERANCE: i32 = 10;
+const VIDEO_TOLERANCE: i32 = 15;
 const VIDEO_THUMBNAIL_PERCENTAGE: u8 = 10;
 const VIDEO_THUMBNAIL_TILES: u8 = 2;
 const MUSIC_MAXIMUM_DIFFERENCE: f64 = 3.0;
@@ -124,7 +120,7 @@ pub fn similar_videos(context: &Context<'_>) -> ScanOutput {
     );
     let mut tool = SimilarVideos::new(params);
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let by_size_then_path = |a: &VideosEntry, b: &VideosEntry| {
         b.size
             .cmp(&a.size)
@@ -135,6 +131,7 @@ pub fn similar_videos(context: &Context<'_>) -> ScanOutput {
         for (_, group) in &mut originals {
             group.sort_unstable_by(by_size_then_path);
         }
+        originals.sort_by_key(|(_, group)| std::cmp::Reverse(group.iter().map(|entry| entry.size).sum::<u64>()));
         let rows = originals
             .iter()
             .flat_map(|(original, group)| {
@@ -198,9 +195,6 @@ pub fn music(context: &Context<'_>) -> ScanOutput {
             similarity |= flag;
         }
     }
-    if similarity == MusicSimilarity::NONE {
-        return ScanOutput::failed("No tag selected to compare, choose at least one in the tool settings");
-    }
     let method = request
         .settings
         .pick(
@@ -208,6 +202,13 @@ pub fn music(context: &Context<'_>) -> ScanOutput {
             [CheckingMethod::AudioTags, CheckingMethod::AudioContent],
         )
         .unwrap_or(CheckingMethod::AudioTags);
+    if method == CheckingMethod::AudioTags && similarity == MusicSimilarity::NONE {
+        return ScanOutput::failed(krokiet_zelazo_widgets::i18n::fl(
+            "rust_no_music_tags_selected",
+            &[],
+            "Select at least one tag to compare, or switch the check type to audio content.".to_owned(),
+        ));
+    }
     let params = SameMusicParameters::new(
         similarity,
         on(SubCheck::ApproximateTags),
@@ -224,7 +225,7 @@ pub fn music(context: &Context<'_>) -> ScanOutput {
     );
     let mut tool = SameMusic::new(params);
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let by_size = |entries: &mut Vec<MusicEntry>| entries.sort_unstable_by_key(|entry| std::cmp::Reverse(entry.size));
     if tool.get_use_reference() {
         let mut originals = tool.get_similar_music_referenced().clone();
@@ -292,7 +293,7 @@ pub fn exif(context: &Context<'_>) -> ScanOutput {
             .collect(),
     ));
     context.request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let mut entries = tool.get_exif_files().clone();
     entries.sort_unstable_by_key(|entry| std::cmp::Reverse(entry.exif_tags.len()));
     let rows: Vec<Row> = entries.iter().map(exif_row).collect();
@@ -421,7 +422,7 @@ pub fn video_optimizer(context: &Context<'_>) -> ScanOutput {
     };
     let mut tool = VideoOptimizer::new(params);
     request.configure(&mut tool);
-    tool.search(context.stop, Some(&context.progress));
+    context.search(&mut tool);
     let rows: Vec<Row> = if crop {
         tool.get_video_crop_entries()
             .iter()
