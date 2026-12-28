@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use czkawka_core::common::path_utils::{path_to_text, text_for_display, text_to_path};
 use zelazo::app::Task;
 
 use crate::{Cedinia, Msg, Source, data::Tool};
@@ -22,14 +23,14 @@ pub fn share(_path: &str) -> Result<(), String> {
 /// The path with its file name replaced, or why that is not possible.
 pub fn renamed_path(path: &str, name: &str) -> Result<String, String> {
     let name = name.trim();
-    if name.is_empty() || name.contains(['/', '\\']) {
-        return Err("The name is empty or has a slash".to_owned());
+    if name.is_empty() || name.contains(['/', '\\', '\u{FFFD}']) {
+        return Err("The name is empty, has a slash or an unreadable character".to_owned());
     }
-    let target = Path::new(path).with_file_name(name);
+    let target = text_to_path(path).with_file_name(name);
     if target.exists() {
         return Err(format!("{} exists already", target.display()));
     }
-    Ok(target.to_string_lossy().into_owned())
+    Ok(path_to_text(&target).into_owned())
 }
 
 impl Cedinia {
@@ -38,7 +39,9 @@ impl Cedinia {
         self.scan_state(tool)
             .and_then(|state| state.rows.get(index))
             .and_then(|row| Path::new(&row.path).file_name())
-            .map_or_else(String::new, |name| name.to_string_lossy().into_owned())
+            .map_or_else(String::new, |name| {
+                text_for_display(&name.to_string_lossy()).into_owned()
+            })
     }
 
     pub(crate) fn rename_row(&mut self, tool: Tool, index: usize) {
@@ -57,9 +60,9 @@ impl Cedinia {
             }
         };
         if self.source == Source::Real
-            && let Err(error) = std::fs::rename(&old, &new)
+            && let Err(error) = std::fs::rename(text_to_path(&old), text_to_path(&new))
         {
-            self.notice = Some(format!("Cannot rename {old}: {error}"));
+            self.notice = Some(format!("Cannot rename {}: {error}", text_for_display(&old)));
             return;
         }
         let old_name = self.file_name_of(tool, index);

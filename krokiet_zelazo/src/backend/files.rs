@@ -2,8 +2,9 @@
 
 use std::path::Path;
 
-use czkawka_core::common::fs_ops::{
-    make_file_symlink, make_hard_link, remove_folder_if_contains_only_empty_folders, remove_single_file,
+use czkawka_core::common::{
+    fs_ops::{make_file_symlink, make_hard_link, remove_folder_if_contains_only_empty_folders, remove_single_file},
+    path_utils::text_to_path,
 };
 use krokiet_zelazo_widgets::i18n::fl;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
@@ -69,21 +70,28 @@ pub struct Outcome {
 /// inside it with it.
 pub fn remove(paths: Vec<String>, removal: Removal, run: &ActionRun) -> Outcome {
     let to_trash = removal == Removal::Trash;
-    let is_folder = |path: &String| std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir());
+    let is_folder = |path: &String| std::fs::symlink_metadata(text_to_path(path)).is_ok_and(|meta| meta.is_dir());
     let removed_files: Vec<(String, Result<(), String>)> = match rayon::ThreadPoolBuilder::new().build() {
         Ok(pool) => pool.install(|| {
             let (folders, files): (Vec<String>, Vec<String>) = paths.into_par_iter().partition(is_folder);
             let mut removed: Vec<(String, Result<(), String>)> = files
                 .into_par_iter()
-                .filter_map(|path| run.begin().then(|| (remove_single_file(&path, to_trash), path)))
+                .filter_map(|path| {
+                    run.begin()
+                        .then(|| (remove_single_file(text_to_path(&path), to_trash), path))
+                })
                 .map(|(result, path)| (path, result))
                 .collect();
             removed.extend(
                 folders
                     .into_iter()
                     .map_while(|path| {
-                        run.begin()
-                            .then(|| (remove_folder_if_contains_only_empty_folders(&path, to_trash), path))
+                        run.begin().then(|| {
+                            (
+                                remove_folder_if_contains_only_empty_folders(text_to_path(&path), to_trash),
+                                path,
+                            )
+                        })
                     })
                     .map(|(result, path)| (path, result)),
             );
@@ -156,8 +164,8 @@ fn in_parallel<T: Send>(items: Vec<T>, run: &ActionRun, work: impl Fn(T) -> Resu
 pub fn link(pairs: Vec<(String, String)>, rework: &Rework, run: &ActionRun) -> Outcome {
     in_parallel(pairs, run, |(original, derived)| {
         let result = match rework {
-            Rework::Hardlink => make_hard_link(&original, &derived),
-            Rework::Softlink => make_file_symlink(&original, &derived),
+            Rework::Hardlink => make_hard_link(text_to_path(&original), text_to_path(&derived)),
+            Rework::Softlink => make_file_symlink(text_to_path(&original), text_to_path(&derived)),
             Rework::FixExtension
             | Rework::FixName
             | Rework::Move
@@ -179,11 +187,12 @@ pub fn fix_extensions(files: Vec<(String, String)>, run: &ActionRun) -> Outcome 
         if proper.is_empty() {
             return Err(format!("No proper extension known for {path}"));
         }
-        let target = Path::new(&path).with_extension(&proper);
+        let source = text_to_path(&path);
+        let target = source.with_extension(&proper);
         if target.exists() {
             return Err(already_exists(&target));
         }
-        match std::fs::rename(&path, &target) {
+        match std::fs::rename(&source, &target) {
             Ok(()) => Ok(path),
             Err(error) => Err(rename_failed(&path, &target, &error)),
         }
@@ -278,9 +287,9 @@ pub fn relocate(paths: Vec<String>, target: &Path, placement: Placement, run: &A
     }
     let claimed = std::sync::Mutex::new(std::collections::HashSet::new());
     let moved = in_parallel(paths, run, |path| {
-        let source = Path::new(&path);
+        let source = text_to_path(&path);
         let relative = if placement.preserve_folders {
-            source.strip_prefix("/").unwrap_or(source).to_path_buf()
+            source.strip_prefix("/").unwrap_or(&source).to_path_buf()
         } else {
             source.file_name().map_or_default(std::path::PathBuf::from)
         };
@@ -295,7 +304,7 @@ pub fn relocate(paths: Vec<String>, target: &Path, placement: Placement, run: &A
         wanted
             .parent()
             .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| place(source, &wanted, placement.copy))
+            .and_then(|()| place(&source, &wanted, placement.copy))
             .map(|()| path.clone())
             .map_err(|error| {
                 fl(
@@ -362,7 +371,7 @@ fn copy_symlink(source: &Path, wanted: &Path) -> std::io::Result<()> {
 pub fn clean_exif(files: Vec<(String, Vec<(u16, String)>)>, overwrite: bool, run: &ActionRun) -> Outcome {
     use czkawka_core::tools::exif_remover::core::clean_exif_tags;
     in_parallel(files, run, |(path, tags)| {
-        clean_exif_tags(&path, &tags, overwrite).map(|_| path)
+        clean_exif_tags(text_to_path(&path), &tags, overwrite).map(|_| path)
     })
 }
 
@@ -427,11 +436,12 @@ pub fn rename_to(files: Vec<(String, String)>, run: &ActionRun) -> Outcome {
         if new_name.is_empty() || new_name.contains('/') {
             return Err(format!("No usable new name for {path}"));
         }
-        let target = Path::new(&path).with_file_name(&new_name);
+        let source = text_to_path(&path);
+        let target = source.with_file_name(text_to_path(&new_name).as_ref());
         if target.exists() {
             return Err(already_exists(&target));
         }
-        match std::fs::rename(&path, &target) {
+        match std::fs::rename(&source, &target) {
             Ok(()) => Ok(path),
             Err(error) => Err(rename_failed(&path, &target, &error)),
         }
@@ -478,8 +488,8 @@ pub fn optimize(videos: Vec<(String, String)>, encoding: Encoding, run: &ActionR
         if skip_same && codec == target {
             return Ok(path);
         }
-        let size = std::fs::metadata(&path).map_or(0, |meta| meta.len());
-        process_video(run.stop_flag(), &path, size, &params).map(|()| path)
+        let size = std::fs::metadata(text_to_path(&path)).map_or(0, |meta| meta.len());
+        process_video(run.stop_flag(), text_to_path(&path), size, &params).map(|()| path)
     })
 }
 
@@ -508,6 +518,6 @@ pub fn crop(
                 VideoCroppingMechanism::BlackBars
             },
         };
-        fix_video_crop(std::path::Path::new(&path), &params, run.stop_flag(), &codec).map(|()| path)
+        fix_video_crop(&text_to_path(&path), &params, run.stop_flag(), &codec).map(|()| path)
     })
 }

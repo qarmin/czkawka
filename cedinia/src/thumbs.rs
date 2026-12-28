@@ -69,7 +69,7 @@ pub fn preview_image(source: Source, path: &str) -> Option<Rgba8Image> {
     match source {
         Source::Real => {
             let loaded = load_image_from_path(
-                path,
+                czkawka_core::common::text_to_path(path),
                 Some(ImgResizeOptions {
                     max_width: PREVIEW_WIDTH,
                     max_height: PREVIEW_HEIGHT,

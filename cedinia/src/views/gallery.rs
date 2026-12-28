@@ -158,7 +158,9 @@ fn cell(tool: Tool, state: &ToolState, index: usize) -> Element<Msg> {
     let checked = state.checked.contains(&row.path);
     let directory = std::path::Path::new(&row.path)
         .parent()
-        .map_or(String::new(), |parent| parent.to_string_lossy().into_owned());
+        .map_or(String::new(), |parent| {
+            czkawka_core::common::text_for_display(&parent.to_string_lossy()).into_owned()
+        });
     let size = if row.extra.is_empty() {
         humansize::format_size(row.size, humansize::BINARY)
     } else {

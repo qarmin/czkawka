@@ -1,7 +1,10 @@
 //! The picture beside the results of Duplicate Files and Similar Images: the file under the cursor, shown when the
 //! matching Tools option is on, decoded within 1024 x 1024 like Krokiet's preview panel.
 
-use czkawka_core::common::image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path};
+use czkawka_core::common::{
+    image::{ImgResizeOptions, check_if_can_display_image, load_image_from_path},
+    path_utils::text_to_path,
+};
 use krokiet_zelazo_widgets::tokens;
 use zelazo::{
     app::{Element, Task, ViewCx},
@@ -35,11 +38,11 @@ fn asset_name(path: &str) -> String {
 
 /// The picture of `path` in the store, `None` when it is not one the viewer can show.
 pub fn load(path: &str, frame: Option<CropFrame>) -> Option<Preview> {
-    if !check_if_can_display_image(path) || std::fs::metadata(path).is_ok_and(|meta| meta.len() == 0) {
+    if !check_if_can_display_image(path) || std::fs::metadata(text_to_path(path)).is_ok_and(|meta| meta.len() == 0) {
         return None;
     }
     let loaded = load_image_from_path(
-        path,
+        text_to_path(path),
         Some(ImgResizeOptions {
             max_width: MAX_SIDE,
             max_height: MAX_SIDE,

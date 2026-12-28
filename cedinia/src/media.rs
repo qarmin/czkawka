@@ -3,7 +3,10 @@
 use std::sync::{Arc, atomic::AtomicBool};
 
 use czkawka_core::{
-    common::{model::CheckingMethod, progress_data::ProgressData, tool_data::CommonData, traits::Search},
+    common::{
+        model::CheckingMethod, path_utils::path_to_text, progress_data::ProgressData, tool_data::CommonData,
+        traits::Search,
+    },
     tools::{
         exif_remover::{ExifRemover, ExifRemoverParameters},
         same_music::{MusicEntry, MusicSimilarity, SameMusic, SameMusicParameters},
@@ -118,7 +121,7 @@ pub fn similar_videos(
         |entry| {
             let (directory, name) = split(&entry.path);
             let length = duration_text(entry.duration);
-            Row::file(entry.path.to_string_lossy().into_owned(), name, directory)
+            Row::file(path_to_text(&entry.path).into_owned(), name, directory)
                 .with_extra(length)
                 .with_size(entry.size)
         },
@@ -170,7 +173,7 @@ pub fn same_music(
         |entry| {
             let (directory, name) = split(&entry.path);
             let extra = format!("{} - {}", tag(&entry.track_artist), tag(&entry.track_title));
-            Row::file(entry.path.to_string_lossy().into_owned(), name, directory)
+            Row::file(path_to_text(&entry.path).into_owned(), name, directory)
                 .with_extra(extra)
                 .with_size(entry.size)
         },
@@ -192,7 +195,7 @@ pub fn exif_remover(
         .into_iter()
         .map(|entry| {
             let (directory, name) = split(&entry.path);
-            Row::file(entry.path.to_string_lossy().into_owned(), name, directory)
+            Row::file(path_to_text(&entry.path).into_owned(), name, directory)
                 .with_extra(format!("{} tags", entry.exif_tags.len()))
                 .with_size(entry.size)
         })

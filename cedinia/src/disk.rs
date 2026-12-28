@@ -6,7 +6,12 @@ use std::{
 };
 
 use czkawka_core::{
-    common::{progress_data::ProgressData, tool_data::CommonData, traits::Search},
+    common::{
+        path_utils::{path_to_text, text_for_display},
+        progress_data::ProgressData,
+        tool_data::CommonData,
+        traits::Search,
+    },
     tools::disk_usage::{
         DiskUsage, DiskUsageParameters,
         category::FileCategory,
@@ -155,10 +160,15 @@ impl Disk {
         let mut rows = Vec::new();
         for (index, node) in children.iter().take(MAX_ROWS).enumerate() {
             let address: Vec<u32> = self.current.iter().copied().chain([index as u32]).collect();
-            let path = self.tree.path(&address).map(|path| path.to_string_lossy().into_owned());
+            let path = self.tree.path(&address).map(|path| path_to_text(&path).into_owned());
             let share = share(node.size, total);
             let detail = format!("{:.1}%", f64::from(share) * 100.0 / f64::from(SHARE_SCALE));
-            let mut row = Row::file(path.unwrap_or_default(), node.name.to_string(), detail).with_size(node.size);
+            let mut row = Row::file(
+                path.unwrap_or_default(),
+                text_for_display(&node.name).into_owned(),
+                detail,
+            )
+            .with_size(node.size);
             row.dir = node.is_directory();
             row.category = if row.dir { FileCategory::Folder } else { node.category };
             row.share = share;

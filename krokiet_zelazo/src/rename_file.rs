@@ -1,7 +1,6 @@
 //! The context menu's Rename: one row gets any new name, the row stays in its group (Krokiet's single file rename).
 
-use std::path::Path;
-
+use czkawka_core::common::path_utils::{text_for_display, text_to_path};
 use krokiet_zelazo_widgets::{
     controls::{accent_button, button_in, focus_line, style, text},
     tokens,
@@ -47,11 +46,11 @@ pub fn problem(folder: &str, old_name: &str, draft: &str) -> Option<Problem> {
     let name = draft.trim();
     if name.is_empty() {
         Some(Problem::Empty)
-    } else if name.contains('/') || name.contains('\\') {
+    } else if name.contains(['/', '\\', '\u{FFFD}']) {
         Some(Problem::Invalid)
-    } else if name == old_name {
+    } else if name == text_for_display(old_name) {
         Some(Problem::Unchanged)
-    } else if Path::new(folder).join(name).exists() {
+    } else if text_to_path(folder).join(name).exists() {
         Some(Problem::Exists)
     } else {
         None
@@ -110,7 +109,8 @@ impl Krokiet {
             self.messages.push("Rename: this row cannot be renamed".to_owned());
             return;
         }
-        self.manual_draft = selection::value(row, selection::column(tool, Column::FileName)).into_owned();
+        let old_name = selection::value(row, selection::column(tool, Column::FileName));
+        self.manual_draft = text_for_display(&old_name).into_owned();
         self.popup = Some(Popup::RenameFile(index));
     }
 
@@ -127,7 +127,10 @@ impl Krokiet {
             self.messages.push(found.warning().to_owned());
             return Task::none();
         }
-        let (old_path, new_path) = (Path::new(&folder).join(&old_name), Path::new(&folder).join(&new_name));
+        let (old_path, new_path) = (
+            text_to_path(&folder).join(text_to_path(&old_name)),
+            text_to_path(&folder).join(&new_name),
+        );
         if let Err(error) = std::fs::rename(&old_path, &new_path) {
             self.messages.push(crate::backend::files::rename_failed(
                 &old_path.to_string_lossy(),
@@ -145,7 +148,7 @@ impl Krokiet {
         {
             cell.clone_from(&new_name);
         }
-        self.summary = format!("Renamed {old_name} to {new_name}");
+        self.summary = format!("Renamed {} to {new_name}", text_for_display(&old_name));
         Task::none()
     }
 }

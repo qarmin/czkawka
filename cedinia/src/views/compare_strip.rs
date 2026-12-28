@@ -37,7 +37,9 @@ fn info_column(app: &Cedinia, compare: Compare, side: Side, index: usize) -> Ele
             row.extra.clone(),
             std::path::Path::new(&row.path)
                 .parent()
-                .map_or_else(String::new, |parent| parent.to_string_lossy().into_owned()),
+                .map_or_else(String::new, |parent| {
+                    czkawka_core::common::text_for_display(&parent.to_string_lossy()).into_owned()
+                }),
         )
     });
     let key = format!("compare-info-{}", side.slug());

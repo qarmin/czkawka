@@ -2,6 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
+use czkawka_core::common::path_utils::text_to_path;
+
 use crate::{
     disk_tree::{Category, Node, format_size},
     disk_usage::DiskState,
@@ -76,8 +78,8 @@ impl DiskState {
     pub fn disk_path(&self, path: &[String]) -> Option<PathBuf> {
         let tree = self.tree.as_ref()?;
         exact(tree, path)?;
-        let mut full = PathBuf::from(&tree.name);
-        full.extend(path);
+        let mut full = text_to_path(&tree.name).into_owned();
+        full.extend(path.iter().map(|name| text_to_path(name)));
         Some(full)
     }
 

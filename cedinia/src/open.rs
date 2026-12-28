@@ -81,7 +81,7 @@ pub fn open_url(url: &str) -> Result<(), String> {
 #[cfg(not(target_os = "android"))]
 fn launch(target: &str) -> Result<(), String> {
     std::process::Command::new("xdg-open")
-        .arg(target)
+        .arg(czkawka_core::common::text_to_path(target).as_ref())
         .spawn()
         .map(drop)
         .map_err(|error| format!("Cannot open {target}: {error}"))

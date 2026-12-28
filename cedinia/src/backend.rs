@@ -12,6 +12,7 @@ use czkawka_core::{
     common::{
         config_cache_path::{print_infos_and_warnings, set_config_cache_path},
         model::CheckingMethod,
+        path_utils::{path_to_text, text_for_display},
         progress_data::ProgressData,
         tool_data::CommonData,
         traits::{ResultEntry, Search},
@@ -315,15 +316,16 @@ pub(crate) fn by_path_then_name(rows: impl IntoIterator<Item = Row>) -> Vec<Row>
 }
 
 pub(crate) fn split(path: &Path) -> (String, String) {
-    let name = path.file_name().map(|name| name.to_string_lossy().into_owned());
-    let directory = path.parent().map(|parent| parent.to_string_lossy().into_owned());
+    let shown = |part: &Path| text_for_display(&path_to_text(part)).into_owned();
+    let name = path.file_name().map(|name| shown(Path::new(name)));
+    let directory = path.parent().map(shown);
     (directory.unwrap_or_default(), name.unwrap_or_default())
 }
 
 fn file_row(entry: &impl ResultEntry, size: Option<u64>) -> Row {
     let path = entry.get_path();
     let (directory, name) = split(path);
-    let row = Row::file(path.to_string_lossy().into_owned(), name, directory);
+    let row = Row::file(path_to_text(path).into_owned(), name, directory);
     match size {
         Some(size) => row.with_size(size),
         None => row,
@@ -489,7 +491,7 @@ fn similar_images(
         |group| tr_with(ids::SIMILAR_IMAGES_GROUP_HEADER, &[("count", group.len().into())]),
         |entry| {
             let (directory, name) = split(&entry.path);
-            Row::file(entry.path.to_string_lossy().into_owned(), name, directory)
+            Row::file(path_to_text(&entry.path).into_owned(), name, directory)
                 .with_extra(format!("{}x{}  Δ{}", entry.width, entry.height, entry.difference))
                 .with_size(entry.size)
                 .with_pixels(entry.width, entry.height)
@@ -508,7 +510,7 @@ fn broken_files(
     tool.search(stop, Some(progress));
     let rows = by_path_then_name(tool.get_broken_files().iter().map(|entry| {
         let (directory, name) = split(&entry.path);
-        Row::file(entry.path.to_string_lossy().into_owned(), name, directory)
+        Row::file(path_to_text(&entry.path).into_owned(), name, directory)
             .with_extra(entry.get_error_string())
             .with_size(entry.size)
     }));
@@ -529,7 +531,7 @@ fn bad_extensions(
         .map(|entry| {
             let (directory, name) = split(&entry.path);
             let extra = format!(".{} \u{2192} .{}", entry.current_extension, entry.proper_extension);
-            Row::file(entry.path.to_string_lossy().into_owned(), name, directory)
+            Row::file(path_to_text(&entry.path).into_owned(), name, directory)
                 .with_extra(extra)
                 .with_size(entry.size)
                 .with_fix(&entry.proper_extension)
@@ -553,7 +555,7 @@ fn bad_names(
     tool.search(stop, Some(progress));
     let rows = by_path_then_name(tool.get_bad_names_files().iter().map(|entry| {
         let (directory, name) = split(&entry.path);
-        Row::file(entry.path.to_string_lossy().into_owned(), name, directory)
+        Row::file(path_to_text(&entry.path).into_owned(), name, directory)
             .with_extra(entry.new_name.clone())
             .with_size(entry.size)
             .with_fix(&entry.new_name)
