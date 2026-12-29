@@ -81,7 +81,6 @@ pub mod widgets;
 
 use std::collections::HashMap;
 
-use crate::widgets::navigation::Navigation;
 pub use cli::{USAGE, harness, run, still};
 pub use compare::{CompareMsg, View as CompareView};
 pub use gallery::PAGES as GALLERY_PAGES;
@@ -94,7 +93,10 @@ use zelazo::{
     theme::Theme,
 };
 
-use crate::data::{Row, Tool};
+use crate::{
+    data::{Row, Tool},
+    widgets::navigation::Navigation,
+};
 
 /// The Wayland app id and X11 class: what `data/io.github.qarmin.krokiet.desktop` (`StartupWMClass`) matches.
 pub const APP_ID: &str = "krokiet";

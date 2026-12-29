@@ -2,11 +2,6 @@
 
 use std::{borrow::Cow, collections::HashMap};
 
-use crate::widgets::{
-    navigation::KeyOutcome,
-    table::{self, CHECK, Table, TableMsgs, TableRow},
-    table_drag::{self, ResizeStep},
-};
 use zelazo::app::{Element, Key, Modifiers, ViewCx};
 
 use crate::{
@@ -14,6 +9,11 @@ use crate::{
     data::{Row, Tool},
     options::{General, Switch},
     popups, selection,
+    widgets::{
+        navigation::KeyOutcome,
+        table::{self, CHECK, Table, TableMsgs, TableRow},
+        table_drag::{self, ResizeStep},
+    },
 };
 
 impl TableRow for Row {

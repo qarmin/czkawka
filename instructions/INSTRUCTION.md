@@ -5,7 +5,7 @@ Czkawka consists of several independent frontends sharing a common core library.
 - [Krokiet GUI (zelazo frontend)](INSTRUCTION_KROKIET.md) - recommended GUI for all platforms
 - [CLI (command-line frontend)](INSTRUCTION_CLI.md) - full flag reference and automation examples
 - [Core library integration](INSTRUCTION_CORE.md) - tool descriptions, API, embedding czkawka_core
-- [FAQ](FAQ.md) - frequently asked questions from 1200+ GitHub issues (blank window, ffmpeg, min file size, etc.)
+- [FAQ](FAQ.md) - frequently asked questions from 1200+ GitHub issues (blank window, min file size, etc.)
 - [Translations](TRANSLATIONS.md) - how to contribute or add a new language
 
 ---

@@ -3,11 +3,6 @@
 
 use std::sync::Arc;
 
-use crate::widgets::{
-    controls::{absolute, fixed, text, text_line},
-    table::elide,
-    tokens,
-};
 use czkawka_core::tools::disk_usage::category::click_category;
 use zelazo::{
     app::{Element, ViewCx},
@@ -23,6 +18,11 @@ use crate::{
     disk_detail::DiskView,
     disk_raster,
     disk_tree::{Area, Category, Node, TreemapOptions},
+    widgets::{
+        controls::{absolute, fixed, text, text_line},
+        table::elide,
+        tokens,
+    },
 };
 
 const SELECTION_LINE: f32 = 17.0;

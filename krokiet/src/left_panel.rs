@@ -1,12 +1,6 @@
 //! The column on the left: the logo (about), the list of tools with a bar at the chosen one, the settings buttons,
 //! and the arrow that folds the column away.
 
-use crate::widgets::{
-    controls::{absolute, fixed, framed_icon_button, help_icon, style, text_line, tinted_mask},
-    i18n::tr,
-    icons::{Icon, Tint, source},
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -17,7 +11,17 @@ use zelazo::{
     widgets::with_tooltip,
 };
 
-use crate::{Krokiet, Msg, Screen, data::Tool, scan::Stage};
+use crate::{
+    Krokiet, Msg, Screen,
+    data::Tool,
+    scan::Stage,
+    widgets::{
+        controls::{absolute, fixed, framed_icon_button, help_icon, style, text_line, tinted_mask},
+        i18n::tr,
+        icons::{Icon, Tint, source},
+        tokens,
+    },
+};
 
 /// The width used until the labels can be measured (the English names).
 const FALLBACK_WIDTH: f32 = 148.0;

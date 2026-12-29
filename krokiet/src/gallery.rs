@@ -1,17 +1,6 @@
 //! The widget gallery (`--gallery`): every base widget of the application beside itself in every state, so each form
 //! can be looked at and tested. Hovered, pressed and focused are painted statically (`shown_as`), nothing here reacts.
 
-use crate::widgets::{
-    combo::{self, Combo},
-    controls::{
-        ICON, accent_button, button, button_in, checkbox_in, dialog_button, dimmed_when_pressed, field_look, fixed,
-        focus_line, framed_icon_button, help_icon, style, text, tinted, tinted_mask, with_clear_button,
-    },
-    icons::{Icon, Tint},
-    menu::{self, item},
-    slider::slider_enabled,
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -21,7 +10,24 @@ use zelazo::{
     widgets::{ElementExt, FieldLook, text_area, text_input},
 };
 
-use crate::{Msg, data::Tool, gallery_tables, left_panel::tool_tab_sized, scan::Stage};
+use crate::{
+    Msg,
+    data::Tool,
+    gallery_tables,
+    left_panel::tool_tab_sized,
+    scan::Stage,
+    widgets::{
+        combo::{self, Combo},
+        controls::{
+            ICON, accent_button, button, button_in, checkbox_in, dialog_button, dimmed_when_pressed, field_look, fixed,
+            focus_line, framed_icon_button, help_icon, style, text, tinted, tinted_mask, with_clear_button,
+        },
+        icons::{Icon, Tint},
+        menu::{self, item},
+        slider::slider_enabled,
+        tokens,
+    },
+};
 
 pub(crate) const NAME_WIDTH: f32 = 170.0;
 const CELL_WIDTH: f32 = 150.0;

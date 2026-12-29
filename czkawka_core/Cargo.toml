@@ -26,7 +26,6 @@ hamming-bitwise-fast = "1.2"
 
 # Needed by same music
 bitflags = "2.13"
-lofty = "0.26"
 
 # Needed by broken files
 zip = { version = "9.10", features = ["aes-crypto", "bzip2", "deflate", "time"], default-features = false }
@@ -43,20 +42,16 @@ bzip2-rs = "0.1"
 lzma-rs = "0.3"
 
 # Needed by audio similarity feature
-rusty-chromaprint = "0.3"
-symphonia = { version = "0.6", features = ["all"] }
+audia = { git = "https://github.com/qarmin/rust-multimedia", default-features = false, features = ["containers", "codecs", "check", "fingerprint", "tags", "mmap", "simd", "serde"] }
 
 # Hashes for duplicate files
 blake3 = "1.8"
 crc32fast = "1.5"
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
 
-# Video Duplicates
-similario_core = "0.2.1"
+# Broken videos, video properties and frames, similar videos
+vidia = { git = "https://github.com/qarmin/rust-multimedia", default-features = false, features = ["containers", "codecs", "check", "similar", "transcode", "encode", "mmap", "serde"] }
 
-# For extracting video properties using ffprobe CLI
-# https://github.com/theduke/ffprobe-rs/issues/33
-#ffprobe = "0.4.0"
 
 # Saving/Loading Cache
 serde = "1.0"

@@ -1,11 +1,6 @@
 //! The card that follows the pointer over the Disk Usage treemap: the name of the item under it, its size and share,
 //! its kind and its path, as Krokiet's hover card.
 
-use crate::widgets::{
-    controls::{absolute, fixed, style, verbatim_line},
-    table::elide,
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -20,6 +15,11 @@ use crate::{
     disk_select::{exact, share},
     disk_tree::{Category, Tile, TileKind, format_size},
     disk_usage::DiskState,
+    widgets::{
+        controls::{absolute, fixed, style, verbatim_line},
+        table::elide,
+        tokens,
+    },
 };
 
 const MIN_TEXT: f32 = 260.0;

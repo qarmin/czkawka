@@ -1,10 +1,11 @@
 use std::path::{Path, PathBuf};
 
-use crate::widgets::i18n::fl;
 use czkawka_core::common::{
     cache::CacheCleaningStatistics, config_cache_path::get_config_cache_path, video_utils::VIDEO_THUMBNAILS_SUBFOLDER,
 };
 use humansize::{BINARY, format_size};
+
+use crate::widgets::i18n::fl;
 
 const CACHE_EXTENSIONS: &[&str] = &["bin", "json"];
 const LOG_EXTENSIONS: &[&str] = &["log"];

@@ -3,15 +3,14 @@ use std::{
     fs::File,
     mem, panic,
     path::Path,
-    process::Command,
     sync::{Arc, atomic::AtomicBool},
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use log::{debug, error};
 use lopdf::Document;
 use rayon::prelude::*;
+use vidia::check::{CheckOptions, Depth, Verdict, check as vidia_check};
 
 use crate::{
     common::{
@@ -20,7 +19,7 @@ use crate::{
             save_and_connect_cache_generalized_by_path,
         },
         consts::{
-            AUDIO_FILES_CONTENT_EXTENSIONS, BZ2_FILES_EXTENSIONS, FONT_FILES_EXTENSIONS, GZ_FILES_EXTENSIONS,
+            AUDIO_FILES_EXTENSIONS, BZ2_FILES_EXTENSIONS, FONT_FILES_EXTENSIONS, GZ_FILES_EXTENSIONS,
             JSON_FILES_EXTENSIONS, PDF_FILES_EXTENSIONS, SEVENZ_FILES_EXTENSIONS, SVG_FILES_EXTENSIONS,
             TAR_FILES_EXTENSIONS, TOML_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS, XML_FILES_EXTENSIONS,
             XZ_FILES_EXTENSIONS, YAML_FILES_EXTENSIONS, ZIP_FILES_EXTENSIONS, ZST_FILES_EXTENSIONS,
@@ -31,9 +30,9 @@ use crate::{
         image_extensions::BROKEN_IMAGE_FILES_EXTENSIONS,
         model::{ToolType, WorkContinueStatus},
         normalize_error_string,
-        process_utils::run_command_interruptible,
         progress_data::{ProgressData, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        scope_timer::ScopeTimer,
         tool_data::CommonToolData,
     },
     helpers::audio_checker,
@@ -300,19 +299,14 @@ impl BrokenFiles {
         }
     }
 
-    fn check_broken_audio(mut file_entry: BrokenEntry, stop_flag: &Arc<AtomicBool>) -> Option<Option<BrokenEntry>> {
-        match File::open(&file_entry.path) {
-            Ok(file) => {
-                let error = match audio_checker::parse_audio_file(file, stop_flag) {
-                    Err(audio_checker::AudioCheckError::Other(err_str)) => Some(normalize_error_string(&err_str)),
-                    Ok(None) => return None, // stop flag was set
-                    Err(audio_checker::AudioCheckError::UnsupportedCodec) | Ok(Some(())) => None,
-                };
-                file_entry.errors.insert(CheckedTypesSingle::Audio, error);
-                Some(Some(file_entry))
-            }
-            Err(_inspected) => Some(None),
-        }
+    fn check_broken_audio(mut file_entry: BrokenEntry, stop_flag: &Arc<AtomicBool>) -> Option<BrokenEntry> {
+        let error = match audio_checker::parse_audio_file(&file_entry.path, stop_flag) {
+            Err(audio_checker::AudioCheckError::Other(err_str)) => Some(normalize_error_string(&err_str)),
+            Ok(None) => return None, // stop flag was set
+            Err(audio_checker::AudioCheckError::UnsupportedCodec) | Ok(Some(())) => None,
+        };
+        file_entry.errors.insert(CheckedTypesSingle::Audio, error);
+        Some(file_entry)
     }
     fn check_broken_pdf(mut file_entry: BrokenEntry) -> BrokenEntry {
         let error = match File::open(&file_entry.path) {
@@ -326,129 +320,37 @@ impl BrokenFiles {
         file_entry
     }
 
-    fn check_broken_video_ffprobe(mut file_entry: BrokenEntry, stop_flag: &Arc<AtomicBool>) -> Option<BrokenEntry> {
-        let ffprobe_errors = [
-            ("moov atom not found", Some("broken file structure")),
-            ("error reading header", Some("broken file structure")),
-            ("EBML header parsing failed", None),
-            ("exceeds containing master element", Some("broken file structure")),
-            ("invalid frame index table", Some("broken file structure")),
-            ("Invalid argument", Some("ffprobe seems to not recognize file format")),
-        ];
-
-        let mut command = Command::new("ffprobe");
-        command.arg("-v").arg("error").arg(&file_entry.path);
-
-        let error = match run_command_interruptible(command, stop_flag) {
-            None => return None,
-            Some(Err(e)) => {
-                debug!("Failed to run ffprobe on {:?}: {}", file_entry.path, e);
-                Some(normalize_error_string(&format!("Failed to run ffprobe: {e}")))
-            }
-            Some(Ok(output)) => {
-                let combined = format!("{}{}", output.stdout.trim(), output.stderr.trim());
-
-                if let Some((error_message, additional_message)) =
-                    ffprobe_errors.iter().find(|(err, _)| combined.contains(err))
-                {
-                    Some(format!(
-                        "{error_message}{}",
-                        additional_message.map_or_default(|e| format!(" ({e})"))
-                    ))
-                } else if !output.status.success() {
-                    // debug_save_file("ffprobe_failed_output.txt", &format!("{} --- \n{}", file_entry.path.to_string_lossy(), combined));
-                    Some(format!("ffprobe exited with non-zero status: {}", output.status))
-                } else {
-                    None
-                }
-            }
+    fn check_broken_video_with_vidia(
+        mut file_entry: BrokenEntry,
+        stop_flag: &Arc<AtomicBool>,
+        depth: Depth,
+        checked_type: CheckedTypesSingle,
+    ) -> Option<BrokenEntry> {
+        let options = CheckOptions {
+            control: vidia::Control::from(vidia::Cancel::from_flag(Arc::clone(stop_flag))),
+            depth,
+            stop_early: true,
+            ..CheckOptions::default()
         };
-        file_entry.errors.insert(CheckedTypesSingle::VideoFfprobe, error);
-        Some(file_entry)
-    }
-
-    fn check_broken_video_ffmpeg(mut file_entry: BrokenEntry, stop_flag: &Arc<AtomicBool>) -> Option<BrokenEntry> {
-        let ffmpeg_message = [
-            (
-                "Output file does not contain any stream",
-                Some("cannot find video stream - possible not even video file"),
-            ),
-            ("missing mandatory atoms, broken header", Some("broken file structure")),
-            ("Cannot determine format of input", None),
-            (
-                "decode_slice_header error",
-                Some("corrupted video data, may be still fully/partially playable"),
-            ),
-            (
-                "Truncating packet",
-                Some("corrupted video data, may be still fully/partially playable"),
-            ),
-            (
-                "Invalid NAL unit size",
-                Some("corrupted video data, may be still fully/partially playable"),
-            ),
-            (
-                "exceeds containing master element ending",
-                Some("corrupted video data, may be still fully/partially playable"),
-            ),
-            (
-                "corrupt input packet in stream",
-                Some("Possible corruption in audio/video stream, may be still playable"),
-            ),
-            (
-                "invalid as first byte of an EBML number",
-                Some("corrupted video data, may be still fully/partially playable"),
-            ),
-            // Last resort for all other errors
-            ("Invalid data found when processing input", Some("generic error")), // Must be last to not override more precise errors
-            // Warnings
-            ("corrupt decoded frame", Some("may be still playable")),
-        ];
-        let ffmpeg_allowed_messages = [
-            "Input buffer exhausted before END element found", // Looks like quite popular message, so ignoring it
-            "Invalid color space", // https://fftrac-bg.ffmpeg.org/ticket/11020 - seems to be non-fatal
-        ];
-
-        let mut command = Command::new("ffmpeg");
-        command
-            .arg("-v")
-            .arg("error")
-            .arg("-xerror")
-            .arg("-threads")
-            .arg("1")
-            .arg("-i")
-            .arg(&file_entry.path)
-            .arg("-f")
-            .arg("null")
-            .arg("-");
-
-        let error = match run_command_interruptible(command, stop_flag) {
-            None => return None,
-            Some(Err(e)) => {
-                debug!("Failed to run ffmpeg on {:?}: {}", file_entry.path, e);
-                Some(normalize_error_string(&format!("Failed to run ffmpeg: {e}")))
+        let result = vidia::MappedFile::open(&file_entry.path).and_then(|file| vidia_check(&file, &options));
+        let error = match result {
+            Err(vidia::Error::Cancelled) => return None,
+            Err(e) => {
+                debug!("Failed to check {:?}: {e}", file_entry.path);
+                None
             }
-            Some(Ok(output)) => {
-                let combined = format!("{}{}", output.stdout.trim(), output.stderr.trim());
-
-                if ffmpeg_allowed_messages.iter().any(|msg| combined.contains(msg)) {
-                    None
-                } else if let Some((error_message, additional_message)) =
-                    ffmpeg_message.iter().find(|(err, _)| combined.contains(err))
-                {
-                    Some(format!(
-                        "{error_message}{}",
-                        additional_message.map_or_default(|e| format!(" ({e})"))
-                    ))
-                } else if !output.status.success() {
-                    // debug_save_file("ffmpeg_failed_output.txt", &format!("{} --- \n{}", file_entry.path.to_string_lossy(), combined));
-                    Some(format!("ffmpeg exited with non-zero status: {}", output.status))
-                } else {
-                    None
+            Ok(report) => match report.verdict {
+                Verdict::Damaged => {
+                    Some(normalize_error_string(&report.problems.first().map_or_else(
+                        || "damaged video".to_string(),
+                        |problem| problem.message.clone(),
+                    )))
                 }
-            }
+                Verdict::Unsupported if report.is_unrecognized() => Some("file not recognized".to_string()),
+                Verdict::Intact | Verdict::Unsupported => None,
+            },
         };
-        file_entry.errors.insert(CheckedTypesSingle::VideoFfmpeg, error);
+        file_entry.errors.insert(checked_type, error);
         Some(file_entry)
     }
 
@@ -457,15 +359,21 @@ impl BrokenFiles {
         stop_flag: &Arc<AtomicBool>,
         checked_types: CheckedTypes,
     ) -> Option<BrokenEntry> {
-        if checked_types.contains(CheckedTypes::VIDEO_FFPROBE)
-            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfprobe)
+        if checked_types.contains(CheckedTypes::VIDEO_STRUCTURE)
+            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoStructure)
         {
-            file_entry = Self::check_broken_video_ffprobe(file_entry, stop_flag)?;
+            file_entry = Self::check_broken_video_with_vidia(
+                file_entry,
+                stop_flag,
+                Depth::Structure,
+                CheckedTypesSingle::VideoStructure,
+            )?;
         }
-        if checked_types.contains(CheckedTypes::VIDEO_FFMPEG)
-            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfmpeg)
+        if checked_types.contains(CheckedTypes::VIDEO_FULL)
+            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFull)
         {
-            file_entry = Self::check_broken_video_ffmpeg(file_entry, stop_flag)?;
+            file_entry =
+                Self::check_broken_video_with_vidia(file_entry, stop_flag, Depth::Full, CheckedTypesSingle::VideoFull)?;
         }
         Some(file_entry)
     }
@@ -474,10 +382,10 @@ impl BrokenFiles {
         if check_extension_availability(&file_entry.path) != Some(TypeOfFile::Video) {
             return false;
         }
-        (checked_types.contains(CheckedTypes::VIDEO_FFPROBE)
-            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfprobe))
-            || (checked_types.contains(CheckedTypes::VIDEO_FFMPEG)
-                && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFfmpeg))
+        (checked_types.contains(CheckedTypes::VIDEO_STRUCTURE)
+            && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoStructure))
+            || (checked_types.contains(CheckedTypes::VIDEO_FULL)
+                && !file_entry.errors.contains_key(&CheckedTypesSingle::VideoFull))
     }
 
     pub(crate) fn move_cached_entries_missing_required_checks(
@@ -535,7 +443,7 @@ impl BrokenFiles {
             | TypeOfFile::ArchiveXz => CheckedTypesSingle::Archive,
             TypeOfFile::Audio => CheckedTypesSingle::Audio,
             TypeOfFile::Pdf => CheckedTypesSingle::Pdf,
-            TypeOfFile::Video => CheckedTypesSingle::VideoFfprobe,
+            TypeOfFile::Video => CheckedTypesSingle::VideoStructure,
             TypeOfFile::Font => CheckedTypesSingle::Font,
             TypeOfFile::Json | TypeOfFile::Xml | TypeOfFile::Toml | TypeOfFile::Yaml | TypeOfFile::Svg => {
                 CheckedTypesSingle::Markup
@@ -571,7 +479,7 @@ impl BrokenFiles {
             TypeOfFile::Svg => Some(Self::check_broken_svg(file_entry)),
             TypeOfFile::ArchiveBz2 => Some(Self::check_broken_bz2(file_entry)),
             TypeOfFile::ArchiveXz => Some(Self::check_broken_xz(file_entry)),
-            TypeOfFile::Audio => Self::check_broken_audio(file_entry, stop_flag),
+            TypeOfFile::Audio => Self::check_broken_audio(file_entry, stop_flag).map(Some),
             TypeOfFile::Pdf => Some(Some(Self::check_broken_pdf(file_entry))),
             TypeOfFile::Video => Self::check_broken_video(file_entry, stop_flag, checked_types).map(Some),
         }));
@@ -707,7 +615,7 @@ fn check_extension_availability(full_name: &Path) -> Option<TypeOfFile> {
         Some(TypeOfFile::ArchiveXz)
     } else if PDF_FILES_EXTENSIONS.contains(&extension_lowercase.as_str()) {
         Some(TypeOfFile::Pdf)
-    } else if AUDIO_FILES_CONTENT_EXTENSIONS.contains(&extension_lowercase.as_str()) {
+    } else if AUDIO_FILES_EXTENSIONS.contains(&extension_lowercase.as_str()) {
         Some(TypeOfFile::Audio)
     } else if VIDEO_FILES_EXTENSIONS.contains(&extension_lowercase.as_str()) {
         Some(TypeOfFile::Video)

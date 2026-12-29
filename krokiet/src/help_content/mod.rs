@@ -9,9 +9,7 @@ mod tools_files;
 mod tools_media;
 mod tools_other;
 
-use crate::widgets::help::Section;
-
-use crate::data::Tool;
+use crate::{data::Tool, widgets::help::Section};
 
 pub const SECTIONS: &[Section] = &[
     general::GETTING_STARTED,

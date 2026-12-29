@@ -2,13 +2,6 @@
 //! Optimize), as Krokiet's popups: a title, the question, the options of Move, Clean and Optimize, OK and Cancel.
 //! What OK does is in `confirm_actions`.
 
-use crate::widgets::{
-    controls::{
-        BUTTON_HEIGHT, accent_button, button_in, checkbox, close_button, destructive_button, dialog_button, focus_line,
-        style, text,
-    },
-    tokens,
-};
 use zelazo::{
     app::{Element, Key, ViewCx},
     ir::{
@@ -21,6 +14,13 @@ use zelazo::{
 use crate::{
     Krokiet, Msg, Popup,
     options::{DialogOption, Switch},
+    widgets::{
+        controls::{
+            BUTTON_HEIGHT, accent_button, button_in, checkbox, close_button, destructive_button, dialog_button,
+            focus_line, style, text,
+        },
+        tokens,
+    },
 };
 
 pub const WIDTH: f32 = 350.0;

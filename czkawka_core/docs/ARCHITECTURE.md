@@ -38,10 +38,8 @@ czkawka_core/src/
 │   ├-- threads.rs                 # get_number_of_threads, set_number_of_threads
 │   ├-- deletion.rs                # DeleteResult, DeleteItemType
 │   ├-- audio_fingerprint.rs       # Chromaprint fingerprint calculation (used by same_music)
-│   ├-- ffmpeg_utils.rs            # FFmpeg invocation helpers
 │   ├-- video_utils.rs             # Video metadata extraction
 │   ├-- image.rs                   # Image loading helpers
-│   ├-- process_utils.rs           # Child-process helpers
 │   ├-- logger.rs                  # Logging configuration
 │   └-- basic_gui_cli.rs           # Types shared with GUI/CLI boundaries
 ├-- tools/
@@ -61,12 +59,11 @@ czkawka_core/src/
 │   ├-- invalid_symlinks/
 │   ├-- temporary/
 │   ├-- exif_remover/
-│   └-- video_optimizer/           # Crop detection + FFmpeg transcoding
+│   └-- video_optimizer/           # Crop detection + vidia transcoding
 └-- helpers/
     ├-- messages.rs                # Messages struct (errors, warnings, info)
     ├-- delayed_sender.rs          # Rate-limited progress sender
     ├-- audio_checker.rs           # Audio file validation
-    ├-- ffprobe.rs                 # ffprobe JSON output parsing
     └-- debug_timer.rs             # Debug-build timing
 ```
 
@@ -362,16 +359,14 @@ Tools that support reference directories: `Duplicate`, `SameMusic`,
 | `crossbeam-channel` | Progress channels |
 | `blake3` | Fast file hashing |
 | `imagia` + `image_hasher` | Image decoding, resizing, EXIF editing + perceptual hash |
-| `lofty` | Audio tag reading |
-| `symphonia` | Audio decoding |
-| `rusty-chromaprint` | Audio fingerprinting |
+| `audia` | Audio tags, integrity checks and Chromaprint fingerprints (pure Rust) |
+| `vidia` | Video integrity checks, similarity and transcoding (pure Rust) |
 | `bincode` | Cache serialization |
 | `zip` | ZIP validation |
 | `i18n-embed` + `rust-embed` | Fluent translations |
 | `trash` | Move-to-trash |
 | `directories-next` | Config/cache path |
 | `fun_time` | `#[fun_time]` timing attribute |
-| `similario_core` | Video similarity (sibling path-dependency; replaced `vid_dup_finder_lib`) |
 
 Optional (behind features):
 - `xdg_portal_trash` - FlatPak trash via XDG portal

@@ -32,9 +32,13 @@ pub enum Choice {
     BigFilesCount,
     AudioPreset,
     MusicMethod,
+    VideoMethod,
+    VideoSimilarity,
 }
 
 pub const MUSIC_AUDIO_CONTENT: usize = 1;
+pub const VIDEO_METHOD_AUDIO: usize = 1;
+pub const VIDEO_TOLERANCES: [i32; 3] = [5, 10, 15];
 pub const HASH_SIZES: [u8; 4] = [8, 16, 32, 64];
 pub const BIG_FILES_COUNTS: [usize; 4] = [10, 100, 1000, 10_000];
 
@@ -77,7 +81,7 @@ const GEOMETRIC: [GeometricInvariance; 3] = [
 const SEARCH_MODES: [SearchMode; 2] = [SearchMode::BiggestFiles, SearchMode::SmallestFiles];
 
 impl Choice {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 13] = [
         Self::DuplicateMethod,
         Self::DuplicateHash,
         Self::Similarity,
@@ -89,6 +93,8 @@ impl Choice {
         Self::BigFilesCount,
         Self::AudioPreset,
         Self::MusicMethod,
+        Self::VideoMethod,
+        Self::VideoSimilarity,
     ];
 
     pub const fn slug(self) -> &'static str {
@@ -104,6 +110,8 @@ impl Choice {
             Self::BigFilesCount => "big-files-count",
             Self::AudioPreset => "audio-preset",
             Self::MusicMethod => "music-method",
+            Self::VideoMethod => "video-method",
+            Self::VideoSimilarity => "video-similarity",
         }
     }
 
@@ -120,6 +128,8 @@ impl Choice {
             Self::BigFilesCount => ids::SETTINGS_FILE_COUNT,
             Self::AudioPreset => ids::SETTINGS_SIMILAR_VIDEOS_AUDIO_PRESET,
             Self::MusicMethod => ids::SETTINGS_MUSIC_CHECK_METHOD,
+            Self::VideoMethod => ids::SETTINGS_SIMILAR_VIDEOS_METHOD,
+            Self::VideoSimilarity => ids::SETTINGS_SIMILAR_VIDEOS_SIMILARITY,
         })
     }
 
@@ -130,6 +140,7 @@ impl Choice {
             Self::Similarity => tr(ids::SETTINGS_SIMILARITY_DESC),
             Self::HashSize => tr(ids::SETTINGS_HASH_SIZE_DESC),
             Self::AudioPreset => tr(ids::SETTINGS_SIMILAR_VIDEOS_AUDIO_PRESET_DESC),
+            Self::VideoSimilarity => tr(ids::SETTINGS_SIMILAR_VIDEOS_SIMILARITY_DESC),
             _ => String::new(),
         }
     }
@@ -155,6 +166,8 @@ impl Choice {
             Self::BigFilesCount => &["10", "100", "1000", "10000"],
             Self::AudioPreset => &["identical", "clip_in_longer", "similar"],
             Self::MusicMethod => &["tags", "audio"],
+            Self::VideoMethod => &["picture", "audio"],
+            Self::VideoSimilarity => &["high", "medium", "low"],
         }
     }
 
@@ -190,13 +203,19 @@ impl Choice {
                 ids::OPTION_AUDIO_PRESET_SIMILAR,
             ]),
             Self::MusicMethod => translated(&[ids::OPTION_MUSIC_METHOD_TAGS, ids::OPTION_MUSIC_METHOD_AUDIO]),
+            Self::VideoMethod => translated(&[ids::OPTION_VIDEO_METHOD_PICTURE, ids::OPTION_VIDEO_METHOD_AUDIO]),
+            Self::VideoSimilarity => translated(&[
+                ids::OPTION_SIMILARITY_HIGH,
+                ids::OPTION_SIMILARITY_MEDIUM,
+                ids::OPTION_SIMILARITY_LOW,
+            ]),
         }
     }
 
     const fn default_index(self) -> usize {
         match self {
             Self::Similarity => 2,
-            Self::HashSize | Self::ImageFilter | Self::AudioPreset => 1,
+            Self::HashSize | Self::ImageFilter | Self::AudioPreset | Self::VideoSimilarity => 1,
             Self::BigFilesCount => 3,
             _ => 0,
         }
@@ -207,7 +226,7 @@ impl Choice {
         match self {
             Self::DuplicateMethod | Self::DuplicateHash => Tool::DuplicateFiles,
             Self::BigFilesMode | Self::BigFilesCount => Tool::BigFiles,
-            Self::AudioPreset => Tool::SimilarVideos,
+            Self::AudioPreset | Self::VideoMethod | Self::VideoSimilarity => Tool::SimilarVideos,
             Self::MusicMethod => Tool::SameMusic,
             _ => Tool::SimilarImages,
         }
@@ -443,6 +462,8 @@ mod tests {
         assert_eq!(Choice::BigFilesMode.options().len(), SEARCH_MODES.len());
         assert_eq!(Choice::MusicMethod.options().len(), 2);
         assert_eq!(Choice::AudioPreset.options().len(), 3);
+        assert_eq!(Choice::VideoMethod.options().len(), 2);
+        assert_eq!(Choice::VideoSimilarity.options().len(), VIDEO_TOLERANCES.len());
         for choice in Choice::ALL {
             assert_eq!(choice.keys().len(), choice.options().len(), "{choice:?}");
         }

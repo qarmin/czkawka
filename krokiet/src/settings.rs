@@ -3,11 +3,6 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::widgets::{
-    controls::{BUTTON_HEIGHT, accent_button, checkbox, dialog_button, style, text},
-    slider::slider,
-    tokens,
-};
 use zelazo::{
     app::{Element, Key, Task, ViewCx},
     ir::{
@@ -23,6 +18,11 @@ use crate::{
     options::{Combo, General, Switch, TextField},
     presets::PresetAction,
     settings_sections,
+    widgets::{
+        controls::{BUTTON_HEIGHT, accent_button, checkbox, dialog_button, style, text},
+        slider::slider,
+        tokens,
+    },
 };
 
 pub const ITEM: f32 = 30.0;

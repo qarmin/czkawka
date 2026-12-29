@@ -1,11 +1,11 @@
 //! The help popup of the question mark: Krokiet's help text, opened on the section of the tool shown.
 
-use crate::widgets::help::{self, HelpMsgs, HelpState};
 use zelazo::app::Element;
 
 use crate::{
     Msg, Screen,
     help_content::{SECTIONS, TOOL_SECTIONS},
+    widgets::help::{self, HelpMsgs, HelpState},
 };
 
 const MSGS: HelpMsgs<Msg> = HelpMsgs {

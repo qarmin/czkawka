@@ -3,7 +3,6 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use log::debug;
 
@@ -12,6 +11,7 @@ use crate::{
         dir_traversal::{Collect, DirTraversalBuilder, DirTraversalResult},
         model::{ToolType, WorkContinueStatus},
         progress_data::ProgressData,
+        scope_timer::ScopeTimer,
         tool_data::CommonToolData,
     },
     tools::invalid_symlinks::{ErrorType, Info, InvalidSymlinks, MAX_NUMBER_OF_SYMLINK_JUMPS, SymlinkInfo},

@@ -82,7 +82,7 @@ options to choose than other).
 |         Big files         |      ✔      |      ✔      |    ✔    |        |                   |             |
 |      Similar images       |      ✔      |      ✔      |    ✔    |        |         ✔         |             |
 |   Similar videos(audio)   |      ✔      |      ✔      |    ✔    |        |                   |             |
-|  Similar videos(frames)   |      ✔      |      ✔      |         |        |                   |             |
+|  Similar videos(frames)   |      ✔      |      ✔      |    ✔    |        |                   |             |
 |  Music duplicates(tags)   |      ✔      |      ✔      |    ✔    |        |         ✔         |             |
 | Music duplicates(content) |      ✔      |      ✔      |    ✔    |        |                   |             |
 |     Invalid symlinks      |      ✔      |      ✔      |         |   ✔    |                   |             |
@@ -106,7 +106,7 @@ options to choose than other).
 
 <p><sup>*</sup> Few small commits added recently and last version released in 2023</p> 
 <p><sup>**</sup> Czkawka GTK 12.0 was the last released version - no new binaries, packages or crates.io releases will be provided; the code is only checked to compile in CI</p>
-<p><sup>***</sup> Cedinia is an android app, video tools are not available due missing ffmpeg in Android</p>
+<p><sup>***</sup> Cedinia is an android app, video tools are not available on Android</p>
 
 ## Other apps
 

@@ -2,7 +2,7 @@
 
 Cedinia is a new Android touch friendly GUI frontend for Czkawka Core, built with [zelazo](https://github.com/qarmin/zelazo).
 
-Supports the same scanning tools as Krokiet (duplicates, similar images and videos, empty files and folders, large files, invalid extensions, duplicate music, and more). The only missing features are similar video detection based on frames, detection of corrupted video files, and video optimization, all of which require FFmpeg.
+Supports the same scanning tools as Krokiet (duplicates, similar images and videos, empty files and folders, large files, invalid extensions, duplicate music, and more). The only missing features are similar video detection based on frames, detection of corrupted video files, and video optimization, which are not available on Android.
 
 The name refers to the Battle of Cedynia in 972, a victory that was significant for the early Polish state.
 

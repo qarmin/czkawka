@@ -1,11 +1,6 @@
 //! The Search section of the settings: the scan scope sets and their values, then the settings every tool shares, as
 //! The search settings list.
 
-use crate::widgets::{
-    controls::{button, colored_icon, std_button, std_button_of_height, text, text_line},
-    i18n::{fl, tr},
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -24,6 +19,11 @@ use crate::{
     scope_ui::{NameAction, ScopeMsg},
     settings::{DOT_GUTTER, dotted, hint, label_cell, row, toggle_row},
     settings_sections::{header, thread_slider},
+    widgets::{
+        controls::{button, colored_icon, std_button, std_button_of_height, text, text_line},
+        i18n::{fl, tr},
+        tokens,
+    },
 };
 
 const SEARCH_LABEL_WIDTH: f32 = 121.0;

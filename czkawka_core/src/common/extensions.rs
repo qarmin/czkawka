@@ -4,7 +4,7 @@ use indexmap::IndexSet;
 
 use crate::{
     common::{
-        consts::{AUDIO_FILES_TAGS_EXTENSIONS, TEXT_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS},
+        consts::{AUDIO_FILES_EXTENSIONS, TEXT_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS},
         image_extensions::IMAGE_EXTENSIONS,
     },
     flc,
@@ -34,7 +34,7 @@ impl Extensions {
                     .iter()
                     .map(std::string::ToString::to_string)
                     .collect(),
-                "music" => AUDIO_FILES_TAGS_EXTENSIONS
+                "music" => AUDIO_FILES_EXTENSIONS
                     .iter()
                     .map(std::string::ToString::to_string)
                     .collect(),

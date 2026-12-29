@@ -18,7 +18,7 @@ use crate::{
         Icon, category_label, choice_row, divider, fonts, group_header, icon, line, switch_row, tab_bar, text_row,
         tokens,
     },
-    options::MUSIC_AUDIO_CONTENT,
+    options::{MUSIC_AUDIO_CONTENT, VIDEO_METHOD_AUDIO},
     state::{max_size_labels, min_size_labels},
 };
 
@@ -327,7 +327,17 @@ fn tools(app: &Cedinia, cx: &ViewCx) -> Element<Msg> {
             super::home::style(tool).0,
             &tool.settings_header(),
         ));
-        let tool_choices = || Choice::ALL.into_iter().filter(move |choice| choice.tool() == tool);
+        let video_audio = app.prefs.choices.get(Choice::VideoMethod) == VIDEO_METHOD_AUDIO;
+        let tool_choices = || {
+            Choice::ALL.into_iter().filter(move |choice| {
+                choice.tool() == tool
+                    && match choice {
+                        Choice::AudioPreset => video_audio,
+                        Choice::VideoSimilarity => !video_audio,
+                        _ => true,
+                    }
+            })
+        };
         if tool == Tool::SameMusic {
             rows.push(category_label(
                 "settings-music-tags",

@@ -9,10 +9,6 @@ use std::{
     time::Duration,
 };
 
-use crate::widgets::{
-    controls::{style, text},
-    tokens,
-};
 use zelazo::{
     app::Element,
     ir::{
@@ -21,7 +17,14 @@ use zelazo::{
     },
 };
 
-use crate::{Msg, data::Tool};
+use crate::{
+    Msg,
+    data::Tool,
+    widgets::{
+        controls::{style, text},
+        tokens,
+    },
+};
 
 pub const TICK: Duration = Duration::from_millis(50);
 /// The made-up scan spends this many ticks on each segment of the stage bar; a tool with one segment takes longer.

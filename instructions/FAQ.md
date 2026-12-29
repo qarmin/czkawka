@@ -20,7 +20,7 @@ It is derived from hundreds of real user reports and is updated alongside the pr
 6. [Cache & Config Files](#cache--config-files)
 7. [Duplicate Files - Not Finding Expected Duplicates](#duplicate-files---not-finding-expected-duplicates)
 8. [Similar Images](#similar-images)
-9. [Similar Videos & ffmpeg](#similar-videos--ffmpeg)
+9. [Similar Videos](#similar-videos)
 10. [Reference Paths / Reference Folders](#reference-paths--reference-folders)
 11. [Deleting, Moving, Hardlinking Files](#deleting-moving-hardlinking-files)
 12. [Selection & "Select Custom"](#selection--select-custom)
@@ -91,17 +91,12 @@ Yes. Nightly builds compiled from the latest master branch commits are published
 
 ### Q: How do I run it, and what do I need to install? (Linux / Windows / macOS)
 
-Krokiet itself is a single self-contained binary - just download, run, and it works. You only need to install extra system libraries if you want optional functionality: `ffmpeg` for the Similar Videos tool (HEIC/HEIF and AVIF are decoded by built-in pure-Rust decoders, nothing extra is needed).
-
-There are ready-made scripts in the repo that install these dependencies for you (`misc/install_scripts/`):
-- `install_linux.sh` (run with `sudo`) - auto-detects apt / dnf / pacman / zypper and installs `ffmpeg`.
-- `install_macos.sh` - installs (and offers to set up Homebrew, then) `ffmpeg` via `brew`.
-- `install_windows.bat` - installs `ffmpeg` via `winget`.
+Krokiet is a single static binary - just download and run it. Nothing else needs to be installed, not even for the video tools.
 
 Per platform:
 
-- **Linux**: download `linux_krokiet_x86_64` (or `_arm64`), `chmod +x` it, and run. To install `ffmpeg` you can run `sudo misc/install_scripts/install_linux.sh`.
-- **Windows**: download `windows_krokiet.exe` and run the `.exe` - no runtime to install for the core app. Install `ffmpeg` (e.g. `winget install Gyan.FFmpeg` or `misc/install_scripts/install_windows.bat`) only if you need Similar Videos.
+- **Linux**: download `linux_krokiet_x86_64` (or `_arm64`), `chmod +x` it, and run.
+- **Windows**: download `windows_krokiet.exe` and run the `.exe` - no runtime to install for the core app.
 - **macOS**: download `mac_krokiet_arm64.dmg`, open it and drag `Krokiet.app` to `Applications`. The app is not signed with an Apple Developer certificate, so on the first start macOS refuses to open it - go to System Settings -> Privacy & Security and click "Open Anyway" (or run `xattr -dr com.apple.quarantine /Applications/Krokiet.app`). To install `ffmpeg` use `brew install ffmpeg` (or run `misc/install_scripts/install_macos.sh`); `Krokiet.app` started from Finder finds it in `/opt/homebrew/bin` and `/usr/local/bin`.
 
   To scan protected locations (e.g. the Photos or Mail library, other users' folders, Time Machine backups), add `Krokiet.app` in System Settings -> Privacy & Security -> Full Disk Access.
@@ -113,17 +108,6 @@ Per platform:
 - **Snap**: The author **used to publish a Snap but no longer maintains it**. It is outdated and has known permission issues (external drives, NFS); prefer the pre-built binary.
 - **AUR / Debian / other distro repos**: Community-maintained, not by the project author. They may lag several versions behind. For the newest version use the GitHub binaries.
 
-### Q: Similar Videos does not work - ffmpeg not found
-
-The **Similar Videos** tool requires both `ffmpeg` and `ffprobe` to be installed separately and available in `PATH`. Krokiet and czkawka_cli do not bundle them. Package managers install both, but standalone downloads (e.g. the macOS builds from evermeet.cx) ship `ffprobe` as a separate file - with only `ffmpeg` installed the tool still reports that FFmpeg/FFprobe is missing.
-
-| OS      | Installation                                                                                                                                                                                                           |
-|---------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Linux   | `sudo apt install ffmpeg` (Debian/Ubuntu), `sudo pacman -S ffmpeg` (Arch)                                                                                                                                              |
-| macOS   | `brew install ffmpeg` (installs both `ffmpeg` and `ffprobe`)                                                                                                                                                           |
-| Windows | Install from [ffmpeg.org](https://ffmpeg.org/download.html) and add the folder containing `ffmpeg.exe` to the system `PATH`. On Windows, you can also place `ffmpeg.exe` in the same folder as the Krokiet executable. |
-
-After installation, restart Krokiet or the CLI. On Windows, a new terminal session (or system restart) may be required for the PATH change to take effect.
 
 ---
 
@@ -322,11 +306,11 @@ Practical guidance: for finding re-encoded/resized copies of the same image, sta
 
 ---
 
-## Similar Videos & ffmpeg
+## Similar Videos
 
 ### Q: How does Similar Videos detect duplicate videos?
 
-Similar Videos works by sampling frames from the video and computing visual perceptual hashes, then comparing those hash sequences across short temporal "windows". The matching engine is provided by the project's own `similario_core` crate. `ffmpeg`/`ffprobe` must be installed for frame extraction.
+Similar Videos works by sampling frames from the video and computing visual perceptual hashes, then comparing those hash sequences across short temporal "windows". The matching engine and the frame extraction are provided by the pure-Rust `vidia` crate, so no external program is needed.
 
 ### Q: What are the main tuning settings in Similar Videos?
 

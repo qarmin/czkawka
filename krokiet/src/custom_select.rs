@@ -4,12 +4,6 @@
 
 use std::{borrow::Cow, path::MAIN_SEPARATOR};
 
-use crate::widgets::{
-    controls::{
-        BUTTON_HEIGHT, accent_button, checkbox, dialog_button, field_look, focus_line, style, text, with_clear_button,
-    },
-    tokens,
-};
 use zelazo::{
     app::{Element, Key, ViewCx},
     ir::{
@@ -22,6 +16,13 @@ use zelazo::{
 use crate::{
     Krokiet, Msg, Popup,
     data::{Column, Row, Tool},
+    widgets::{
+        controls::{
+            BUTTON_HEIGHT, accent_button, checkbox, dialog_button, field_look, focus_line, style, text,
+            with_clear_button,
+        },
+        tokens,
+    },
 };
 
 /// The filters of each column and the options under them.

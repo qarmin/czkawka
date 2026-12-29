@@ -3,7 +3,6 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use log::debug;
 use rayon::prelude::*;
@@ -13,6 +12,7 @@ use crate::{
         dir_traversal::{DirTraversalBuilder, DirTraversalResult},
         model::{ToolType, WorkContinueStatus},
         progress_data::ProgressData,
+        scope_timer::ScopeTimer,
         tool_data::{CommonData, CommonToolData},
     },
     tools::big_file::{BigFile, BigFileParameters, Info, SearchMode},
