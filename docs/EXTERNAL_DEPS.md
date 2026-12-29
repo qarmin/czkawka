@@ -2,7 +2,7 @@
 
 Bugs, gaps and pitfalls in external dependencies, each with the place of its workaround in Czkawka. Only what is current is listed: an entry that is fixed upstream or no longer applies is deleted. Nothing is reported upstream without asking the owner.
 
-audia, vidia and imagia are git dependencies on qarmin/rust-multimedia (checked against fff2d4a). The status is empty while the entry is still to report, and `reported - <link>` (or a short note) once there is more to say.
+audia, vidia and imagia are git dependencies on qarmin/rust-multimedia (checked against d739758). The status is empty while the entry is still to report, and `reported - <link>` (or a short note) once there is more to say.
 
 ## To report
 
@@ -22,16 +22,9 @@ Report at: https://github.com/qarmin/rust-multimedia/issues
 | `Quality::of_qp` takes the old CRF number as an H.264 quantiser; the defaults 23 (optimizer) and 30 and the slider 0-51 were chosen for x264/x265/SVT-AV1 CRF and give different sizes per codec | `czkawka_core/src/tools/video_optimizer/encoding.rs` (`quality_from_crf`) | to measure per codec |
 | Sound is not decoded (`COMPARISONS.md`: "packets are found and copied, those of AAC, AC-3 and FLAC checked"), so Broken Files "Video (full decode)" checks the picture and the container but not the whole sound track as `ffmpeg -v error` did | `czkawka_core/src/tools/broken_files/core.rs` (`check_broken_video_with_vidia`, `Depth::Full`) | known gap |
 | A file with a codec or container vidia does not know is `Verdict::Unsupported` and is reported as fine by Broken Files, so some real damage in rare formats that ffmpeg would catch is silent; only a file that is not recognised at all is reported | `core.rs` (`check_broken_video_with_vidia`) | known gap |
-| Transcoding writes only MP4 or Matroska; sources in AVI, FLV, MPEG-TS, WMV and others become one of these, with some tracks lost (`Transcoding::lost_tracks`), but the optimizer writes `*.czkawka_optimized.mp4` and with overwrite renames it over the original path, so an `.avi` name can hold an MP4 | `video_converter.rs` (`process_video`) | czkawka side, check |
+| Transcoding writes only MP4 or Matroska and refuses a source in another container when `TranscodeOptions::container` is `None`, so the optimizer and the crop set it: an MP4 stays MP4 with its extension, everything else (AVI, WMV, FLV, MPEG-TS, WebM) becomes Matroska with `.mkv` and the original is removed when overwriting; some tracks of such sources are lost (`Transcoding::lost_tracks`) | `video_transcoder.rs` (`OutputFormat`) | pitfall |
 | Encoders are 1.1 to 3 times slower than ffmpeg on one core (AV1 slowest) and `Speed` is not exposed by the optimizer, so the default speed is used | `video_transcoder.rs` (`TranscodeOptions::speed`) | czkawka side: add a setting, vidia: speed |
 | `verify` (decode the new file before replacing the old one) is switched on only together with overwriting the original | `video_transcoder.rs` | czkawka side, to decide |
-
-### audia 0.1.0
-
-| What | Where in czkawka (workaround) | Status |
-|---|---|---|
-| Tags of Same Music are still read with lofty, as audia has no complete tag reading for every format czkawka handled | `czkawka_core/src/tools/same_music/` | see `audia/docs/TODO.md` |
-| The default `maximum_difference` of Same Music and of Similar Videos audio was calibrated for rusty-chromaprint; on `test_resources/audio` the medium similarity (0.5) now also groups `base_low_quality.mp3`, so the presets may need recalibration | `czkawka_core/src/common/audio_fingerprint.rs` | to measure |
 
 ## Pitfalls (not bugs)
 
@@ -41,4 +34,5 @@ Report at: https://github.com/qarmin/rust-multimedia/issues
 |---|---|---|
 | `vidia` depends on `imagia` by a path inside the repository, so `vidia::Image` and `imagia::Image` are different types as soon as `imagia` comes from crates.io, and `image_hasher` (feature `unstable_imagia`) implements its trait only for the crates.io one | `[patch.crates-io] imagia = { git = ... }` in the root `Cargo.toml` | pitfall until vidia and imagia are released together |
 | `audia` and `vidia` are not on crates.io yet, so they are git dependencies; a release of czkawka needs versioned ones | `czkawka_core/Cargo.toml` | pitfall |
-| New caches (`cache_same_music_fingerprints_audia_*`, `cache_similar_videos_audio_audia_*`, `cache_similar_videos_*__vidia`) start empty after the switch, and the old cache files are not deleted | `czkawka_core/src/tools/same_music/`, `similar_videos/` | pitfall |
+| audia does not decode WMA, TTA, DTS and Monkey's Audio before 3.93 (length, tags and structure are read), so Broken Files calls such files fine (`Verdict::Unsupported`) and Same Music by content reports them as unsupported; their extensions stay in `AUDIO_FILES_EXTENSIONS` for tags and the broken check | `czkawka_core/src/common/consts.rs`, `audio_fingerprint.rs` | pitfall, see `audia/docs/TODO.md` |
+| vidia reads no RealMedia, NSV, RoQ, Smacker, Bink, AMV, Dirac, raw YUV or Y4M, so these extensions are not in `VIDEO_FILES_EXTENSIONS` (ffmpeg read them); `ts` and `mts` are also left out on purpose, as they are mostly TypeScript, so MPEG-TS is found by `m2ts` and `m2t` only | `czkawka_core/src/common/consts.rs` | pitfall |

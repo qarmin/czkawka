@@ -161,7 +161,7 @@ impl VideoOptimizer {
 
         self.save_video_transcode_cache(&entries, loaded_hash_map);
 
-        entries.retain(|e| e.error.is_none() && !params.excluded_codecs.contains(&e.codec));
+        entries.retain(|e| e.error.is_none() && !is_codec_excluded(&params.excluded_codecs, &e.codec));
 
         self.video_transcode_result_entries = entries;
         self.information.number_of_videos_to_transcode = self.video_transcode_result_entries.len();
@@ -544,4 +544,27 @@ pub fn get_video_crop_cache_file(params: &VideoCropParams) -> String {
         params.max_samples,
         params.min_crop_size
     )
+}
+
+// Detected codecs are named by vidia ("HEVC"), the excluded list by users ("hevc", "h265"), so both are compared as codecs.
+fn is_codec_excluded(excluded: &[String], codec: &str) -> bool {
+    let detected = codec.parse::<vidia::media::VideoCodec>().ok();
+    excluded.iter().any(|name| {
+        name.eq_ignore_ascii_case(codec) || detected.is_some_and(|detected| name.trim().parse().ok() == Some(detected))
+    })
+}
+
+#[cfg(test)]
+mod codec_tests {
+    use super::is_codec_excluded;
+
+    #[test]
+    fn excluded_codecs_match_vidia_names() {
+        let excluded = ["h265".to_string(), "av1".to_string(), "vp9".to_string()];
+        assert!(is_codec_excluded(&excluded, "HEVC"));
+        assert!(is_codec_excluded(&excluded, "AV1"));
+        assert!(is_codec_excluded(&excluded, "VP9"));
+        assert!(!is_codec_excluded(&excluded, "H.264"));
+        assert!(!is_codec_excluded(&excluded, "MPEG-4 Part 2"));
+    }
 }

@@ -9,7 +9,7 @@ use crossbeam_channel::Sender;
 use crate::{
     common::{
         consts::{
-            AUDIO_FILES_CONTENT_EXTENSIONS, BZ2_FILES_EXTENSIONS, FONT_FILES_EXTENSIONS, GZ_FILES_EXTENSIONS,
+            AUDIO_FILES_EXTENSIONS, BZ2_FILES_EXTENSIONS, FONT_FILES_EXTENSIONS, GZ_FILES_EXTENSIONS,
             JSON_FILES_EXTENSIONS, PDF_FILES_EXTENSIONS, SEVENZ_FILES_EXTENSIONS, SVG_FILES_EXTENSIONS,
             TAR_FILES_EXTENSIONS, TOML_FILES_EXTENSIONS, VIDEO_FILES_EXTENSIONS, XML_FILES_EXTENSIONS,
             XZ_FILES_EXTENSIONS, YAML_FILES_EXTENSIONS, ZIP_FILES_EXTENSIONS, ZST_FILES_EXTENSIONS,
@@ -35,7 +35,7 @@ impl Search for BrokenFiles {
         let () = (|| {
             let simple_mappings: &[(CheckedTypes, &[&str])] = &[
                 (CheckedTypes::PDF, PDF_FILES_EXTENSIONS),
-                (CheckedTypes::AUDIO, AUDIO_FILES_CONTENT_EXTENSIONS),
+                (CheckedTypes::AUDIO, AUDIO_FILES_EXTENSIONS),
                 (CheckedTypes::IMAGE, BROKEN_IMAGE_FILES_EXTENSIONS),
             ];
             let mut extensions: Vec<&str> = simple_mappings

@@ -4,7 +4,9 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
-use super::video_transcoder::{TranscodeResult, run_transcode, transcode_params_to_options};
+use super::video_transcoder::{
+    OutputFormat, TranscodeResult, replace_original, run_transcode, transcode_params_to_options,
+};
 use crate::{
     common::video_utils::VideoMetadata,
     flc,
@@ -63,9 +65,10 @@ pub fn process_video(
     original_size: u64,
     params: &VideoTranscodeFixParams,
 ) -> Result<(), String> {
-    let temp_output = Path::new(video_path).with_extension("czkawka_optimized.mp4");
+    let format = OutputFormat::of_file(Path::new(video_path))?;
+    let temp_output = format.temp_path(Path::new(video_path), "czkawka_optimized");
 
-    let options = transcode_params_to_options(params, stop_flag);
+    let options = transcode_params_to_options(params, format.container, stop_flag);
     match run_transcode(Path::new(video_path), &temp_output, &options)? {
         TranscodeResult::Written => {}
         TranscodeResult::NotSmaller => {
@@ -96,14 +99,7 @@ pub fn process_video(
     }
 
     if params.overwrite_original {
-        fs::rename(&temp_output, video_path).map_err(|e| {
-            let _ = fs::remove_file(&temp_output);
-            flc!(
-                "core_failed_to_replace_with_optimized",
-                file = video_path,
-                reason = e.to_string()
-            )
-        })?;
+        replace_original(&temp_output, Path::new(video_path), &format)?;
     }
 
     Ok(())

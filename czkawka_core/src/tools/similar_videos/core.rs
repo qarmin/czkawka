@@ -754,7 +754,7 @@ fn audio_entry_to_videos_entry(ae: &VideoAudioEntry) -> VideosEntry {
 }
 
 pub fn get_similar_videos_audio_cache_file() -> String {
-    format!("cache_similar_videos_audio_audia_{CACHE_VERSION}.bin")
+    format!("cache_similar_videos_audio_{CACHE_VERSION}.bin")
 }
 
 pub fn get_similar_videos_cache_file(
@@ -765,7 +765,7 @@ pub fn get_similar_videos_cache_file(
 ) -> String {
     let cd = if crop_detect { "on" } else { "off" };
     format!(
-        "cache_similar_videos_{CACHE_VIDEO_VERSION}__skip_{skip_forward_amount}__dur_{duration}__cd_{cd}__wc_{window_count}__vidia.bin"
+        "cache_similar_videos_{CACHE_VIDEO_VERSION}__skip_{skip_forward_amount}__dur_{duration}__cd_{cd}__wc_{window_count}.bin"
     )
 }
 pub fn format_bitrate_opt(bitrate: Option<u64>) -> String {

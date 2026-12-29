@@ -14,7 +14,7 @@ use vidia::{
     probe::Probe,
 };
 
-use super::video_transcoder::{crop_options, run_transcode};
+use super::video_transcoder::{OutputFormat, crop_options, replace_original, run_transcode};
 use crate::{
     common::{
         consts::VIDEO_RESOLUTION_LIMIT,
@@ -523,8 +523,8 @@ pub fn fix_video_crop(
         VideoCroppingMechanism::StaticContent => "staticcontent",
     };
 
-    let extension = video_path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
-    let temp_output = video_path.with_extension(format!("czkawka_cropped_{crop_type_suffix}.{extension}"));
+    let format = OutputFormat::of_file(video_path)?;
+    let temp_output = format.temp_path(video_path, &format!("czkawka_cropped_{crop_type_suffix}"));
 
     if params.target_codec.is_some() != params.quality.is_some() {
         return Err("Both target_codec and quality must be specified together".to_string());
@@ -539,7 +539,7 @@ pub fn fix_video_crop(
         width: crop_width,
         height: crop_height,
     };
-    let options = crop_options(codec, params.quality, crop, stop_flag);
+    let options = crop_options(codec, params.quality, crop, format.container, stop_flag);
     match run_transcode(video_path, &temp_output, &options) {
         Ok(_) => {}
         Err(e) => {
@@ -561,7 +561,7 @@ pub fn fix_video_crop(
     }
 
     if params.overwrite_original {
-        std::fs::rename(&temp_output, video_path).map_err(|e| format!("Failed to replace original file: {e}"))?;
+        replace_original(&temp_output, video_path, &format)?;
     }
 
     Ok(())

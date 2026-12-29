@@ -359,16 +359,14 @@ Tools that support reference directories: `Duplicate`, `SameMusic`,
 | `crossbeam-channel` | Progress channels |
 | `blake3` | Fast file hashing |
 | `imagia` + `image_hasher` | Image decoding, resizing, EXIF editing + perceptual hash |
-| `lofty` | Audio tag reading |
-| `symphonia` | Audio decoding |
-| `rusty-chromaprint` | Audio fingerprinting |
+| `audia` | Audio tags, integrity checks and Chromaprint fingerprints (pure Rust) |
+| `vidia` | Video integrity checks, similarity and transcoding (pure Rust) |
 | `bincode` | Cache serialization |
 | `zip` | ZIP validation |
 | `i18n-embed` + `rust-embed` | Fluent translations |
 | `trash` | Move-to-trash |
 | `directories-next` | Config/cache path |
 | `fun_time` | `#[fun_time]` timing attribute |
-| `similario_core` | Video similarity (sibling path-dependency; replaced `vid_dup_finder_lib`) |
 
 Optional (behind features):
 - `xdg_portal_trash` - FlatPak trash via XDG portal

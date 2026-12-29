@@ -1,21 +1,19 @@
 use std::{
     collections::BTreeMap,
-    fs::File,
-    mem, panic,
+    mem,
+    panic::{self, AssertUnwindSafe},
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
 
+use audia::{
+    Cancel, Control, ErrorKind, FileSource, overview,
+    tags::{TagKey, TagOptions},
+};
 use crossbeam_channel::Sender;
 use indexmap::IndexSet;
-use lofty::{
-    file::{AudioFile, TaggedFileExt},
-    prelude::*,
-    read_from,
-    tag::Tag,
-};
 use log::{debug, error};
 use rayon::prelude::*;
 
@@ -265,7 +263,7 @@ impl SameMusic {
                     return None;
                 }
 
-                let res = read_single_file_tags(&path, music_entry);
+                let res = read_single_file_tags(&path, music_entry, stop_flag);
                 progress_handler.increase_items(1);
                 Some(res)
             })
@@ -634,93 +632,38 @@ impl SameMusic {
     }
 }
 
-const YEAR_DIGITS: usize = 4;
-
-// FLAC DATE and ID3v2 TDRC/TYER land in RecordingDate and may hold a full date, so only the year is kept
-fn read_year(tag: &Tag) -> Option<String> {
-    let value = tag
-        .get_string(ItemKey::Year)
-        .filter(|v| !v.trim().is_empty())
-        .or_else(|| tag.get_string(ItemKey::RecordingDate))?
-        .trim();
-    Some(normalize_year(value))
-}
-
-fn normalize_year(value: &str) -> String {
-    match value.get(..YEAR_DIGITS) {
-        Some(prefix) if prefix.bytes().all(|b| b.is_ascii_digit()) => prefix.to_string(),
-        _ => value.to_string(),
-    }
-}
-
-fn read_single_file_tags(path: &str, mut music_entry: MusicEntry) -> Option<MusicEntry> {
-    let Ok(mut file) = File::open(path) else {
-        return None;
+fn read_single_file_tags(path: &str, mut music_entry: MusicEntry, stop_flag: &Arc<AtomicBool>) -> Option<MusicEntry> {
+    let options = TagOptions {
+        control: Control {
+            cancel: Cancel::from_flag(Arc::clone(stop_flag)),
+            ..Control::default()
+        },
+        ..TagOptions::default()
     };
 
-    let Ok(possible_tagged_file) = panic::catch_unwind(move || read_from(&mut file).ok()) else {
-        let message = create_crash_message("Lofty", path, "https://github.com/Serial-ATA/lofty-rs");
-        error!("{message}");
-        return None;
+    let found = match panic::catch_unwind(AssertUnwindSafe(|| {
+        FileSource::open(path).and_then(|source| overview(source, &options))
+    })) {
+        Ok(Ok(found)) => found,
+        Ok(Err(error)) if matches!(error.kind(), ErrorKind::Io | ErrorKind::Cancelled) => return None,
+        Ok(Err(_)) => return Some(music_entry),
+        Err(_) => {
+            let message = create_crash_message("Audia", path, "https://github.com/qarmin/rust-multimedia");
+            error!("{message}");
+            return None;
+        }
     };
 
-    let Some(tagged_file) = possible_tagged_file else {
-        return Some(music_entry);
+    let text = |key: &TagKey| found.tags.get(key).unwrap_or_default().to_string();
+    music_entry.track_title = text(&TagKey::Title);
+    music_entry.track_artist = text(&TagKey::Artist);
+    music_entry.genre = text(&TagKey::Genre);
+    music_entry.year = found.tags.year().unwrap_or_default().to_string();
+    music_entry.bitrate = found.kilobits().unwrap_or(0);
+    music_entry.length = match found.duration() {
+        Some(duration) if !duration.is_zero() => duration.as_secs().max(1) as u32,
+        _ => 0,
     };
-
-    let properties = tagged_file.properties();
-
-    let mut track_title = String::new();
-    let mut track_artist = String::new();
-    let mut year = String::new();
-    let mut genre = String::new();
-
-    let bitrate = properties.audio_bitrate().unwrap_or(0);
-
-    if let Some(tag) = tagged_file.primary_tag() {
-        track_title = tag.get_string(ItemKey::TrackTitle).unwrap_or_default().to_string();
-        track_artist = tag.get_string(ItemKey::TrackArtist).unwrap_or_default().to_string();
-        year = read_year(tag).unwrap_or_default();
-        genre = tag.get_string(ItemKey::Genre).unwrap_or_default().to_string();
-    }
-
-    for tag in tagged_file.tags() {
-        if track_title.is_empty()
-            && let Some(tag_value) = tag.get_string(ItemKey::TrackTitle)
-        {
-            track_title = tag_value.to_string();
-        }
-        if track_artist.is_empty()
-            && let Some(tag_value) = tag.get_string(ItemKey::TrackArtist)
-        {
-            track_artist = tag_value.to_string();
-        }
-        if year.is_empty()
-            && let Some(tag_value) = read_year(tag)
-        {
-            year = tag_value;
-        }
-        if genre.is_empty()
-            && let Some(tag_value) = tag.get_string(ItemKey::Genre)
-        {
-            genre = tag_value.to_string();
-        }
-    }
-
-    let length_milliseconds = properties.duration().as_millis();
-    let length_in_seconds = if length_milliseconds == 0 {
-        0
-    } else {
-        let secs = properties.duration().as_secs() as u32;
-        if secs == 0 { 1 } else { secs }
-    };
-
-    music_entry.track_title = track_title;
-    music_entry.track_artist = track_artist;
-    music_entry.year = year;
-    music_entry.length = length_in_seconds;
-    music_entry.genre = genre;
-    music_entry.bitrate = bitrate;
 
     Some(music_entry)
 }
@@ -813,7 +756,7 @@ pub fn get_similar_music_cache_file(checking_tags: bool) -> String {
     if checking_tags {
         format!("cache_same_music_tags_{CACHE_VERSION}.bin")
     } else {
-        format!("cache_same_music_fingerprints_audia_{CACHE_VERSION}.bin")
+        format!("cache_same_music_fingerprints_{CACHE_VERSION}.bin")
     }
 }
 
@@ -821,25 +764,6 @@ pub fn get_similar_music_cache_file(checking_tags: bool) -> String {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_normalize_year() {
-        assert_eq!(normalize_year("2019-05-03"), "2019");
-        assert_eq!(normalize_year("2019"), "2019");
-        assert_eq!(normalize_year("19"), "19");
-        assert_eq!(normalize_year("unknown"), "unknown");
-    }
-
-    #[test]
-    fn test_read_year_falls_back_to_recording_date() {
-        use lofty::tag::TagType;
-
-        let mut tag = Tag::new(TagType::VorbisComments);
-        assert_eq!(read_year(&tag), None);
-        tag.insert_text(ItemKey::RecordingDate, "2022-01-02".to_string());
-        assert_eq!(read_year(&tag).as_deref(), Some("2022"));
-        tag.insert_text(ItemKey::Year, "2020".to_string());
-        assert_eq!(read_year(&tag).as_deref(), Some("2020"));
-    }
     #[test]
     fn test_simplified_names() {
         let cases = [

@@ -26,7 +26,6 @@ hamming-bitwise-fast = "1.2"
 
 # Needed by same music
 bitflags = "2.13"
-lofty = "0.26"
 
 # Needed by broken files
 zip = { version = "9.10", features = ["aes-crypto", "bzip2", "deflate", "time"], default-features = false }
@@ -43,7 +42,7 @@ bzip2-rs = "0.1"
 lzma-rs = "0.3"
 
 # Needed by audio similarity feature
-audia = { git = "https://github.com/qarmin/rust-multimedia", default-features = false, features = ["containers", "codecs", "check", "fingerprint", "mmap", "simd", "serde"] }
+audia = { git = "https://github.com/qarmin/rust-multimedia", default-features = false, features = ["containers", "codecs", "check", "fingerprint", "tags", "mmap", "simd", "serde"] }
 
 # Hashes for duplicate files
 blake3 = "1.8"
