@@ -82,7 +82,7 @@ options to choose than other).
 |         Big files         |      ✔      |      ✔      |    ✔    |        |                   |             |
 |      Similar images       |      ✔      |      ✔      |    ✔    |        |         ✔         |             |
 |   Similar videos(audio)   |      ✔      |      ✔      |    ✔    |        |                   |             |
-|  Similar videos(frames)   |      ✔      |      ✔      |         |        |                   |             |
+|  Similar videos(frames)   |      ✔      |      ✔      |    ✔    |        |                   |             |
 |  Music duplicates(tags)   |      ✔      |      ✔      |    ✔    |        |         ✔         |             |
 | Music duplicates(content) |      ✔      |      ✔      |    ✔    |        |                   |             |
 |     Invalid symlinks      |      ✔      |      ✔      |         |   ✔    |                   |             |
