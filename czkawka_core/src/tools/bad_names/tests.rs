@@ -658,13 +658,13 @@ mod tests2 {
 
         let mut errors = Vec::new();
         let test_cases = [
-            // Stems stripped to nothing become the "empty" placeholder.
+            // Stems stripped to nothing or "." / ".." become the "empty" placeholder.
             ("😀.txt", "empty.txt"),
             ("   .TXT", "empty.txt"),
             ("😀😀😀.txt", "empty.txt"),
             ("___", "_"),
             ("---", "-"),
-            ("...", "."),
+            ("...", "empty"),
             (" 😀 .TXT ", "empty.txt"),
             ("test.", "test"),
             (".test", ".test"),
@@ -694,5 +694,333 @@ mod tests2 {
         }
 
         assert!(errors.is_empty(), "Edge cases tests failed:\n{}", errors.join("\n"));
+    }
+
+    #[test]
+    fn test_issue_2014_windows_illegal_transliterations() {
+        let check_params = NameIssues {
+            non_ascii_graphical: true,
+            ..NameIssues::default()
+        };
+
+        let test_cases = [
+            // Exact filename from issue #2014 (`≥` -> `>=`, `≤` -> `<=`, `⋆` -> `*`, `𐙚` -> unmapped).
+            ("2025-01-04 (≥^≤) ⋆.𐙚˚.mp4", "2025-01-04 (=^=) .@.mp4"),
+            // Every Windows-illegal ASCII char produced by deunicode (`*`, `?`, `<`, `>`, `:`, `"`, `|`, `/`, `\`).
+            ("star⋆bullet•.txt", "starbullet.txt"),
+            ("ask¿full？.txt", "askfull.txt"),
+            ("a≤b≥c.txt", "a=b=c.txt"),
+            ("«quote»‹angle›.txt", "quoteangle.txt"),
+            ("time：12∶30.txt", "time1230.txt"),
+            ("“hello”＂world＂.txt", "helloworld.txt"),
+            ("pipe｜bar‖.txt", "pipebar.txt"),
+            ("half½quarter¼.txt", "half12quarter14.txt"),
+            ("slash⁄div÷full／.txt", "slashdivfull.txt"),
+            ("back∖slash＼.txt", "backslash.txt"),
+            // Extensions that transliterate into illegal characters or empty strings.
+            ("video.m≥p4⋆", "video.m=p4"),
+            ("report.t½xt", "report.t12xt"),
+            ("note.𐙚", "note"),
+            // All-illegal stem falls back to placeholder.
+            ("⋆𐙚«».mp4", "empty.mp4"),
+            // ASCII control characters are also stripped by non_ascii_graphical.
+            ("ctrl\x01\x1f\x7fname.txt", "ctrlname.txt"),
+        ];
+
+        for (input, expected) in test_cases {
+            let new_name = check_and_generate_new_name(Path::new(input), &check_params)
+                .unwrap_or_else(|| panic!("Input '{input}' should have been fixed"));
+            assert_eq!(new_name, expected, "Input: '{input}'");
+            assert!(
+                !new_name
+                    .chars()
+                    .any(|c| c.is_ascii_control() || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')),
+                "Generated name '{new_name}' for '{input}' still contains illegal characters"
+            );
+            assert_eq!(
+                check_and_generate_new_name(Path::new(&new_name), &check_params),
+                None,
+                "Double fix should return None for '{new_name}'"
+            );
+        }
+    }
+
+    #[test]
+    fn test_restricted_charset_rejects_illegal_chars_and_tofu() {
+        // Even if illegal chars or brackets are listed in restricted_charset_allowed,
+        // illegal filename chars must never be emitted and unmapped chars must not emit `[?]`.
+        let check_params = NameIssues {
+            restricted_charset_allowed: Some(vec![
+                '[', ']', '_', '-', ' ', '"', ':', '<', '>', '/', '\\', '|', '?', '*',
+            ]),
+            ..NameIssues::default()
+        };
+
+        let test_cases = [
+            ("file𐙚.mp4", "file.mp4"),
+            ("keep[1]𐙚.mp4", "keep[1].mp4"),
+            ("2025-01-04 (≥^≤) ⋆.𐙚˚.mp4", "2025-01-04  .mp4"),
+            ("“quoted”：½∖｜.txt", "quoted12.txt"),
+        ];
+
+        for (input, expected) in test_cases {
+            let new_name = check_and_generate_new_name(Path::new(input), &check_params)
+                .unwrap_or_else(|| panic!("Input '{input}' should have been fixed"));
+            assert_eq!(new_name, expected, "Input: '{input}'");
+            assert_eq!(
+                check_and_generate_new_name(Path::new(&new_name), &check_params),
+                None,
+                "Double fix should return None for '{new_name}'"
+            );
+        }
+    }
+
+    #[test]
+    fn test_windows_reserved_names_and_trailing_dots_spaces() {
+        let non_ascii = NameIssues {
+            non_ascii_graphical: true,
+            ..NameIssues::default()
+        };
+
+        let non_ascii_cases = [
+            ("cón.txt", "con_.txt"),
+            ("ÑUL.log", "NUL_.log"),
+            ("ÄUX.mp3", "AUX_.mp3"),
+            ("PRÑ.pdf", "PRN_.pdf"),
+            ("ÇOM1.txt", "COM1_.txt"),
+            ("ŁPT9.txt", "LPT9_.txt"),
+            ("cón.tar.gz", "con_.tar.gz"),
+            ("con .⋆", "con_"),
+            ("con..⋆", "con_"),
+            // Non-reserved lookalikes are not escaped.
+            ("CÖM0.txt", "COM0.txt"),
+            ("ŁPT0.txt", "LPT0.txt"),
+            ("cónsole.txt", "console.txt"),
+            ("äux1.txt", "aux1.txt"),
+            // Trailing spaces/dots created by stripping chars are trimmed; dotfiles stay intact.
+            ("file ⋆", "file"),
+            ("file..⋆", "file"),
+            ("file. ⋆", "file"),
+            (".⋆", "empty"),
+            ("..⋆", "empty"),
+            (".café", ".cafe"),
+        ];
+
+        for (input, expected) in non_ascii_cases {
+            let new_name = check_and_generate_new_name(Path::new(input), &non_ascii)
+                .unwrap_or_else(|| panic!("Input '{input}' should have been fixed"));
+            assert_eq!(new_name, expected, "Input: '{input}'");
+            assert_eq!(
+                check_and_generate_new_name(Path::new(&new_name), &non_ascii),
+                None,
+                "Double fix should return None for '{new_name}'"
+            );
+        }
+
+        // Unchanged pure-ASCII reserved name is not spuriously flagged by non_ascii_graphical.
+        assert_eq!(check_and_generate_new_name(Path::new("con.txt"), &non_ascii), None);
+
+        // Space trimming turning a valid Windows name into a reserved name is also escaped.
+        let space_only = NameIssues {
+            space_at_start_or_end: true,
+            ..NameIssues::default()
+        };
+        assert_eq!(
+            check_and_generate_new_name(Path::new("  con.txt"), &space_only).as_deref(),
+            Some("con_.txt")
+        );
+
+        // Emoji stripping turning a valid name into a reserved name or `.` / `..`.
+        let emoji_only = NameIssues {
+            emoji_used: true,
+            ..NameIssues::default()
+        };
+        assert_eq!(
+            check_and_generate_new_name(Path::new("con😀.tar.gz"), &emoji_only).as_deref(),
+            Some("con_.tar.gz")
+        );
+        assert_eq!(
+            check_and_generate_new_name(Path::new(".😀"), &emoji_only).as_deref(),
+            Some("empty")
+        );
+        assert_eq!(
+            check_and_generate_new_name(Path::new("..😀"), &emoji_only).as_deref(),
+            Some("empty")
+        );
+
+        // Reserved escape remains idempotent even when '_' is not in restricted_charset_allowed.
+        let dash_only = NameIssues {
+            restricted_charset_allowed: Some(vec!['-']),
+            ..NameIssues::default()
+        };
+        let fixed = check_and_generate_new_name(Path::new("con@.txt"), &dash_only).unwrap();
+        assert_eq!(fixed, "con_.txt");
+        assert_eq!(check_and_generate_new_name(Path::new(&fixed), &dash_only), None);
+    }
+
+    #[test]
+    fn test_arabic_and_unicode_filenames() {
+        let non_ascii = NameIssues {
+            non_ascii_graphical: true,
+            ..NameIssues::default()
+        };
+
+        let test_cases = [
+            ("مرحبا.txt", "mrHb.txt"),
+            // Arabic question mark U+061F (`؟` -> `?`) must be dropped.
+            ("ملف؟.txt", "mlf.txt"),
+            // Arabic date separator U+060D (`؍` -> `/`) must be dropped, not become a path separator.
+            ("٢٠٢٦؍٠١.txt", "202601.txt"),
+            // Arabic five-pointed star U+066D (`٭` -> `*`) must be dropped.
+            ("نجم٭.txt", "njm.txt"),
+            // Arabic guillemets (`«»` -> `<<>>`) must be dropped.
+            ("كتاب «العربية».pdf", "ktb l`rby@.pdf"),
+            // Arabic text with fraction (`½` -> `1/2` -> `12`).
+            ("نصف ½.txt", "nSf 12.txt"),
+        ];
+
+        for (input, expected) in test_cases {
+            let new_name = check_and_generate_new_name(Path::new(input), &non_ascii)
+                .unwrap_or_else(|| panic!("Input '{input}' should have been fixed"));
+            assert_eq!(new_name, expected, "Input: '{input}'");
+            assert_eq!(
+                check_and_generate_new_name(Path::new(&new_name), &non_ascii),
+                None,
+                "Double fix should return None for '{new_name}'"
+            );
+        }
+    }
+
+    #[test]
+    fn test_all_unicode_chars_produce_valid_filename_chars() {
+        let non_ascii = NameIssues {
+            non_ascii_graphical: true,
+            ..NameIssues::default()
+        };
+
+        for ch in '\u{0080}'..=char::MAX {
+            let input = format!("a{ch}b.txt");
+            if let Some(new_name) = check_and_generate_new_name(Path::new(&input), &non_ascii) {
+                assert!(
+                    !new_name.chars().any(|c| {
+                        c.is_ascii_control()
+                            || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' | '[' | ']')
+                    }),
+                    "Unicode U+{:04X} produced illegal name '{new_name}'",
+                    ch as u32
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_fix_bad_names_issue_2014_and_fraction_end_to_end() {
+        use crate::{common::traits::FixingItems, tools::bad_names::NameFixerParams};
+
+        let temp_dir = tempfile::tempdir().unwrap();
+        let issue_file = temp_dir.path().join("2025-01-04 (≥^≤) ⋆.𐙚˚.mp4");
+        let fraction_file = temp_dir.path().join("½.txt");
+        let arabic_file = temp_dir.path().join("ملف؟.txt");
+        fs::write(&issue_file, "video").unwrap();
+        fs::write(&fraction_file, "half").unwrap();
+        fs::write(&arabic_file, "arabic").unwrap();
+
+        let params = BadNamesParameters::new(NameIssues {
+            uppercase_extension: true,
+            emoji_used: true,
+            space_at_start_or_end: true,
+            non_ascii_graphical: true,
+            restricted_charset_allowed: None,
+            remove_duplicated_non_alphanumeric: false,
+        });
+        let mut bad_names = BadNames::new(params);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
+
+        let stop_flag = Arc::new(AtomicBool::new(false));
+        bad_names.search(&stop_flag, None);
+        assert_eq!(bad_names.get_bad_names_files().len(), 3);
+
+        bad_names.fix_items(&stop_flag, None, NameFixerParams::default());
+        assert!(
+            bad_names.get_cd().text_messages.warnings.is_empty(),
+            "Unexpected warnings: {:?}",
+            bad_names.get_cd().text_messages.warnings
+        );
+        assert!(temp_dir.path().join("2025-01-04 (=^=) .@.mp4").exists());
+        assert!(temp_dir.path().join("12.txt").exists());
+        assert!(temp_dir.path().join("mlf.txt").exists());
+    }
+
+    #[test]
+    fn test_idempotency_across_dot_layout_changes() {
+        let krokiet_defaults = NameIssues {
+            uppercase_extension: true,
+            emoji_used: true,
+            space_at_start_or_end: true,
+            non_ascii_graphical: true,
+            restricted_charset_allowed: None,
+            remove_duplicated_non_alphanumeric: false,
+        };
+        let all_issues = NameIssues::all();
+        let non_ascii_only = NameIssues {
+            non_ascii_graphical: true,
+            ..NameIssues::default()
+        };
+
+        let krokiet_cases = [
+            ("photo.JPG.⋆", "photo.jpg"),
+            ("photo.JPG.", "photo.jpg"),
+            ("photo .jpg.⋆", "photo.jpg"),
+            ("photo. jpg.⋆", "photo.jpg"),
+            ("   .txt.⋆", ".txt"),
+            ("photo．JPG", "photo.jpg"),
+            ("photo…JPG", "photo...jpg"),
+            ("photo ． jpg", "photo.jpg"),
+            ("cón．JPG．⋆", "con_.jpg"),
+            ("photo.JPG.⋆.⋆.⋆", "photo.jpg"),
+        ];
+
+        for (input, expected) in krokiet_cases {
+            let fixed = check_and_generate_new_name(Path::new(input), &krokiet_defaults)
+                .unwrap_or_else(|| panic!("Input '{input}' should have been fixed"));
+            assert_eq!(fixed, expected, "krokiet_defaults input: '{input}'");
+            assert_eq!(
+                check_and_generate_new_name(Path::new(&fixed), &krokiet_defaults),
+                None,
+                "Pass 2 must return None for '{fixed}' (from '{input}')"
+            );
+        }
+
+        let all_issues_cases = [
+            ("photo.JPG.⋆", "photo.jpg"),
+            ("photo.JPG.", "photo.jpg"),
+            ("photo .jpg.⋆", "photo.jpg"),
+            ("photo. jpg.⋆", "photo.jpg"),
+            ("   .txt.⋆", ".txt"),
+            ("photo．JPG", "photo.jpg"),
+            ("photo…JPG", "photo.jpg"),
+            ("photo ． jpg", "photo.jpg"),
+            ("cón．JPG．⋆", "con_.jpg"),
+            ("photo.JPG.⋆.⋆.⋆", "photo.jpg"),
+        ];
+
+        for (input, expected) in all_issues_cases {
+            let fixed = check_and_generate_new_name(Path::new(input), &all_issues)
+                .unwrap_or_else(|| panic!("Input '{input}' should have been fixed"));
+            assert_eq!(fixed, expected, "all_issues input: '{input}'");
+            assert_eq!(
+                check_and_generate_new_name(Path::new(&fixed), &all_issues),
+                None,
+                "Pass 2 must return None for '{fixed}' (from '{input}')"
+            );
+        }
+
+        // Disappearing extension exposing an empty whitespace stem when space_at_start_or_end is off.
+        let fixed = check_and_generate_new_name(Path::new("   .txt.⋆"), &non_ascii_only).unwrap();
+        assert_eq!(fixed, "empty.txt");
+        assert_eq!(check_and_generate_new_name(Path::new(&fixed), &non_ascii_only), None);
     }
 }

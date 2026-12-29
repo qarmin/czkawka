@@ -304,7 +304,7 @@ Finds files with problematic names.
 - Limited charset - off; transliterates to ASCII then removes chars outside 0-9a-zA-Z plus user-defined allowed chars (in the name and the extension); when enabled, an "Allowed chars" text field appears (default: space and `_ . , - ( ) [ ] ! ' "`)
 - Duplicated chars (e.g. `file---name`) - off; merges consecutive duplicated non-alphanumeric characters
 
-The non-ASCII check also drops the glob characters `* ? [ ]`; a name that becomes empty is replaced by `empty`. Rename fails with a warning if the target name exists.
+The non-ASCII check also drops Windows-illegal filename characters (`< > : " / \ | ? *`) and shell glob characters (`[ ]`); Limited charset also strips Windows-illegal filename characters. For any modified name, trailing spaces/dots are trimmed, empty or `.`/`..` results become `empty`, and Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`) are escaped. Rename fails with a warning if the target name exists.
 
 Results include a suggested corrected name.
 
