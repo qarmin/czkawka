@@ -8,7 +8,7 @@ use zelazo::{
     app::{Element, Key, ViewCx},
     ir::{
         Align, Dimension, Edges, FlexDirection, Justify, Layer, LayoutStyle, Overflow, Position, RevealFocus, Role,
-        Size,
+        Size, TextOverflow,
         tokens::{color, radius, typography},
     },
     widgets::{ElementExt, text_input},
@@ -581,7 +581,23 @@ fn title() -> Element<Msg> {
         .child(crate::confirm::close_in_title("custom-close"))
 }
 
-fn footer() -> Element<Msg> {
+fn footer(max_width: Dimension) -> Element<Msg> {
+    let fit = |button: Element<Msg>| {
+        if max_width == Dimension::Auto {
+            return button;
+        }
+        // The scroll content can be wider than its viewport. Each action must still fit when focused.
+        button.map_node(|mut node| {
+            node.layout.max_size.width = max_width;
+            node.layout.min_size.height = node.layout.size.height;
+            node.layout.size.height = Dimension::Auto;
+            for label in node.children.iter_mut().filter(|child| child.role == Role::Label) {
+                label.layout.min_size.width = Dimension::Px(0.0);
+                label.style = std::mem::take(&mut label.style).text_overflow(TextOverflow::BreakWords);
+            }
+            node
+        })
+    };
     Element::container("custom-footer")
         .layout(LayoutStyle {
             wrap: true,
@@ -592,23 +608,29 @@ fn footer() -> Element<Msg> {
             ..LayoutStyle::default()
         })
         .style(style(Some(tokens::DIALOG_FOOTER), None, None))
-        .child(accent_button(
+        .child(fit(accent_button(
             "custom-select",
             "Select",
             Msg::Custom(CustomMsg::Apply(true)),
-        ))
-        .child(dialog_button(
+        )))
+        .child(fit(dialog_button(
             "custom-unselect",
             None,
             "Unselect",
             true,
             Msg::Custom(CustomMsg::Apply(false)),
-        ))
+        )))
         .child(Element::container("custom-footer-gap").layout(LayoutStyle {
             grow: 1.0,
             ..LayoutStyle::default()
         }))
-        .child(dialog_button("custom-cancel", None, "Cancel", true, Msg::ClosePopup))
+        .child(fit(dialog_button(
+            "custom-cancel",
+            None,
+            "Cancel",
+            true,
+            Msg::ClosePopup,
+        )))
 }
 
 pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
@@ -699,6 +721,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
     };
     let details = details(&app.custom, tool.has_groups(), option_width);
     let dialog = if scroll_all {
+        let footer_width = Dimension::Px((width.min(WIDTH) - 2.0 * crate::confirm::DIALOG_BORDER_WIDTH).max(0.0));
         let content = Element::container("custom-content")
             .layout(LayoutStyle {
                 direction: FlexDirection::Column,
@@ -712,7 +735,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
             .child(title())
             .child(filters)
             .with_children(details)
-            .child(footer());
+            .child(footer(footer_width));
         dialog.child(scroll.child(content))
     } else {
         let dialog = dialog.child(title());
@@ -723,7 +746,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
         } else {
             dialog.child(body).with_children(details)
         };
-        dialog.child(footer())
+        dialog.child(footer(Dimension::Auto))
     };
     // The decorative border spans the visible dialog. A new key for each focus/size lets
     // InView acknowledge a presented frame even when resizing did not scroll the body.

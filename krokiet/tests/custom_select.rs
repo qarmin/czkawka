@@ -17,6 +17,12 @@ static LANGUAGE: Mutex<()> = Mutex::new(());
 const ENGLISH: usize = 0;
 const GERMAN: usize = 8;
 const BULGARIAN: usize = 18;
+const CATALOGS: [(usize, &str); 3] = [
+    (GERMAN, include_str!("../i18n/de/krokiet.ftl")),
+    (BULGARIAN, include_str!("../i18n/bg/krokiet.ftl")),
+    (ENGLISH, include_str!("../i18n/en/krokiet.ftl")),
+];
+const GROUP_LABEL: &str = "popup_custom_leave_one_in_group_text";
 
 fn open(h: &mut Harness<Krokiet>) {
     h.click("select").expect("selection menu");
@@ -56,28 +62,41 @@ fn scroll(h: &mut Harness<Krokiet>, distance: f32) {
 }
 
 // Read the current one-line Fluent message by identifier, independently of the view's English-to-key translation.
-fn catalog_group_label(catalog: &str) -> &str {
-    const KEY: &str = "popup_custom_leave_one_in_group_text";
+fn catalog_label<'a>(catalog: &'a str, id: &str) -> &'a str {
     let mut values = catalog.lines().filter_map(|line| {
         let (key, value) = line.split_once('=')?;
-        (key.trim() == KEY).then_some(value.trim())
+        (key.trim() == id).then_some(value.trim())
     });
-    let value = values.next().expect("group label in catalog");
-    assert!(!value.is_empty() && values.next().is_none(), "one nonempty group label");
+    let value = values.next().expect("label in catalog");
+    assert!(
+        !value.is_empty() && values.next().is_none(),
+        "one nonempty catalog label"
+    );
     value
 }
 
 fn group_labels() -> [(usize, &'static str); 3] {
-    let english = catalog_group_label(include_str!("../i18n/en/krokiet.ftl"));
-    let german = catalog_group_label(include_str!("../i18n/de/krokiet.ftl"));
-    let bulgarian = catalog_group_label(include_str!("../i18n/bg/krokiet.ftl"));
-    assert_ne!(german, english, "German catalog must exercise localization");
-    assert_ne!(bulgarian, english, "Bulgarian catalog must exercise localization");
-    [(GERMAN, german), (BULGARIAN, bulgarian), (ENGLISH, english)]
+    let labels = CATALOGS.map(|(language, catalog)| (language, catalog_label(catalog, GROUP_LABEL)));
+    assert_ne!(labels[0].1, labels[2].1, "German catalog must exercise localization");
+    assert_ne!(labels[1].1, labels[2].1, "Bulgarian catalog must exercise localization");
+    labels
 }
 
-fn localized_group_label(h: &mut Harness<Krokiet>, expected: &str) {
-    let key = "custom-leave-one-label";
+fn footer_labels(catalog: &str) -> [(&'static str, &str); 3] {
+    [
+        (
+            "custom-select",
+            catalog_label(catalog, "popup_custom_select_button_text"),
+        ),
+        (
+            "custom-unselect",
+            catalog_label(catalog, "popup_custom_unselect_button_text"),
+        ),
+        ("custom-cancel", catalog_label(catalog, "cancel_button")),
+    ]
+}
+
+fn localized_label(h: &mut Harness<Krokiet>, key: &str, expected: &str) -> (usize, TextOverflow) {
     assert_eq!(h.text(key).as_deref(), Some(expected));
     visible(h, key);
     let (rect, wrap, typography, placement) = h
@@ -96,23 +115,66 @@ fn localized_group_label(h: &mut Harness<Krokiet>, expected: &str) {
                 ..
             } if command.key.as_str() == key
                 && text == expected
-                && matches!(placement.overflow, TextOverflow::Wrap | TextOverflow::BreakWords)
                 && command.clip.is_none_or(|clip| rect.intersect(clip) == Some(*rect)) =>
             {
                 Some((*rect, *wrap, typography.clone(), *placement))
             }
             _ => None,
         })
-        .expect("complete wrapping label in the display list");
+        .expect("complete label in the display list");
     let shaped = h
         .text_engine()
         .with(|engine| engine.shape_placed(expected, &typography, (rect.width, rect.height, wrap), placement));
     assert!(
         shaped.hidden.is_empty() && shaped.width <= rect.width + 1.0 && shaped.height <= rect.height + 1.0,
-        "group text {}x{} exceeds its drawn box {rect:?}",
+        "{key} text {}x{} exceeds its drawn box {rect:?}",
         shaped.width,
         shaped.height
     );
+    (shaped.lines.len(), placement.overflow)
+}
+
+fn localized_group_label(h: &mut Harness<Krokiet>, expected: &str) {
+    let (_, overflow) = localized_label(h, "custom-leave-one-label", expected);
+    assert!(matches!(overflow, TextOverflow::Wrap | TextOverflow::BreakWords));
+}
+
+fn footer_action_visible(h: &mut Harness<Krokiet>, key: &str, expected: &str, natural: Rect) {
+    visible(h, key);
+    let label = format!("{key}-label");
+    let (lines, overflow) = localized_label(h, &label, expected);
+    let button = h.rect(key).expect("footer button rect");
+    let label_rect = h.rect(label.as_str()).expect("footer label rect");
+    assert_eq!(
+        button.intersect(label_rect),
+        Some(label_rect),
+        "{key}: label outside button"
+    );
+    assert!(button.height >= natural.height, "{key}: minimum height");
+    if natural.width > button.width + 1.0 {
+        assert!(matches!(overflow, TextOverflow::Wrap | TextOverflow::BreakWords));
+        assert!(
+            lines > 1 && button.height > natural.height,
+            "{key}: wrapped label height"
+        );
+    }
+}
+
+fn custom_select_clean(h: &mut Harness<Krokiet>) {
+    for node in h
+        .tree()
+        .expect("Custom Select tree")
+        .nodes
+        .iter()
+        .filter(|node| node.key.as_str().starts_with("custom-"))
+    {
+        assert!(
+            node.diagnostics.is_empty(),
+            "{}: {:?}",
+            node.key.as_str(),
+            node.diagnostics
+        );
+    }
 }
 
 #[test]
@@ -165,9 +227,16 @@ fn media_tools_keep_options_and_actions_visible() {
 
 #[test]
 fn an_option_wider_than_the_window_wraps_at_double_scale() {
-    for (language, expected) in group_labels() {
+    for (language, catalog) in CATALOGS {
+        let expected = catalog_label(catalog, GROUP_LABEL);
+        let actions = footer_labels(catalog);
         let (_guard, mut h) = dialog(Tool::DuplicateFiles, language);
         let wide = h.rect("custom-leave-one-label").unwrap();
+        let natural = actions.map(|(key, label)| {
+            let rect = h.rect(key).unwrap();
+            footer_action_visible(&mut h, key, label, rect);
+            rect
+        });
         h.set_scale(2.0);
         h.resize(600, 600);
         visible(&mut h, "custom-dialog");
@@ -182,6 +251,9 @@ fn an_option_wider_than_the_window_wraps_at_double_scale() {
             visible(&mut h, key);
         }
         localized_group_label(&mut h, expected);
+        for ((key, label), rect) in actions.into_iter().zip(natural) {
+            footer_action_visible(&mut h, key, label, rect);
+        }
         let narrow = h.rect("custom-leave-one-label").unwrap();
         // A shorter translation may fit on its original line.
         if wide.width > narrow.width {
@@ -200,16 +272,92 @@ fn an_option_wider_than_the_window_wraps_at_double_scale() {
             "custom-leave-one-box"
         );
         localized_group_label(&mut h, expected);
-        for key in ["custom-save-box", "custom-select", "custom-unselect", "custom-cancel"] {
+        h.key(Key::Tab).unwrap();
+        assert_eq!(focused_key(&h), "custom-save-box");
+        visible(&mut h, "custom-save-box");
+        visible(&mut h, "custom-save-label");
+        for ((key, label), rect) in actions.into_iter().zip(natural) {
             h.key(Key::Tab).unwrap();
-            assert_eq!(h.runtime().ui().focus.as_ref().unwrap().as_str(), key);
-            visible(&mut h, key);
-            if key == "custom-save-box" {
-                visible(&mut h, "custom-save-label");
-            }
+            assert_eq!(focused_key(&h), key);
+            footer_action_visible(&mut h, key, label, rect);
+            custom_select_clean(&mut h);
         }
         h.key(Key::Enter).unwrap();
         assert_eq!(h.app().popup, None);
+    }
+}
+
+fn tab_to(h: &mut Harness<Krokiet>, key: &str) {
+    for _ in 0..40 {
+        if h.runtime()
+            .ui()
+            .focus
+            .as_ref()
+            .is_some_and(|focus| focus.as_str() == key)
+        {
+            return;
+        }
+        h.key(Key::Tab).expect("Tab to the next control");
+    }
+    panic!("Tab did not reach {key}");
+}
+
+#[test]
+fn footer_actions_wrap_and_body_remains_reachable_at_extreme_scale() {
+    for (language, catalog) in CATALOGS {
+        let actions = footer_labels(catalog);
+        let (_guard, mut h) = dialog(Tool::DuplicateFiles, language);
+        let natural = actions.map(|(key, _)| h.rect(key).unwrap());
+        h.click("custom-column-1-on").unwrap();
+        h.type_text("custom-column-1", "*").unwrap();
+        h.click("custom-save-box").unwrap();
+        // A supported zoom that makes the longer action exceed the viewport even with narrower fonts.
+        h.set_scale(2.5);
+        h.resize(300, 300);
+        let last = format!("custom-column-{}-on", h.app().custom.columns.len() - 1);
+        for key in [
+            "custom-column-0-on",
+            last.as_str(),
+            "custom-leave-one-box",
+            "custom-save-box",
+        ] {
+            tab_to(&mut h, key);
+            visible(&mut h, key);
+        }
+        for ((key, label), rect) in actions.into_iter().zip(natural) {
+            h.key(Key::Tab).unwrap();
+            assert_eq!(focused_key(&h), key);
+            footer_action_visible(&mut h, key, label, rect);
+            custom_select_clean(&mut h);
+        }
+        // Reverse traversal still reaches Unselect and Select after the footer has grown.
+        for ((key, label), rect) in actions.into_iter().zip(natural).rev().skip(1) {
+            h.press_key(Key::Tab, Modifiers::SHIFT).unwrap();
+            h.release_key(Key::Tab, Modifiers::SHIFT).unwrap();
+            assert_eq!(focused_key(&h), key);
+            footer_action_visible(&mut h, key, label, rect);
+        }
+        h.key(Key::Enter).unwrap();
+        assert_eq!(h.app().checked(), 5);
+        assert_eq!(h.app().popup, None);
+
+        for (index, key) in [(1, "custom-unselect"), (2, "custom-cancel")] {
+            h.set_scale(1.0);
+            h.resize(800, 600);
+            open(&mut h);
+            for ((action, label), rect) in actions.into_iter().zip(natural) {
+                let restored = h.rect(action).unwrap();
+                assert_eq!((restored.width, restored.height), (rect.width, rect.height));
+                footer_action_visible(&mut h, action, label, rect);
+            }
+            h.set_scale(2.5);
+            h.resize(300, 300);
+            tab_to(&mut h, key);
+            footer_action_visible(&mut h, key, actions[index].1, natural[index]);
+            h.key(Key::Enter).unwrap();
+            assert_eq!(h.app().checked(), 0);
+            assert_eq!(h.app().popup, None);
+        }
     }
 }
 
