@@ -181,8 +181,10 @@ pub fn select(tool: Tool, rows: &mut [Row], mode: SelectMode) {
         if mode == SelectMode::InvertInGroup && !members.iter().any(|row| row.checked) {
             continue;
         }
-        if matches!(mode, SelectMode::Pick(Selector::Resolution, Pick::ExceptFirst | Pick::ExceptSecond))
-            && members.iter().all(|row| resolution(row) == resolution(&members[0]))
+        if matches!(
+            mode,
+            SelectMode::Pick(Selector::Resolution, Pick::ExceptFirst | Pick::ExceptSecond)
+        ) && members.iter().all(|row| resolution(row) == resolution(&members[0]))
         {
             for row in members.iter_mut() {
                 row.checked = false;
