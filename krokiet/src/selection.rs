@@ -184,7 +184,9 @@ pub fn select(tool: Tool, rows: &mut [Row], mode: SelectMode) {
         if matches!(
             mode,
             SelectMode::Pick(Selector::Resolution, Pick::ExceptFirst | Pick::ExceptSecond)
-        ) && members.iter().all(|row| resolution(row) == resolution(&members[0]))
+        ) && members
+            .first()
+            .is_some_and(|first| members.iter().all(|row| resolution(row) == resolution(first)))
         {
             for row in members.iter_mut() {
                 row.checked = false;
