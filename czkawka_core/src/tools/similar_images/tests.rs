@@ -112,6 +112,55 @@ fn test_similar_images() {
     }
 }
 
+fn scan_with_disk_order_lanes(hash_alg: HashAlg, similarity: u32, lanes: usize) -> Vec<Vec<(PathBuf, u32)>> {
+    let params = SimilarImagesParameters::new(
+        similarity,
+        8,
+        hash_alg,
+        FilterType::Lanczos3,
+        false,
+        false,
+        GeometricInvariance::Off,
+    );
+    let mut finder = SimilarImages::new(params);
+    finder.set_included_paths(vec![get_test_resources_path()]);
+    finder.set_recursive_search(true);
+    finder.set_use_cache(false);
+    finder.set_disk_order_lanes(lanes);
+    finder.search(&Arc::new(AtomicBool::new(false)), None);
+    assert!(
+        finder.get_text_messages().errors.is_empty(),
+        "{:?}",
+        finder.get_text_messages().errors
+    );
+
+    let mut groups: Vec<Vec<(PathBuf, u32)>> = finder
+        .get_similar_images()
+        .iter()
+        .map(|group| {
+            let mut entries: Vec<_> = group.iter().map(|e| (e.path.clone(), e.difference)).collect();
+            entries.sort();
+            entries
+        })
+        .collect();
+    groups.sort();
+    groups
+}
+
+#[test]
+fn test_similar_images_disk_order_lanes_match_default_results() {
+    for (hash_alg, similarity) in [(HashAlg::Gradient, 15), (HashAlg::Mean, 40), (HashAlg::Blockhash, 2)] {
+        let default_groups = scan_with_disk_order_lanes(hash_alg, similarity, 0);
+        for lanes in [1, 2] {
+            assert_eq!(
+                scan_with_disk_order_lanes(hash_alg, similarity, lanes),
+                default_groups,
+                "{hash_alg:?}/{similarity} with {lanes} lane(s)"
+            );
+        }
+    }
+}
+
 #[test]
 fn test_similar_images_exclude_same_size() {
     let test_path = get_test_resources_path();

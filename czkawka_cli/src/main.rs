@@ -342,6 +342,7 @@ fn similar_images(
         allow_hard_links,
         ignore_same_size,
         ignore_same_resolution,
+        disk_order_lanes,
     } = similar_images;
 
     validate_file_sizes(minimal_file_size, maximal_file_size);
@@ -365,6 +366,7 @@ fn similar_images(
     tool.set_minimal_file_size(minimal_file_size);
     tool.set_maximal_file_size(maximal_file_size);
     tool.set_hide_hard_links(!allow_hard_links.allow_hard_links);
+    tool.set_disk_order_lanes(usize::from(disk_order_lanes));
     set_advanced_delete(&mut tool, delete_method);
 
     tool.search(stop_flag, Some(progress_sender));

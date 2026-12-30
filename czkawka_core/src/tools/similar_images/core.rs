@@ -1,6 +1,8 @@
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
-    mem, panic,
+    mem,
+    num::NonZeroUsize,
+    panic,
     sync::{Arc, atomic::AtomicBool},
 };
 
@@ -17,10 +19,11 @@ use crate::{
             CACHE_IMAGE_VERSION, load_and_split_cache_generalized_by_path, save_and_connect_cache_generalized_by_path,
         },
         dir_traversal::{DirTraversalBuilder, DirTraversalResult, inode, take_1_per_inode},
+        disk_order::MAX_LANES,
         image::load_image_from_path,
         model::{ToolType, WorkContinueStatus},
         progress_data::{ProgressData, SimilarImagesStage, ToolStage},
-        progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        progress_stop_handler::{ProgressThreadHandler, check_if_stop_received, prepare_thread_handler_common},
         scope_timer::ScopeTimer,
         tool_data::{CommonData, CommonToolData},
     },
@@ -42,7 +45,13 @@ impl SimilarImages {
             params,
             images_to_check: Default::default(),
             image_hashes: Default::default(),
+            disk_order_lanes: 0,
         }
+    }
+
+    /// Reads files in on-disk order with `lanes` sequential readers (HDD optimization); 0 disables it.
+    pub fn set_disk_order_lanes(&mut self, lanes: usize) {
+        self.disk_order_lanes = lanes.min(MAX_LANES);
     }
 
     pub(crate) fn check_for_similar_images(
@@ -167,24 +176,18 @@ impl SimilarImages {
         );
 
         debug!("hash_images - start hashing images");
-        let (mut vec_file_entry, errors): (Vec<ImagesEntry>, Vec<String>) = non_cached_files_to_check
-            .into_par_iter()
-            .map(|(_s, file_entry)| {
-                if check_if_stop_received(stop_flag) {
-                    return None;
+        let files: Vec<ImagesEntry> = non_cached_files_to_check.into_values().collect();
+        let (mut vec_file_entry, errors) = match NonZeroUsize::new(self.disk_order_lanes) {
+            Some(lanes) => match self.hash_images_in_disk_order(files, lanes, stop_flag, &progress_handler) {
+                Ok(results) => results,
+                Err(incomplete) => {
+                    self.common_data.text_messages.errors.push(incomplete);
+                    progress_handler.join_thread();
+                    return WorkContinueStatus::Stop;
                 }
-                let size = file_entry.size;
-                let res = self.collect_image_file_entry(file_entry);
-                progress_handler.increase_items(1);
-                progress_handler.increase_size(size);
-
-                Some(res)
-            })
-            .while_some()
-            .partition_map(|res| match res {
-                Ok(entry) => itertools::Either::Left(entry),
-                Err(err) => itertools::Either::Right(err),
-            });
+            },
+            None => self.hash_images_in_parallel(files, stop_flag, &progress_handler),
+        };
 
         self.common_data.text_messages.errors.extend(errors);
         debug!("hash_images - end hashing {} images", vec_file_entry.len());
@@ -208,9 +211,38 @@ impl SimilarImages {
         WorkContinueStatus::Continue
     }
 
-    fn collect_image_file_entry(&self, mut file_entry: ImagesEntry) -> Result<ImagesEntry, String> {
-        let img = load_image_from_path(&file_entry.path.to_string_lossy(), None)?.image;
+    pub(super) fn hash_images_in_parallel(
+        &self,
+        files: Vec<ImagesEntry>,
+        stop_flag: &Arc<AtomicBool>,
+        progress_handler: &ProgressThreadHandler,
+    ) -> (Vec<ImagesEntry>, Vec<String>) {
+        files
+            .into_par_iter()
+            .map(|file_entry| {
+                if check_if_stop_received(stop_flag) {
+                    return None;
+                }
+                let size = file_entry.size;
+                let res = self.collect_image_file_entry(file_entry);
+                progress_handler.increase_items(1);
+                progress_handler.increase_size(size);
 
+                Some(res)
+            })
+            .while_some()
+            .partition_map(|res| match res {
+                Ok(entry) => itertools::Either::Left(entry),
+                Err(err) => itertools::Either::Right(err),
+            })
+    }
+
+    fn collect_image_file_entry(&self, file_entry: ImagesEntry) -> Result<ImagesEntry, String> {
+        let img = load_image_from_path(&file_entry.path.to_string_lossy(), None)?.image;
+        Ok(self.hash_decoded_image(file_entry, &img))
+    }
+
+    pub(super) fn hash_decoded_image(&self, mut file_entry: ImagesEntry, img: &imagia::Image) -> ImagesEntry {
         file_entry.width = img.width();
         file_entry.height = img.height();
 
@@ -219,9 +251,9 @@ impl SimilarImages {
             .hash_alg(self.get_params().hash_alg)
             .resize_filter(self.get_params().image_filter);
         let hasher = hasher_config.to_hasher();
-        file_entry.hashes = self.compute_hashes_for_image(&img, &hasher);
+        file_entry.hashes = self.compute_hashes_for_image(img, &hasher);
 
-        Ok(file_entry)
+        file_entry
     }
 
     fn add_hashes_to_map(&mut self, mut file_entry: ImagesEntry) {
