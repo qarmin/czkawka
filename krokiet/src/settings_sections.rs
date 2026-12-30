@@ -1,10 +1,5 @@
 //! The Search, Tools and Cache sections of the settings, row for row as Krokiet shows them.
 
-use crate::widgets::{
-    controls::{checkbox, dialog_button, fixed, focus_line, style, text, with_clear_button},
-    slider::slider,
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -21,6 +16,11 @@ use crate::{
     settings::{SettingsState, hint, row, slug, toggle_row},
     tool_options::{SliderEnd, SliderSpec},
     tool_settings::{slider_row, value_box},
+    widgets::{
+        controls::{checkbox, dialog_button, fixed, focus_line, style, text, with_clear_button},
+        slider::slider,
+        tokens,
+    },
 };
 
 const ITEM: f32 = 30.0;

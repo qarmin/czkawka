@@ -1,13 +1,5 @@
 //! What Compare shows: the buttons, the two pictures in the chosen view, the info bar and the group's thumbnails.
 
-use crate::widgets::{
-    controls::{button, checked_button, fixed, style, text, text_line},
-    i18n::tr,
-    icons::Icon,
-    slider::slider,
-    table::elide,
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -22,6 +14,14 @@ use crate::{
     compare::{CompareMsg, CompareState, Picture, View, groups, pictures},
     compare_images::Preview as Diff,
     data::{Column, Tool},
+    widgets::{
+        controls::{button, checked_button, fixed, style, text, text_line},
+        i18n::tr,
+        icons::Icon,
+        slider::slider,
+        table::elide,
+        tokens,
+    },
 };
 
 const TIP_SET_LEFT: &str = "Show on the left";

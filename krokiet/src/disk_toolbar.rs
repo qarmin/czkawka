@@ -1,12 +1,6 @@
 //! The toolbar of Disk Usage (Treemap and Rings, view toggles, the file types in their colours, the zoom) and the
 //! line under it with the folder shown.
 
-use crate::widgets::{
-    controls::{accent_button, button, colored_icon, fixed, style, text},
-    icons::Icon,
-    table::elide,
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -20,6 +14,12 @@ use crate::{
     disk_detail::DiskView,
     disk_tree::Category,
     disk_usage::{DiskState, DiskToggle, DiskZoom, Mode},
+    widgets::{
+        controls::{accent_button, button, colored_icon, fixed, style, text},
+        icons::Icon,
+        table::elide,
+        tokens,
+    },
 };
 
 /// Krokiet's `hint_color.with-alpha(0.45)`.

@@ -1,21 +1,23 @@
 use std::{
     fs,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
     sync::{Arc, atomic::AtomicBool},
+    time::Duration,
 };
 
 use blake3::Hasher;
 use imagia::{ColorType, Encode, Image, Subsampling};
 use serde::{Deserialize, Serialize};
+use vidia::{
+    Cancel, Control, Limits, MappedFile,
+    pictures::{Accuracy, Moments, PictureOptions, PictureSize, collect},
+    probe::Probe,
+};
 
 use crate::{
-    common::{
-        consts::VIDEO_RESOLUTION_LIMIT, process_utils::disable_windows_console_window,
-        progress_stop_handler::check_if_stop_received,
-    },
+    common::{consts::VIDEO_RESOLUTION_LIMIT, progress_stop_handler::check_if_stop_received},
     flc,
-    helpers::{ffprobe::ffprobe, long_operation_watcher::run_with_long_operation_warnings},
+    helpers::long_operation_watcher::run_with_long_operation_warnings,
 };
 
 pub const VIDEO_THUMBNAILS_SUBFOLDER: &str = "video_thumbnails";
@@ -32,157 +34,90 @@ pub struct VideoMetadata {
 
 impl VideoMetadata {
     pub fn from_path(path: &Path) -> Result<Self, String> {
-        let info = ffprobe(path).map_err(|e| flc!("core_failed_to_read_video_properties", reason = e.to_string()))?;
+        let read_error = |reason: String| flc!("core_failed_to_read_video_properties", reason = reason);
+        let file = MappedFile::open(path).map_err(|e| read_error(e.to_string()))?;
+        let probe =
+            Probe::measure(&file, Limits::default(), &Control::default()).map_err(|e| read_error(e.to_string()))?;
 
-        let mut metadata = Self::default();
-
-        if let Some(duration_str) = &info.format.duration
-            && let Ok(d) = duration_str.parse::<f64>()
-        {
-            metadata.duration = Some(d);
+        let mut metadata = Self {
+            duration: probe.duration.map(|d| d.as_secs_f64()),
+            ..Self::default()
+        };
+        let Some(video) = probe.video_properties() else {
+            return Ok(metadata);
+        };
+        if video.width > VIDEO_RESOLUTION_LIMIT {
+            return Err(flc!(
+                "core_video_width_exceeds_limit",
+                width = video.width,
+                limit = VIDEO_RESOLUTION_LIMIT
+            ));
         }
-
-        if let Some(stream) = info
-            .streams
-            .into_iter()
-            .find(|s| s.codec_type.as_deref() == Some("video"))
-        {
-            metadata.codec = stream.codec_name;
-
-            if let Some(bit_rate_str) = stream.bit_rate.or(info.format.bit_rate)
-                && let Ok(b) = bit_rate_str.parse::<u64>()
-            {
-                metadata.bitrate = Some(b);
-            }
-
-            if let Some(w) = stream.width
-                && w >= 0
-            {
-                if w > VIDEO_RESOLUTION_LIMIT as i64 {
-                    return Err(flc!(
-                        "core_video_width_exceeds_limit",
-                        width = w,
-                        limit = VIDEO_RESOLUTION_LIMIT
-                    ));
-                }
-                metadata.width = Some(w as u32);
-            }
-            if let Some(h) = stream.height
-                && h >= 0
-            {
-                if h > VIDEO_RESOLUTION_LIMIT as i64 {
-                    return Err(flc!(
-                        "core_video_height_exceeds_limit",
-                        height = h,
-                        limit = VIDEO_RESOLUTION_LIMIT
-                    ));
-                }
-                metadata.height = Some(h as u32);
-            }
-
-            let fps_opt = if !stream.avg_frame_rate.is_empty() && stream.avg_frame_rate != "0/0" {
-                Some(stream.avg_frame_rate)
-            } else if !stream.r_frame_rate.is_empty() && stream.r_frame_rate != "0/0" {
-                Some(stream.r_frame_rate)
-            } else {
-                None
-            };
-
-            if let Some(fps_str) = fps_opt {
-                let fps_val = if fps_str.contains('/') {
-                    let mut parts = fps_str.splitn(2, '/');
-                    if let (Some(n), Some(d)) = (parts.next(), parts.next()) {
-                        if let (Ok(nv), Ok(dv)) = (n.parse::<f64>(), d.parse::<f64>()) {
-                            if dv == 0.0 { None } else { Some(nv / dv) }
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                } else {
-                    fps_str.parse::<f64>().ok()
-                };
-
-                if let Some(fps_v) = fps_val {
-                    metadata.fps = Some(fps_v);
-                }
-            }
+        if video.height > VIDEO_RESOLUTION_LIMIT {
+            return Err(flc!(
+                "core_video_height_exceeds_limit",
+                height = video.height,
+                limit = VIDEO_RESOLUTION_LIMIT
+            ));
         }
-
+        metadata.codec = Some(video.codec.to_string());
+        metadata.bitrate = video.bitrate;
+        metadata.width = Some(video.width);
+        metadata.height = Some(video.height);
+        metadata.fps = video.frame_rate;
         Ok(metadata)
     }
 }
 
-pub(crate) fn extract_frame_ffmpeg(
+/// Decodes the pictures shown at `timestamps` (seconds) with a single pass over the video, in the order of the timestamps.
+pub(crate) fn extract_frames(
+    video_path: &Path,
+    timestamps: &[f32],
+    max_values: Option<(u32, u32)>,
+    accuracy: Accuracy,
+    stop_flag: &Arc<AtomicBool>,
+) -> Result<Vec<Result<Image, String>>, String> {
+    let file = MappedFile::open(video_path).map_err(|e| {
+        flc!(
+            "core_video_file_does_not_exist",
+            path = format!("{}: {e}", video_path.to_string_lossy())
+        )
+    })?;
+    let (max_width, max_height) = max_values.unwrap_or((u32::MAX, u32::MAX));
+    let options = PictureOptions {
+        size: PictureSize::Within {
+            width: max_width,
+            height: max_height,
+        },
+        accuracy,
+        control: Control::from(Cancel::from_flag(Arc::clone(stop_flag))),
+        ..PictureOptions::default()
+    };
+    let moments = Moments::At(timestamps.iter().map(|&t| Duration::from_secs_f32(t)).collect());
+    let key = video_path.to_string_lossy();
+    let found = run_with_long_operation_warnings("video_frame_extraction", &key, || collect(&file, &moments, &options))
+        .map_err(|e| flc!("core_failed_to_load_image_frame", reason = e.to_string()))?;
+    Ok(found
+        .into_iter()
+        .map(|picture| {
+            picture
+                .image
+                .map_err(|e| flc!("core_failed_to_load_image_frame", reason = e.to_string()))
+        })
+        .collect())
+}
+
+pub(crate) fn extract_frame(
     video_path: &Path,
     timestamp: f32,
     max_values: Option<(u32, u32)>,
+    accuracy: Accuracy,
+    stop_flag: &Arc<AtomicBool>,
 ) -> Result<Image, String> {
-    // This function returns strange status 234, when path contains non default UTF-8 characters, not sure why
-    if !video_path.exists() {
-        return Err(flc!(
-            "core_video_file_does_not_exist",
-            path = video_path.to_string_lossy()
-        ));
-    }
-
-    let mut command = Command::new("ffmpeg");
-    let command_mut = &mut command;
-
-    disable_windows_console_window(command_mut);
-
-    command_mut
-        .arg("-threads")
-        .arg("1")
-        .arg("-ss")
-        .arg(timestamp.to_string())
-        .arg("-i")
-        .arg(video_path);
-
-    if let Some((max_width, max_height)) = max_values {
-        let vf_filter =
-            format!("scale='min({max_width},iw)':'min({max_height},ih)':force_original_aspect_ratio=decrease");
-        command_mut.arg("-vf").arg(&vf_filter);
-    }
-
-    command_mut
-        .arg("-vframes")
-        .arg("1")
-        .arg("-f")
-        .arg("image2pipe")
-        .arg("-vcodec")
-        .arg("png")
-        .arg("pipe:1")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-
-    // ffmpeg frame extraction is a blocking subprocess that occasionally hangs on a
-    // single broken/odd file; the shared watcher logs a warning past the time thresholds
-    // so it is visible in the logs instead of silently freezing the whole scan.
-    let key = video_path.to_string_lossy();
-    let output = run_with_long_operation_warnings("ffmpeg_frame_extraction", &key, || command_mut.output())
-        .map_err(|e| flc!("core_failed_to_execute_ffmpeg", reason = e.to_string()))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr)
-            .replace("\r\n", "\n")
-            .replace('\n', " ");
-        return Err(flc!(
-            "core_ffmpeg_failed_with_status",
-            status = output.status.to_string(),
-            stderr = stderr,
-            command = format!("{:?}", command)
-        ));
-    }
-
-    let img =
-        imagia::decode(&output.stdout).map_err(|e| flc!("core_failed_to_load_image_frame", reason = e.to_string()))?;
-
-    let (width, height) = (img.width(), img.height());
-    Image::from_u8(width, height, ColorType::Rgb, img.to_rgb8())
-        .map_err(|e| flc!("core_failed_to_load_image_frame", reason = e.to_string()))
+    extract_frames(video_path, &[timestamp], max_values, accuracy, stop_flag)?
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| Err(flc!("core_failed_to_load_image_frame", reason = "no frame")))
 }
 
 fn build_thumbnail_grid(tiles: &[Image], tiles_per_side: usize) -> Result<Image, String> {
@@ -287,13 +222,22 @@ pub fn generate_thumbnail(
         let frame_times = (0..(thumbnail_grid_tiles_per_side * thumbnail_grid_tiles_per_side))
             .map(|i| duration_per_tile_items as f32 * (i + 1) as f32)
             .collect::<Vec<f32>>();
+        if check_if_stop_received(stop_flag) {
+            return Err(flc!("core_thumbnail_generation_stopped_by_user"));
+        }
+        let results: Vec<Result<Image, String>> = extract_frames(
+            video_path,
+            &frame_times,
+            Some((max_width, max_height)),
+            Accuracy::KeyPicture,
+            stop_flag,
+        )
+        .inspect_err(|_| {
+            let _ = fs::write(&thumbnail_path, b"");
+        })?;
         let mut imgs = Vec::new();
-        for ft in frame_times {
-            if check_if_stop_received(stop_flag) {
-                return Err(flc!("core_thumbnail_generation_stopped_by_user"));
-            }
-
-            match extract_frame_ffmpeg(video_path, ft, Some((max_width, max_height))) {
+        for (&ft, result) in frame_times.iter().zip(results) {
+            match result {
                 Ok(img) => imgs.push(img),
                 Err(e) => {
                     let _ = fs::write(&thumbnail_path, b"");
@@ -342,7 +286,13 @@ pub fn generate_thumbnail(
             ));
         }
     } else {
-        match extract_frame_ffmpeg(video_path, seek_time as f32, Some((max_width, max_height))) {
+        match extract_frame(
+            video_path,
+            seek_time as f32,
+            Some((max_width, max_height)),
+            Accuracy::KeyPicture,
+            stop_flag,
+        ) {
             Ok(img) => {
                 if let Err(e) = save_thumbnail(&img, &thumbnail_path) {
                     let _ = fs::write(&thumbnail_path, b"");

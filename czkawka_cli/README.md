@@ -8,13 +8,6 @@ Precompiled binaries should work without any additional dependencies on Linux (g
 
 On Linux, it is even possible (with eyra) to avoid libc entirely and use a fully static Rust binary, but alternatively you can use musl for this task.
 
-If you want to use the similar videos tool, you need to install ffmpeg (runtime dependency).
-
-- macOS: `brew install ffmpeg` - [ffmpeg formula](https://formulae.brew.sh/formula/ffmpeg)
-- Linux: `sudo apt install ffmpeg`
-- Windows: `choco install ffmpeg` - or, if not working, download from [ffmpeg.org](https://ffmpeg.org/download.html#build-windows) and
-  unpack to the location with `czkawka_cli.exe`.
-
 ## Compilation
 
 To compile, you need to have Rust installed via [rustup](https://rustup.rs/). Then, build with:

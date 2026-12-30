@@ -1,9 +1,5 @@
 //! The Rings view of Disk Usage: the tree list with its folders that open, beside the sunburst of the same tree.
 
-use crate::widgets::{
-    controls::{absolute, fixed, style, text, text_line},
-    tokens,
-};
 use zelazo::{
     app::{Element, Key, ViewCx},
     ir::{
@@ -16,6 +12,10 @@ use crate::{
     Msg,
     disk_tree::{self, Node, Sector},
     disk_usage::{DiskState, hex},
+    widgets::{
+        controls::{absolute, fixed, style, text, text_line},
+        tokens,
+    },
 };
 
 const TREE_WIDTH: f32 = 340.0;

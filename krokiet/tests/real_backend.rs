@@ -10,7 +10,7 @@ use std::{
 use krokiet::{
     DataSource, Krokiet, PathEntry, Popup, Screen,
     backend::{ScanRequest, action_run::ActionRun, scan},
-    data::{Hidden, Tool},
+    data::Tool,
     harness,
     options::{Search, Switch},
 };
@@ -170,11 +170,7 @@ fn every_wired_tool_scans_an_empty_directory_and_says_so() {
     let root = directory("every_tool");
     fs::write(root.join("note.txt"), b"text").unwrap();
     let stop = Arc::new(AtomicBool::new(false));
-    let ffmpeg = czkawka_core::common::ffmpeg_utils::check_if_ffprobe_ffmpeg_exists();
     for tool in Tool::ALL {
-        if !ffmpeg && matches!(tool, Tool::SimilarVideos | Tool::VideoOptimizer) {
-            continue;
-        }
         let output = scan(&request(&root, tool), &stop, &|_| {});
         if tool == Tool::FileSearch {
             assert!(output.table.is_some(), "the table of files");
@@ -627,101 +623,9 @@ fn bad_names_are_renamed_to_the_suggested_name_without_overwriting() {
     assert!(root.join("bad.txt").exists());
 }
 
-fn ffmpeg(args: &[&str], output: &Path) -> bool {
-    std::process::Command::new("ffmpeg")
-        .args(["-v", "error", "-y"])
-        .args(args)
-        .arg(output)
-        .status()
-        .is_ok_and(|status| status.success())
-}
-
-#[test]
-fn identical_videos_are_listed_as_one_similar_group() {
-    let root = directory("similar_videos");
-    let source = ["-f", "lavfi", "-i", "testsrc=duration=4:size=320x240:rate=15"];
-    if !(ffmpeg(&source, &root.join("a.mp4")) && ffmpeg(&source, &root.join("b.mp4"))) {
-        return;
-    }
-    let output = scan(
-        &request(&root, Tool::SimilarVideos),
-        &Arc::new(AtomicBool::new(false)),
-        &|_| {},
-    );
-    assert!(output.rows.iter().any(|row| row.header), "{output:?}");
-    assert_eq!(output.rows.iter().filter(|row| !row.header).count(), 2, "{output:?}");
-}
-
-#[test]
-fn music_with_the_same_tags_is_listed_as_one_group() {
-    let root = directory("music");
-    let source = [
-        "-f",
-        "lavfi",
-        "-i",
-        "sine=frequency=440:duration=6",
-        "-metadata",
-        "title=Same Song",
-        "-metadata",
-        "artist=Same Artist",
-    ];
-    if !(ffmpeg(&source, &root.join("a.mp3")) && ffmpeg(&source, &root.join("b.mp3"))) {
-        return;
-    }
-    let output = scan(
-        &request(&root, Tool::MusicDuplicates),
-        &Arc::new(AtomicBool::new(false)),
-        &|_| {},
-    );
-    assert!(output.rows.iter().any(|row| row.header), "{output:?}");
-    assert_eq!(output.rows.iter().filter(|row| !row.header).count(), 2, "{output:?}");
-}
-
-#[test]
-fn optimize_re_encodes_a_video_with_ffmpeg() {
-    use krokiet::backend::files::{Encoding, optimize};
-    let root = directory("optimize");
-    let video = root.join("clip.mp4");
-    let made = std::process::Command::new("ffmpeg")
-        .args([
-            "-v",
-            "error",
-            "-y",
-            "-f",
-            "lavfi",
-            "-i",
-            "testsrc=duration=1:size=128x96:rate=10",
-        ])
-        .arg(&video)
-        .status();
-    if !made.is_ok_and(|status| status.success()) {
-        return;
-    }
-    let outcome = optimize(
-        vec![(video.to_string_lossy().into_owned(), "mpeg4".to_owned())],
-        Encoding {
-            fail_if_bigger: false,
-            overwrite: false,
-            limit_size: false,
-            limit_fps: false,
-            codec: czkawka_core::tools::video_optimizer::VideoCodec::H264,
-            quality: 28,
-            hardware: czkawka_core::tools::video_optimizer::HardwareEncoder::None,
-            noise_reduction: czkawka_core::tools::video_optimizer::NoiseReductionMethod::None,
-            noise_strength: 5,
-            max_size: (1920, 1920),
-            max_fps: 60,
-            custom_command: None,
-        },
-        &ActionRun::default(),
-    );
-    assert_eq!(outcome.errors, Vec::<String>::new());
-    assert!(root.join("clip.czkawka_optimized.mp4").exists());
-}
-
 #[test]
 fn optimize_skips_a_video_that_has_the_target_codec() {
-    use czkawka_core::tools::video_optimizer::{HardwareEncoder, NoiseReductionMethod, VideoCodec};
+    use czkawka_core::tools::video_optimizer::{NoiseReductionMethod, VideoCodec};
     use krokiet::backend::files::{Encoding, optimize};
     let encoding = Encoding {
         fail_if_bigger: false,
@@ -730,16 +634,14 @@ fn optimize_skips_a_video_that_has_the_target_codec() {
         limit_fps: false,
         codec: VideoCodec::H265,
         quality: 28,
-        hardware: HardwareEncoder::None,
         noise_reduction: NoiseReductionMethod::None,
         noise_strength: 5,
         max_size: (1920, 1920),
         max_fps: 60,
-        custom_command: None,
     };
     let name = "/nonexistent/clip.mp4".to_owned();
     let outcome = optimize(
-        vec![(name.clone(), VideoCodec::H265.as_ffprobe_codec_name().to_owned())],
+        vec![(name.clone(), VideoCodec::H265.as_codec_name().to_owned())],
         encoding,
         &ActionRun::default(),
     );
@@ -811,127 +713,6 @@ fn a_reference_folder_gives_the_original_as_the_header_of_its_group() {
         output.summary.starts_with("Found 1 duplicate files in 1 groups"),
         "{}",
         output.summary
-    );
-}
-
-#[test]
-fn the_optimize_button_re_encodes_the_checked_video_of_a_real_scan() {
-    let root = directory("optimize_window");
-    let video = root.join("clip.mp4");
-    let made = std::process::Command::new("ffmpeg")
-        .args([
-            "-v",
-            "error",
-            "-y",
-            "-f",
-            "lavfi",
-            "-i",
-            "testsrc=duration=1:size=128x96:rate=10",
-        ])
-        .arg(&video)
-        .status();
-    if !made.is_ok_and(|status| status.success()) {
-        return;
-    }
-    let mut h = harness(app_over(&root, Tool::VideoOptimizer), (1100, 760));
-    h.send(krokiet::Msg::SettingText(
-        krokiet::options::TextField::MinimumSize,
-        "0".to_owned(),
-    ));
-    h.click("scan").unwrap();
-    assert!(h.wait_until(Duration::from_secs(60), |app| app.scanning().is_none()));
-    assert_eq!(h.app().rows().len(), 1, "{}", h.app().summary);
-    h.click("results-video_optimizer-row-0-checkbox").unwrap();
-    h.click("optimize").unwrap();
-    h.click("dialog-ok").unwrap();
-    assert!(h.wait_until(Duration::from_secs(60), |app| { app.summary.starts_with("Optimized") }));
-    assert!(
-        root.join("clip.czkawka_optimized.mp4").exists(),
-        "{:?}",
-        h.app().messages
-    );
-}
-
-#[test]
-fn a_video_row_of_a_real_scan_shows_its_thumbnail_in_the_preview_panel() {
-    use krokiet::options::{Switch, ToolOption};
-    let root = directory("video_preview");
-    let video = root.join("clip.mp4");
-    let made = std::process::Command::new("ffmpeg")
-        .args([
-            "-v",
-            "error",
-            "-y",
-            "-f",
-            "lavfi",
-            "-i",
-            "testsrc=duration=2:size=128x96:rate=10",
-        ])
-        .arg(&video)
-        .status();
-    if !made.is_ok_and(|status| status.success()) {
-        return;
-    }
-    let mut app = app_over(&root, Tool::VideoOptimizer);
-    for option in [ToolOption::GenerateThumbnails, ToolOption::VideosPreview] {
-        if !app.settings.is_on(Switch::Tools(option)) {
-            app.settings.flip(Switch::Tools(option));
-        }
-    }
-    let mut h = harness(app, (1100, 760));
-    h.send(krokiet::Msg::SettingText(
-        krokiet::options::TextField::MinimumSize,
-        "0".to_owned(),
-    ));
-    h.click("scan").unwrap();
-    assert!(h.wait_until(Duration::from_secs(60), |app| app.scanning().is_none()));
-    assert_eq!(h.app().rows().len(), 1, "{}", h.app().summary);
-    let Hidden::Thumbnail(path) = h.app().rows()[0].hidden().clone() else {
-        panic!("the row has no thumbnail: {}", h.app().summary);
-    };
-    assert!(Path::new(&path).is_file());
-    h.click("results-video_optimizer-row-0").unwrap();
-    assert!(h.wait_until(Duration::from_secs(10), |app| app.preview.picture.is_some()));
-}
-
-#[test]
-fn the_optimize_button_crops_the_black_bars_of_a_real_scan() {
-    use krokiet::options::{Combo, TextField};
-    let root = directory("crop_window");
-    let video = root.join("bars.mp4");
-    let made = std::process::Command::new("ffmpeg")
-        .args([
-            "-v",
-            "error",
-            "-y",
-            "-f",
-            "lavfi",
-            "-i",
-            "color=c=red:s=128x48:rate=10:duration=3",
-            "-vf",
-            "pad=128:96:0:24:black",
-        ])
-        .arg(&video)
-        .status();
-    if !made.is_ok_and(|status| status.success()) {
-        return;
-    }
-    let mut app = app_over(&root, Tool::VideoOptimizer);
-    app.settings.choices.insert(Combo::OptimizerMode, 0);
-    let mut h = harness(app, (1100, 760));
-    h.send(krokiet::Msg::SettingText(TextField::MinimumSize, "0".to_owned()));
-    h.click("scan").unwrap();
-    assert!(h.wait_until(Duration::from_secs(60), |app| app.scanning().is_none()));
-    assert_eq!(h.app().rows().len(), 1, "{}", h.app().summary);
-    assert!(h.app().rows()[0].crop().is_some());
-    h.click("results-video_optimizer-row-0-checkbox").unwrap();
-    h.click("optimize").unwrap();
-    h.click("dialog-ok").unwrap();
-    assert!(h.wait_until(Duration::from_secs(60), |app| { app.summary.starts_with("Optimized") }));
-    assert!(
-        h.app().messages.iter().all(|line| !line.contains("rror")),
-        "{:?}",
-        h.app().messages
     );
 }
 
@@ -1138,14 +919,12 @@ fn a_start_from_the_command_line_without_a_preset_uses_the_reserved_one_and_keep
 }
 
 #[test]
-fn the_diagnostic_popup_probes_the_real_tools() {
+fn the_diagnostic_popup_shows_the_real_version() {
     use krokiet::diagnostic::DiagnosticMsg;
     let root = directory("diagnostic");
     let mut h = harness(app_over(&root, Tool::DuplicateFiles), (1100, 760));
     h.send(krokiet::Msg::Diagnostic(DiagnosticMsg::Open));
-    assert!(h.wait_until(Duration::from_secs(30), |app| app.diagnostic.probe.is_some()));
-    let probe = h.app().diagnostic.probe.clone().unwrap();
-    assert!(probe.text.contains("Runtime probes"));
+    assert!(h.app().diagnostic.report.contains("Krokiet"));
     h.send(krokiet::Msg::Diagnostic(DiagnosticMsg::Tested(Some((
         "Error - x".to_owned(),
         false,

@@ -88,14 +88,6 @@ pub const SIMILAR_VIDEOS: Section = Section {
                     "Similar Videos samples frames from each video, computes their perceptual hashes and compares the sequences in short windows of time. It finds re-encoded or resized copies of the same material, and also a shorter clip that is a part of a longer video.",
                 ),
                 Block::Paragraph(
-                    "The visual mode needs ffmpeg and ffprobe available in PATH. They are not bundled. Restart the application after installing them. The audio fingerprint mode does not need them, but the thumbnails do.",
-                ),
-                Block::Bullet("Linux: sudo apt install ffmpeg or sudo pacman -S ffmpeg."),
-                Block::Bullet("macOS: brew install ffmpeg."),
-                Block::Bullet(
-                    "Windows: install ffmpeg and add its folder to PATH, or place ffmpeg.exe next to the Krokiet executable.",
-                ),
-                Block::Paragraph(
                     "There is also an audio fingerprint mode that compares the sound of the videos. It is more demanding and is switched on in the options.",
                 ),
             ],
@@ -195,8 +187,8 @@ pub const BROKEN_FILES: Section = Section {
             Block::Bullet(
                 "The files are chosen by their extension, and a video is checked only if one of the two video options is enabled.",
             ),
-            Block::Bullet("Video (ffprobe) is a quick check of the header and needs ffmpeg."),
-            Block::Bullet("Video (ffmpeg) decodes the whole file, which is very slow, and needs ffmpeg."),
+            Block::Bullet("Video (structure) is a quick check of the container structure."),
+            Block::Bullet("Video (full decode) decodes the whole file, which is very slow."),
             Block::Paragraph(
                 "The libraries can report problems in files that work fine. For example the message about an invalid main_data offset in MP3 files is caused by a very strict decoder and most players play such files. Check the files before deleting them.",
             ),

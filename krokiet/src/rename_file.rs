@@ -2,10 +2,6 @@
 
 use std::path::Path;
 
-use crate::widgets::{
-    controls::{accent_button, button_in, focus_line, style, text},
-    tokens,
-};
 use zelazo::{
     app::{Element, Task, ViewCx},
     ir::{Dimension, Edges, FlexDirection, LayoutStyle, Overflow, Size},
@@ -17,6 +13,10 @@ use crate::{
     confirm::{DIALOG_BORDER_WIDTH, frame_sized},
     data::{Column, Row, Values},
     selection,
+    widgets::{
+        controls::{accent_button, button_in, focus_line, style, text},
+        tokens,
+    },
 };
 
 const SIZE: (f32, Option<f32>) = (500.0, Some(185.0));

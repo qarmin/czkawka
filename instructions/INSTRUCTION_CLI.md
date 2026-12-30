@@ -48,17 +48,6 @@ For shared concepts (reference paths, cache, prehash, hard links) see [Terminolo
 
 Prebuilt binaries work on Linux (glibc 2.17+, so almost every distribution released after 2014), Windows 10+, and macOS 10.15+.
 
-Optional runtime dependencies:
-- **ffmpeg** - required for `video` (similar videos) and `video-optimizer`
-
-Install ffmpeg:
-
-| OS | Command |
-|----|---------|
-| Linux | `sudo apt install ffmpeg` |
-| macOS | `brew install ffmpeg` |
-| Windows | `choco install ffmpeg` or download from ffmpeg.org and place `ffmpeg.exe` in `PATH` |
-
 Compile from source:
 ```shell
 cargo build --release --bin czkawka_cli
@@ -428,8 +417,8 @@ Finds files that fail to open correctly with their expected library.
 | `ARCHIVE` | zip, 7z, gz/tgz, tar, zst, bz2, xz |
 | `FONT` | ttf, otf, ttc |
 | `MARKUP` | JSON, XML, TOML, YAML, SVG |
-| `VIDEO_FFPROBE` | Fast header-only video check (requires ffmpeg) |
-| `VIDEO_FFMPEG` | Full decode check - slow, most thorough (requires ffmpeg) |
+| `VIDEO_STRUCTURE` | Fast header-only video check |
+| `VIDEO_FULL` | Full decode check - slow, most thorough |
 
 False positives are possible. Verify files manually before deletion.
 
@@ -515,8 +504,6 @@ czkawka_cli video-optimizer -d <dirs> transcode [options]
 czkawka_cli video-optimizer -d <dirs> crop [options]
 ```
 
-Requires **ffmpeg** at runtime when using `-F` to actually process videos.
-
 #### transcode
 
 Identifies videos using inefficient codecs.
@@ -528,7 +515,6 @@ Identifies videos using inefficient codecs.
 | `--quality` | 23 | Encoding quality (0-51; lower = better quality, larger file) |
 | `--noise-reduction` | `none` | `none` or `hqdn3d` (general-purpose denoiser) |
 | `--noise-reduction-strength` | 5 | Denoiser strength (1-10) |
-| `--custom-ffmpeg-command` | - | Custom ffmpeg arguments; overrides most encoding options |
 | `-t` / `--generate-thumbnails` | false | Generate thumbnail cache |
 | `-V` / `--thumbnail-percentage` | 10 | Frame position % for thumbnail (1-99) |
 | `-F` / `--fix-videos` | false | Actually transcode found videos |

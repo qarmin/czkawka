@@ -1,14 +1,6 @@
 //! Under the buttons: the summary of the last scan with the version beside it, and the panel of included and
 //! excluded paths, or the messages of the last scan instead.
 
-use crate::widgets::{
-    controls::{
-        BUTTON_HEIGHT, checkbox, fixed, focus_line, icon_button, scope_icon_button, style, text, text_line, verbatim,
-    },
-    i18n::{fl, tr},
-    icons::Icon,
-    tokens,
-};
 use zelazo::{
     app::{Element, Task, ViewCx},
     ir::{
@@ -19,7 +11,19 @@ use zelazo::{
     widgets::{with_rich_tooltip, with_tooltip},
 };
 
-use crate::{Bottom, Krokiet, Msg, PathEntry, VERSION, scope_ui::ScopeMsg};
+use crate::{
+    Bottom, Krokiet, Msg, PathEntry, VERSION,
+    scope_ui::ScopeMsg,
+    widgets::{
+        controls::{
+            BUTTON_HEIGHT, checkbox, fixed, focus_line, icon_button, scope_icon_button, style, text, text_line,
+            verbatim,
+        },
+        i18n::{fl, tr},
+        icons::Icon,
+        tokens,
+    },
+};
 
 const TIP_ADD_FOLDER: &str = "Add folder";
 const TIP_ADD_FILE: &str = "Add file";

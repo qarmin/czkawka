@@ -23,19 +23,19 @@ Additional features such as HEIF and libavif require extra libraries to be insta
 #### Prebuilt binaries / Self-compiled
 
 Ubuntu:  
-`sudo apt install libgtk-4-bin libheif1 ffmpeg -y`
+`sudo apt install libgtk-4-bin libheif1 -y`
 
 ### Mac
 
 ```
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-brew install gtk4 ffmpeg librsvg libheif dav1d
+brew install gtk4 librsvg libheif dav1d
 ```
 
 ### Windows
 
 #### Prebuilt binaries
-All required libraries are bundled in the zip (except ffmpeg, which you can install manually and place `ffmpeg.exe` in a directory included in your system PATH).
+All required libraries are bundled in the zip.
 
 ## Installation
 
@@ -110,7 +110,7 @@ cargo run --release --bin czkawka_gui --features "heif,libavif"
 
 ```shell
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-brew install rustup gtk4 adwaita-icon-theme ffmpeg librsvg libheif dav1d pkg-config
+brew install rustup gtk4 adwaita-icon-theme librsvg libheif dav1d pkg-config
 rustup-init
 cargo run --release --bin czkawka_gui
 # Or with support for heif, libavif

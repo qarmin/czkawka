@@ -51,8 +51,8 @@ IGNORED_KEYS = [
     # krokiet
     "option_crop_detect_letterbox",
     "softlink_button_text",
-    "subsettings_broken_files_video_ffprobe",
-    "subsettings_broken_files_video_ffmpeg",
+    "subsettings_broken_files_video_structure",
+    "subsettings_broken_files_video_full",
     "column_bitrate",
     "column_fps",
     "column_codec",

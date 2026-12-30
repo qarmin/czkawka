@@ -46,6 +46,7 @@ Fluent `.ftl` files, English is the source. Edit only `i18n/en/*.ftl` (`krokiet.
 - `docs/ARCHITECTURE.md` workspace split and data flow; read before changing the structure.
 - `docs/CODE_STYLE.md` Rust style, lints, error handling, auto-vectorization and performance hints; read before writing code.
 - `docs/DECISIONS.md` design decisions, non-goals, open questions; read before changing the design.
+- `docs/EXTERNAL_DEPS.md` gaps and pitfalls in audia, vidia and imagia; read before touching the video, audio or image code paths.
 - `docs/TODO.md` what is missing or to verify; update in the same commit as the work.
 - `<crate>/docs/ARCHITECTURE.md` per-crate details, linked from each crate's `CLAUDE.md`.
 - `misc/` helper scripts (`ruff`, `pyrefly`, config in `misc/pyproject.toml`).

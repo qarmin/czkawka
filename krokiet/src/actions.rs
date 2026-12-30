@@ -1,11 +1,6 @@
 //! The row of buttons under the list: scan, then what can be done with the results (enabled once there are results,
 //! the destructive ones once something is checked), and on the right the two toggles of the bottom panel.
 
-use crate::widgets::{
-    controls::{BUTTON_HEIGHT, button, fixed, style, tinted},
-    icons::{Icon, Tint},
-    tokens,
-};
 use zelazo::{
     app::{Element, ViewCx},
     ir::{
@@ -20,6 +15,11 @@ use crate::{
     options::{General, Switch},
     popups,
     selection::SelectMode,
+    widgets::{
+        controls::{BUTTON_HEIGHT, button, fixed, style, tinted},
+        icons::{Icon, Tint},
+        tokens,
+    },
 };
 
 const TOGGLE_WIDTH: f32 = 40.0;

@@ -321,10 +321,10 @@ pub fn items(tool: Tool, view: View) -> Vec<Item> {
             Check(SubCheck::Archive),
             Check(SubCheck::Image),
             Check(SubCheck::VideoProbe),
-            Hint("Quick video check using ffprobe (header validation)."),
+            Hint("Quick video check of the container structure (header validation)."),
             Check(SubCheck::VideoDecode),
             Hint(
-                "Deep video check using ffmpeg (full decode). Very slow and may detect pedantic errors even if file \
+                "Deep video check that decodes the whole file. Very slow and may detect pedantic errors even if file \
                  plays fine.",
             ),
             Check(SubCheck::Font),

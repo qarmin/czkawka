@@ -9,11 +9,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::widgets::{
-    controls::{dialog_button, text},
-    i18n::tr,
-    tokens,
-};
 use czkawka_core::common::cache::{CacheProgressCleaning, clean_all_cache_files};
 use zelazo::{
     app::{Element, Task},
@@ -23,7 +18,16 @@ use zelazo::{
     },
 };
 
-use crate::{DataSource, Krokiet, Msg, Popup, confirm::frame_plain_locked, scan};
+use crate::{
+    DataSource, Krokiet, Msg, Popup,
+    confirm::frame_plain_locked,
+    scan,
+    widgets::{
+        controls::{dialog_button, text},
+        i18n::tr,
+        tokens,
+    },
+};
 
 const TICK: Duration = Duration::from_millis(100);
 const SIZE: (f32, f32) = (500.0, 300.0);

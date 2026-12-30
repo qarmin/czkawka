@@ -1,10 +1,7 @@
 //! The application log, as Krokiet's: the terminal at info level and a rotating file at debug level in the cache
 //! folder, with the lines of zelazo's startup report (system, graphics, drawing) among them.
 
-use czkawka_core::common::{
-    ffmpeg_utils::{check_if_ffprobe_ffmpeg_exists, get_available_hw_accelerations, get_working_hardware_encoders},
-    logger::{print_version_mode, setup_logger},
-};
+use czkawka_core::common::logger::{print_version_mode, setup_logger};
 use log::{Record, info};
 
 const APP_NAME: &str = "krokiet";
@@ -27,27 +24,6 @@ pub fn init() {
     print_version_mode("Krokiet");
     let features: Vec<&str> = FEATURES.iter().filter(|(_, on)| *on).map(|(name, _)| *name).collect();
     info!("Krokiet features({}): [{}]", features.len(), features.join(", "));
-    log_ffmpeg_in_background();
-}
-
-/// What ffmpeg can do on this machine, as Krokiet logs it; probing the encoders takes a while, so it runs on its own thread.
-pub fn log_ffmpeg_in_background() {
-    std::thread::spawn(|| {
-        let accelerations = get_available_hw_accelerations();
-        info!(
-            "Available HW accelerations({}): [{}]",
-            accelerations.len(),
-            accelerations.join(", ")
-        );
-        if !check_if_ffprobe_ffmpeg_exists() {
-            return;
-        }
-        let working: Vec<String> = get_working_hardware_encoders()
-            .iter()
-            .map(|encoder| encoder.as_display_name().to_owned())
-            .collect();
-        info!("Working HW encoders({}): [{}]", working.len(), working.join(", "));
-    });
 }
 
 #[cfg(test)]

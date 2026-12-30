@@ -1,10 +1,10 @@
-use krokiet::widgets::table_drag::ResizeStep;
 use krokiet::{
     Bottom, Krokiet, Msg, Popup, Screen,
     data::Tool,
     harness,
     options::{General, Pick, Selector, SubCheck, Switch},
     run, still,
+    widgets::table_drag::ResizeStep,
 };
 
 /// Steps the application's clock tick by tick: each stage of the made-up scan schedules the next from its own time.
@@ -819,12 +819,12 @@ fn clean_cache_asks_over_the_settings_and_other_apps_opens_from_about() {
 }
 
 #[test]
-fn the_diagnostic_popup_of_about_shows_the_probes_and_tests_a_file() {
+fn the_diagnostic_popup_of_about_shows_the_version_and_tests_a_file() {
     let mut h = harness(Krokiet::mock(), (1100, 760));
     h.click("logo").unwrap();
     h.click("about-diagnostic-info").unwrap();
     assert_eq!(h.app().popup, Some(Popup::Diagnostic));
-    assert_eq!(h.text("diagnostic-ffmpeg-value").as_deref(), Some("yes"));
+    assert!(h.text("diagnostic-line-0").is_some());
     h.rect("diagnostic-test-result").unwrap_err();
     h.click("diagnostic-test-file").unwrap();
     assert!(h.text("diagnostic-test-result").unwrap().starts_with("OK - "));

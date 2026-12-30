@@ -267,8 +267,8 @@ pub fn broken_files(context: &Context<'_>) -> ScanOutput {
         (SubCheck::Pdf, CheckedTypes::PDF),
         (SubCheck::Image, CheckedTypes::IMAGE),
         (SubCheck::Archive, CheckedTypes::ARCHIVE),
-        (SubCheck::VideoProbe, CheckedTypes::VIDEO_FFPROBE),
-        (SubCheck::VideoDecode, CheckedTypes::VIDEO_FFMPEG),
+        (SubCheck::VideoProbe, CheckedTypes::VIDEO_STRUCTURE),
+        (SubCheck::VideoDecode, CheckedTypes::VIDEO_FULL),
         (SubCheck::Font, CheckedTypes::FONT),
         (SubCheck::Markup, CheckedTypes::MARKUP),
     ];

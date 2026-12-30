@@ -11,7 +11,7 @@ use std::{
     time::Duration,
 };
 
-use rusty_chromaprint::Configuration;
+use audia::fingerprint::Fingerprint;
 use serde::{Deserialize, Serialize};
 
 use crate::common::{
@@ -40,7 +40,7 @@ pub struct MusicEntry {
 
     pub path: PathBuf,
     pub modified_date: u64,
-    pub fingerprint: Vec<u32>,
+    pub fingerprint: Fingerprint,
 
     pub track_title: String,
     pub track_artist: String,
@@ -69,7 +69,7 @@ impl FileEntry {
             path: self.path,
             modified_date: self.modified_date,
 
-            fingerprint: Vec::new(),
+            fingerprint: Fingerprint::default(),
             track_title: String::new(),
             track_artist: String::new(),
             year: String::new(),
@@ -134,7 +134,6 @@ pub struct SameMusic {
     music_entries: Vec<MusicEntry>,
     duplicated_music_entries: Vec<Vec<MusicEntry>>,
     duplicated_music_entries_referenced: Vec<(MusicEntry, Vec<MusicEntry>)>,
-    hash_preset_config: Configuration,
     params: SameMusicParameters,
 }
 

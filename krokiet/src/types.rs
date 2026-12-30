@@ -1,12 +1,12 @@
 //! The values the application passes around: the screen, the popups, the messages of the Elm loop.
 
-use crate::widgets::table_drag::ResizeStep;
 use zelazo::app::{Key, Modifiers};
 
 use crate::{
     data::Tool,
     popups::ContextAction,
     selection::{SelectMode, SortMode},
+    widgets::table_drag::ResizeStep,
 };
 
 /// What the area above the buttons shows.

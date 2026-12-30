@@ -4,16 +4,15 @@ use std::{
     time::Instant,
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use humansize::{BINARY, format_size};
 
 use crate::{
     common::{
         consts::VIDEO_FILES_EXTENSIONS,
-        ffmpeg_utils::ensure_ffmpeg_programs_available,
         model::WorkContinueStatus,
         progress_data::ProgressData,
+        scope_timer::ScopeTimer,
         tool_data::{CommonData, CommonToolData},
         traits::{AllTraits, DebugPrint, DeletingItems, FixingItems, PrintResults, Search},
     },
@@ -164,10 +163,6 @@ impl Search for VideoOptimizer {
         let start_time = Instant::now();
 
         let () = (|| {
-            if !ensure_ffmpeg_programs_available(&mut self.common_data.text_messages) {
-                return;
-            }
-
             if self.prepare_items(Some(VIDEO_FILES_EXTENSIONS)).is_err() {
                 return;
             }

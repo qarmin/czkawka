@@ -83,7 +83,7 @@ fn get_audio_resources_path() -> PathBuf {
         .join("audio")
 }
 
-// Tests are quite limited here, due to the needing of external ffmpeg libraries and video files.
+// Tests are quite limited here, due to the need for video files.
 // Just tested is that searching in an empty directory works as expected - no found similar videos
 
 #[test]

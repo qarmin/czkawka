@@ -10,7 +10,6 @@ use std::{
     path::Path,
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use bincode::Options;
 pub use cleaning::{CacheCleaningStatistics, CacheProgressCleaning, clean_all_cache_files};
 use humansize::{BINARY, format_size};
@@ -24,6 +23,7 @@ use crate::{
     common::{
         cache::cleaning::{should_clean_cache, update_cleaning_timestamp},
         config_cache_path::{open_cache_folder, temporary_cache_path},
+        scope_timer::ScopeTimer,
         tool_data::CommonData,
         traits::ResultEntry,
     },

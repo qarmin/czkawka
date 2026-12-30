@@ -1,10 +1,6 @@
 //! The two small dialogs of Krokiet that are not confirmations of file actions: the question before cleaning the
 //! outdated cache, and the list of other applications by the author.
 
-use crate::widgets::{
-    controls::{std_button, style, text},
-    tokens,
-};
 use zelazo::{
     app::{Element, Key},
     ir::{
@@ -13,7 +9,14 @@ use zelazo::{
     },
 };
 
-use crate::{Msg, confirm::scrim};
+use crate::{
+    Msg,
+    confirm::scrim,
+    widgets::{
+        controls::{std_button, style, text},
+        tokens,
+    },
+};
 
 const OTHER_APPS_SIZE: (f32, f32) = (520.0, 420.0);
 const APP_PADDING: f32 = 11.0;

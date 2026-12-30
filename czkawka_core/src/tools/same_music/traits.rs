@@ -4,14 +4,14 @@ use std::{
     time::Instant,
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 
 use crate::{
     common::{
-        consts::{AUDIO_FILES_CONTENT_EXTENSIONS, AUDIO_FILES_TAGS_EXTENSIONS},
+        consts::AUDIO_FILES_EXTENSIONS,
         model::{CheckingMethod, WorkContinueStatus},
         progress_data::ProgressData,
+        scope_timer::ScopeTimer,
         tool_data::{CommonData, CommonToolData, DeleteItemType, DeleteMethod},
         traits::{AllTraits, DebugPrint, DeletingItems, PrintResults, Search},
     },
@@ -29,12 +29,7 @@ impl Search for SameMusic {
         let start_time = Instant::now();
 
         let () = (|| {
-            let audio_extensions = match self.params.check_type {
-                CheckingMethod::AudioTags => AUDIO_FILES_TAGS_EXTENSIONS,
-                CheckingMethod::AudioContent => AUDIO_FILES_CONTENT_EXTENSIONS,
-                _ => unreachable!(),
-            };
-            if self.prepare_items(Some(audio_extensions)).is_err() {
+            if self.prepare_items(Some(AUDIO_FILES_EXTENSIONS)).is_err() {
                 return;
             }
             self.common_data.use_reference_folders = !self.common_data.directories.reference_directories.is_empty()

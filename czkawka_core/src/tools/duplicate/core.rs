@@ -6,7 +6,6 @@ use std::{
     time::Instant,
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use log::debug;
 use rayon::prelude::*;
@@ -21,6 +20,7 @@ use crate::{
         model::{CheckingMethod, FileEntry, HashType, ToolType, WorkContinueStatus},
         progress_data::{CacheLoadPhase, DuplicateStage, ProgressData, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        scope_timer::ScopeTimer,
         tool_data::{CommonData, CommonToolData},
         traits::ResultEntry,
     },

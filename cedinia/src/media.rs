@@ -1,4 +1,4 @@
-//! The scans of audio and video: similar videos (compared by their sound, which needs no `FFmpeg`) and the same music.
+//! The scans of audio and video: similar videos (compared by their pictures or their sound) and the same music.
 
 use std::sync::{Arc, atomic::AtomicBool};
 
@@ -20,7 +20,7 @@ use crate::{
     backend::{Group, ScanRequest, Scanned, grouped_rows, split},
     data::Row,
     i18n::{ids, tr_with},
-    options::{Choice, MUSIC_AUDIO_CONTENT},
+    options::{Choice, MUSIC_AUDIO_CONTENT, VIDEO_METHOD_AUDIO, VIDEO_TOLERANCES},
 };
 
 const SECONDS_PER_MINUTE: u64 = 60;
@@ -30,7 +30,6 @@ const _: () = assert!(matches!(
     CheckingMethod::AudioContent
 ));
 const NO_TAGS_MARK: &str = "?";
-const VIDEO_TOLERANCE: i32 = 10;
 const THUMBNAIL_GRID_TILES: u8 = 2;
 
 /// Presets of the audio match of videos, the same numbers as Krokiet uses.
@@ -82,8 +81,13 @@ pub fn similar_videos(
     let preset = AUDIO_PRESETS
         .get(request.choices.get(Choice::AudioPreset))
         .unwrap_or(&AUDIO_PRESETS[1]);
+    let compare_audio = request.choices.get(Choice::VideoMethod) == VIDEO_METHOD_AUDIO;
+    let tolerance = VIDEO_TOLERANCES
+        .get(request.choices.get(Choice::VideoSimilarity))
+        .copied()
+        .unwrap_or(VIDEO_TOLERANCES[1]);
     let params = SimilarVideosParameters::new(
-        VIDEO_TOLERANCE,
+        tolerance,
         false,
         false,
         DEFAULT_SKIP_FORWARD_AMOUNT,
@@ -97,7 +101,7 @@ pub fn similar_videos(
         DEFAULT_VIDEO_PERCENTAGE_FOR_THUMBNAIL,
         false,
         THUMBNAIL_GRID_TILES,
-        true,
+        compare_audio,
         preset.similarity_percent,
         preset.maximum_difference,
         preset.length_ratio,

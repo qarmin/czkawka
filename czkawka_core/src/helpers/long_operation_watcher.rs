@@ -112,7 +112,7 @@ impl Drop for OperationWatch {
 
 // Convenience wrapper around the shared watcher: registers `key`, runs `f`, then deregisters
 // (even on panic). For blocking work that cannot be interrupted (e.g. in-process video hashing
-// or a blocking ffmpeg read).
+// or a blocking decoder read).
 pub fn run_with_long_operation_warnings<T, F: FnOnce() -> T>(operation: &str, key: &str, f: F) -> T {
     let _watch = LongOperationWatcher::watch(operation, key);
     f()

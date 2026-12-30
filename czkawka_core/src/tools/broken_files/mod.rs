@@ -22,8 +22,8 @@ pub enum CheckedTypesSingle {
     Audio,
     Image,
     Archive,
-    VideoFfprobe,
-    VideoFfmpeg,
+    VideoStructure,
+    VideoFull,
     Font,
     Markup,
 }
@@ -103,8 +103,8 @@ bitflags! {
         const AUDIO = 0b10;
         const IMAGE = 0b100;
         const ARCHIVE = 0b1000;
-        const VIDEO_FFPROBE = 0b10000;
-        const VIDEO_FFMPEG = 0b100000;
+        const VIDEO_STRUCTURE = 0b10000;
+        const VIDEO_FULL = 0b100000;
         const FONT = 0b1000000;
         const MARKUP = 0b10000000;
     }

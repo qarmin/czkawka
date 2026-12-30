@@ -4,7 +4,6 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
-use crate::common::scope_timer::ScopeTimer;
 use crossbeam_channel::Sender;
 use log::{debug, info};
 use rayon::prelude::*;
@@ -17,6 +16,7 @@ use crate::{
         model::{ToolType, WorkContinueStatus},
         progress_data::{ProgressData, ToolStage, VideoOptimizerStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
+        scope_timer::ScopeTimer,
         tool_data::CommonToolData,
         video_utils::{VIDEO_THUMBNAILS_SUBFOLDER, generate_thumbnail},
     },
@@ -28,6 +28,7 @@ use crate::{
 
 mod video_converter;
 mod video_cropper;
+mod video_transcoder;
 
 pub use video_converter::process_video;
 pub use video_cropper::fix_video_crop;
@@ -160,7 +161,7 @@ impl VideoOptimizer {
 
         self.save_video_transcode_cache(&entries, loaded_hash_map);
 
-        entries.retain(|e| e.error.is_none() && !params.excluded_codecs.contains(&e.codec));
+        entries.retain(|e| e.error.is_none() && !is_codec_excluded(&params.excluded_codecs, &e.codec));
 
         self.video_transcode_result_entries = entries;
         self.information.number_of_videos_to_transcode = self.video_transcode_result_entries.len();
@@ -511,7 +512,7 @@ impl VideoOptimizer {
                             crop_mechanism: video_crop_params.crop_mechanism,
                         };
 
-                        match fix_video_crop(&entry.path, &entry_crop_params, stop_flag, &entry.codec) {
+                        match fix_video_crop(&entry.path, &entry_crop_params, stop_flag) {
                             Ok(()) => Some(None),
                             Err(e) => Some(Some(flc!(
                                 "core_failed_to_crop_video",
@@ -543,4 +544,27 @@ pub fn get_video_crop_cache_file(params: &VideoCropParams) -> String {
         params.max_samples,
         params.min_crop_size
     )
+}
+
+// Detected codecs are named by vidia ("HEVC"), the excluded list by users ("hevc", "h265"), so both are compared as codecs.
+fn is_codec_excluded(excluded: &[String], codec: &str) -> bool {
+    let detected = codec.parse::<vidia::media::VideoCodec>().ok();
+    excluded.iter().any(|name| {
+        name.eq_ignore_ascii_case(codec) || detected.is_some_and(|detected| name.trim().parse().ok() == Some(detected))
+    })
+}
+
+#[cfg(test)]
+mod codec_tests {
+    use super::is_codec_excluded;
+
+    #[test]
+    fn excluded_codecs_match_vidia_names() {
+        let excluded = ["h265".to_string(), "av1".to_string(), "vp9".to_string()];
+        assert!(is_codec_excluded(&excluded, "HEVC"));
+        assert!(is_codec_excluded(&excluded, "AV1"));
+        assert!(is_codec_excluded(&excluded, "VP9"));
+        assert!(!is_codec_excluded(&excluded, "H.264"));
+        assert!(!is_codec_excluded(&excluded, "MPEG-4 Part 2"));
+    }
 }

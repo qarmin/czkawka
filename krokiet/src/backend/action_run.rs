@@ -59,7 +59,7 @@ impl ActionRun {
         self.stop.load(Ordering::Relaxed)
     }
 
-    /// The flag the video tools of `czkawka_core` poll, so Stop also ends a running ffmpeg.
+    /// The flag the video tools of `czkawka_core` poll, so Stop also ends a running transcode.
     pub fn stop_flag(&self) -> &Arc<AtomicBool> {
         &self.stop
     }

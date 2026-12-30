@@ -1,16 +1,14 @@
 use std::{
-    fs::File,
-    io,
+    path::Path,
     sync::{Arc, atomic::AtomicBool},
 };
 
-use symphonia::core::{
-    codecs::{CodecParameters, audio::AudioDecoderOptions},
-    errors::{Error, Error::IoError},
-    io::MediaSourceStream,
+use audia::{
+    Cancel, Control, ErrorKind, FileSource,
+    check::{CheckOptions, Verdict, check},
 };
 
-use crate::common::progress_stop_handler::check_if_stop_received;
+const NOT_RECOGNIZED: &str = "file not recognized";
 
 #[derive(Debug)]
 pub enum AudioCheckError {
@@ -18,65 +16,39 @@ pub enum AudioCheckError {
     Other(String),
 }
 
-impl AudioCheckError {
-    fn other(err: &Error) -> Self {
-        Self::Other(err.to_string())
-    }
-}
-
-pub fn parse_audio_file(file_handler: File, stop_flag: &Arc<AtomicBool>) -> Result<Option<()>, AudioCheckError> {
-    let mss = MediaSourceStream::new(Box::new(file_handler), Default::default());
-
-    let Ok(mut format) =
-        symphonia::default::get_probe().probe(&Default::default(), mss, Default::default(), Default::default())
-    else {
-        return Err(AudioCheckError::Other(
-            "probe info not available/file not recognized".to_string(),
-        ));
+pub fn parse_audio_file(path: &Path, stop_flag: &Arc<AtomicBool>) -> Result<Option<()>, AudioCheckError> {
+    let options = CheckOptions {
+        control: Control {
+            cancel: Cancel::from_flag(Arc::clone(stop_flag)),
+            ..Control::default()
+        },
+        // The first problem is enough to call a file broken.
+        stop_early: true,
+        ..CheckOptions::default()
     };
-
-    let Some(track) = format
-        .tracks()
-        .iter()
-        .find(|t| matches!(t.codec_params.as_ref(), Some(CodecParameters::Audio(_))))
-    else {
-        return Err(AudioCheckError::Other("not supported audio track".to_string()));
-    };
-
-    let audio_params = match track.codec_params.as_ref() {
-        Some(CodecParameters::Audio(p)) => p.clone(),
-        _ => unreachable!(),
-    };
-
-    let Ok(mut decoder) =
-        symphonia::default::get_codecs().make_audio_decoder(&audio_params, &AudioDecoderOptions::default())
-    else {
-        return Err(AudioCheckError::UnsupportedCodec);
-    };
-
-    loop {
-        if check_if_stop_received(stop_flag) {
-            return Ok(None);
+    let report = match FileSource::open(path).and_then(|source| check(source, &options)) {
+        Ok(report) => report,
+        Err(e) if e.kind() == ErrorKind::Cancelled => return Ok(None),
+        Err(e)
+            if matches!(
+                e.kind(),
+                ErrorKind::UnknownFormat | ErrorKind::Damaged | ErrorKind::Truncated
+            ) =>
+        {
+            return Err(AudioCheckError::Other(e.to_string()));
         }
-
-        let packet = match format.next_packet() {
-            Ok(Some(p)) => p,
-            Ok(None) => return Ok(Some(())),
-            Err(err @ Error::ResetRequired) => {
-                return Err(AudioCheckError::other(&err));
-            }
-            Err(err) => {
-                if let IoError(ref er) = err
-                    && er.kind() == io::ErrorKind::UnexpectedEof
-                {
-                    return Ok(Some(()));
-                }
-                return Err(AudioCheckError::other(&err));
-            }
-        };
-
-        if let Err(err) = decoder.decode(&packet) {
-            return Err(AudioCheckError::other(&err));
-        }
+        Err(_) => return Err(AudioCheckError::UnsupportedCodec),
+    };
+    match report.verdict {
+        Verdict::Intact => Ok(Some(())),
+        Verdict::Unsupported if report.is_unrecognized() => Err(AudioCheckError::Other(NOT_RECOGNIZED.to_string())),
+        Verdict::Unsupported => Err(AudioCheckError::UnsupportedCodec),
+        Verdict::Damaged => Err(AudioCheckError::Other(
+            report
+                .problems
+                .listed()
+                .first()
+                .map_or_else(|| "damaged audio".to_string(), ToString::to_string),
+        )),
     }
 }

@@ -1,10 +1,6 @@
 //! The list of extensions beside the Disk Usage chart: what each one takes below the shown folder, and the fading of
 //! the files of the others in the chart when one is picked.
 
-use crate::widgets::{
-    controls::{fixed, style, text},
-    tokens,
-};
 use czkawka_core::tools::disk_usage::extensions::extension_of;
 use zelazo::{
     app::Element,
@@ -18,6 +14,10 @@ use crate::{
     Msg,
     disk_tree::{Category, Node, format_size},
     disk_usage::DiskState,
+    widgets::{
+        controls::{fixed, style, text},
+        tokens,
+    },
 };
 
 pub const PANEL_WIDTH: f32 = 260.0;

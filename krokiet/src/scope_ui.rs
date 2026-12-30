@@ -1,7 +1,6 @@
 //! What the scan scope popup and the Search section of the settings do: the messages, and the texts of the fields that
 //! are typed (the folder lists and the sizes) which cannot be parsed after every key.
 
-use crate::widgets::i18n::fl;
 use zelazo::app::Task;
 
 use crate::{
@@ -11,6 +10,7 @@ use crate::{
         FieldState, FolderScope, ScopeField, ScopeValues, field_applies, field_state, folder_text, store::NewSet,
         tool_defaults,
     },
+    widgets::i18n::fl,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

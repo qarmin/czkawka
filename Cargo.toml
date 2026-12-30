@@ -170,3 +170,6 @@ debug = "full"
 # YUV conversion and the camera example's JPEG repacking touch every pixel of every video frame.
 [profile.dev.package.zelazo-video]
 opt-level = 3
+
+[patch.crates-io]
+imagia = { git = "https://github.com/qarmin/rust-multimedia" }

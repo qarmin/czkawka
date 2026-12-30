@@ -2,10 +2,10 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
 use chrono::DateTime;
 use crossbeam_channel::Receiver;
-use czkawka_core::common::scope_timer::ScopeTimer;
 use czkawka_core::{
     common::{
-        format_time, model::CheckingMethod, split_path, split_path_compare, tool_data::CommonData, traits::ResultEntry,
+        format_time, model::CheckingMethod, scope_timer::ScopeTimer, split_path, split_path_compare,
+        tool_data::CommonData, traits::ResultEntry,
     },
     tools::{
         bad_extensions::BadExtensions,
