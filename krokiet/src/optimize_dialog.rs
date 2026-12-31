@@ -89,7 +89,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
 }
 
 /// The text stretches vertically and is centred, so it takes the room a short dialog leaves.
-fn centered(key: &str, content: &str) -> Element<Msg> {
+pub(crate) fn centered(key: &str, content: &str) -> Element<Msg> {
     Element::container(key.to_owned())
         .layout(LayoutStyle {
             align_items: Align::Center,
@@ -110,7 +110,7 @@ fn centered(key: &str, content: &str) -> Element<Msg> {
         ))
 }
 
-fn combo_line(app: &Krokiet, key: &str, combo: Combo, enabled: bool) -> Element<Msg> {
+pub(crate) fn combo_line(app: &Krokiet, key: &str, combo: Combo, enabled: bool) -> Element<Msg> {
     Element::container(key.to_owned())
         .layout(LayoutStyle {
             direction: FlexDirection::Column,
@@ -203,7 +203,7 @@ fn slider_content(
     )
 }
 
-fn hint_line(key: &str, content: &str) -> Element<Msg> {
+pub(crate) fn hint_line(key: &str, content: &str) -> Element<Msg> {
     hint_line_below(key, content, BLOCK_PAD)
 }
 
@@ -241,7 +241,7 @@ fn field_line(app: &Krokiet, cx: &ViewCx, key: &str, label: &str, which: TextFie
         ))
 }
 
-fn spacer(key: &str, height: f32) -> Element<Msg> {
+pub(crate) fn spacer(key: &str, height: f32) -> Element<Msg> {
     Element::container(key.to_owned()).layout(LayoutStyle {
         size: Size {
             width: Dimension::Auto,

@@ -2,7 +2,7 @@
 //! worker and the view.
 
 use std::sync::{
-    Arc,
+    Arc, Mutex,
     atomic::{AtomicBool, AtomicUsize, Ordering},
 };
 
@@ -14,6 +14,8 @@ pub struct ActionRun {
     started: Arc<AtomicUsize>,
     total: usize,
     stage: Option<ToolStage>,
+    /// Progress an action reports itself (stages of its own), which replaces the item counter when present.
+    live: Arc<Mutex<Option<ProgressData>>>,
     /// How many threads the parallel actions use; 0 means all, as the setting says.
     threads: usize,
 }
@@ -46,9 +48,18 @@ impl ActionRun {
 
     /// What `czkawka_core` would report for this action: the items finished so far out of all.
     pub fn data(&self) -> Option<ProgressData> {
+        if let Some(data) = self.live.lock().ok().and_then(|live| *live) {
+            return Some(data);
+        }
         let mut data = ProgressData::new(self.stage?, self.total, 0);
         data.entries_checked = self.started.load(Ordering::Relaxed).saturating_sub(1);
         Some(data)
+    }
+
+    pub fn publish(&self, data: ProgressData) {
+        if let Ok(mut live) = self.live.lock() {
+            *live = Some(data);
+        }
     }
 
     pub fn request_stop(&self) {

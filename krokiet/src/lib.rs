@@ -9,6 +9,7 @@ mod bundled_font;
 mod cache_info;
 pub mod capture;
 mod changes;
+mod chooser;
 mod clean_cache;
 mod cli;
 mod compare;
@@ -56,7 +57,9 @@ mod preview;
 mod preview_crop;
 mod real_scan;
 pub mod reaper;
+mod references_dialog;
 mod rename_file;
+mod repair_dialog;
 mod results;
 mod running;
 mod samples;
@@ -142,6 +145,12 @@ pub struct Krokiet {
     pub scans: HashMap<Tool, scan::Progress>,
     /// The delete, move, link, rename, optimize or EXIF action under way, if one is.
     pub action: Option<backend::action_run::ActionRun>,
+    pub action_tool: Tool,
+    pub chooser_open: bool,
+    /// How many camera profiles the Find references popup shows as remembered.
+    pub reference_profiles: usize,
+    /// The result of the last search of the Find references popup.
+    pub reference_note: String,
     pub cache_clean: clean_cache::CacheClean,
     pub diagnostic: diagnostic::Diagnostic,
     /// The picture beside the results of Duplicate Files and Similar Images.
@@ -289,6 +298,10 @@ impl Krokiet {
             settings: SettingsState::default(),
             scans: HashMap::new(),
             action: None,
+            action_tool: Tool::DuplicateFiles,
+            chooser_open: false,
+            reference_profiles: 0,
+            reference_note: String::new(),
             cache_clean: clean_cache::CacheClean::default(),
             diagnostic: diagnostic::Diagnostic::default(),
             preview: preview::ImagePreview::default(),
@@ -479,6 +492,7 @@ impl Krokiet {
             }
             Msg::ToggleLeftPanel => self.left_collapsed = !self.left_collapsed,
             Msg::Idle => {}
+            Msg::ChooserAnswered(answer) => return self.chooser_answered(*answer),
             Msg::Scope(msg) => return self.scope_msg(msg),
             Msg::PresetList(msg) => return self.preset_list_msg(msg),
             Msg::GalleryPage(page) => self.gallery = Some(page.min(gallery::PAGES.len() - 1)),
@@ -518,13 +532,49 @@ impl Krokiet {
             }
             Msg::Open(Popup::CustomSelect) => return self.update(Msg::Custom(custom_select::CustomMsg::Open)),
             Msg::Open(Popup::Move) if self.source == DataSource::Real && self.checked() > 0 => {
-                return Task::run(|| {
+                return self.choose_task(|| {
                     Msg::MoveTargetChosen(
                         backend::files::choose("Choose the destination folder", true, false)
                             .map(|mut chosen| chosen.pop()),
                     )
                 });
             }
+            Msg::ChooseReferenceFolders | Msg::ChooseRepairPath(_) if self.source == DataSource::Mock => {
+                self.messages
+                    .push("The file chooser is not available in the mock".to_owned());
+            }
+            Msg::ChooseReferenceFolders => {
+                return self.choose_task(|| {
+                    Msg::ReferenceFoldersChosen(backend::files::choose(
+                        "Choose folders with videos that play fine",
+                        true,
+                        true,
+                    ))
+                });
+            }
+            Msg::ReferenceFoldersChosen(chosen) => match chosen {
+                Ok(folders) if !folders.is_empty() => return self.collect_references(folders),
+                Ok(_) => {}
+                Err(error) => self.messages.push(error),
+            },
+            Msg::ReferencesCollected(result) => self.finish_references(result),
+            Msg::ClearReferences => self.clear_references(),
+            Msg::ChooseRepairPath(which) => {
+                return self.choose_task(move || {
+                    Msg::RepairPathChosen(
+                        which,
+                        backend::files::choose(which.chooser_title(), which.directory(), false)
+                            .map(|mut chosen| chosen.pop()),
+                    )
+                });
+            }
+            Msg::RepairPathChosen(which, chosen) => match chosen {
+                Ok(Some(path)) => {
+                    return self.update(Msg::SettingText(which.field(), path));
+                }
+                Ok(None) => {}
+                Err(error) => self.messages.push(error),
+            },
             Msg::MoveTargetChosen(chosen) => match chosen {
                 Ok(Some(folder)) => {
                     self.move_target = Some(folder);
@@ -541,6 +591,11 @@ impl Krokiet {
                         line.selected = at == row && !line.header;
                     }
                 }
+                if popup == Popup::References && self.source == DataSource::Real {
+                    czkawka_core::tools::file_repair::ProfileStore::ensure_loaded();
+                    self.reference_profiles = czkawka_core::tools::file_repair::ProfileStore::stored_count();
+                    self.reference_note.clear();
+                }
                 if popup == Popup::Help {
                     self.help = help::opened_for(self.screen);
                 }
@@ -551,6 +606,10 @@ impl Krokiet {
                 self.popup = Some(popup);
             }
             Msg::ClosePopup => {
+                if self.popup == Some(Popup::References) && self.action.is_some() {
+                    self.stop_action();
+                    return Task::none();
+                }
                 if matches!(self.cache_clean, clean_cache::CacheClean::Running(_)) {
                     return Task::none();
                 }
@@ -633,8 +692,17 @@ impl Krokiet {
                 }
             }
             Msg::ScanProgress(tool, id, stage) => {
+                let shown = tool == self.tool;
                 if let Some(progress) = self.scans.get_mut(&tool).filter(|progress| progress.id == id) {
+                    let unchanged = if shown {
+                        progress.stage == stage
+                    } else {
+                        progress.stage.same_on_tab(&stage)
+                    };
                     progress.stage.replaced_by(stage);
+                    if unchanged {
+                        return Task::keep_view();
+                    }
                 }
             }
             Msg::ScanFinished(tool, output) => {
@@ -752,7 +820,12 @@ impl Krokiet {
                     })
                     .child(main)
                     .with_children(self.scanning().map(scan::view))
-                    .with_children(self.action.as_ref().and_then(scan::action_view)),
+                    .with_children(
+                        self.action
+                            .as_ref()
+                            .filter(|_| self.popup != Some(Popup::References) && self.action_tool == self.tool)
+                            .and_then(scan::action_view),
+                    ),
             );
         let mut page = vec![top];
         if self.screen == Screen::About {
@@ -766,6 +839,7 @@ impl Krokiet {
         }
         match self.popup {
             Some(Popup::ToolSettings) => page.push(tool_settings::view(cx, &self.settings, (self.tool, self.source))),
+            Some(Popup::References) => page.push(references_dialog::view(self, cx)),
             Some(Popup::Help) => page.push(help::view(self.help)),
             Some(Popup::Settings) => page.push(settings::popup(self, cx)),
             Some(Popup::CleanCache) => {
@@ -789,6 +863,9 @@ impl Krokiet {
         }
         if let Some(dialog) = confirm::view(self, cx) {
             page.push(dialog);
+        }
+        if self.chooser_open {
+            page.push(chooser::plate());
         }
         Element::container("window")
             .layout(LayoutStyle {

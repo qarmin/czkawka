@@ -3,7 +3,7 @@ use zelazo::{
     app::App,
     protocol::Server,
     shell::{
-        SlowFrame, WindowOptions,
+        SlowFrameWatch, WindowOptions,
         cli::{self, CliError, Common, Mode},
         run_app,
     },
@@ -41,7 +41,7 @@ const GUI_RESULTS: usize = 1_000_000;
 const DEFAULT_SIZE: (u32, u32) = (1100, 760);
 /// The size Krokiet opens with when no preset saved one.
 const REAL_WINDOW_SIZE: (u32, u32) = (800, 600);
-const MIN_WINDOW_SIZE: (u32, u32) = (300, 300);
+const MIN_WINDOW_SIZE: (u32, u32) = (700, 500);
 
 /// Krokiet's flags that take a value.
 const KROKIET_VALUE_FLAGS: [&str; 8] = [
@@ -230,7 +230,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
             debug_overlay,
             icon: crate::pictures::window_icon(),
             min_size: Some(MIN_WINDOW_SIZE),
-            slow_frame: options.capture.is_some().then_some(SlowFrame {
+            slow_frame: options.capture.is_some().then_some(SlowFrameWatch {
                 threshold: std::time::Duration::ZERO,
                 report: crate::capture::frame,
             }),
@@ -316,6 +316,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
         Mode::Film(request) => cli::film_plain(start, &request),
         Mode::Explore(request) => cli::explore_shrinking(start, &request, cli::Data::Mock),
         Mode::Ask(request) => cli::ask(&request),
+        Mode::SessionSummary(path) => cli::session_summary(&path),
         Mode::Window { .. } => Err(CliError::Usage("choose --png FILE or one of --stdio, --mcp".to_owned())),
     }
 }

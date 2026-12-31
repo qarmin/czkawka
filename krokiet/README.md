@@ -12,6 +12,8 @@ Prebuilt binaries are available for Windows 10/11, Mac and Linux with glibc 2.17
 
 You can download them from https://github.com/qarmin/czkawka/releases/, which contains recommendations, which variant to use depending on your needs.
 
+On macOS (also Intel) Krokiet can be installed with Homebrew: `brew install czkawka` installs Czkawka CLI together with Krokiet.
+
 ## Requirements
 
 Prebuilt binaries have no mandatory runtime dependencies.

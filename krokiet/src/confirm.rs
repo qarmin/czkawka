@@ -51,7 +51,9 @@ const MOVE_GAP: f32 = 23.0;
 const MOVE_OPTION_PITCH: f32 = 23.0;
 const OPTION_PITCH: f32 = 26.0;
 const TIGHT_OPTION_HEIGHT: f32 = 18.0;
-const MOVE_SIZE: (f32, Option<f32>) = (500.0, Some(192.0));
+/// No fixed height: the chosen folder adds a line, and a fixed one pushed the buttons out of the dialog.
+const MOVE_SIZE: (f32, Option<f32>) = (500.0, None);
+const MOVE_BODY_PADDING: Edges<f32> = Edges::symmetric(12.0, 10.0);
 
 /// Where the mock pretends the chosen folder of Move is: it has no folder chooser.
 pub(crate) const MOVE_TARGET: &str = "/home/user/Moved";
@@ -117,6 +119,12 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Option<Element<Msg>> {
     }
     if popup == Popup::Optimize {
         return Some(crate::optimize_dialog::view(app, cx));
+    }
+    if popup == Popup::Repair {
+        return Some(crate::repair_dialog::view(app, cx));
+    }
+    if popup == Popup::References {
+        return None;
     }
     let (title, mut question) = wording(popup)?;
     if matches!(popup, Popup::Delete | Popup::Trash)
@@ -271,6 +279,10 @@ fn option_row_pitched(app: &Krokiet, option: DialogOption, justify: Justify, pit
             justify,
             size: Size {
                 width: Dimension::Percent(100.0),
+                height: Dimension::Auto,
+            },
+            min_size: Size {
+                width: Dimension::Auto,
                 height: Dimension::Px(pitch),
             },
             shrink: 0.0,
@@ -307,7 +319,7 @@ fn manual_path(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
         .style(style(Some(tokens::TEXT_EDIT), None, None))
         .layout(LayoutStyle {
             size: Size {
-                width: Dimension::Px(MANUAL_SIZE.0 - 2.0),
+                width: Dimension::Px(MANUAL_SIZE.0 - 2.0 * DIALOG_BORDER_WIDTH),
                 height: Dimension::Px(height),
             },
             overflow_y: Overflow::ScrollHidden,
@@ -458,7 +470,7 @@ fn frame_tall_footer(
         size,
         lines,
         ok,
-        Some(Edges::symmetric(0.0, 10.0)),
+        Some(MOVE_BODY_PADDING),
         Look::TallFooter,
         "",
         Cancel::Enabled,
@@ -546,6 +558,7 @@ fn build_dialog(
                 Edges::symmetric(14.0, 10.0)
             },
             grow: 1.0,
+            overflow_y: zelazo::ir::Overflow::Scroll,
             ..LayoutStyle::default()
         })
         .style(style(Some(tokens::DIALOG_BODY), None, None))
@@ -595,6 +608,10 @@ fn build_dialog(
                 width: Dimension::Px(width),
                 height: height.map_or(Dimension::Auto, Dimension::Px),
             },
+            max_size: Size {
+                width: Dimension::Percent(100.0),
+                height: Dimension::Percent(100.0),
+            },
             overflow_x: zelazo::ir::Overflow::Clip,
             overflow_y: zelazo::ir::Overflow::Clip,
             ..LayoutStyle::default()
@@ -613,6 +630,9 @@ fn build_dialog(
         .child(footer)
 }
 
+/// The room a dialog leaves around itself in a small window, where it shrinks and its body scrolls.
+pub(crate) const SCRIM_MARGIN: f32 = 8.0;
+
 /// The dim layer over the window with `dialog` in its middle.
 pub fn scrim(dialog: Element<Msg>) -> Element<Msg> {
     scrim_suffixed(dialog, "")
@@ -630,6 +650,7 @@ pub fn scrim_suffixed(dialog: Element<Msg>, id_suffix: &str) -> Element<Msg> {
                 bottom: Some(0.0),
                 left: Some(0.0),
             },
+            padding: Edges::all(SCRIM_MARGIN),
             align_items: Align::Center,
             justify: Justify::Center,
             ..LayoutStyle::default()
@@ -662,6 +683,7 @@ impl Popup {
             Self::Trash => "trash",
             Self::Move => "move",
             Self::Clean => "clean_exif",
+            Self::Repair => "repair",
             Self::Optimize => "optimize_video",
             Self::Hardlink => "hardlink",
             Self::Softlink => "symlink",

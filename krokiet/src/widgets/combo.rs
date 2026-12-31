@@ -64,7 +64,7 @@ fn item<Msg: Clone + 'static>(key: &str, label: &str, chosen: bool, msg: Msg) ->
         })
         .layout(LayoutStyle {
             size: Size {
-                width: Dimension::Percent(100.0),
+                width: Dimension::Auto,
                 height: Dimension::Px(ITEM),
             },
             align_items: Align::Center,
@@ -171,12 +171,18 @@ impl Combo<'_> {
                         inset: Edges {
                             top: Some(self.height + 2.0),
                             left: Some(0.0),
-                            right: Some(0.0),
+                            right: None,
                             bottom: None,
                         },
+                        // As wide as the longest value, never narrower than the box: a short box with long values
+                        // (the repair level in a dialog) would otherwise clip them.
                         size: Size {
                             width: Dimension::Auto,
                             height: Dimension::Px(height),
+                        },
+                        min_size: Size {
+                            width: Dimension::Percent(100.0),
+                            height: Dimension::Auto,
                         },
                         direction: FlexDirection::Column,
                         padding: Edges::symmetric(3.0, 3.0),

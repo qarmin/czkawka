@@ -349,7 +349,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
             title: format!("Cedinia {}", crate::VERSION),
             control,
             debug_overlay,
-            slow_frame: options.capture.is_some().then_some(zelazo::shell::SlowFrame {
+            slow_frame: options.capture.is_some().then_some(zelazo::shell::SlowFrameWatch {
                 threshold: std::time::Duration::ZERO,
                 report: crate::capture::frame,
             }),
@@ -415,6 +415,7 @@ fn run_parsed(args: impl IntoIterator<Item = String>) -> Result<String, CliError
         Mode::Film(request) => cli::film_plain(start, &request),
         Mode::Explore(request) => cli::explore_shrinking(start, &request, cli::Data::Mock),
         Mode::Ask(request) => cli::ask(&request),
+        Mode::SessionSummary(path) => cli::session_summary(&path),
         Mode::Window { .. } => Err(CliError::Usage("choose --png FILE or one of --stdio, --mcp".to_owned())),
     }
 }

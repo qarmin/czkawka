@@ -84,6 +84,15 @@ impl SliderSpec {
         format!("{value}")
     }
 
+    /// The widest text the slider can show: the value box keeps room for it. A ratio has decimals, which the maximum
+    /// (1) lacks.
+    pub fn widest(self) -> String {
+        match self.end {
+            SliderEnd::Hundredths => "(0.00)".to_owned(),
+            _ => self.shown(self.range.1),
+        }
+    }
+
     pub fn shown(self, position: u32) -> String {
         match self.end {
             SliderEnd::OfMax => format!("({position}/{})", self.range.1),
@@ -329,6 +338,18 @@ pub fn items(tool: Tool, view: View) -> Vec<Item> {
             ),
             Check(SubCheck::Font),
             Check(SubCheck::Markup),
+            Check(SubCheck::Repairable),
+            Hint(
+                "Runs a trial repair on every broken file of a supported format and shows the result in the Repairable \
+                 column. It is slower and only an estimate: not every damaged file can be repaired.",
+            ),
+            Check(SubCheck::OnlyRepairable),
+            Hint("Files that are not known to be repairable are left out of the results. Requires the check above."),
+            Number(
+                "Largest file to try repairing [MB] (0 - no limit)",
+                TextField::RepairMaxSize,
+            ),
+            Number("Time limit per file [s]", TextField::RepairTime),
         ],
         Tool::BadNames => {
             let mut items = vec![

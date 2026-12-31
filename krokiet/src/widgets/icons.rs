@@ -88,6 +88,8 @@ icons! {
     Rename => "rename" mono,
     Optimize => "optimize" mono,
     Clean => "clean" mono,
+    Repair => "repair" mono,
+    VideoSearch => "video_search" mono,
     Compare => "compare" mono,
     Hardlink => "hardlink" mono,
     Symlink => "symlink" mono,

@@ -2,7 +2,10 @@
 
 use czkawka_core::{
     common::progress_data::ToolStage,
-    tools::video_optimizer::{NoiseReductionMethod, VideoCodec},
+    tools::{
+        file_repair::{CollectedReferences, ProfileStore},
+        video_optimizer::{NoiseReductionMethod, VideoCodec},
+    },
 };
 use zelazo::app::Task;
 
@@ -88,6 +91,19 @@ impl Krokiet {
     /// OK in a confirmation. The mock changes its made-up results as the real ones would and nothing on disk; the real
     /// source removes the checked files on a worker and the rows go when it reports.
     pub(crate) fn confirm(&mut self) -> Task<Msg> {
+        if self.popup == Some(Popup::References) {
+            return if self.action.is_some() || self.source != DataSource::Real {
+                Task::none()
+            } else {
+                self.choose_task(|| {
+                    Msg::ReferenceFoldersChosen(backend::files::choose(
+                        "Choose folders with videos that play fine",
+                        true,
+                        true,
+                    ))
+                })
+            };
+        }
         if self.popup == Some(Popup::CleanCache) {
             return self.clean_cache_confirm();
         }
@@ -140,6 +156,7 @@ impl Krokiet {
             Popup::Rename => format!("Renamed {checked} items"),
             Popup::Clean => format!("Removed EXIF data from {checked} items"),
             Popup::Optimize => format!("Re-encoded {checked} videos"),
+            Popup::Repair => format!("Repaired {checked} files"),
             _ => format!("Deleted {checked} items"),
         };
         self.messages.push(format!("{done} (mock: nothing on disk changed)"));
@@ -206,6 +223,15 @@ impl Krokiet {
                         self.settings.number(TextField::OptimizeMaxHeight).unwrap_or(1920),
                     ),
                     max_fps: self.settings.number(TextField::OptimizeMaxFps).unwrap_or(60),
+                }));
+            }
+            Popup::Repair => {
+                let settings = &self.settings;
+                let text = |field| Some(settings.text(field).trim().to_owned()).filter(|text| !text.is_empty());
+                return self.rework(Rework::Repair(backend::files::RepairPlan {
+                    reference: text(TextField::RepairReference),
+                    output_dir: text(TextField::RepairOutputDir),
+                    replace_original: settings.is_on(Switch::Dialog(DialogOption::RepairReplaceOriginal)),
                 }));
             }
             Popup::Clean => {
@@ -311,6 +337,26 @@ impl Krokiet {
                 Msg::ReworkDone(rework, backend::files::crop(jobs, overwrite, reencode, &run))
             });
         }
+        if let Rework::Repair(plan) = &rework {
+            let files: Vec<String> = rows
+                .iter()
+                .filter(checked)
+                .map(|row| selection::full_path(tool, row))
+                .collect();
+            if files.is_empty() {
+                self.messages.push(crate::widgets::i18n::fl(
+                    "rust_no_files_repaired",
+                    &[],
+                    "No files selected for repair".to_owned(),
+                ));
+                return Task::none();
+            }
+            let plan = plan.clone();
+            return self.run_action(ToolStage::RepairingFiles, files.len(), move |run| {
+                let outcome = backend::files::repair(files, &plan, &run);
+                Msg::ReworkDone(Rework::Repair(plan), outcome)
+            });
+        }
         if let Rework::CleanExif { overwrite } = rework {
             let files: Vec<(String, Vec<(u16, String)>)> = rows
                 .iter()
@@ -398,8 +444,13 @@ impl Krokiet {
     }
 
     pub(crate) fn save_results(&mut self) -> Task<Msg> {
+        if self.source == crate::DataSource::Mock {
+            self.messages
+                .push("The file chooser is not available in the mock".to_owned());
+            return Task::none();
+        }
         if self.savers.contains_key(&self.tool) {
-            return Task::run(|| {
+            return self.choose_task(|| {
                 Msg::SaveChosen(
                     backend::files::choose("Choose the folder for the results", true, false)
                         .map(|mut chosen| chosen.pop()),
@@ -479,17 +530,23 @@ impl Krokiet {
 
     pub(crate) fn finish_rework(&mut self, rework: &Rework, outcome: Outcome) {
         self.action = None;
-        let (tool, grouped) = (self.tool, self.tool.has_groups());
-        if matches!(rework, Rework::FixExtension | Rework::FixName | Rework::Move) {
+        let (tool, grouped) = (self.action_tool, self.action_tool.has_groups());
+        if matches!(
+            rework,
+            Rework::FixExtension | Rework::FixName | Rework::Move | Rework::Repair(_)
+        ) {
             let done: std::collections::HashSet<&str> = outcome.done.iter().map(String::as_str).collect();
-            if let Some(rows) = self.rows_mut() {
+            self.rows_epoch += 1;
+            if let Some(rows) = self.results.get_mut(&tool) {
                 selection::remove(
                     rows,
                     |row| !row.header && done.contains(selection::full_path(tool, row).as_str()),
                     grouped,
                 );
             }
-            self.nav = crate::widgets::navigation::Navigation::default();
+            if tool == self.tool {
+                self.nav = crate::widgets::navigation::Navigation::default();
+            }
         }
         let (key, done_name, verb) = match rework {
             Rework::Hardlink => ("rust_hardlink_summary", "hardlinked", "Hardlinked"),
@@ -499,41 +556,48 @@ impl Krokiet {
             Rework::Copy => ("rust_move_summary", "moved", "Copied"),
             Rework::Optimize(_) | Rework::Crop { .. } => ("rust_optimize_video_summary", "optimized", "Optimized"),
             Rework::CleanExif { .. } => ("rust_clean_exif_summary", "cleaned", "Cleaned EXIF from"),
+            Rework::Repair(_) => ("rust_repair_summary", "repaired", "Repaired"),
         };
         log_outcome(tool, verb, &outcome);
-        self.summary = summary_line(key, done_name, verb, outcome.done.len(), outcome.errors.len());
-        self.messages = outcome.errors;
+        let summary = summary_line(key, done_name, verb, outcome.done.len(), outcome.errors.len());
+        self.set_status_with_messages(tool, summary, outcome.errors);
     }
 
     /// The worker removed what it could: those rows leave the list, the failures go to the messages.
     pub(crate) fn finish_removal(&mut self, removal: Removal, outcome: Outcome) -> Task<Msg> {
         self.action = None;
-        let (tool, grouped) = (self.tool, self.tool.has_groups());
+        let (tool, grouped) = (self.action_tool, self.action_tool.has_groups());
+        let on_screen = tool == self.tool;
         let done: std::collections::HashSet<&str> = outcome.done.iter().map(String::as_str).collect();
         let is_file_search = tool == crate::data::Tool::FileSearch;
         if is_file_search {
             self.file_search_removed(&done);
-        } else if let Some(rows) = self.rows_mut() {
-            selection::remove(
-                rows,
-                |row| !row.header && done.contains(selection::full_path(tool, row).as_str()),
-                grouped,
-            );
+        } else {
+            self.rows_epoch += 1;
+            if let Some(rows) = self.results.get_mut(&tool) {
+                selection::remove(
+                    rows,
+                    |row| !row.header && done.contains(selection::full_path(tool, row).as_str()),
+                    grouped,
+                );
+            }
         }
-        self.nav = crate::widgets::navigation::Navigation::default();
+        if on_screen {
+            self.nav = crate::widgets::navigation::Navigation::default();
+        }
         let verb = match removal {
             Removal::Permanent => "Deleted",
             Removal::Trash => "Moved to trash",
         };
         log_outcome(tool, verb, &outcome);
-        self.summary = summary_line(
+        let summary = summary_line(
             "rust_delete_summary",
             "deleted",
             verb,
             outcome.done.len(),
             outcome.errors.len(),
         );
-        self.messages = outcome.errors;
+        self.set_status_with_messages(tool, summary, outcome.errors);
         if is_file_search { self.refilter() } else { Task::none() }
     }
 }
@@ -570,5 +634,94 @@ impl Popup {
             self,
             Self::Delete | Self::Trash | Self::Move | Self::Rename | Self::Clean | Self::Optimize
         )
+    }
+}
+
+impl Krokiet {
+    /// Learns how the healthy videos of `folders` were recorded, so a broken one from the same camera needs no reference.
+    pub(crate) fn collect_references(&mut self, folders: Vec<String>) -> Task<Msg> {
+        if self.source != DataSource::Real {
+            self.messages
+                .push("Find references: nothing is read in the mock".to_owned());
+            return Task::none();
+        }
+        let max_profiles = self
+            .settings
+            .number(crate::options::TextField::ReferenceProfilesLimit)
+            .unwrap_or(czkawka_core::file_fixer::formats::mp4_profile_store::DEFAULT_MAX_PROFILES);
+        log::info!(
+            "Find references: started for {} folders, at most {max_profiles} profiles (0 means no limit)",
+            folders.len()
+        );
+        self.reference_note.clear();
+        self.popup = Some(Popup::References);
+        self.run_action(ToolStage::ListingVideoReferences, folders.len(), move |run| {
+            let folders: Vec<std::path::PathBuf> = folders.into_iter().map(Into::into).collect();
+            Msg::ReferencesCollected(backend::files::collect_references(&folders, max_profiles, &run))
+        })
+    }
+
+    pub(crate) fn finish_references(&mut self, result: Result<Option<CollectedReferences>, String>) {
+        self.action = None;
+        if let Ok(Some(collected)) = &result {
+            self.reference_profiles = collected.stored;
+        }
+        self.reference_note = match result {
+            Ok(Some(collected)) => {
+                log::info!(
+                    "Find references: finished, {} camera profiles remembered, {} dropped over the limit",
+                    collected.stored,
+                    collected.dropped
+                );
+                let done = crate::widgets::i18n::fl(
+                    "rust_references_result",
+                    &[("profiles", collected.stored.to_string())],
+                    format!("Done, remembered camera profiles: {}", collected.stored),
+                );
+                if collected.dropped == 0 {
+                    done
+                } else {
+                    format!(
+                        "{done}\n{}",
+                        crate::widgets::i18n::fl(
+                            "rust_references_dropped",
+                            &[("dropped", collected.dropped.to_string())],
+                            format!(
+                                "{} profiles did not fit in the limit and were not kept, raise the limit and search again",
+                                collected.dropped
+                            ),
+                        )
+                    )
+                }
+            }
+            Ok(None) => {
+                log::info!("Find references: stopped by the user");
+                crate::widgets::i18n::fl("rust_references_stopped", &[], "Stopped, nothing was saved".to_owned())
+            }
+            Err(reason) => {
+                log::error!("Find references: failed: {reason}");
+                self.messages.push(format!("Find references failed: {reason}"));
+                crate::widgets::i18n::fl(
+                    "rust_references_failed",
+                    &[("reason", reason.clone())],
+                    format!("Failed: {reason}"),
+                )
+            }
+        };
+    }
+
+    pub(crate) fn clear_references(&mut self) {
+        match ProfileStore::clear() {
+            Ok(()) => {
+                log::info!("Find references: the remembered profiles were cleared");
+                self.reference_profiles = 0;
+                self.reference_note = crate::widgets::i18n::fl(
+                    "rust_references_profiles_none",
+                    &[],
+                    "No camera profiles remembered yet".to_owned(),
+                );
+            }
+            Err(error) => self.messages.push(error),
+        }
     }
 }

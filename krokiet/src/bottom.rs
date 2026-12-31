@@ -121,7 +121,7 @@ impl Krokiet {
     pub(crate) fn add_path(&mut self, included: bool, source: PathSource) -> Task<Msg> {
         if self.source == crate::DataSource::Real {
             return match source {
-                PathSource::Folder | PathSource::File => Task::run(move || {
+                PathSource::Folder | PathSource::File => self.choose_task(move || {
                     let title = if source == PathSource::Folder {
                         "Choose folders"
                     } else {
@@ -188,9 +188,11 @@ const SUMMARY_HEIGHT: f32 = 36.0;
 
 /// The summary line: read-only, as Krokiet's `LineEdit`, so its text can be selected and copied.
 pub fn summary(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
+    use zelazo::widgets::ElementExt;
     let field = zelazo::widgets::text_input(cx, "summary", "Summary", app.summary.clone())
         .read_only(true)
         .build()
+        .on_input(|_| Msg::Idle)
         .layout(LayoutStyle {
             grow: 1.0,
             align_items: Align::Center,
@@ -510,17 +512,11 @@ fn scope_column(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
     );
     let line = Element::container("paths-divider")
         .layout(LayoutStyle {
-            position: zelazo::ir::Position::Absolute,
-            inset: Edges {
-                top: Some(0.0),
-                bottom: Some(0.0),
-                left: Some((SCOPE_COLUMN - SCOPE_LINE) / 2.0),
-                right: None,
-            },
             size: Size {
                 width: Dimension::Px(SCOPE_LINE),
                 height: Dimension::Auto,
             },
+            grow: 1.0,
             ..LayoutStyle::default()
         })
         .style(style(Some(tokens::DIVIDER), None, None));
@@ -546,7 +542,6 @@ fn scope_column(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
             shrink: 0.0,
             ..LayoutStyle::default()
         })
-        .child(line)
         .child(scope);
     if differs {
         column = column.child(hinted(
@@ -556,7 +551,7 @@ fn scope_column(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
             &fl("scope_reset_all", &[], "Reset to the defaults of the tool".to_owned()),
         ));
     }
-    column
+    column.child(line)
 }
 
 pub fn view(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {

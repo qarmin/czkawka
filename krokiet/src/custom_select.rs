@@ -303,7 +303,6 @@ fn option(key: &str, label: &str, on: bool, msg: Msg) -> Element<Msg> {
         .layout(LayoutStyle {
             gap: 10.0,
             align_items: Align::Center,
-            shrink: 0.0,
             ..LayoutStyle::default()
         })
         .child(checkbox(&format!("{key}-box"), label, on, msg))
@@ -470,6 +469,10 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
             padding: Edges::symmetric(0.0, 10.0),
             size: Size {
                 width: Dimension::Auto,
+                height: Dimension::Auto,
+            },
+            min_size: Size {
+                width: Dimension::Auto,
                 height: Dimension::Px(36.0),
             },
             shrink: 0.0,
@@ -494,6 +497,10 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
             align_items: Align::Center,
             padding: Edges::symmetric(0.0, 10.0),
             size: Size {
+                width: Dimension::Auto,
+                height: Dimension::Auto,
+            },
+            min_size: Size {
                 width: Dimension::Auto,
                 height: Dimension::Px(36.0),
             },
@@ -582,6 +589,10 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
                 width: Dimension::Px(WIDTH),
                 height: Dimension::Px(HEIGHT),
             },
+            max_size: Size {
+                width: Dimension::Percent(100.0),
+                height: Dimension::Percent(100.0),
+            },
             ..LayoutStyle::default()
         })
         .style(
@@ -607,6 +618,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
                     gap: 2.0,
                     padding: Edges::symmetric(4.0, 10.0),
                     grow: 1.0,
+                    overflow_y: Overflow::Scroll,
                     ..LayoutStyle::default()
                 })
                 .with_children(rows),
@@ -626,6 +638,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
                 bottom: Some(0.0),
                 left: Some(0.0),
             },
+            padding: Edges::all(crate::confirm::SCRIM_MARGIN),
             align_items: Align::Center,
             justify: Justify::Center,
             ..LayoutStyle::default()

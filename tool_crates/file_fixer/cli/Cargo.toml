@@ -1,0 +1,31 @@
+[package]
+name = "file_fixer-cli"
+description = "Command line front end of file_fixer: repair damaged media files, find broken ones, damage files for testing"
+readme = "README.md"
+keywords = ["repair", "recovery", "corrupt", "media", "cli"]
+categories = ["multimedia", "command-line-utilities"]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+license = "MIT OR Apache-2.0"
+authors = ["Rafał Mikrut <mikrutrafal@protonmail.com>"]
+repository = "https://github.com/qarmin/czkawka"
+homepage = "https://github.com/qarmin/czkawka/tree/master/tool_crates/file_fixer"
+
+[[bin]]
+name = "file_fixer"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+file_fixer = { path = "..", version = "0.1.0" }
+handsome_logger = "0.10.0"
+jwalk = "0.9.0"
+rayon = "1.12.0"
+serde_json = "1.0.157"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile = "3.27.0"

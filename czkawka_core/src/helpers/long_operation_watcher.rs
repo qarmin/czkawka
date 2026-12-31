@@ -1,8 +1,8 @@
 //! `LongOperationWatcher`: logs an escalating warning when a registered operation runs long.
 //!
 //! A single shared background thread (started lazily, once per process) polls a registry of
-//! in-flight operations and emits a warning when one crosses each threshold in
-//! `WARNING_STEPS_SECS`. This replaces a "one watchdog thread per operation" approach: callers
+//! in-flight operations and emits a warning when one crosses each multiple of
+//! `WARNING_INTERVAL_SECS`. This replaces a "one watchdog thread per operation" approach: callers
 //! register an operation with `start`/`watch`, and the lone thread - woken every 100 ms - scans
 //! the registry and emits warnings so a hang on a single file/command is visible in the logs
 //! instead of silently freezing the scan.
@@ -16,13 +16,13 @@ use std::{
 
 use log::{error, warn};
 
-/// Seconds after which a still-running operation logs a warning.
-pub const WARNING_STEPS_SECS: [u64; 4] = [50, 250, 1250, 6000];
+/// A still-running operation logs a warning every this many seconds.
+pub const WARNING_INTERVAL_SECS: u64 = 50;
 
 struct OperationRecord {
     operation: String,
     start: Instant,
-    next_warning_idx: usize,
+    next_warning_secs: u64,
 }
 
 static WATCHER_OPERATIONS: OnceLock<Mutex<HashMap<String, OperationRecord>>> = OnceLock::new();
@@ -44,15 +44,12 @@ fn ensure_watcher_thread() {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             for (key, record) in guard.iter_mut() {
                 let elapsed_secs = record.start.elapsed().as_secs();
-                while let Some(warning_time) = WARNING_STEPS_SECS.get(record.next_warning_idx).copied() {
-                    if elapsed_secs < warning_time {
-                        break;
-                    }
+                while elapsed_secs >= record.next_warning_secs {
                     warn!(
-                        "Operation \"{}\" is still running after {warning_time} seconds, for: {key}",
-                        record.operation
+                        "Operation \"{}\" is still running after {} seconds, for: {key}",
+                        record.operation, record.next_warning_secs
                     );
-                    record.next_warning_idx += 1;
+                    record.next_warning_secs += WARNING_INTERVAL_SECS;
                 }
             }
         }
@@ -78,7 +75,7 @@ impl LongOperationWatcher {
                 OperationRecord {
                     operation: operation.to_string(),
                     start: Instant::now(),
-                    next_warning_idx: 0,
+                    next_warning_secs: WARNING_INTERVAL_SECS,
                 },
             );
     }

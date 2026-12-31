@@ -16,7 +16,7 @@ use crate::{
     Msg,
     options::{Combo, Switch, TextField},
     preset_list::PresetListMsg,
-    settings::{ITEM, LABEL_WIDTH, SettingsState, dotted, label_cell, row},
+    settings::{ITEM, LABEL_WIDTH, SettingsState, dotted, label_cell, row, wrapping_row},
     widgets::{
         controls::{dialog_button, field_look, focus_line, style, text, with_clear_button},
         i18n::fl,
@@ -325,7 +325,7 @@ fn name_row(state: &SettingsState, cx: &ViewCx, dirty: bool) -> Element<Msg> {
         let button = |key: &str, english: &str, ftl: &str, enabled: bool, msg: Msg| {
             dialog_button(key, None, &fl(ftl, &[], english.to_owned()), enabled, msg)
         };
-        return row(
+        return wrapping_row(
             "preset-row",
             vec![
                 label_cell(

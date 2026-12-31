@@ -2,7 +2,7 @@ format = 1
 name = "cedinia"
 text_coverage = "linear"
 focus_ring_width = 0.0
-shades = ["accent", "danger", "border", "surface", "surface_variant", "surface-selected"]
+shades = ["accent", "danger", "border", "surface", "surface_variant", "surface-selected", "on_surface_muted", "success", "warning"]
 # The look of Cedinia: gold on near black, or on warm paper.
 
 # The durations of the animations; a style names one with `motion` and its colours change smoothly.

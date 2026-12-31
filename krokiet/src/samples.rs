@@ -158,6 +158,7 @@ pub fn results(tool: Tool) -> Vec<Row> {
             "damaged.zip",
             &path("Downloads"),
             "Archive is corrupted: invalid central directory",
+            "Balanced",
             "12.04 KiB",
             DATE,
         ])],

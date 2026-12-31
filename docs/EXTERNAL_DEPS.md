@@ -26,6 +26,14 @@ Report at: https://github.com/qarmin/rust-multimedia/issues
 | Encoders are 1.1 to 3 times slower than ffmpeg on one core (AV1 slowest) and `Speed` is not exposed by the optimizer, so the default speed is used | `video_transcoder.rs` (`TranscodeOptions::speed`) | czkawka side: add a setting, vidia: speed |
 | `verify` (decode the new file before replacing the old one) is switched on only together with overwriting the original | `video_transcoder.rs` | czkawka side, to decide |
 
+### sctk-adwaita 0.10.1 (winit 0.30.13, the Wayland title bar of zelazo's `wayland-csd`)
+
+Report at: https://github.com/PolyMeilex/sctk-adwaita/issues
+
+| What | Where in czkawka (workaround) | Status |
+|---|---|---|
+| The window buttons act on the release alone: `Pointer::click` in `pointer.rs` closes on `Location::Button(Close) if !pressed` without remembering where the press was, so pressing anywhere in the window, dragging over X and letting go closes the application (same code in 0.12.0). Wayland without server-side decorations only (GNOME); X11 and KDE draw their own bar | none yet, has to be dealt with (seen on Wayland): zelazo draws its own title bar (`WindowOptions::own_decorations`), a `[patch.crates-io]` of sctk-adwaita that remembers the pressed button, or the upstream fix | to decide |
+
 ## Pitfalls (not bugs)
 
 ### rust-multimedia (audia, vidia, imagia)

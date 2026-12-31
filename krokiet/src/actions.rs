@@ -36,6 +36,8 @@ zelazo::ir::named_enum! {
         Rename => "Rename",
         Optimize => "Optimize",
         Clean => "Clean",
+        Repair => "Repair",
+        FindReferences => "Find references",
         Compare => "Compare",
         Hardlink => "Hardlink",
         Softlink => "Softlink",
@@ -60,6 +62,7 @@ impl Action {
             Tool::BadExtensions | Tool::BadNames => actions.push(Self::Rename),
             Tool::VideoOptimizer => actions.push(Self::Optimize),
             Tool::ExifRemover => actions.push(Self::Clean),
+            Tool::BrokenFiles => actions.extend([Self::Repair, Self::FindReferences]),
             Tool::SimilarImages if results => actions.push(Self::Compare),
             _ => {}
         }
@@ -80,6 +83,8 @@ impl Action {
             Self::Rename => "rename",
             Self::Optimize => "optimize",
             Self::Clean => "clean",
+            Self::Repair => "repair",
+            Self::FindReferences => "find-references",
             Self::Compare => "compare",
             Self::Hardlink => "hardlink",
             Self::Softlink => "softlink",
@@ -97,6 +102,8 @@ impl Action {
             Self::Rename => Icon::Rename,
             Self::Optimize => Icon::Optimize,
             Self::Clean => Icon::Clean,
+            Self::Repair => Icon::Repair,
+            Self::FindReferences => Icon::VideoSearch,
             Self::Compare => Icon::Compare,
             Self::Hardlink => Icon::Hardlink,
             Self::Softlink => Icon::Symlink,
@@ -104,6 +111,11 @@ impl Action {
     }
 
     /// Whether the button waits for a checked result, as the ones that change files do.
+    /// Whether the button works without results: it only reads folders of its own.
+    const fn is_standalone(self) -> bool {
+        matches!(self, Self::FindReferences)
+    }
+
     fn needs_checked(self) -> bool {
         !matches!(self, Self::Select | Self::Save | Self::Sort | Self::Compare)
     }
@@ -120,6 +132,8 @@ impl Action {
             Self::Softlink => Msg::Open(Popup::Softlink),
             Self::Rename => Msg::Open(Popup::Rename),
             Self::Clean => Msg::Open(Popup::Clean),
+            Self::Repair => Msg::Open(Popup::Repair),
+            Self::FindReferences => Msg::Open(Popup::References),
             Self::Optimize => Msg::Open(Popup::Optimize),
             Self::Compare => Msg::Compare(crate::compare::CompareMsg::Open),
         }
@@ -219,7 +233,8 @@ pub fn view(app: &Krokiet, cx: &ViewCx) -> Element<Msg> {
             ..LayoutStyle::default()
         }));
         for action in Action::offered(app.tool, results) {
-            let enabled = results && (!action.needs_checked() || checked);
+            let enabled =
+                action.is_standalone() && app.action.is_none() || results && (!action.needs_checked() || checked);
             let mut element = button(
                 action.key(),
                 Some(action.icon()),

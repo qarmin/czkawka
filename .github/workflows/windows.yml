@@ -85,8 +85,11 @@ jobs:
         run: |
           rustup default 1.99.0
 
+      - uses: taiki-e/install-action@nextest
+
       # Additional features are non-testable due really complicated setup of environment on Windows
       - name: Test
         run: |
-          cargo test -p czkawka_core -p krokiet
+          cargo nextest run -p czkawka_core -p krokiet --no-fail-fast
+          cargo test --doc -p czkawka_core -p krokiet
 

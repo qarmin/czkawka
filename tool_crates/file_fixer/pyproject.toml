@@ -1,0 +1,65 @@
+[project]
+name = "file-fixer-tools"
+version = "0.0.0"
+description = "Python helper scripts of file_fixer"
+requires-python = ">=3.13"
+dependencies = []
+
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["vendor", "references", "targets", "tmp", "target", ".venv"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",       # docstrings: only where the project wants them
+    "COM812",  # conflicts with the formatter
+    "ISC001",  # conflicts with the formatter
+    "T201",    # print is fine in scripts; use logging in libraries
+    "ANN001",  # 105 sites at adoption, fix gradually (unannotated-parameter)
+    "ANN201",  # 54 sites at adoption, fix gradually (missing-return-annotation-for-public-function)
+    "PTH118",  # 13 sites at adoption, fix gradually (os-path-join)
+    "RUF005",  # 11 sites at adoption, fix gradually (collection-literal-concatenation)
+    "S603",  # 11 sites at adoption, fix gradually (subprocess-without-shell-equals-true)
+    "PLR2004",  # 10 sites at adoption, fix gradually (magic-value-comparison)
+    "PLW1510",  # 9 sites at adoption, fix gradually (subprocess-run-without-check)
+    "PTH123",  # 8 sites at adoption, fix gradually (builtin-open)
+    "PTH119",  # 8 sites at adoption, fix gradually (os-path-basename)
+    "PTH122",  # 8 sites at adoption, fix gradually (os-path-splitext)
+    "S607",  # 8 sites at adoption, fix gradually (start-process-with-partial-path)
+    "PTH103",  # 7 sites at adoption, fix gradually (os-makedirs)
+    "CPY001",  # 5 sites at adoption, fix gradually (missing-copyright-notice)
+    "EXE001",  # 4 sites at adoption, fix gradually (non-executable-file-with-shebang)
+    "PTH113",  # 3 sites at adoption, fix gradually (os-path-isfile)
+    "ANN204",  # 2 sites at adoption, fix gradually (missing-return-annotation-for-special-method)
+    "ANN205",  # 2 sites at adoption, fix gradually (missing-return-annotation-for-static-method)
+    "PTH208",  # 2 sites at adoption, fix gradually (os-listdir)
+    "PTH110",  # 2 sites at adoption, fix gradually (os-path-exists)
+    "PTH112",  # 2 sites at adoption, fix gradually (os-path-isdir)
+    "B905",  # 2 sites at adoption, fix gradually (zip-without-explicit-strict)
+    "C901",  # 1 sites at adoption, fix gradually (complex-structure)
+    "ISC004",  # 1 sites at adoption, fix gradually (implicit-string-concatenation-in-collection-literal)
+    "PLC0415",  # 1 sites at adoption, fix gradually (import-outside-top-level)
+    "E501",  # 1 sites at adoption, fix gradually (line-too-long)
+    "SIM115",  # 1 sites at adoption, fix gradually (open-file-without-context-manager)
+    "PTH120",  # 1 sites at adoption, fix gradually (os-path-dirname)
+    "PTH202",  # 1 sites at adoption, fix gradually (os-path-getsize)
+    "PLW2901",  # 1 sites at adoption, fix gradually (redefined-for-or-with-target)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]
+
+[tool.pyrefly]
+python-version = "3.13"
+project-includes = ["."]
+project-excludes = ["**/.venv", "**/target", "**/tmp", "**/vendor", "**/references", "**/targets"]
+replace-imports-with-any = ["*"]
+
+[dependency-groups]
+dev = [
+    "pyrefly>=1.5.3",
+    "ruff>=0.17.7",
+]

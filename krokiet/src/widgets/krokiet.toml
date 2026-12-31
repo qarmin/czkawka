@@ -1,7 +1,6 @@
 format = 1
 name = "krokiet"
 text_coverage = "linear"
-focus_ring_width = 0.0
 # The fluent look as Krokiet shows it: the shape both looks share, then the colors of each.
 
 [radius]

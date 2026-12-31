@@ -40,9 +40,31 @@ pub fn set_number_of_threads(thread_number: usize) {
     };
     debug!("Number of threads set to {thread_number}{additional_message}");
 
-    rayon::ThreadPoolBuilder::new()
+    // The global pool can be built once; one that was already used (lazily created by any rayon call) keeps its size.
+    if let Err(error) = rayon::ThreadPoolBuilder::new()
         .num_threads(get_number_of_threads())
         .stack_size(DEFAULT_WORKER_THREAD_SIZE)
         .build_global()
-        .expect("Cannot set number of threads");
+    {
+        log::warn!("Cannot set number of threads, the thread pool already exists: {error}");
+    }
+}
+
+/// Walking the disk waits for the disk, so it has a pool of its own: hashing or decoding in the global pool cannot hold
+/// it back, and it does not hold them back.
+static TRAVERSAL_POOL: std::sync::LazyLock<rayon::ThreadPool> = std::sync::LazyLock::new(|| {
+    let configured = *NUMBER_OF_THREADS.lock().expect("Cannot fail");
+    let threads = configured
+        .filter(|number| *number >= 1)
+        .unwrap_or_else(get_all_available_threads);
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .stack_size(DEFAULT_WORKER_THREAD_SIZE)
+        .thread_name(|index| format!("czkawka-traversal-{index}"))
+        .build()
+        .expect("Cannot start the threads that walk the disk")
+});
+
+pub fn traversal_pool() -> &'static rayon::ThreadPool {
+    &TRAVERSAL_POOL
 }

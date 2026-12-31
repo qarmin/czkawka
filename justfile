@@ -655,3 +655,8 @@ publish:
         exit 1
     fi
     for crate in "${pending[@]}"; do cargo publish -p "$crate"; done
+
+# recipes of tool_crates/file_fixer, e.g. `just file_fixer test` or `just file_fixer publish`
+[group('release')]
+file_fixer *args:
+    cd tool_crates/file_fixer && just {{args}}
