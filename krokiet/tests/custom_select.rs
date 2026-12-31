@@ -399,7 +399,7 @@ fn the_filter_scroll_bar_reaches_both_ends_in_a_short_window() {
         h.advance(50);
         let offset = h.layout().unwrap().get(&body).unwrap().scroll.height;
         assert!(
-            (offset - f64::from(bar.max * fraction)).abs() < 1.0,
+            (offset - bar.max * f64::from(fraction)).abs() < 1.0,
             "{fraction}: {offset} of {}",
             bar.max
         );
@@ -616,8 +616,8 @@ fn resize_at_scroll(h: &mut Harness<Krokiet>, width: u32, height: u32, before: (
         .expect("scrolling body");
     let range = body.scroll_range();
     assert!(
-        (body.scroll.width - before.0.min(f64::from(range.width))).abs() < 1.0
-            && (body.scroll.height - before.1.min(f64::from(range.height))).abs() < 1.0,
+        (body.scroll.width - before.0.min(range.width)).abs() < 1.0
+            && (body.scroll.height - before.1.min(range.height)).abs() < 1.0,
         "{focused} at {width}x{height}: {before:?} to {:?}, range {range:?}",
         body.scroll
     );

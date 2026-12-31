@@ -81,14 +81,18 @@ fn list_item<Msg: Clone + 'static>(key: &str, label: &str, selected: bool, inden
         .layout(LayoutStyle {
             size: Size {
                 width: Dimension::Auto,
+                height: Dimension::Auto,
+            },
+            min_size: Size {
+                width: Dimension::Auto,
                 height: Dimension::Px(30.0),
             },
             align_items: Align::Center,
             padding: Edges {
                 left: 8.0 + indent,
                 right: 8.0,
-                top: 0.0,
-                bottom: 0.0,
+                top: 4.0,
+                bottom: 4.0,
             },
             overflow_x: Overflow::Clip,
             shrink: 0.0,

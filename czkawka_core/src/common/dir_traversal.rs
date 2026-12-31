@@ -22,6 +22,7 @@ use crate::{
         progress_data::{ProgressData, ToolStage},
         progress_stop_handler::{check_if_stop_received, prepare_thread_handler_common},
         scope_timer::ScopeTimer,
+        threads::traversal_pool,
         tool_data::CommonToolData,
     },
     flc,
@@ -316,83 +317,85 @@ where
                 return DirTraversalResult::Stopped;
             }
 
-            let segments: Vec<_> = folders_to_check
-                .into_par_iter()
-                .with_max_len(2) // Avoiding checking too many folders in batch
-                .map(|current_folder| {
-                    let mut dir_result = Vec::new();
-                    let mut warnings = Vec::new();
-                    let mut fe_result = Vec::new();
+            let segments: Vec<_> = traversal_pool().install(|| {
+                folders_to_check
+                    .into_par_iter()
+                    .with_max_len(2) // Avoiding checking too many folders in batch
+                    .map(|current_folder| {
+                        let mut dir_result = Vec::new();
+                        let mut warnings = Vec::new();
+                        let mut fe_result = Vec::new();
 
-                    let Some(read_dir) = common_read_dir(&current_folder, &mut warnings) else {
-                        return Some((dir_result, warnings, fe_result));
-                    };
-
-                    let mut counter = 0;
-                    // Check every sub folder/file/link etc.
-                    for entry in read_dir {
-                        if check_if_stop_received(&stop_flag) {
-                            return None;
-                        }
-
-                        let Some(entry_data) = common_get_entry_data(&entry, &mut warnings, &current_folder) else {
-                            continue;
-                        };
-                        let Ok(file_type) = entry_data.file_type() else {
-                            continue;
+                        let Some(read_dir) = common_read_dir(&current_folder, &mut warnings) else {
+                            return Some((dir_result, warnings, fe_result));
                         };
 
-                        match (entry_type(file_type), collect) {
-                            (EntryType::Dir, Collect::Files | Collect::InvalidSymlinks) => {
-                                process_dir_in_file_symlink_mode(
-                                    recursive_search,
-                                    entry_data,
-                                    &directories,
-                                    &mut dir_result,
-                                    &mut warnings,
-                                    &excluded_items,
-                                );
+                        let mut counter = 0;
+                        // Check every sub folder/file/link etc.
+                        for entry in read_dir {
+                            if check_if_stop_received(&stop_flag) {
+                                return None;
                             }
-                            (EntryType::File, Collect::Files) => {
-                                counter += 1;
-                                process_file_in_file_mode(
-                                    entry_data,
-                                    &mut warnings,
-                                    &mut fe_result,
-                                    &extensions,
-                                    &directories,
-                                    &excluded_items,
-                                    minimal_file_size,
-                                    maximal_file_size,
-                                );
-                            }
-                            (EntryType::File, Collect::InvalidSymlinks) => {
-                                counter += 1;
-                            }
-                            (EntryType::Symlink, Collect::InvalidSymlinks) => {
-                                counter += 1;
-                                process_symlink_in_symlink_mode(
-                                    entry_data,
-                                    &mut warnings,
-                                    &mut fe_result,
-                                    &extensions,
-                                    &directories,
-                                    &excluded_items,
-                                );
-                            }
-                            (EntryType::Symlink, Collect::Files) | (EntryType::Other, _) => {
-                                // nothing to do
+
+                            let Some(entry_data) = common_get_entry_data(&entry, &mut warnings, &current_folder) else {
+                                continue;
+                            };
+                            let Ok(file_type) = entry_data.file_type() else {
+                                continue;
+                            };
+
+                            match (entry_type(file_type), collect) {
+                                (EntryType::Dir, Collect::Files | Collect::InvalidSymlinks) => {
+                                    process_dir_in_file_symlink_mode(
+                                        recursive_search,
+                                        entry_data,
+                                        &directories,
+                                        &mut dir_result,
+                                        &mut warnings,
+                                        &excluded_items,
+                                    );
+                                }
+                                (EntryType::File, Collect::Files) => {
+                                    counter += 1;
+                                    process_file_in_file_mode(
+                                        entry_data,
+                                        &mut warnings,
+                                        &mut fe_result,
+                                        &extensions,
+                                        &directories,
+                                        &excluded_items,
+                                        minimal_file_size,
+                                        maximal_file_size,
+                                    );
+                                }
+                                (EntryType::File, Collect::InvalidSymlinks) => {
+                                    counter += 1;
+                                }
+                                (EntryType::Symlink, Collect::InvalidSymlinks) => {
+                                    counter += 1;
+                                    process_symlink_in_symlink_mode(
+                                        entry_data,
+                                        &mut warnings,
+                                        &mut fe_result,
+                                        &extensions,
+                                        &directories,
+                                        &excluded_items,
+                                    );
+                                }
+                                (EntryType::Symlink, Collect::Files) | (EntryType::Other, _) => {
+                                    // nothing to do
+                                }
                             }
                         }
-                    }
-                    if counter > 0 {
-                        // Increase counter in batch, because usually it may be slow to add multiple times atomic value
-                        progress_handler.increase_items(counter);
-                    }
-                    Some((dir_result, warnings, fe_result))
-                })
-                .while_some()
-                .collect();
+                        if counter > 0 {
+                            // Increase counter in batch, because usually it may be slow to add multiple times atomic value
+                            progress_handler.increase_items(counter);
+                        }
+                        Some((dir_result, warnings, fe_result))
+                    })
+                    .while_some()
+                    .collect()
+            });
 
             let required_size = segments.iter().map(|(segment, _, _)| segment.len()).sum::<usize>();
             folders_to_check = Vec::with_capacity(required_size);

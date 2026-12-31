@@ -293,6 +293,23 @@ pub fn row(key: &str, children: Vec<Element<Msg>>) -> Element<Msg> {
         .with_children(children)
 }
 
+/// A row that moves its last cells to a new line when the window is too narrow, instead of cutting them off.
+pub fn wrapping_row(key: &str, children: Vec<Element<Msg>>) -> Element<Msg> {
+    Element::container(key.to_owned())
+        .layout(LayoutStyle {
+            gap: 5.0,
+            wrap: true,
+            align_items: Align::Center,
+            min_size: Size {
+                width: Dimension::Auto,
+                height: Dimension::Px(ITEM),
+            },
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .with_children(children)
+}
+
 const DOT_CELL: f32 = 10.0;
 const DOT_SIZE: f32 = 8.0;
 const DOT_X: f32 = 1.0;

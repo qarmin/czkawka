@@ -25,7 +25,8 @@ use crate::{
 
 const ITEM: f32 = 30.0;
 const LABEL_COLUMN: f32 = 144.0;
-const VISIBLE_COLUMNS: usize = 3;
+/// A cell of the visible tools: as many fit a row as the window has room for.
+const VISIBLE_CELL_WIDTH: f32 = 190.0;
 /// The columns of the Select Popup options, as wide as in Krokiet so the checkboxes line up.
 const PICK_COLUMNS: [f32; 4] = [126.0, 126.0, 142.0, 142.0];
 
@@ -202,10 +203,12 @@ pub fn selection(state: &SettingsState) -> Vec<Element<Msg>> {
             gap: 0.0,
             size: Size {
                 width: Dimension::Auto,
-                height: Dimension::Px(ITEM),
+                height: Dimension::Auto,
             },
             align_items: Align::Center,
             shrink: 0.0,
+            // The four choices are wider than a small window leaves, so the last ones move to a second line.
+            wrap: true,
             ..LayoutStyle::default()
         }));
     }
@@ -253,35 +256,30 @@ pub fn thumbnails(cx: &ViewCx, state: &SettingsState) -> Vec<Element<Msg>> {
 
 pub fn tools(cx: &ViewCx, state: &SettingsState) -> Vec<Element<Msg>> {
     let mut rows = vec![header("visible-tools-header", "Visible tools")];
-    for (index, line) in Tool::ALL.chunks(VISIBLE_COLUMNS).enumerate() {
-        let cells = line
-            .iter()
-            .map(|tool| {
-                Element::container(format!("visible-cell-{}", tool.key()))
-                    .layout(LayoutStyle {
-                        grow: 1.0,
-                        basis: Dimension::Px(0.0),
-                        ..LayoutStyle::default()
-                    })
-                    .child(choice(state, Switch::Visible(*tool), Some(190.0)))
-            })
-            .chain((line.len()..VISIBLE_COLUMNS).map(|filler| {
-                Element::container(format!("visible-filler-{index}-{filler}")).layout(LayoutStyle {
-                    grow: 1.0,
-                    basis: Dimension::Px(0.0),
+    let cells = Tool::ALL
+        .iter()
+        .map(|tool| {
+            Element::container(format!("visible-cell-{}", tool.key()))
+                .layout(LayoutStyle {
+                    size: Size {
+                        width: Dimension::Px(VISIBLE_CELL_WIDTH),
+                        height: Dimension::Px(ITEM + 2.0),
+                    },
+                    shrink: 0.0,
                     ..LayoutStyle::default()
                 })
-            }))
-            .collect();
-        rows.push(row(&format!("visible-tools-{index}"), cells).layout(LayoutStyle {
-            size: Size {
-                width: Dimension::Auto,
-                height: Dimension::Px(ITEM + 2.0),
-            },
-            shrink: 0.0,
-            ..LayoutStyle::default()
-        }));
-    }
+                .child(choice(state, Switch::Visible(*tool), Some(VISIBLE_CELL_WIDTH)))
+        })
+        .collect();
+    rows.push(row("visible-tools", cells).layout(LayoutStyle {
+        wrap: true,
+        size: Size {
+            width: Dimension::Auto,
+            height: Dimension::Auto,
+        },
+        shrink: 0.0,
+        ..LayoutStyle::default()
+    }));
     rows.push(header("duplicates-header", "Duplicate Files"));
     rows.push(toggle_row(state, Switch::Tools(ToolOption::DuplicatePreview), true));
     rows.push(labelled_field(

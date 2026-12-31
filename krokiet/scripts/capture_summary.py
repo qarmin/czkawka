@@ -28,10 +28,11 @@ def frames(directory: Path) -> None:
     print("  slowest frames (stages in us):")
     for row in sorted(rows, key=lambda row: -row["total_us"])[:TOP]:
         frame = row["frame"]
+        painted = frame.get("painted") or {}
         stages = " ".join(f"{name}={value}" for name, value in frame["stages"].items())
         print(
             f"  {row['total_us'] / 1000:9.2f} ms at {row['wall_ms'] / 1000:8.2f} s  {stages} "
-            f"paint={frame['paint_us']} present={frame['present_us']}"
+            f"paint={painted.get('paint_us', 0)} present={painted.get('present_us', 0)}"
         )
 
 

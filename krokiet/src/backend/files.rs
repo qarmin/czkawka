@@ -1,10 +1,16 @@
 //! Actions on the files of the results, done by the real source.
 
-use std::path::Path;
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
-use czkawka_core::common::fs_ops::{
-    make_file_symlink, make_hard_link, remove_folder_if_contains_only_empty_folders, remove_single_file,
-    remove_single_folder,
+use czkawka_core::{
+    common::fs_ops::{
+        make_file_symlink, make_hard_link, remove_folder_if_contains_only_empty_folders, remove_single_file,
+        remove_single_folder,
+    },
+    tools::file_repair::RepairPreset,
 };
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
@@ -137,6 +143,40 @@ pub enum Rework {
         overwrite: bool,
         reencode: Option<(czkawka_core::tools::video_optimizer::VideoCodec, u32)>,
     },
+    Repair(RepairPlan),
+}
+
+/// What the Repair confirmation chose.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RepairPlan {
+    /// A healthy file from the same source, for files that lost the description of their video.
+    pub reference: Option<String>,
+    /// `None` puts the repaired copy next to the original.
+    pub output_dir: Option<String>,
+    pub replace_original: bool,
+}
+
+/// The longest one file may take to repair.
+const FIX_TIME_BUDGET: Duration = Duration::from_secs(120);
+
+/// Repairs each file by the plan; the repaired copy is a new file, so no row leaves the list.
+pub fn repair(files: Vec<String>, plan: &RepairPlan, run: &ActionRun) -> Outcome {
+    use czkawka_core::tools::file_repair::{FixOutcome, FixParameters, cancel_scope, fix_file};
+    let params = FixParameters {
+        preset: RepairPreset::Aggressive,
+        references: plan.reference.iter().map(PathBuf::from).collect(),
+        output_dir: plan.output_dir.as_ref().map(PathBuf::from),
+        replace_original: plan.replace_original,
+        time_budget: FIX_TIME_BUDGET,
+    };
+    let _cancel = cancel_scope(run.stop_flag());
+    in_parallel(files, run, |path| {
+        match fix_file(Path::new(&path), &params, run.stop_flag()) {
+            FixOutcome::Fixed { .. } => Ok(path),
+            FixOutcome::Failed(reason) => Err(format!("Failed to repair {path}, reason: {reason}")),
+            FixOutcome::Cancelled => Err(format!("Repair of {path} was cancelled")),
+        }
+    })
 }
 
 /// Runs `work` on every item in parallel on a pool of its own (see [`remove`]), keeping the order of the items in the
@@ -195,7 +235,8 @@ pub fn link(pairs: Vec<(String, String)>, rework: &Rework, run: &ActionRun) -> O
             | Rework::Copy
             | Rework::CleanExif { .. }
             | Rework::Optimize(_)
-            | Rework::Crop { .. } => Ok(()),
+            | Rework::Crop { .. }
+            | Rework::Repair(_) => Ok(()),
         };
         match result {
             Ok(()) => Ok(derived),
@@ -536,5 +577,25 @@ pub fn crop(
             },
         };
         fix_video_crop(std::path::Path::new(&path), &params, run.stop_flag()).map(|()| path)
+    })
+}
+
+/// Remembers how the healthy videos under `folders` were recorded; `Ok(None)` when Stop ended it before anything was saved.
+pub fn collect_references(
+    folders: &[PathBuf],
+    max_profiles: usize,
+    run: &ActionRun,
+) -> Result<Option<czkawka_core::tools::file_repair::CollectedReferences>, String> {
+    let (sender, receiver) = crossbeam_channel::unbounded();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            while let Ok(data) = receiver.recv() {
+                run.publish(data);
+            }
+        });
+        let result =
+            czkawka_core::tools::file_repair::collect_references(folders, max_profiles, run.stop_flag(), Some(&sender));
+        drop(sender);
+        result
     })
 }

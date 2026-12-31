@@ -252,7 +252,6 @@ fn header<Msg: Clone + 'static>(
             .unwrap_or(0.0);
         // As Krokiet's `TableHeaderLabel`: the title is clipped, the arrow and the lock go over free space at the right.
         let label_width = (width - LABEL_MARGIN).max(0.0);
-        let has_handle = index > 0 && (!fill || index + 1 < columns.len());
         let arrow = sorted
             .filter(|(at, _)| *at == index && index > 0)
             .map(|(_, descending)| descending);
@@ -339,9 +338,19 @@ fn header<Msg: Clone + 'static>(
                     })
                     .style(style(Some(tokens::TABLE_DIVIDER), None, None))
             }))
-            .with_children(has_handle.then(|| {
-                // Inside the column, ending at its separator: a grip reaching past it would leave the column.
-                Element::new(format!("{title_key}-grip"), Role::Slider)
+    });
+    let mut edge = 0.0;
+    let grips: Vec<Element<Msg>> = columns
+        .iter()
+        .copied()
+        .enumerate()
+        .filter_map(|(index, (title, width))| {
+            edge += width + GAP;
+            let has_handle = index > 0 && (!fill || index + 1 < columns.len());
+            has_handle.then(|| {
+                let title = crate::widgets::i18n::tr(title).into_owned();
+                // Centred on the separator so the cursor changes equally on both sides; the last one stays inside the header.
+                Element::new(format!("{key}-column-{index}-grip"), Role::Slider)
                     .named(format!("Width of {title}"))
                     .state(State {
                         value: Some(zelazo::ir::Value::Number(f64::from(width))),
@@ -351,11 +360,18 @@ fn header<Msg: Clone + 'static>(
                         position: Position::Absolute,
                         inset: Edges {
                             top: Some(0.0),
-                            left: Some((width - GRIP).max(0.0)),
+                            left: Some(
+                                (if index + 1 == columns.len() {
+                                    edge - GRIP
+                                } else {
+                                    edge - GRIP / 2.0
+                                })
+                                .max(0.0),
+                            ),
                             right: None,
                             bottom: None,
                         },
-                        size: fixed(GRIP.min(width), HEADER),
+                        size: fixed(GRIP, HEADER),
                         ..LayoutStyle::default()
                     })
                     .cursor(Cursor::ColResize)
@@ -381,8 +397,9 @@ fn header<Msg: Clone + 'static>(
                             ended: true,
                         })
                     })
-            }))
-    });
+            })
+        })
+        .collect();
     Element::new(format!("{key}-header"), Role::Row)
         .style(style(Some(tokens::TABLE_HEADER), None, None))
         .layout(LayoutStyle {
@@ -399,6 +416,7 @@ fn header<Msg: Clone + 'static>(
             ..LayoutStyle::default()
         })
         .with_children(titles)
+        .with_children(grips)
         .child(
             Element::container(format!("{key}-header-line"))
                 .layout(LayoutStyle {

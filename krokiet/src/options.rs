@@ -128,6 +128,8 @@ zelazo::ir::named_enum! {
         VideoDecode => "Video (full decode)",
         Font => "Font",
         Markup => "Markup (JSON/XML/TOML)",
+        Repairable => "Check beforehand whether a supported file is probably repairable",
+        OnlyRepairable => "Only include fixable files in results",
         UppercaseExtension => "Uppercase extension",
         Emoji => "Emoji in name",
         Spaces => "Leading/trailing spaces",
@@ -149,10 +151,11 @@ pub enum DialogOption {
     LimitSize,
     LimitFps,
     CropReencode,
+    RepairReplaceOriginal,
 }
 
 impl DialogOption {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Copy,
         Self::PreserveFolders,
         Self::RenameOnConflict,
@@ -162,9 +165,11 @@ impl DialogOption {
         Self::LimitSize,
         Self::LimitFps,
         Self::CropReencode,
+        Self::RepairReplaceOriginal,
     ];
     pub const MOVE: [Self; 3] = [Self::Copy, Self::PreserveFolders, Self::RenameOnConflict];
     pub const CLEAN: [Self; 1] = [Self::CleanOverwrite];
+    pub const REPAIR: [Self; 1] = [Self::RepairReplaceOriginal];
     pub const OPTIMIZE: [Self; 4] = [
         Self::FailIfBigger,
         Self::OptimizeOverwrite,
@@ -182,6 +187,7 @@ impl DialogOption {
             Self::LimitSize => "Limit video size",
             Self::LimitFps => "Limit video fps",
             Self::CropReencode => "Re-encode video",
+            Self::RepairReplaceOriginal => "Replace the original (it goes to the trash)",
         }
     }
 
@@ -197,6 +203,7 @@ impl DialogOption {
             Self::LimitSize => "limit-size",
             Self::LimitFps => "limit-fps",
             Self::CropReencode => "crop-reencode",
+            Self::RepairReplaceOriginal => "repair-replace-original",
         }
     }
 }
@@ -242,6 +249,11 @@ zelazo::ir::named_enum! {
         OptimizeMaxFps => "optimize-max-fps",
         NoiseStrength => "noise-strength",
         ExcludedCodecs => "excluded-codecs",
+        RepairMaxSize => "repair-max-size",
+        RepairTime => "repair-time",
+        RepairOutputDir => "repair-output-dir",
+        RepairReference => "repair-reference",
+        ReferenceProfilesLimit => "reference-profiles-limit",
     }
 }
 
@@ -251,7 +263,9 @@ impl TextField {
         match self {
             Self::ExcludedCodecs => "h265,hevc,av1,vp9".to_owned(),
             Self::ExcludedItems => czkawka_core::common::items::DEFAULT_EXCLUDED_ITEMS.to_owned(),
-            Self::AllowedExtensions | Self::ExcludedExtensions => String::new(),
+            Self::AllowedExtensions | Self::ExcludedExtensions | Self::RepairOutputDir | Self::RepairReference => {
+                String::new()
+            }
             Self::MinimumSize => "16".to_owned(),
             Self::MaximumSize => i64::MAX.to_string(),
             Self::HashMinimum | Self::PrehashMinimum => "256".to_owned(),
@@ -264,7 +278,9 @@ impl TextField {
             Self::MusicMaxDifference | Self::AudioMaxDifference => "3".to_owned(),
             Self::TemporaryExtensions => czkawka_core::tools::temporary::DEFAULT_TEMP_EXTENSIONS_STR.to_owned(),
             Self::BadNamesAllowed => "_- .".to_owned(),
-            Self::VideoDurationTolerance | Self::BlackThreshold | Self::MinCropSize => "20".to_owned(),
+            Self::VideoDurationTolerance | Self::BlackThreshold | Self::MinCropSize | Self::RepairTime => {
+                "20".to_owned()
+            }
             Self::BlackBarPercentage => "90".to_owned(),
             Self::MaxSamples | Self::OptimizeMaxFps => "60".to_owned(),
             Self::Threads => "0".to_owned(),
@@ -276,6 +292,10 @@ impl TextField {
             Self::AudioSimilarityPercent => "80".to_owned(),
             Self::AudioLengthRatio => "0.1".to_owned(),
             Self::OptimizeMaxWidth | Self::OptimizeMaxHeight => "1920".to_owned(),
+            Self::RepairMaxSize => "4096".to_owned(),
+            Self::ReferenceProfilesLimit => {
+                czkawka_core::file_fixer::formats::mp4_profile_store::DEFAULT_MAX_PROFILES.to_string()
+            }
         }
     }
 }

@@ -78,8 +78,11 @@ impl Krokiet {
                     self.diagnostic.test = Some((MOCK_TEST.to_owned(), true));
                     return Task::none();
                 }
+                if self.chooser_open {
+                    return Task::none();
+                }
                 self.diagnostic.testing = true;
-                return Task::run(|| {
+                return self.choose_task(|| {
                     let chosen = backend::files::choose("Test File", false, false)
                         .ok()
                         .and_then(|mut chosen| chosen.pop());

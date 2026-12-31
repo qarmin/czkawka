@@ -341,7 +341,7 @@ pub fn view(cx: &ViewCx, state: &SettingsState, (tool, source): (Tool, DataSourc
                             (spec.range.0 as f32, spec.range.1 as f32),
                             move |chosen| Msg::SettingText(spec.field, spec.stored(chosen)),
                         ),
-                        value_box(cx, &key, spec.shown(position), &spec.shown(spec.range.1)),
+                        value_box(cx, &key, spec.shown(position), &spec.widest()),
                     ],
                 )));
             }
@@ -384,6 +384,7 @@ pub fn view(cx: &ViewCx, state: &SettingsState, (tool, source): (Tool, DataSourc
                 bottom: BODY_BOTTOM,
                 left: 10.0,
             },
+            overflow_y: zelazo::ir::Overflow::Scroll,
             ..LayoutStyle::default()
         })
         .style(style(Some(tokens::DIALOG_BODY), None, None))
@@ -409,6 +410,10 @@ pub fn view(cx: &ViewCx, state: &SettingsState, (tool, source): (Tool, DataSourc
             size: Size {
                 width: Dimension::Px(WIDTH),
                 height: Dimension::Auto,
+            },
+            max_size: Size {
+                width: Dimension::Auto,
+                height: Dimension::Percent(100.0),
             },
             overflow_x: zelazo::ir::Overflow::Clip,
             overflow_y: zelazo::ir::Overflow::Clip,

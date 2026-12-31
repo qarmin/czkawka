@@ -1,5 +1,7 @@
 //! The tools whose result is one flat list.
 
+use std::time::Duration;
+
 use czkawka_core::{
     common::{
         split_path_compare,
@@ -12,6 +14,7 @@ use czkawka_core::{
         broken_files::{BrokenFiles, BrokenFilesParameters, CheckedTypes},
         empty_files::{EmptyFiles, EmptyFilesParameters},
         empty_folder::EmptyFolder,
+        file_repair::{AssessParameters, RepairPreset, Repairability},
         invalid_symlinks::InvalidSymlinks,
         temporary::{Temporary, TemporaryParameters},
     },
@@ -285,7 +288,23 @@ pub fn broken_files(context: &Context<'_>) -> ScanOutput {
             "Cannot find broken files without any selected file type.".to_owned(),
         ));
     }
-    let mut tool = BrokenFiles::new(BrokenFilesParameters::new(types));
+    let mut parameters = BrokenFilesParameters::new(types);
+    if request.on(Switch::Sub(Tool::BrokenFiles, SubCheck::Repairable)) {
+        let defaults = AssessParameters::default();
+        parameters = parameters
+            .with_repair_assessment(AssessParameters {
+                max_file_size: request
+                    .settings
+                    .number::<u64>(TextField::RepairMaxSize)
+                    .map_or(defaults.max_file_size, |megabytes| megabytes.saturating_mul(MEBIBYTE)),
+                time_budget: request
+                    .settings
+                    .number::<u64>(TextField::RepairTime)
+                    .map_or(defaults.time_budget, Duration::from_secs),
+            })
+            .with_only_repairable(request.on(Switch::Sub(Tool::BrokenFiles, SubCheck::OnlyRepairable)));
+    }
+    let mut tool = BrokenFiles::new(parameters);
     request.configure(&mut tool);
     context.search(&mut tool);
     let entries = sorted(tool.get_broken_files().clone());
@@ -297,6 +316,7 @@ pub fn broken_files(context: &Context<'_>) -> ScanOutput {
                 entry,
                 vec![
                     (Column::ErrorType, entry.get_error_string()),
+                    (Column::Repairable, repairability_text(entry.repairability)),
                     (Column::Size, cells::size(entry.size)),
                 ],
             )
@@ -304,4 +324,18 @@ pub fn broken_files(context: &Context<'_>) -> ScanOutput {
         .collect();
     let total: u64 = entries.iter().map(|entry| entry.size).sum();
     finish(context, tool, rows, "broken files", Some(cells::size(total)))
+}
+
+const MEBIBYTE: u64 = 1024 * 1024;
+
+fn repairability_text(repairability: Option<Repairability>) -> String {
+    let (key, english) = match repairability {
+        Some(Repairability::Repairable(RepairPreset::Safe, _)) => ("repairable_safe", "Safe"),
+        Some(Repairability::Repairable(RepairPreset::Balanced, _)) => ("repairable_balanced", "Balanced"),
+        Some(Repairability::Repairable(RepairPreset::Aggressive, _)) => ("repairable_aggressive", "Aggressive"),
+        Some(Repairability::TimedOut) => ("repairable_timed_out", "Timeout"),
+        Some(Repairability::TooLarge) => ("repairable_too_large", "Too large"),
+        Some(Repairability::NotRepairable) | None => return String::new(),
+    };
+    crate::widgets::i18n::fl(key, &[], english.to_owned())
 }

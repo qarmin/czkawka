@@ -338,8 +338,7 @@ const fn placeholder(column: Option<Column>) -> &'static str {
     }
 }
 
-fn field_layout(cx: &ViewCx) -> LayoutStyle {
-    let (width, _) = cx.window_size();
+fn field_layout(width: f32) -> LayoutStyle {
     let max_width = if width < MIN_DIALOG_SIZE {
         Dimension::Px((width - 2.0 * (crate::confirm::DIALOG_BORDER_WIDTH + FILTER_PADDING)).max(0.0))
     } else {
@@ -361,7 +360,13 @@ fn field_layout(cx: &ViewCx) -> LayoutStyle {
     }
 }
 
-fn column_row(cx: &ViewCx, index: usize, column: Option<Column>, (on, filter): &(bool, String)) -> Element<Msg> {
+fn column_row(
+    cx: &ViewCx,
+    width: f32,
+    index: usize,
+    column: Option<Column>,
+    (on, filter): &(bool, String),
+) -> Element<Msg> {
     let key = format!("custom-column-{index}");
     let name = match column {
         None => FULL_PATH.to_owned(),
@@ -435,7 +440,7 @@ fn column_row(cx: &ViewCx, index: usize, column: Option<Column>, (on, filter): &
         )
         .child(
             Element::container(format!("{key}-field"))
-                .layout(field_layout(cx))
+                .layout(field_layout(width))
                 .child(input),
         )
 }
@@ -471,6 +476,10 @@ fn details(custom: &CustomSelect, grouped: bool, option_width: Dimension) -> [El
             wrap: true,
             gap: 12.0,
             align_items: Align::Center,
+            min_size: Size {
+                width: Dimension::Auto,
+                height: Dimension::Px(36.0),
+            },
             max_size: Size {
                 width: option_width,
                 height: Dimension::Auto,
@@ -495,6 +504,11 @@ fn details(custom: &CustomSelect, grouped: bool, option_width: Dimension) -> [El
     }
     let save_restore = Element::container("custom-save-row")
         .layout(LayoutStyle {
+            align_items: Align::Center,
+            min_size: Size {
+                width: Dimension::Auto,
+                height: Dimension::Px(36.0),
+            },
             max_size: Size {
                 width: option_width,
                 height: Dimension::Auto,
@@ -512,7 +526,7 @@ fn details(custom: &CustomSelect, grouped: bool, option_width: Dimension) -> [El
     [hints, options, save_restore]
 }
 
-fn filters(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
+fn filters(app: &Krokiet, cx: &ViewCx, tool: Tool, width: f32) -> Element<Msg> {
     let custom = &app.custom;
     let names = tool.columns();
     let rows = filter_order(tool)
@@ -520,7 +534,7 @@ fn filters(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
         .map(|index| index.and_then(|index| names.get(index)).map(|(column, _)| *column))
         .zip(&custom.columns)
         .enumerate()
-        .map(|(index, (column, state))| column_row(cx, index, column, state));
+        .map(|(index, (column, state))| column_row(cx, width, index, column, state));
     let header = Element::container("custom-header")
         .layout(LayoutStyle {
             wrap: true,
@@ -550,7 +564,7 @@ fn filters(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
                 })
                 .child(hint("custom-header-column-text", "Column")),
         )
-        .child(hint("custom-header-filter", "Filter value (wildcard / regex)").layout(field_layout(cx)));
+        .child(hint("custom-header-filter", "Filter value (wildcard / regex)").layout(field_layout(width)));
     Element::container("custom-columns")
         .layout(LayoutStyle {
             direction: FlexDirection::Column,
@@ -634,44 +648,45 @@ fn footer(max_width: Dimension) -> Element<Msg> {
 }
 
 pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
-    let (width, height) = cx.window_size();
-    let window = (u64::from(width.to_bits()) << 32) | u64::from(height.to_bits());
+    let (window_width, window_height) = cx.window_size();
+    let window = (u64::from(window_width.to_bits()) << 32) | u64::from(window_height.to_bits());
+    // App zoom can leave less than the minimum window in layout units. In that case the whole dialog scrolls.
+    let scroll_all = window_width.min(window_height) < MIN_DIALOG_SIZE;
+    let margin = if scroll_all { 0.0 } else { crate::confirm::SCRIM_MARGIN };
+    let width = (window_width - 2.0 * margin).clamp(0.0, WIDTH);
+    let height = (window_height - 2.0 * margin).clamp(0.0, HEIGHT);
     let focused = cx.focused().filter(|focus| focus.key.starts_with("custom-"));
+    let previous_frame = app.custom_focus_frame.as_ref();
     let last_frame = focused
         .as_ref()
-        .and_then(|focus| app.custom_focus_frame.as_ref().filter(|last| last.key == focus.key));
-    let mut reveal = RevealFocus::NearestWithRoom;
+        .and_then(|focus| previous_frame.filter(|last| last.key == focus.key));
+    let mut reveal = RevealFocus::ByKeyboard;
     if let Some(focus) = &focused {
-        let pressed = cx.is_pressed(focus.key);
-        // At narrow sizes reveal the whole keyboard-focused option when the viewport can fit it.
-        let option = if !pressed
-            && width < MIN_DIALOG_SIZE
-            && width.min(height) >= MIN_DIALOG_SIZE / 2.0
-            && cx.shows_focus_on(focus.key)
-            && matches!(
-                focus.key,
-                "custom-case-box" | "custom-leave-one-box" | "custom-save-box"
-            ) {
-            Some(focus.key.trim_end_matches("-box"))
-        } else {
-            None
-        };
-        // Request the whole option on keyboard focus, even if focus moved twice within one frame.
-        if let Some(option) = option {
-            cx.reveal_on_show(option);
-        }
-        // A resize can move a focused control. Follow it until the user scrolls the body.
-        if last_frame.is_none_or(|last| !last.scrolled && last.window != window) {
-            cx.reveal_on_request(option.unwrap_or(focus.key), window);
-        }
-        // Keep a pressed control stationary, even if it was partly clipped.
-        // A text field can still reveal its caret for editing.
-        if pressed {
-            reveal = if focus.takes_text {
-                RevealFocus::Nearest
+        let keyboard = cx.shows_focus_on(focus.key);
+        let resized =
+            previous_frame.is_some_and(|last| last.window != window) && last_frame.is_none_or(|last| !last.scrolled);
+        if keyboard || resized {
+            // Leave room for the dialog's clipped border, without revealing a checkbox under a pointer press.
+            reveal = RevealFocus::NearestWithRoom;
+            // Reveal the whole option when the viewport can fit it.
+            let option = if width < MIN_DIALOG_SIZE
+                && width.min(height) >= MIN_DIALOG_SIZE / 2.0
+                && matches!(
+                    focus.key,
+                    "custom-case-box" | "custom-leave-one-box" | "custom-save-box"
+                ) {
+                Some(focus.key.trim_end_matches("-box"))
             } else {
-                RevealFocus::Off
+                None
             };
+            if keyboard && let Some(option) = option {
+                cx.reveal_on_show(option);
+            }
+            // A resize can move a focused control. Follow it until the user scrolls the body.
+            // Ordinary focus changes use Zelazo's native keyboard reveal policy.
+            if resized {
+                cx.reveal_on_request(option.unwrap_or(focus.key), window);
+            }
         }
     }
     let scroll = Element::new("custom-body", Role::ScrollView)
@@ -697,12 +712,12 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
             overflow_x: Overflow::Clip,
             overflow_y: Overflow::Clip,
             size: Size {
-                width: Dimension::Percent(100.0),
-                height: Dimension::Percent(100.0),
-            },
-            max_size: Size {
                 width: Dimension::Px(WIDTH),
                 height: Dimension::Px(HEIGHT),
+            },
+            max_size: Size {
+                width: Dimension::Percent(100.0),
+                height: Dimension::Percent(100.0),
             },
             ..LayoutStyle::default()
         })
@@ -711,9 +726,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
                 .border_width(crate::confirm::DIALOG_BORDER_WIDTH),
         )
         .on_key(|key, _| (key == Key::Escape).then_some(Msg::ClosePopup));
-    let filters = filters(app, cx, tool);
-    // App zoom can leave less than the minimum window in layout units.
-    let scroll_all = width.min(height) < MIN_DIALOG_SIZE;
+    let filters = filters(app, cx, tool, width);
     let option_width = if width < MIN_DIALOG_SIZE {
         Dimension::Px((width - 2.0 * crate::confirm::DIALOG_BORDER_WIDTH).max(0.0))
     } else {
@@ -721,7 +734,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
     };
     let details = details(&app.custom, tool.has_groups(), option_width);
     let dialog = if scroll_all {
-        let footer_width = Dimension::Px((width.min(WIDTH) - 2.0 * crate::confirm::DIALOG_BORDER_WIDTH).max(0.0));
+        let footer_width = Dimension::Px((width - 2.0 * crate::confirm::DIALOG_BORDER_WIDTH).max(0.0));
         let content = Element::container("custom-content")
             .layout(LayoutStyle {
                 direction: FlexDirection::Column,
@@ -748,16 +761,13 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
         };
         dialog.child(footer(Dimension::Auto))
     };
-    // The decorative border spans the visible dialog. A new key for each focus/size lets
-    // InView acknowledge a presented frame even when resizing did not scroll the body.
-    let border = if let Some(focus) = focused {
-        let key = focus.key.to_owned();
-        crate::confirm::border_overlay(&format!("custom-dialog-{key}-{window}")).on_in_view(0.0, move |visible| {
+    // Acknowledge every presented focus/size, including the frame before any control has focus.
+    // The unfocused frame lets a click followed by a resize reveal the new focus without scrolling on the click.
+    let key = focused.map_or_else(String::new, |focus| focus.key.to_owned());
+    let border = crate::confirm::border_overlay(&format!("custom-dialog-{key}-{window}"))
+        .on_in_view(0.0, move |visible| {
             visible.then(|| Msg::Custom(CustomMsg::FocusPresented(key.clone(), window)))
-        })
-    } else {
-        crate::confirm::border_overlay("custom-dialog")
-    };
+        });
     let dialog = dialog.child(border);
     Element::container("custom-scrim")
         .layer(Layer::Modal)
@@ -769,7 +779,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
                 bottom: Some(0.0),
                 left: Some(0.0),
             },
-            padding: Edges::all(if scroll_all { 0.0 } else { 10.0 }),
+            padding: Edges::all(margin),
             align_items: Align::Center,
             justify: Justify::Center,
             ..LayoutStyle::default()
