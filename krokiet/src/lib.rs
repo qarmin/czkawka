@@ -180,6 +180,7 @@ pub struct Krokiet {
     pub columns: results::Columns,
     pub messages_view: messages::MessagesView,
     pub custom: custom_select::CustomSelect,
+    pub(crate) custom_focus_frame: Option<custom_select::FocusFrame>,
     pub compare_state: Option<compare::CompareState>,
     pub(crate) compare_images: compare_images::CompareImages,
     /// Bumped whenever the rows may change, so the counts below are made once per change and not for every message.
@@ -323,6 +324,7 @@ impl Krokiet {
             columns: results::Columns::default(),
             messages_view: messages::MessagesView::default(),
             custom: custom_select::CustomSelect::default(),
+            custom_focus_frame: None,
             compare_state: None,
             compare_images: compare_images::CompareImages::default(),
             rows_epoch: 0,

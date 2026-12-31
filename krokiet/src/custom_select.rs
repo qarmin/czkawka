@@ -7,7 +7,8 @@ use std::{borrow::Cow, path::MAIN_SEPARATOR};
 use zelazo::{
     app::{Element, Key, ViewCx},
     ir::{
-        Align, Dimension, Edges, FlexDirection, Justify, Layer, LayoutStyle, Overflow, Position, Role, Size,
+        Align, Dimension, Edges, FlexDirection, Justify, Layer, LayoutStyle, Overflow, Position, RevealFocus, Role,
+        Size, TextOverflow,
         tokens::{color, radius, typography},
     },
     widgets::{ElementExt, text_input},
@@ -17,10 +18,7 @@ use crate::{
     Krokiet, Msg, Popup,
     data::{Column, Row, Tool},
     widgets::{
-        controls::{
-            BUTTON_HEIGHT, accent_button, checkbox, dialog_button, field_look, focus_line, style, text,
-            with_clear_button,
-        },
+        controls::{accent_button, checkbox, dialog_button, field_look, focus_line, style, text, with_clear_button},
         tokens,
     },
 };
@@ -45,9 +43,18 @@ impl Default for CustomSelect {
     }
 }
 
+/// The focus and window of the last presented dialog frame.
+pub(crate) struct FocusFrame {
+    key: String,
+    window: u64,
+    scrolled: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CustomMsg {
     Open,
+    FocusPresented(String, u64),
+    Scrolled,
     Enable(usize),
     Filter(usize, String),
     CaseSensitive,
@@ -59,15 +66,12 @@ pub enum CustomMsg {
 
 const WIDTH: f32 = 620.0;
 const HEIGHT: f32 = 540.0;
+const MIN_DIALOG_SIZE: f32 = 300.0;
 const NAME: f32 = 180.0;
 /// Krokiet's checkbox slot is 32 px wide, ours 18: the name starts this much further.
 const NAME_INSET: f32 = 14.0;
 const HEADER_GAP: f32 = 32.0;
-const ROW_HEIGHT: f32 = 30.0;
-/// Krokiet's 32 px field sits at the top of its 30 px row.
-const FIELD_TOP_MARGIN: f32 = 2.0;
-const HINTS_HEIGHT: f32 = 84.0;
-const FOOTER_PADDING: f32 = 8.0;
+const FILTER_PADDING: f32 = 12.0;
 const FULL_PATH: &str = "Full Path";
 
 fn wildcard(pattern: &str, value: &str) -> bool {
@@ -230,7 +234,20 @@ impl Krokiet {
                 if !restored && (custom.columns.len() != wanted || !custom.save_restore) {
                     custom.columns = vec![(false, String::new()); wanted];
                 }
+                self.custom_focus_frame = None;
                 self.popup = Some(Popup::CustomSelect);
+            }
+            CustomMsg::FocusPresented(key, window) => {
+                let scrolled = self
+                    .custom_focus_frame
+                    .as_ref()
+                    .is_some_and(|last| last.key == key && last.scrolled);
+                self.custom_focus_frame = Some(FocusFrame { key, window, scrolled });
+            }
+            CustomMsg::Scrolled => {
+                if let Some(frame) = &mut self.custom_focus_frame {
+                    frame.scrolled = true;
+                }
             }
             CustomMsg::Enable(column) => {
                 if let Some((on, _)) = custom.columns.get_mut(column) {
@@ -321,7 +338,35 @@ const fn placeholder(column: Option<Column>) -> &'static str {
     }
 }
 
-fn column_row(cx: &ViewCx, index: usize, column: Option<Column>, (on, filter): &(bool, String)) -> Element<Msg> {
+fn field_layout(width: f32) -> LayoutStyle {
+    let max_width = if width < MIN_DIALOG_SIZE {
+        Dimension::Px((width - 2.0 * (crate::confirm::DIALOG_BORDER_WIDTH + FILTER_PADDING)).max(0.0))
+    } else {
+        Dimension::Auto
+    };
+    LayoutStyle {
+        grow: 1.0,
+        basis: Dimension::Px(NAME),
+        min_size: Size {
+            width: Dimension::Px(0.0),
+            height: Dimension::Auto,
+        },
+        max_size: Size {
+            width: max_width,
+            height: Dimension::Auto,
+        },
+        direction: FlexDirection::Column,
+        ..LayoutStyle::default()
+    }
+}
+
+fn column_row(
+    cx: &ViewCx,
+    width: f32,
+    index: usize,
+    column: Option<Column>,
+    (on, filter): &(bool, String),
+) -> Element<Msg> {
     let key = format!("custom-column-{index}");
     let name = match column {
         None => FULL_PATH.to_owned(),
@@ -331,6 +376,8 @@ fn column_row(cx: &ViewCx, index: usize, column: Option<Column>, (on, filter): &
     let name = name.as_str();
     let input = text_input(cx, &key, format!("Filter of {name}"), filter.clone())
         .placeholder(placeholder(column))
+        // The wrapping row determines the field width.
+        .width_chars(1)
         .look(field_look(*on))
         .disabled(!on)
         .build()
@@ -354,12 +401,9 @@ fn column_row(cx: &ViewCx, index: usize, column: Option<Column>, (on, filter): &
     let input = focus_line(cx, &key, false, input);
     Element::container(format!("{key}-row"))
         .layout(LayoutStyle {
+            wrap: true,
             gap: 4.0,
             align_items: Align::Center,
-            size: Size {
-                width: Dimension::Auto,
-                height: Dimension::Px(ROW_HEIGHT),
-            },
             shrink: 0.0,
             ..LayoutStyle::default()
         })
@@ -396,56 +440,21 @@ fn column_row(cx: &ViewCx, index: usize, column: Option<Column>, (on, filter): &
         )
         .child(
             Element::container(format!("{key}-field"))
-                .layout(LayoutStyle {
-                    grow: 1.0,
-                    basis: Dimension::Px(0.0),
-                    direction: FlexDirection::Column,
-                    margin: Edges {
-                        top: FIELD_TOP_MARGIN,
-                        ..Edges::all(0.0)
-                    },
-                    ..LayoutStyle::default()
-                })
+                .layout(field_layout(width))
                 .child(input),
         )
 }
 
-fn bar(key: &str, fill: &'static str, height: f32) -> Element<Msg> {
-    Element::container(key.to_owned())
-        .layout(LayoutStyle {
-            align_items: Align::Center,
-            justify: Justify::Center,
-            gap: 8.0,
-            padding: Edges::symmetric(0.0, 10.0),
-            size: Size {
-                width: Dimension::Auto,
-                height: Dimension::Px(height),
-            },
-            shrink: 0.0,
-            ..LayoutStyle::default()
-        })
-        .style(style(Some(fill), None, None))
+fn hint(key: &str, content: &str) -> Element<Msg> {
+    text(key, content, tokens::SMALL, tokens::HINT)
 }
 
-pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
-    let custom = &app.custom;
-    let names = tool.columns();
-    let rows = filter_order(tool)
-        .into_iter()
-        .map(|index| index.and_then(|index| names.get(index)).map(|(column, _)| *column))
-        .zip(&custom.columns)
-        .enumerate()
-        .map(|(index, (column, state))| column_row(cx, index, column, state));
-    let hint = |key: &str, content: &str| text(key, content, tokens::SMALL, tokens::HINT);
+fn details(custom: &CustomSelect, grouped: bool, option_width: Dimension) -> [Element<Msg>; 3] {
     let hints = Element::container("custom-hints")
         .layout(LayoutStyle {
             direction: FlexDirection::Column,
             gap: 2.0,
             padding: Edges::all(6.0),
-            size: Size {
-                width: Dimension::Auto,
-                height: Dimension::Px(HINTS_HEIGHT),
-            },
             shrink: 0.0,
             ..LayoutStyle::default()
         })
@@ -462,19 +471,20 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
             "custom-hint-date",
             "Date columns: DD-MM-YYYY or YYYY-MM-DD, optional time HH:MM:SS  e.g.  >= 2020-01-01  or  < 31-12-2022 23:59:59",
         ));
-    let mut options = bar("custom-options", tokens::DIALOG_BODY, 36.0)
+    let mut options = Element::container("custom-options")
         .layout(LayoutStyle {
-            gap: 14.0,
+            wrap: true,
+            gap: 12.0,
             align_items: Align::Center,
-            padding: Edges::symmetric(0.0, 10.0),
-            size: Size {
-                width: Dimension::Auto,
-                height: Dimension::Auto,
-            },
             min_size: Size {
                 width: Dimension::Auto,
                 height: Dimension::Px(36.0),
             },
+            max_size: Size {
+                width: option_width,
+                height: Dimension::Auto,
+            },
+            padding: Edges::symmetric(9.0, FILTER_PADDING),
             shrink: 0.0,
             ..LayoutStyle::default()
         })
@@ -484,7 +494,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
             custom.case_sensitive,
             Msg::Custom(CustomMsg::CaseSensitive),
         ));
-    if tool.has_groups() {
+    if grouped {
         options = options.child(option(
             "custom-leave-one",
             "Select all items except one, in each group",
@@ -492,18 +502,18 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
             Msg::Custom(CustomMsg::LeaveOne),
         ));
     }
-    let save_restore = bar("custom-save-row", tokens::DIALOG_BODY, 36.0)
+    let save_restore = Element::container("custom-save-row")
         .layout(LayoutStyle {
             align_items: Align::Center,
-            padding: Edges::symmetric(0.0, 10.0),
-            size: Size {
-                width: Dimension::Auto,
-                height: Dimension::Auto,
-            },
             min_size: Size {
                 width: Dimension::Auto,
                 height: Dimension::Px(36.0),
             },
+            max_size: Size {
+                width: option_width,
+                height: Dimension::Auto,
+            },
+            padding: Edges::symmetric(9.0, FILTER_PADDING),
             shrink: 0.0,
             ..LayoutStyle::default()
         })
@@ -513,15 +523,24 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
             custom.save_restore,
             Msg::Custom(CustomMsg::SaveRestore),
         ));
-    let header = bar("custom-header", tokens::DIALOG_BODY, 24.0)
+    [hints, options, save_restore]
+}
+
+fn filters(app: &Krokiet, cx: &ViewCx, tool: Tool, width: f32) -> Element<Msg> {
+    let custom = &app.custom;
+    let names = tool.columns();
+    let rows = filter_order(tool)
+        .into_iter()
+        .map(|index| index.and_then(|index| names.get(index)).map(|(column, _)| *column))
+        .zip(&custom.columns)
+        .enumerate()
+        .map(|(index, (column, state))| column_row(cx, width, index, column, state));
+    let header = Element::container("custom-header")
         .layout(LayoutStyle {
+            wrap: true,
             gap: 4.0,
             align_items: Align::Center,
-            padding: Edges::symmetric(0.0, 10.0),
-            size: Size {
-                width: Dimension::Auto,
-                height: Dimension::Px(24.0),
-            },
+            padding: Edges::symmetric(4.0, 0.0),
             shrink: 0.0,
             ..LayoutStyle::default()
         })
@@ -545,40 +564,147 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
                 })
                 .child(hint("custom-header-column-text", "Column")),
         )
-        .child(hint("custom-header-filter", "Filter value (wildcard / regex)"));
-    let footer = bar(
-        "custom-footer",
-        tokens::DIALOG_FOOTER,
-        BUTTON_HEIGHT + 2.0 * FOOTER_PADDING,
-    )
-    .layout(LayoutStyle {
-        align_items: Align::Center,
-        gap: FOOTER_PADDING,
-        padding: Edges::symmetric(0.0, FOOTER_PADDING),
-        size: Size {
-            width: Dimension::Auto,
-            height: Dimension::Px(BUTTON_HEIGHT + 2.0 * FOOTER_PADDING),
-        },
-        shrink: 0.0,
-        ..LayoutStyle::default()
-    })
-    .child(accent_button(
-        "custom-select",
-        "Select",
-        Msg::Custom(CustomMsg::Apply(true)),
-    ))
-    .child(dialog_button(
-        "custom-unselect",
-        None,
-        "Unselect",
-        true,
-        Msg::Custom(CustomMsg::Apply(false)),
-    ))
-    .child(Element::container("custom-footer-gap").layout(LayoutStyle {
-        grow: 1.0,
-        ..LayoutStyle::default()
-    }))
-    .child(dialog_button("custom-cancel", None, "Cancel", true, Msg::ClosePopup));
+        .child(hint("custom-header-filter", "Filter value (wildcard / regex)").layout(field_layout(width)));
+    Element::container("custom-columns")
+        .layout(LayoutStyle {
+            direction: FlexDirection::Column,
+            gap: 2.0,
+            padding: Edges::symmetric(4.0, FILTER_PADDING),
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .child(header)
+        .with_children(rows)
+}
+
+fn title() -> Element<Msg> {
+    Element::container("custom-title")
+        .layout(LayoutStyle {
+            justify: Justify::Center,
+            padding: Edges::symmetric(8.0, 32.0),
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .style(style(Some(tokens::DIALOG_TITLE), None, None))
+        .child(text(
+            "custom-title-text",
+            "Custom Select / Unselect",
+            tokens::BOLD,
+            color::ON_SURFACE,
+        ))
+        .child(crate::confirm::close_in_title("custom-close"))
+}
+
+fn footer(max_width: Dimension) -> Element<Msg> {
+    let fit = |button: Element<Msg>| {
+        if max_width == Dimension::Auto {
+            return button;
+        }
+        // The scroll content can be wider than its viewport. Each action must still fit when focused.
+        button.map_node(|mut node| {
+            node.layout.max_size.width = max_width;
+            node.layout.min_size.height = node.layout.size.height;
+            node.layout.size.height = Dimension::Auto;
+            for label in node.children.iter_mut().filter(|child| child.role == Role::Label) {
+                label.layout.min_size.width = Dimension::Px(0.0);
+                label.style = std::mem::take(&mut label.style).text_overflow(TextOverflow::BreakWords);
+            }
+            node
+        })
+    };
+    Element::container("custom-footer")
+        .layout(LayoutStyle {
+            wrap: true,
+            align_items: Align::Center,
+            gap: 8.0,
+            padding: Edges::all(8.0),
+            shrink: 0.0,
+            ..LayoutStyle::default()
+        })
+        .style(style(Some(tokens::DIALOG_FOOTER), None, None))
+        .child(fit(accent_button(
+            "custom-select",
+            "Select",
+            Msg::Custom(CustomMsg::Apply(true)),
+        )))
+        .child(fit(dialog_button(
+            "custom-unselect",
+            None,
+            "Unselect",
+            true,
+            Msg::Custom(CustomMsg::Apply(false)),
+        )))
+        .child(Element::container("custom-footer-gap").layout(LayoutStyle {
+            grow: 1.0,
+            ..LayoutStyle::default()
+        }))
+        .child(fit(dialog_button(
+            "custom-cancel",
+            None,
+            "Cancel",
+            true,
+            Msg::ClosePopup,
+        )))
+}
+
+pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
+    let (window_width, window_height) = cx.window_size();
+    let window = (u64::from(window_width.to_bits()) << 32) | u64::from(window_height.to_bits());
+    // App zoom can leave less than the minimum window in layout units. In that case the whole dialog scrolls.
+    let scroll_all = window_width.min(window_height) < MIN_DIALOG_SIZE;
+    let margin = if scroll_all { 0.0 } else { crate::confirm::SCRIM_MARGIN };
+    let width = (window_width - 2.0 * margin).clamp(0.0, WIDTH);
+    let height = (window_height - 2.0 * margin).clamp(0.0, HEIGHT);
+    let focused = cx.focused().filter(|focus| focus.key.starts_with("custom-"));
+    let previous_frame = app.custom_focus_frame.as_ref();
+    let last_frame = focused
+        .as_ref()
+        .and_then(|focus| previous_frame.filter(|last| last.key == focus.key));
+    let mut reveal = RevealFocus::ByKeyboard;
+    if let Some(focus) = &focused {
+        let keyboard = cx.shows_focus_on(focus.key);
+        let resized =
+            previous_frame.is_some_and(|last| last.window != window) && last_frame.is_none_or(|last| !last.scrolled);
+        if keyboard || resized {
+            // Leave room for the dialog's clipped border, without revealing a checkbox under a pointer press.
+            reveal = RevealFocus::NearestWithRoom;
+            // Reveal the whole option when the viewport can fit it.
+            let option = if width < MIN_DIALOG_SIZE
+                && width.min(height) >= MIN_DIALOG_SIZE / 2.0
+                && matches!(
+                    focus.key,
+                    "custom-case-box" | "custom-leave-one-box" | "custom-save-box"
+                ) {
+                Some(focus.key.trim_end_matches("-box"))
+            } else {
+                None
+            };
+            if keyboard && let Some(option) = option {
+                cx.reveal_on_show(option);
+            }
+            // A resize can move a focused control. Follow it until the user scrolls the body.
+            // Ordinary focus changes use Zelazo's native keyboard reveal policy.
+            if resized {
+                cx.reveal_on_request(option.unwrap_or(focus.key), window);
+            }
+        }
+    }
+    let scroll = Element::new("custom-body", Role::ScrollView)
+        .layout(LayoutStyle {
+            direction: FlexDirection::Column,
+            overflow_x: Overflow::Scroll,
+            overflow_y: Overflow::Scroll,
+            grow: 1.0,
+            ..LayoutStyle::default()
+        })
+        .reveals_focus(reveal);
+    // While the same focus and window are already presented, body scrolling is the user's choice.
+    // The framework also sends Scroll for focus reveals, before the new frame's InView event.
+    let scroll = if last_frame.is_some_and(|last| last.window == window && !last.scrolled) {
+        scroll.on_scroll(|_, _| Msg::Custom(CustomMsg::Scrolled))
+    } else {
+        scroll
+    };
     let dialog = Element::new("custom-dialog", Role::Dialog)
         .named("Custom Select / Unselect")
         .layout(LayoutStyle {
@@ -599,35 +725,50 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
             style(Some(tokens::DIALOG_BODY), Some(tokens::DIALOG_BORDER), Some(radius::LG))
                 .border_width(crate::confirm::DIALOG_BORDER_WIDTH),
         )
-        .on_key(|key, _| (key == Key::Escape).then_some(Msg::ClosePopup))
-        .child(
-            bar("custom-title", tokens::DIALOG_TITLE, 34.0)
-                .child(text(
-                    "custom-title-text",
-                    "Custom Select / Unselect",
-                    tokens::BOLD,
-                    color::ON_SURFACE,
-                ))
-                .child(crate::confirm::close_in_title("custom-close")),
-        )
-        .child(header)
-        .child(
-            Element::container("custom-columns")
-                .layout(LayoutStyle {
-                    direction: FlexDirection::Column,
-                    gap: 2.0,
-                    padding: Edges::symmetric(4.0, 10.0),
-                    grow: 1.0,
-                    overflow_y: Overflow::Scroll,
-                    ..LayoutStyle::default()
-                })
-                .with_children(rows),
-        )
-        .child(hints)
-        .child(options)
-        .child(save_restore)
-        .child(footer)
-        .child(crate::confirm::border_overlay("custom-dialog"));
+        .on_key(|key, _| (key == Key::Escape).then_some(Msg::ClosePopup));
+    let filters = filters(app, cx, tool, width);
+    let option_width = if width < MIN_DIALOG_SIZE {
+        Dimension::Px((width - 2.0 * crate::confirm::DIALOG_BORDER_WIDTH).max(0.0))
+    } else {
+        Dimension::Auto
+    };
+    let details = details(&app.custom, tool.has_groups(), option_width);
+    let dialog = if scroll_all {
+        let footer_width = Dimension::Px((width - 2.0 * crate::confirm::DIALOG_BORDER_WIDTH).max(0.0));
+        let content = Element::container("custom-content")
+            .layout(LayoutStyle {
+                direction: FlexDirection::Column,
+                min_size: Size {
+                    width: Dimension::Px(240.0),
+                    height: Dimension::Auto,
+                },
+                shrink: 0.0,
+                ..LayoutStyle::default()
+            })
+            .child(title())
+            .child(filters)
+            .with_children(details)
+            .child(footer(footer_width));
+        dialog.child(scroll.child(content))
+    } else {
+        let dialog = dialog.child(title());
+        let body = scroll.child(filters);
+        // Keep options in sight on tall windows. On shorter ones they scroll with the filters.
+        let dialog = if height < HEIGHT {
+            dialog.child(body.with_children(details))
+        } else {
+            dialog.child(body).with_children(details)
+        };
+        dialog.child(footer(Dimension::Auto))
+    };
+    // Acknowledge every presented focus/size, including the frame before any control has focus.
+    // The unfocused frame lets a click followed by a resize reveal the new focus without scrolling on the click.
+    let key = focused.map_or_else(String::new, |focus| focus.key.to_owned());
+    let border = crate::confirm::border_overlay(&format!("custom-dialog-{key}-{window}"))
+        .on_in_view(0.0, move |visible| {
+            visible.then(|| Msg::Custom(CustomMsg::FocusPresented(key.clone(), window)))
+        });
+    let dialog = dialog.child(border);
     Element::container("custom-scrim")
         .layer(Layer::Modal)
         .layout(LayoutStyle {
@@ -638,7 +779,7 @@ pub fn view(app: &Krokiet, cx: &ViewCx, tool: Tool) -> Element<Msg> {
                 bottom: Some(0.0),
                 left: Some(0.0),
             },
-            padding: Edges::all(crate::confirm::SCRIM_MARGIN),
+            padding: Edges::all(margin),
             align_items: Align::Center,
             justify: Justify::Center,
             ..LayoutStyle::default()
