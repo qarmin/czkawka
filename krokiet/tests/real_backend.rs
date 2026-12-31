@@ -151,6 +151,54 @@ fn delete_removes_the_checked_file_from_the_disk_and_from_the_list() {
     assert!(h.app().messages.is_empty(), "only errors go to the messages");
 }
 
+/// Scans `folder`, checks the only result and does `popup` with it, a move into `target`.
+fn act_on_the_only_result(folder: &Path, tool: Tool, popup: Popup, target: &Path) -> Vec<String> {
+    let mut h = harness(app_over(folder, tool), (1100, 760));
+    h.click("scan").expect("the scan button is shown");
+    assert!(h.wait_until(Duration::from_secs(30), |app| app.scanning().is_none()));
+    assert_eq!(h.app().rows().len(), 1, "{tool:?}: {}", h.app().summary);
+    h.send(krokiet::Msg::Check(0));
+    if popup == Popup::Move {
+        let target = target.to_string_lossy().into_owned();
+        h.send(krokiet::Msg::MoveTargetChosen(Ok(Some(target))));
+    } else {
+        h.send(krokiet::Msg::Open(popup));
+    }
+    h.send(krokiet::Msg::Confirm);
+    assert!(h.wait_until(Duration::from_secs(30), |app| app.action.is_none()));
+    assert!(h.app().rows().is_empty(), "{tool:?}: {:?}", h.app().messages);
+    h.app().messages.clone()
+}
+
+#[test]
+fn delete_and_move_of_an_empty_folder_leave_the_folder_around_it_alone() {
+    let root = directory("empty_folder_actions");
+    let (project, target) = (root.join("scanned/project"), root.join("target"));
+    for popup in [Popup::Delete, Popup::Move] {
+        fs::create_dir_all(project.join("empty")).unwrap();
+        fs::write(project.join("thesis.txt"), b"text").unwrap();
+        let messages = act_on_the_only_result(&root.join("scanned"), Tool::EmptyFolders, popup, &target);
+        assert_eq!(messages, Vec::<String>::new());
+        assert!(project.join("thesis.txt").exists() && !project.join("empty").exists());
+    }
+    assert!(target.join("empty").is_dir());
+}
+
+#[cfg(unix)]
+#[test]
+fn delete_and_move_of_an_invalid_symlink_take_the_link() {
+    let root = directory("symlink_actions");
+    let (folder, target) = (root.join("scanned"), root.join("target"));
+    fs::create_dir_all(&folder).unwrap();
+    for popup in [Popup::Delete, Popup::Move] {
+        std::os::unix::fs::symlink("nowhere", folder.join("broken")).unwrap();
+        let messages = act_on_the_only_result(&folder, Tool::InvalidSymlinks, popup, &target);
+        assert_eq!(messages, Vec::<String>::new());
+        assert!(!folder.join("broken").is_symlink());
+    }
+    assert!(target.join("broken").is_symlink());
+}
+
 #[test]
 fn the_mock_never_touches_the_disk() {
     let root = directory("mock");

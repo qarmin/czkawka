@@ -113,8 +113,16 @@ pub(crate) fn groups(rows: &[Row]) -> Vec<Range<usize>> {
     found
 }
 
+/// The index of a column; `FileName` and `Path` also find the name and the folder of the tools that call them otherwise.
 pub fn column(tool: Tool, wanted: Column) -> Option<usize> {
-    tool.columns().iter().position(|(column, _)| *column == wanted)
+    let common = |column| match column {
+        Column::FolderName | Column::SymlinkName => Column::FileName,
+        Column::SymlinkFolder => Column::Path,
+        other => other,
+    };
+    tool.columns()
+        .iter()
+        .position(|(column, _)| common(*column) == common(wanted))
 }
 
 pub fn value(row: &Row, at: Option<usize>) -> std::borrow::Cow<'_, str> {
@@ -550,6 +558,20 @@ mod tests {
         assert_eq!(checked(&rows), [false, true, false, true]);
         select(tool, &mut rows, SelectMode::Pick(Selector::Resolution, Pick::First));
         assert_eq!(checked(&rows), [false, false, true, false]);
+    }
+
+    #[test]
+    fn the_full_path_has_the_folder_and_the_name_in_every_tool() {
+        for tool in Tool::ALL {
+            for row in results(tool).iter().filter(|row| !row.header) {
+                let path = full_path(tool, row);
+                let parts = path.rsplit_once(std::path::MAIN_SEPARATOR);
+                assert!(
+                    parts.is_some_and(|(folder, name)| !folder.is_empty() && !name.is_empty()),
+                    "{tool:?}: {path:?}"
+                );
+            }
+        }
     }
 
     #[test]

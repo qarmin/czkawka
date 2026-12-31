@@ -180,10 +180,8 @@ fn filter_order(tool: Tool) -> Vec<Option<usize>> {
 }
 
 fn full_path(row: &Row, tool: Tool) -> String {
-    let columns = tool.columns();
-    let at = |wanted: &[Column]| columns.iter().position(|(column, _)| wanted.contains(column));
-    let name = at(&[Column::FileName, Column::FolderName]).map_or(Cow::Borrowed(""), |index| row.value(index));
-    let path = at(&[Column::Path]).map_or(Cow::Borrowed(""), |index| row.value(index));
+    let name = crate::selection::value(row, crate::selection::column(tool, Column::FileName));
+    let path = crate::selection::value(row, crate::selection::column(tool, Column::Path));
     if path.is_empty() {
         name.into_owned()
     } else {
