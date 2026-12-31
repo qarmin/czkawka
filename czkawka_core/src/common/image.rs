@@ -9,7 +9,7 @@ use crate::{
 };
 
 const MAXIMUM_IMAGE_PIXELS: u32 = 2_000_000_000;
-const MAXIMUM_IMAGE_FILE_SIZE: u64 = 500 * 1024 * 1024;
+pub(crate) const MAXIMUM_IMAGE_FILE_SIZE: u64 = 500 * 1024 * 1024;
 const MAXIMUM_DECODED_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const IMAGIA_ISSUES_URL: &str = "https://github.com/qarmin/imagia/issues";
 
@@ -56,11 +56,13 @@ fn format_of(bytes: &[u8], path: &Path) -> Option<Format> {
 }
 
 fn check_file_size(path: &str) -> Result<(), String> {
-    if let Ok(meta) = std::fs::metadata(path)
-        && meta.len() > MAXIMUM_IMAGE_FILE_SIZE
-    {
+    std::fs::metadata(path).map_or(Ok(()), |meta| check_byte_count(meta.len()))
+}
+
+fn check_byte_count(size: u64) -> Result<(), String> {
+    if size > MAXIMUM_IMAGE_FILE_SIZE {
         let limit_mb = MAXIMUM_IMAGE_FILE_SIZE / 1024 / 1024;
-        return Err(flc!("core_image_file_too_large", size = meta.len(), limit = limit_mb));
+        return Err(flc!("core_image_file_too_large", size = size, limit = limit_mb));
     }
     Ok(())
 }
@@ -111,7 +113,11 @@ fn load_image(path: &str, opts: Option<ImgResizeOptions>) -> Result<LoadedImage,
     }
 
     let bytes = read_image_file(path)?;
-    let image = decode_bytes(&bytes, Path::new(path), false)?;
+    decode_full_image(&bytes, path)
+}
+
+fn decode_full_image(bytes: &[u8], path: &str) -> Result<LoadedImage, String> {
+    let image = decode_bytes(bytes, Path::new(path), false)?;
     check_image_size(&image, path)?;
     Ok(LoadedImage {
         original_width: image.width(),
@@ -129,6 +135,22 @@ pub fn load_image_from_path(path: &str, opts: Option<ImgResizeOptions>) -> Resul
             error!("{message}");
             Err(message)
         })
+}
+
+/// Like [`load_image_from_path`] without resizing, but decodes `bytes` already read by the caller (e.g. disk-order loading).
+pub fn load_image_from_bytes(path: &str, bytes: &[u8]) -> Result<LoadedImage, String> {
+    trace!("decoding preloaded file \"{path}\"");
+
+    panic::catch_unwind(|| {
+        check_byte_count(bytes.len() as u64)
+            .and_then(|()| decode_full_image(bytes, path))
+            .map_err(|e| flc!("core_image_open_failed", path = path, reason = e))
+    })
+    .unwrap_or_else(|_| {
+        let message = create_crash_message("imagia", path, IMAGIA_ISSUES_URL);
+        error!("{message}");
+        Err(message)
+    })
 }
 
 /// Fails on everything the decoders normally tolerate (cut data, bad checksums, trailing garbage).
@@ -179,6 +201,26 @@ mod tests {
 
     const TEST_NORMAL_IMAGE: &str = "test_resources/images/normal.jpg";
     const TEST_ROTATED_IMAGE: &str = "test_resources/images/rotated.jpg";
+
+    #[test]
+    fn test_load_image_from_bytes_matches_path_loading() {
+        let bytes = std::fs::read(TEST_ROTATED_IMAGE).unwrap();
+        let from_bytes = load_image_from_bytes(TEST_ROTATED_IMAGE, &bytes).unwrap();
+        let from_path = load_image_from_path(TEST_ROTATED_IMAGE, None).unwrap();
+        assert_eq!(
+            (from_bytes.image.width(), from_bytes.image.height()),
+            (from_path.image.width(), from_path.image.height())
+        );
+        assert_eq!(from_bytes.image.to_png().unwrap(), from_path.image.to_png().unwrap());
+    }
+
+    #[test]
+    fn test_load_image_from_bytes_rejects_corrupt_and_oversized_input() {
+        let corrupt = load_image_from_bytes("corrupt.jpg", b"not an image").unwrap_err();
+        assert!(corrupt.contains("corrupt.jpg"));
+        assert!(check_byte_count(MAXIMUM_IMAGE_FILE_SIZE + 1).is_err());
+        check_byte_count(MAXIMUM_IMAGE_FILE_SIZE).unwrap();
+    }
 
     #[test]
     fn test_image_loading_and_exif_rotation() {

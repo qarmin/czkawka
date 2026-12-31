@@ -1,4 +1,5 @@
 pub mod core;
+mod disk_order_hashing;
 pub mod traits;
 
 pub use core::return_similarity_from_similarity_preset;
@@ -38,6 +39,15 @@ pub struct ImagesEntry {
     pub modified_date: u64,
     pub hashes: Vec<ImHash>,
     pub difference: u32,
+}
+
+impl crate::common::disk_order::DiskOrderItem for ImagesEntry {
+    fn disk_order_path(&self) -> &Path {
+        &self.path
+    }
+    fn disk_order_size(&self) -> u64 {
+        self.size
+    }
 }
 
 impl ResultEntry for ImagesEntry {
@@ -156,6 +166,8 @@ pub struct SimilarImages {
     image_hashes: IndexMap<ImHash, Vec<ImagesEntry>>,
     images_to_check: BTreeMap<String, ImagesEntry>,
     params: SimilarImagesParameters,
+    /// Reader lanes for disk-order loading (HDD optimization); 0 = default parallel reads.
+    disk_order_lanes: usize,
 }
 
 #[derive(Default, Clone, Copy)]

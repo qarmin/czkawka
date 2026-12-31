@@ -1133,6 +1133,7 @@ dependencies = [
  "indexmap",
  "infer",
  "itertools 0.16.0",
+ "libc",
  "log",
  "log-panics",
  "lopdf",

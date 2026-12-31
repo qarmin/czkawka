@@ -295,6 +295,7 @@ czkawka_cli image -d <dirs> [options]
 | `-c` / `--hash-size` | 16 | Hash resolution: `8`, `16`, `32`, `64` |
 | `-z` / `--image-filter` | `Nearest` | `Lanczos3`, `Nearest`, `Triangle`, `Gaussian`, `CatmullRom` |
 | `--geometric-invariance` | `off` | `off`, `mirror-flip`, `mirror-flip-rotate90` |
+| `--disk-order-lanes` | 0 | HDD optimization: read files in on-disk order with N sequential reader lanes (0-64, 0 = off) |
 | `-m` / `--minimal-file-size` | 16384 | Min size in bytes |
 | `-i` / `--maximal-file-size` | (max) | Max size in bytes |
 | `-J` / `--ignore-same-size` | false | Skip images with identical byte size |
@@ -308,6 +309,7 @@ czkawka_cli image -d <dirs> [options]
 - For high-similarity matching (e.g., thumbnails vs originals), lower `--max-difference` (0-3).
 - For matching across compression/watermarks, raise it (10-20 for hash-size 16).
 - `--geometric-invariance mirror-flip-rotate90` catches mirrored or rotated copies but is slower.
+- On rotating disks, `--disk-order-lanes 1` (single disk) or `2` (two-disk mirror) reduces seeking by reading files in on-disk order. Physical ordering is Linux-only (other systems fall back to inode or path order). Leave it at 0 for SSDs.
 
 Example:
 ```shell

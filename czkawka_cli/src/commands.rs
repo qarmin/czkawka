@@ -435,6 +435,14 @@ pub struct SimilarImagesArgs {
         long_help = "Geometric invariance mode for similar image matching. off compares images as-is, mirror-flip also compares mirrored/flipped variants, mirror-flip-rotate90 also compares 90-degree rotations."
     )]
     pub geometric_invariance: GeometricInvariance,
+    #[clap(
+        long,
+        default_value = "0",
+        value_parser = clap::value_parser!(u8).range(0..=64),
+        help = "Read files in on-disk order with N sequential reader lanes (0-64, 0 = off, HDD optimization)",
+        long_help = "HDD optimization. Sorts files by their location on disk and reads them with N sequential reader threads (lanes) that prefetch ahead, while decoding and hashing stay parallel. Use 1 per independent disk, e.g. 2 for a two-disk mirror (btrfs RAID1). Physical ordering and prefetching are Linux-only; other systems order by inode or path. 0 (default) keeps the normal parallel reads, which are best for SSDs."
+    )]
+    pub disk_order_lanes: u8,
 }
 
 #[derive(Debug, clap::Args)]

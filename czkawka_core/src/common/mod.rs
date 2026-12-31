@@ -6,6 +6,7 @@ pub mod config_cache_path;
 pub mod consts;
 pub mod dir_traversal;
 pub mod directories;
+pub mod disk_order;
 pub mod extensions;
 pub mod image;
 pub mod image_extensions;

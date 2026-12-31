@@ -60,6 +60,7 @@ core_unable_check_hash_of_file = Unable to check hash of file "{ $file }", reaso
 core_error_checking_hash_of_file = Error happened when checking hash of file "{ $file }", reason { $reason }
 core_image_zero_dimensions = Image has zero width or height "{ $path }"
 core_image_open_failed = Cannot open image file "{ $path }": { $reason }
+core_disk_order_incomplete = Disk-order loading processed only { $processed } of { $expected } images, scan was stopped
 core_not_directory_remove = Trying to remove folder "{ $path }" which is not a directory
 core_cannot_read_directory = Cannot read directory "{ $path }"
 core_cannot_read_entry_from_directory = Cannot read entry from directory "{ $path }"
