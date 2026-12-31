@@ -42,6 +42,7 @@ pub mod pdf;
 pub mod pdf_objects;
 pub mod png;
 pub mod png_chunks;
+pub mod png_codec;
 pub mod png_image;
 pub mod png_rebuild;
 pub mod riff;

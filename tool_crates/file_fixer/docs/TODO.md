@@ -20,7 +20,7 @@
 ## Tests
 
 - The JPEG tests need `tmp/Rome.jpg`, which is not in the repository, and silently pass without it (an empty sample returns early). Make them fail loudly or generate their own fixture.
-- Evaluate whether imagia `Decode::partial` with `DecodeReport::extent` could replace the row-by-row PNG decode in `src/formats/png_image.rs` (needs: ignore CRC errors, ignore a malformed text chunk, interlaced files reported, the original `Info` kept for re-encoding).
+- Evaluate whether imagia `Decode::partial` with `DecodeReport::extent` could replace the own PNG codec (`png_codec.rs`, `png_image.rs`); the gaps are in `EXTERNAL_DEPS.md`.
 
 ## Python lints to fix gradually
 

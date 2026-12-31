@@ -545,20 +545,26 @@ fn finish(
     }
 }
 
-/// Repairs a file on disk. The input is opened read-only and is never modified.
-pub fn repair_file(path: &Path, options: &RepairOptions) -> RepairReport {
+/// Repairs a file in memory with the same verdict as [`repair_file`], writing nothing.
+///
+/// A file whose best candidate is the file itself gets reported, not rewritten - a
+/// byte-identical copy with a new name is noise, and in a batch run it would double the size
+/// of an archive. When that candidate is also perfect the file was simply healthy; when it
+/// is not, the damage is real but nothing we can produce improves on the original, which is
+/// the usual verdict on an MPEG carve whose pictures are damaged inside an intact container.
+pub fn trial_repair(path: &Path, options: &RepairOptions) -> RepairResult {
     let source = match SourceFile::open(path) {
         Ok(source) => source,
-        Err(error) => return RepairReport::failed(path.to_path_buf(), options.mode, error.to_string()),
+        Err(error) => {
+            return RepairResult {
+                report: RepairReport::failed(path.to_path_buf(), options.mode, error.to_string()),
+                winner: None,
+                rejected: Vec::new(),
+            };
+        }
     };
 
     let mut result = repair_source(path, source.data(), options, true);
-
-    // A file whose best candidate is the file itself gets reported, not rewritten - a
-    // byte-identical copy with a new name is noise, and in a batch run it would double the size
-    // of an archive. When that candidate is also perfect the file was simply healthy; when it
-    // is not, the damage is real but nothing we can produce improves on the original, which is
-    // the usual verdict on an MPEG carve whose pictures are damaged inside an intact container.
     if strategy_was_passthrough(&result) {
         if result.report.outcome == Outcome::FullyRepaired {
             result.report.outcome = Outcome::Healthy;
@@ -570,6 +576,14 @@ pub fn repair_file(path: &Path, options: &RepairOptions) -> RepairReport {
                 .notes
                 .push("the damage is inside the content; no repair improved on the file itself".to_string());
         }
+    }
+    result
+}
+
+/// Repairs a file on disk. The input is opened read-only and is never modified.
+pub fn repair_file(path: &Path, options: &RepairOptions) -> RepairReport {
+    let mut result = trial_repair(path, options);
+    if strategy_was_passthrough(&result) {
         return result.report;
     }
 

@@ -1,9 +1,9 @@
 //! What OK does in a confirmation: the file actions of the real mode and the made-up results of the mock.
 
-use czkawka_core::tools::file_repair::{CollectedReferences, ProfileStore};
 use czkawka_core::{
     common::progress_data::ToolStage,
     tools::{
+        file_repair::{CollectedReferences, ProfileStore},
         video_optimizer::{NoiseReductionMethod, VideoCodec},
     },
 };
@@ -531,7 +531,10 @@ impl Krokiet {
     pub(crate) fn finish_rework(&mut self, rework: &Rework, outcome: Outcome) {
         self.action = None;
         let (tool, grouped) = (self.action_tool, self.action_tool.has_groups());
-        if matches!(rework, Rework::FixExtension | Rework::FixName | Rework::Move | Rework::Repair(_)) {
+        if matches!(
+            rework,
+            Rework::FixExtension | Rework::FixName | Rework::Move | Rework::Repair(_)
+        ) {
             let done: std::collections::HashSet<&str> = outcome.done.iter().map(String::as_str).collect();
             self.rows_epoch += 1;
             if let Some(rows) = self.results.get_mut(&tool) {

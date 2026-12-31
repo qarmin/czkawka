@@ -9,11 +9,6 @@ use std::ops::Range;
 
 use crate::io::{read_u32_be, read_u64_be};
 
-/// Boxes that contain other boxes rather than payload data.
-const CONTAINERS: [[u8; 4]; 11] = [
-    *b"moov", *b"trak", *b"mdia", *b"minf", *b"stbl", *b"edts", *b"dinf", *b"mvex", *b"moof", *b"traf", *b"udta",
-];
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BoxStatus {
     Complete,
@@ -36,10 +31,6 @@ pub struct BoxHeader {
 impl BoxHeader {
     pub fn is(&self, kind: [u8; 4]) -> bool {
         self.kind == kind
-    }
-
-    pub fn is_container(&self) -> bool {
-        CONTAINERS.contains(&self.kind)
     }
 
     pub fn kind_str(&self) -> String {

@@ -385,7 +385,7 @@ dependencies = [
  "addr2line",
  "cfg-if",
  "libc",
- "miniz_oxide 0.9.1",
+ "miniz_oxide",
  "object",
  "rustc-demangle",
  "windows-link 0.2.1",
@@ -1141,7 +1141,6 @@ dependencies = [
  "once_cell",
  "open",
  "os_info",
- "png",
  "quick-xml 0.43.0",
  "rand",
  "rayon",
@@ -1438,15 +1437,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
-name = "fdeflate"
-version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
-dependencies = [
- "simd-adler32",
-]
-
-[[package]]
 name = "fearless_simd"
 version = "1.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1489,8 +1479,7 @@ dependencies = [
  "imagia 0.4.1 (git+https://github.com/qarmin/rust-multimedia)",
  "log",
  "memmap2",
- "miniz_oxide 0.9.1",
- "png",
+ "miniz_oxide",
  "rand",
  "rand_chacha",
  "rayon",
@@ -1539,7 +1528,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "975a0ab832310b6b56696e262b2e54af2f39ef6bdf51a5b82a2f559d5e3986c7"
 dependencies = [
  "crc32fast",
- "miniz_oxide 0.9.1",
+ "miniz_oxide",
  "sirocco",
  "zlib-rs",
 ]
@@ -2541,7 +2530,7 @@ dependencies = [
  "hashbrown 0.16.1",
  "kurbo",
  "libm",
- "miniz_oxide 0.9.1",
+ "miniz_oxide",
  "roxmltree",
  "skrifa",
  "spin",
@@ -2568,7 +2557,7 @@ dependencies = [
  "hashbrown 0.16.1",
  "kurbo",
  "libm",
- "miniz_oxide 0.9.1",
+ "miniz_oxide",
  "num-traits",
  "parking_lot 0.13.0",
  "paste",
@@ -3110,16 +3099,6 @@ checksum = "f7c44f8e672c00fe5308fa235f821cb4198414e1c77935c1ab6948d3fd78550e"
 dependencies = [
  "mime",
  "unicase",
-]
-
-[[package]]
-name = "miniz_oxide"
-version = "0.8.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
-dependencies = [
- "adler2",
- "simd-adler32",
 ]
 
 [[package]]
@@ -4061,19 +4040,6 @@ name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
-
-[[package]]
-name = "png"
-version = "0.18.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61"
-dependencies = [
- "bitflags 2.13.4",
- "crc32fast",
- "fdeflate",
- "flate2",
- "miniz_oxide 0.8.9",
-]
 
 [[package]]
 name = "polling"
@@ -5552,7 +5518,7 @@ dependencies = [
  "imagia 0.4.1 (git+https://github.com/qarmin/rust-multimedia)",
  "memchr",
  "memmap2",
- "miniz_oxide 0.9.1",
+ "miniz_oxide",
  "parking_lot 0.13.0",
  "paste",
  "serde",

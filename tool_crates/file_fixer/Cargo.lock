@@ -281,15 +281,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
-name = "fdeflate"
-version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
-dependencies = [
- "simd-adler32",
-]
-
-[[package]]
 name = "file_fixer"
 version = "0.1.0"
 dependencies = [
@@ -297,8 +288,7 @@ dependencies = [
  "imagia 0.4.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "log",
  "memmap2",
- "miniz_oxide 0.9.1",
- "png",
+ "miniz_oxide",
  "rand",
  "rand_chacha",
  "rayon",
@@ -317,21 +307,9 @@ dependencies = [
  "file_fixer",
  "handsome_logger",
  "jwalk",
- "log",
  "rayon",
  "serde_json",
  "tempfile",
-]
-
-[[package]]
-name = "flate2"
-version = "1.1.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
-dependencies = [
- "crc32fast",
- "miniz_oxide 0.9.1",
- "zlib-rs",
 ]
 
 [[package]]
@@ -387,7 +365,7 @@ checksum = "e7d2a7edf72c3e47fb3f52bbd188cde4a479e2882f64ff6fcc25016761b2c492"
 dependencies = [
  "hashbrown",
  "libm",
- "miniz_oxide 0.9.1",
+ "miniz_oxide",
  "simd-adler32",
  "spin",
  "thiserror",
@@ -396,7 +374,7 @@ dependencies = [
 [[package]]
 name = "imagia"
 version = "0.4.1"
-source = "git+https://github.com/qarmin/rust-multimedia#9a4379a8b6c9cf853cf06a15e392301e49696cce"
+source = "git+https://github.com/qarmin/rust-multimedia#0cc8625ad8e91893ab72bb5e08d158a380e2e05a"
 dependencies = [
  "brotli-decompressor",
  "hashbrown",
@@ -477,22 +455,11 @@ dependencies = [
 
 [[package]]
 name = "miniz_oxide"
-version = "0.8.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
-dependencies = [
- "adler2",
- "simd-adler32",
-]
-
-[[package]]
-name = "miniz_oxide"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
 dependencies = [
  "adler2",
- "simd-adler32",
 ]
 
 [[package]]
@@ -549,19 +516,6 @@ name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
-
-[[package]]
-name = "png"
-version = "0.18.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61"
-dependencies = [
- "bitflags",
- "crc32fast",
- "fdeflate",
- "flate2",
- "miniz_oxide 0.8.9",
-]
 
 [[package]]
 name = "powerfmt"
@@ -894,7 +848,7 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 [[package]]
 name = "vidia"
 version = "0.1.0"
-source = "git+https://github.com/qarmin/rust-multimedia#9a4379a8b6c9cf853cf06a15e392301e49696cce"
+source = "git+https://github.com/qarmin/rust-multimedia#0cc8625ad8e91893ab72bb5e08d158a380e2e05a"
 dependencies = [
  "atomig",
  "bitflags",
@@ -903,7 +857,7 @@ dependencies = [
  "imagia 0.4.1 (git+https://github.com/qarmin/rust-multimedia)",
  "memchr",
  "memmap2",
- "miniz_oxide 0.9.1",
+ "miniz_oxide",
  "parking_lot",
  "paste",
  "static_assertions",
@@ -981,12 +935,6 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
-
-[[package]]
-name = "zlib-rs"
-version = "0.6.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e4ed0bf7436019eef56a2c8f4a7a7b420b63852ef94040b93a82877682feb14"
 
 [[package]]
 name = "zmij"

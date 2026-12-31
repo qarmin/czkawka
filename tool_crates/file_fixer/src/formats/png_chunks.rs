@@ -136,10 +136,12 @@ pub fn has_altered_content(data: &[u8]) -> bool {
 }
 
 /// Rewrites a PNG so its pixel data spans several `IDAT` chunks, which is what real encoders
-/// emit. The `png` crate always writes a single chunk, and checksum granularity is per chunk,
+/// emit. The encoder writes a single chunk, and checksum granularity is per chunk,
 /// so a one-chunk file has no partially trustworthy state to exercise.
 #[cfg(test)]
 pub fn split_idat(data: &[u8], part: usize) -> Vec<u8> {
+    use super::png_codec::write_chunk;
+
     let mut out = Vec::from(SIGNATURE);
     for chunk in walk(data) {
         let Some(payload) = data.get(chunk.data.clone()) else {
@@ -147,43 +149,23 @@ pub fn split_idat(data: &[u8], part: usize) -> Vec<u8> {
         };
         if chunk.is(*b"IDAT") {
             for piece in payload.chunks(part) {
-                append_chunk(&mut out, chunk.kind, piece);
+                write_chunk(&mut out, chunk.kind, piece);
             }
         } else {
-            append_chunk(&mut out, chunk.kind, payload);
+            write_chunk(&mut out, chunk.kind, payload);
         }
     }
     out
 }
 
 #[cfg(test)]
-pub fn append_chunk(out: &mut Vec<u8>, kind: [u8; 4], payload: &[u8]) {
-    out.extend_from_slice(&(payload.len() as u32).to_be_bytes());
-    out.extend_from_slice(&kind);
-    out.extend_from_slice(payload);
-    let mut covered = kind.to_vec();
-    covered.extend_from_slice(payload);
-    out.extend_from_slice(&crc32fast::hash(&covered).to_be_bytes());
-}
-
-#[cfg(test)]
 mod tests {
-    use std::io::Cursor;
-
-    use png::{BitDepth, ColorType, Encoder};
-
     use super::*;
+    use crate::formats::png_codec::{BitDepth, ColorType, encode_plain, write_chunk};
 
     fn tiny_png(width: u32, height: u32) -> Vec<u8> {
         let pixels = vec![0xA5u8; (width * height * 3) as usize];
-        let mut out = Vec::new();
-        let mut encoder = Encoder::new(Cursor::new(&mut out), width, height);
-        encoder.set_color(ColorType::Rgb);
-        encoder.set_depth(BitDepth::Eight);
-        let mut writer = encoder.write_header().unwrap();
-        writer.write_image_data(&pixels).unwrap();
-        writer.finish().unwrap();
-        out
+        encode_plain(width, height, ColorType::Rgb, BitDepth::Eight, &pixels)
     }
 
     fn first_chunk_of(data: &[u8], kind: [u8; 4]) -> Chunk {
@@ -231,11 +213,11 @@ mod tests {
     fn a_damaged_ancillary_chunk_does_not_invalidate_pixels() {
         let mut data = Vec::new();
         data.extend_from_slice(&SIGNATURE);
-        append_chunk(&mut data, *b"IHDR", &[0u8; 13]);
-        append_chunk(&mut data, *b"teXt", b"note");
+        write_chunk(&mut data, *b"IHDR", &[0u8; 13]);
+        write_chunk(&mut data, *b"teXt", b"note");
         let text_crc = data.len() - 1;
         data[text_crc] ^= 0xFF;
-        append_chunk(&mut data, *b"IDAT", b"payload");
+        write_chunk(&mut data, *b"IDAT", b"payload");
 
         let text = first_chunk_of(&data, *b"teXt");
         assert_eq!(text.status, ChunkStatus::Altered);

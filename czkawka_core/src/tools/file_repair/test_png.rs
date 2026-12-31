@@ -1,29 +1,38 @@
-use std::io::Cursor;
+use std::io::Write;
 
-use png::{BitDepth, ColorType, Encoder};
+use flate2::{Compression, write::ZlibEncoder};
 
 const SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 const IDAT_PART: usize = 2048;
 const CHUNK_OVERHEAD: usize = 12;
+const BIT_DEPTH_8: u8 = 8;
+const COLOR_TYPE_RGB: u8 = 2;
+const FILTER_NONE: u8 = 0;
 
 /// A PNG of noise whose pixel data spans several `IDAT` chunks, as real encoders write it: one chunk has no
 /// partially trustworthy state to repair.
 pub fn noisy_png() -> Vec<u8> {
     let (width, height) = (64u32, 200u32);
     let mut state = 12345u32;
-    let pixels: Vec<u8> = (0..width * height * 3)
-        .map(|_| {
+    let mut raw = Vec::new();
+    for _ in 0..height {
+        raw.extend(std::iter::once(FILTER_NONE).chain((0..width * 3).map(|_| {
             state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             (state >> 24) as u8
-        })
-        .collect();
-    let mut encoded = Vec::new();
-    let mut encoder = Encoder::new(Cursor::new(&mut encoded), width, height);
-    encoder.set_color(ColorType::Rgb);
-    encoder.set_depth(BitDepth::Eight);
-    let mut writer = encoder.write_header().unwrap();
-    writer.write_image_data(&pixels).unwrap();
-    writer.finish().unwrap();
+        })));
+    }
+    let mut compressor = ZlibEncoder::new(Vec::new(), Compression::default());
+    compressor.write_all(&raw).unwrap();
+
+    let mut header = Vec::new();
+    header.extend_from_slice(&width.to_be_bytes());
+    header.extend_from_slice(&height.to_be_bytes());
+    header.extend_from_slice(&[BIT_DEPTH_8, COLOR_TYPE_RGB, 0, 0, 0]);
+
+    let mut encoded = SIGNATURE.to_vec();
+    append_chunk(&mut encoded, *b"IHDR", &header);
+    append_chunk(&mut encoded, *b"IDAT", &compressor.finish().unwrap());
+    append_chunk(&mut encoded, *b"IEND", &[]);
     split_idat(&encoded)
 }
 

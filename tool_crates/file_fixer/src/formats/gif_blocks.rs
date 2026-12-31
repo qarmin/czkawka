@@ -386,25 +386,6 @@ pub fn sub_block_chain_end(data: &[u8], start: usize) -> Option<usize> {
     }
 }
 
-/// First offset past the last *complete* sub-block of a chain that runs off the end.
-///
-/// This is where a truncated frame can be closed off: everything before it is whole compressed
-/// data, and a zero byte written here terminates the chain the way the writer would have.
-pub fn sub_block_chain_available_end(data: &[u8], start: usize) -> usize {
-    let mut offset = start;
-    while let Some(&length) = data.get(offset) {
-        if length == 0 {
-            return offset + 1;
-        }
-        let next = offset + 1 + length as usize;
-        if next > data.len() {
-            return offset;
-        }
-        offset = next;
-    }
-    offset
-}
-
 /// Concatenates a sub-block chain's payloads, stopping at whatever is present.
 pub fn collect_sub_blocks(data: &[u8], start: usize) -> Vec<u8> {
     let mut out = Vec::new();

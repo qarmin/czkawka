@@ -10,27 +10,52 @@ fn report(found: &[String]) {
     assert!(found.is_empty(), "{} problems:\n{}", found.len(), found.join("\n"));
 }
 
-/// Every tool with every popup, in every size: the popup itself and each combo box list in it.
-#[test]
-fn every_popup_of_every_tool_is_clean_and_whole() {
+/// Every popup of `tool`, in every size: the popup itself and each combo box list in it. One test per tool, so `nextest`
+/// runs them in separate processes at once: every popup is thousands of windows in all.
+fn every_popup_of_tool_is_clean_and_whole(tool: Tool) {
     let (mut found, mut opened) = (Vec::new(), 0);
-    for tool in Tool::ALL {
-        for popup in POPUPS {
-            for size in SIZES {
-                let (more, lists) = problems(
-                    &|| with_popup(tool, popup, size),
-                    &format!("{tool:?} {popup:?} at {size:?}"),
-                );
-                found.extend(more);
-                opened += lists;
-            }
+    for popup in POPUPS {
+        for size in SIZES {
+            let (more, lists) = problems(
+                &|| with_popup(tool, popup, size),
+                &format!("{tool:?} {popup:?} at {size:?}"),
+            );
+            found.extend(more);
+            opened += lists;
         }
     }
     report(&found);
     assert!(
-        opened > 50,
+        opened > MIN_OPENED_LISTS,
         "only {opened} combo box lists were opened, the popups no longer have their combo boxes"
     );
+}
+
+const MIN_OPENED_LISTS: usize = 3;
+
+macro_rules! popup_tests {
+    ($($name:ident: $tool:expr),* $(,)?) => {
+        $(#[test] fn $name() { every_popup_of_tool_is_clean_and_whole($tool); })*
+    };
+}
+
+popup_tests! {
+    every_popup_of_duplicate_files_is_clean_and_whole: Tool::DuplicateFiles,
+    every_popup_of_empty_folders_is_clean_and_whole: Tool::EmptyFolders,
+    every_popup_of_big_files_is_clean_and_whole: Tool::BigFiles,
+    every_popup_of_empty_files_is_clean_and_whole: Tool::EmptyFiles,
+    every_popup_of_temporary_files_is_clean_and_whole: Tool::TemporaryFiles,
+    every_popup_of_similar_images_is_clean_and_whole: Tool::SimilarImages,
+    every_popup_of_similar_videos_is_clean_and_whole: Tool::SimilarVideos,
+    every_popup_of_music_duplicates_is_clean_and_whole: Tool::MusicDuplicates,
+    every_popup_of_invalid_symlinks_is_clean_and_whole: Tool::InvalidSymlinks,
+    every_popup_of_broken_files_is_clean_and_whole: Tool::BrokenFiles,
+    every_popup_of_bad_extensions_is_clean_and_whole: Tool::BadExtensions,
+    every_popup_of_bad_names_is_clean_and_whole: Tool::BadNames,
+    every_popup_of_exif_remover_is_clean_and_whole: Tool::ExifRemover,
+    every_popup_of_video_optimizer_is_clean_and_whole: Tool::VideoOptimizer,
+    every_popup_of_disk_usage_is_clean_and_whole: Tool::DiskUsage,
+    every_popup_of_file_search_is_clean_and_whole: Tool::FileSearch,
 }
 
 /// The popups that need more than a message to open: a path to type, a row to rename, a menu at a point, a name to ask.

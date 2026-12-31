@@ -13,7 +13,7 @@
 
 use std::ops::Range;
 
-use crate::io::{put_u16_le, put_u32_le, read_u16_le, read_u32_le};
+use crate::io::{read_u16_le, read_u32_le};
 
 pub const LOCAL_HEADER: [u8; 4] = [0x50, 0x4B, 0x03, 0x04];
 pub const CENTRAL_HEADER: [u8; 4] = [0x50, 0x4B, 0x01, 0x02];
@@ -444,15 +444,6 @@ pub fn write_directory(out: &mut Vec<u8>, members: &[Rebuilt]) {
     out.extend_from_slice(&clamp32(directory_size).to_le_bytes());
     out.extend_from_slice(&clamp32(directory_offset).to_le_bytes());
     out.extend_from_slice(&0u16.to_le_bytes());
-}
-
-/// Patches an already-written local header's sizes, used when a member is rewritten as stored
-/// data whose length is only known after it has been produced.
-pub fn patch_local_sizes(out: &mut [u8], header_offset: usize, crc32: u32, compressed: u64, uncompressed: u64) {
-    put_u32_le(out, header_offset + 14, crc32);
-    put_u32_le(out, header_offset + 18, clamp32(compressed));
-    put_u32_le(out, header_offset + 22, clamp32(uncompressed));
-    put_u16_le(out, header_offset + 8, METHOD_STORED);
 }
 
 #[cfg(test)]

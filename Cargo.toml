@@ -48,6 +48,7 @@ strip = true
 debug-assertions = true # Forces to crash when there is duplicated item in cli
 overflow-checks = true
 opt-level = 3
+debug = true # Symbols stay for backtraces and debuggers of failing tests
 
 # rav1d captures a Backtrace on every buffer access when debug assertions are on, which makes AV1 decoding hang-slow (CI regression tests)
 [profile.test.package.vidia]

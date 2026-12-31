@@ -142,11 +142,6 @@ pub fn decode_report(path: &Path) -> Result<DecodeReport> {
     report_of(&open(path)?, false)
 }
 
-/// Decodes up to the first problem: the time reached is where the stream stops being reliable.
-pub fn decode_until_error(path: &Path) -> Result<DecodeReport> {
-    report_of(&open(path)?, true)
-}
-
 fn report_of(data: &[u8], stop_early: bool) -> Result<DecodeReport> {
     let report = check(
         data,

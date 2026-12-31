@@ -17,6 +17,14 @@ Report at: https://github.com/qarmin/rust-multimedia/issues
 | `vidia::edit::trim` has no frame rate option for a bare stream (m4v, h263, mjpeg, H.264 Annex B) wrapped into MP4, and the wrapping only works when vidia detects the stream by its bytes | `video::mux_elementary_stream` passes the container only; the rebuilt recording gets vidia's default rate instead of the one of the source | |
 | B-frame reordering (`ctts`) of a rebuilt stream is up to `trim`; unverified for index-less recordings with B-frames | `mp4_rebuild` (check the result of `just demo-rebuild` on a B-frame file) | |
 
+### imagia 0.4.1
+
+Report at: https://github.com/qarmin/rust-multimedia/issues
+
+| What | Where in file_fixer (workaround) | Status |
+|------|----------------------------------|--------|
+| No PNG decode that stops at the damage and keeps the file's own layout. Missing: rows decoded so far when the stream breaks (`Decode::partial` with `DecodeReport::extent` may do it), decoding while ignoring a bad checksum and a malformed text chunk, an interlaced file reported instead of failing, palette (`PLTE`), `tRNS` and 1/2/4 bit depths kept (`Image` has only Gray, GrayAlpha, Rgb and Rgba), and a PNG writer for the same layout that carries the colour chunks over. Without them the PNG repair cannot drop the `png` crate and uses its own small codec | `src/formats/png_codec.rs`, `png_image.rs` (own header, unfilter, writer; inflate in `deflate.rs`) | |
+
 ## Pitfalls (not bugs)
 
 ### Test files for the vidia gaps (dev scripts)
@@ -35,8 +43,3 @@ The test files are made with `just`, from the `file_fixer` root. ffmpeg is neede
 | An audio-only m4a (no unit test uses it any more, because the test fixture needed ffmpeg): `ffmpeg -f lavfi -i sine=frequency=440:duration=2 -c:a aac tmp/tone.m4a` | | |
 | A JPEG that relies on the standard Huffman tables: imagia `Encode::Jpeg` already writes one, the test builds it in process; `ffmpeg -huffman default` makes the same | `formats/jpeg.rs` test `a_file_relying_on_the_standard_huffman_tables_is_not_called_damaged` | |
 | The independent check of results still uses ffmpeg and ffprobe: `scripts/verify_recovery.py`, `scripts/check_real_files.py`, `scripts/mp4_forensics.py`. Replace them with `vidia check` and `vidia probe` once those give the same verdicts | `scripts/` | |
-
-
-### imagia 0.4.1
-
-- `Image` has only Gray, GrayAlpha, Rgb and Rgba, so a PNG with a palette or 1/2/4 bits cannot be represented without expanding it. The PNG repair writes the recovered rows back with the original palette, transparency and colour metadata, so it stays on the `png` crate (`src/formats/png_image.rs`, `png_rebuild.rs`).

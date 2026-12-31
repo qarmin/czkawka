@@ -11,10 +11,9 @@
 
 use std::ops::Range;
 
-use png::{BitDepth, ColorType};
-
 use super::{
     png_chunks::{self, ChunkStatus, SIGNATURE},
+    png_codec::{BitDepth, ColorType, MAX_FILTER, write_chunk},
     png_image,
 };
 use crate::{
@@ -42,9 +41,6 @@ const DEPTHS: [BitDepth; 5] = [
     BitDepth::Two,
     BitDepth::One,
 ];
-
-/// Highest filter code the specification defines.
-const MAX_FILTER: u8 = 4;
 
 /// Ceiling on how many geometries are worth building and decoding.
 const MAX_CANDIDATES: usize = 16;
@@ -251,17 +247,6 @@ pub fn assemble(data: &[u8], chunks: &[Range<usize>], geometry: Geometry) -> Vec
     out
 }
 
-fn write_chunk(out: &mut Vec<u8>, kind: [u8; 4], payload: &[u8]) {
-    out.extend_from_slice(&(payload.len() as u32).to_be_bytes());
-    out.extend_from_slice(&kind);
-    out.extend_from_slice(payload);
-
-    let mut covered = Vec::with_capacity(4 + payload.len());
-    covered.extend_from_slice(&kind);
-    covered.extend_from_slice(payload);
-    out.extend_from_slice(&crc32fast::hash(&covered).to_be_bytes());
-}
-
 /// The file's own header survived but the signature in front of it did not.
 ///
 /// Nothing is inferred here: the geometry is what the file states, confirmed by its checksum,
@@ -354,7 +339,7 @@ impl Strategy for RebuildHeader {
 }
 
 fn decoded_rows(ctx: &RepairContext<'_>, rebuilt: &[u8]) -> Option<u32> {
-    let decoded = png_image::decode_rows(ctx, rebuilt, true)?;
+    let decoded = png_image::decode_rows(ctx.allocation_limit, rebuilt, true)?;
     (decoded.rows_recovered > 0).then_some(decoded.rows_recovered)
 }
 
@@ -370,22 +355,12 @@ fn score_for(rows: u32, height: u32) -> Score {
 
 #[cfg(test)]
 mod tests {
-    use std::io::Cursor;
-
-    use png::Encoder;
-
     use super::*;
+    use crate::formats::png_codec::encode_plain;
 
     fn sample_png(width: u32, height: u32, color: ColorType, channels: u32) -> Vec<u8> {
         let pixels: Vec<u8> = (0..width * height * channels).map(|i| (i % 251) as u8).collect();
-        let mut out = Vec::new();
-        let mut encoder = Encoder::new(Cursor::new(&mut out), width, height);
-        encoder.set_color(color);
-        encoder.set_depth(BitDepth::Eight);
-        let mut writer = encoder.write_header().unwrap();
-        writer.write_image_data(&pixels).unwrap();
-        writer.finish().unwrap();
-        out
+        encode_plain(width, height, color, BitDepth::Eight, &pixels)
     }
 
     fn wreck_header(data: &[u8]) -> Vec<u8> {
@@ -459,13 +434,7 @@ mod tests {
         };
 
         let rebuilt = assemble(&damaged, &chunks, geometry);
-        let decode = |data: &[u8]| {
-            let mut reader = png::Decoder::new(Cursor::new(data)).read_info().unwrap();
-            let mut buffer = vec![0; reader.output_buffer_size().expect("png buffer size fits in memory")];
-            let info = reader.next_frame(&mut buffer).unwrap();
-            buffer.truncate(info.buffer_size());
-            buffer
-        };
+        let decode = |data: &[u8]| png_image::decode_pixels(data).expect("the image decodes");
         assert_eq!(decode(&rebuilt), decode(&original));
     }
 

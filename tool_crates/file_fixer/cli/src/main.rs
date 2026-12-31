@@ -19,9 +19,8 @@ use clap::Parser;
 use cli::{Cli, Command, CorruptArgs, FindArgs, RepairArgs, ScanProfilesArgs};
 use file_fixer::{
     corrupt::apply_damage,
-    engine::{RepairOptions, repair_data, repair_file},
+    engine::{RepairOptions, repair_file, trial_repair},
     format::Format,
-    io::SourceFile,
     output::{fixed_output_path, is_fixed_output_name},
     report::{Outcome, RepairReport},
 };
@@ -249,11 +248,8 @@ fn run_find(args: &FindArgs, kind: FindKind) -> ExitCode {
 /// Runs the trial repair entirely in memory - the input is read but never written to, and no
 /// repaired copy is produced on disk - then classifies the result for `kind`.
 fn matches_find_kind(path: &Path, options: &RepairOptions, kind: FindKind) -> bool {
+    let result = trial_repair(path, options);
     // Unreadable counts as broken, but not as "recognized format the repair failed on".
-    let Ok(source) = SourceFile::open(path) else {
-        return matches!(kind, FindKind::Broken);
-    };
-    let result = repair_data(path, source.data(), options);
     let broken = result.report.outcome != Outcome::Healthy;
     match kind {
         FindKind::Broken => broken,

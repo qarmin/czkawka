@@ -1,8 +1,7 @@
 //! PNG repair.
 //!
-//! Partial decoding comes free from the `png` crate: `Reader::next_row` hands back rows one at
-//! a time, so whatever decoded before the damage is already in hand when the error arrives.
-//! Nothing here needs to reimplement inflate or the filter chain.
+//! Partial decoding is [`super::png_image`]: rows come out one at a time, so whatever decoded before the damage is already in hand
+//! when the stream ends or fails. Inflate is [`super::deflate`], the filter chain is [`super::png_codec`].
 //!
 //! Re-encoding is not a compromise for PNG - the format is lossless, so a cropped re-encode
 //! carries exactly the original pixel values.
@@ -90,7 +89,7 @@ impl Strategy for Verbatim {
     fn run(&self, ctx: &RepairContext<'_>) -> Result<Option<Candidate>> {
         // A whole-image decode, not the row-by-row path: interlaced files are perfectly healthy
         // but their rows arrive as Adam7 passes, which the row reader cannot lay out.
-        let Some(height) = png_image::decode_whole(ctx, ctx.data, false) else {
+        let Some(height) = png_image::decode_whole(ctx.allocation_limit, ctx.data, false) else {
             return Ok(None);
         };
 
@@ -120,7 +119,7 @@ impl Strategy for RewriteWithoutChecksums {
         if png_chunks::has_altered_content(ctx.data) {
             return Ok(None);
         }
-        let decoded = match decode_rows(ctx, ctx.data, true) {
+        let decoded = match decode_rows(ctx.allocation_limit, ctx.data, true) {
             Some(decoded) if decoded.is_complete() => decoded,
             // Interlaced files cannot be re-laid-out row by row; a healthy one is already
             // handled by the verbatim check above.
@@ -197,7 +196,7 @@ impl Strategy for DecodePastDamage {
     }
 
     fn run(&self, ctx: &RepairContext<'_>) -> Result<Option<Candidate>> {
-        let Some(decoded) = decode_rows(ctx, ctx.data, true) else {
+        let Some(decoded) = decode_rows(ctx.allocation_limit, ctx.data, true) else {
             return Ok(None);
         };
         if decoded.rows_recovered == 0 || decoded.is_complete() {
@@ -222,7 +221,7 @@ impl Strategy for DecodePastDamage {
 
 fn decode_verified(ctx: &RepairContext<'_>) -> Option<PartialDecode> {
     let verified = ctx.data.get(..png_chunks::verified_prefix_len(ctx.data))?;
-    decode_rows(ctx, verified, true)
+    decode_rows(ctx.allocation_limit, verified, true)
 }
 
 fn partial_score(recovered: u32, total: u32, unverified: u32) -> Score {
@@ -237,14 +236,11 @@ fn partial_score(recovered: u32, total: u32, unverified: u32) -> Score {
 
 #[cfg(test)]
 mod tests {
-    use std::io::Cursor;
-
-    use png::{BitDepth, ColorType, Decoder, Encoder};
-
     use super::*;
     use crate::{
         corrupt::{ByteSpan, DamageKind, DamageSpec, Fraction, apply_damage},
         engine::{RepairOptions, repair_data},
+        formats::png_codec::{BitDepth, ColorType, Header, encode_plain},
         mode::Mode,
         report::Outcome,
     };
@@ -272,29 +268,18 @@ mod tests {
     }
 
     fn encode_rgb(width: u32, height: u32, pixels: &[u8]) -> Vec<u8> {
-        let mut out = Vec::new();
-        let mut encoder = Encoder::new(Cursor::new(&mut out), width, height);
-        encoder.set_color(ColorType::Rgb);
-        encoder.set_depth(BitDepth::Eight);
-        let mut writer = encoder.write_header().unwrap();
-        writer.write_image_data(pixels).unwrap();
-        writer.finish().unwrap();
-        out
+        encode_plain(width, height, ColorType::Rgb, BitDepth::Eight, pixels)
     }
 
     use super::super::png_chunks::split_idat as with_split_idat;
 
     fn decode_dimensions(data: &[u8]) -> (u32, u32) {
-        let reader = Decoder::new(Cursor::new(data)).read_info().unwrap();
-        (reader.info().width, reader.info().height)
+        let (header, _) = png_image::decode_pixels(data).expect("the image decodes");
+        (header.width, header.height)
     }
 
     fn decode_pixels(data: &[u8]) -> Vec<u8> {
-        let mut reader = Decoder::new(Cursor::new(data)).read_info().unwrap();
-        let mut buf = vec![0; reader.output_buffer_size().expect("png buffer size fits in memory")];
-        let info = reader.next_frame(&mut buf).unwrap();
-        buf.truncate(info.buffer_size());
-        buf
+        png_image::decode_pixels(data).expect("the image decodes").1
     }
 
     fn bytes(candidate: &Candidate) -> Vec<u8> {
@@ -320,7 +305,7 @@ mod tests {
         // A tEXt chunk whose keyword has no terminating null, which is what the decoder rejects.
         let original = sample_png(16, 16);
         let mut with_text = Vec::from(&original[..33]);
-        png_chunks::append_chunk(&mut with_text, *b"tEXt", b"no-null-separator");
+        crate::formats::png_codec::write_chunk(&mut with_text, *b"tEXt", b"no-null-separator");
         with_text.extend_from_slice(&original[33..]);
 
         let result = repair(&with_text, Mode::Balanced);
@@ -338,10 +323,12 @@ mod tests {
         let Ok(original) = std::fs::read("tmp/Rome_interlaced.png") else {
             return;
         };
-        let mut reader = Decoder::new(Cursor::new(&original)).read_info().unwrap();
-        assert!(reader.info().interlaced, "the fixture must be interlaced");
-        let mut buffer = vec![0; reader.output_buffer_size().expect("png buffer size fits in memory")];
-        reader.next_frame(&mut buffer).unwrap();
+        let header = png_chunks::walk(&original)
+            .first()
+            .and_then(|chunk| Header::parse(&original[chunk.data.clone()]))
+            .expect("the header is readable");
+        assert!(header.interlaced, "the fixture must be interlaced");
+        assert!(png_image::decode_whole(1 << 30, &original, false).is_some());
 
         let result = repair(&original, Mode::Balanced);
         assert_eq!(result.report.winning_strategy.as_deref(), Some("png_verbatim"));

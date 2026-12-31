@@ -15,5 +15,5 @@
 ## Technology
 
 - `memmap2` for input files, `rayon` and `jwalk` for processing whole directories in parallel.
-- Hand written parsers for the container formats; `png`, `imagia` (JPEG) and `miniz_oxide` only where a real decoder is needed to verify a candidate.
+- Hand written parsers for the container formats; `imagia` (JPEG) and `miniz_oxide` (deflate, PNG filters and writer are own code) only where a real decoder is needed to verify a candidate.
 - `clap` derive for the CLI, `serde_json` for the machine readable report.

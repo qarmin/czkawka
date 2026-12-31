@@ -90,7 +90,6 @@ log-panics = { version = "2.1.0", features = ["with-backtrace"] }
 deunicode = "1.6.2"
 glibc_musl_version = "0.1.0"
 
-png = "0.18"
 rand = "0.10.5"
 
 ashpd = { version = "0.14.3", optional = true, default-features = false, features = ["async-io", "trash"] }

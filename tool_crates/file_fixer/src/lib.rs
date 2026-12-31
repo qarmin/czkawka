@@ -23,7 +23,7 @@ pub mod watcher;
 
 pub use action::RepairAction;
 pub use candidate::{Candidate, Fidelity, Score, Selection, SelectionReason, select_best};
-pub use engine::{Budget, RepairOptions, RepairResult, repair_data, repair_file};
+pub use engine::{Budget, RepairOptions, RepairResult, repair_data, repair_file, trial_repair};
 pub use error::{FixerError, Result};
 pub use format::{Detection, DetectionSource, Format};
 pub use mode::{Capabilities, CapabilityOverrides, Mode};

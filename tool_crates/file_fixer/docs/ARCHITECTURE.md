@@ -13,7 +13,7 @@ A workspace of two crates. `file_fixer` (the root, `src/`) is the library and on
 
 One family of modules per format, named `<format>.rs` (strategies) plus helpers by responsibility:
 
-- PNG: `png`, `png_chunks` (chunk validation), `png_image` (row decoding and writing), `png_rebuild` (header reconstruction).
+- PNG: `png_codec` (header, filters, writer), `png_chunks` (chunk validation), `png_image` (row decoding and writing), `png_rebuild` (header reconstruction).
 - JPEG: `jpeg`, `jpeg_markers`, `jpeg_scan` (entropy-coded data walk), `jpeg_integrity`, `jpeg_geometry`, `jpeg_tables`, `jpeg_recover`, `jpeg_rebuild`, `jpeg_assemble`.
 - ISO-BMFF (MP4, MOV, M4V, 3GP, HEIC, HEIF): `mp4`, `mp4_boxes`, `mp4_relink`, `mp4_fragments`, `mp4_rebuild`, `mp4_scan` (NAL units in an index-less file), `mp4_slice`, `mp4_sps`, `mp4_picture_size`, `mp4_refine`, `mp4_variants`, `mp4_x264` and `mp4_x264_profile` (reading the pictures and encoder settings out of the raw stream), `mp4_elementary`, `mp4_profile` and `mp4_profile_store` (what a healthy file from the same source tells about a broken one, remembered between runs).
 - AVI and RIFF: `avi`, `avi_scan`, `avi_rebuild`, `riff`, `wav`, `webp`.

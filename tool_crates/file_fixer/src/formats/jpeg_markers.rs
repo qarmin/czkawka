@@ -4,8 +4,6 @@
 //! Huffman tables, the restart interval, and where the scan data begins. No pixels are
 //! produced here.
 
-use crate::io::read_u32_be;
-
 pub const SOI: u8 = 0xD8;
 pub const EOI: u8 = 0xD9;
 pub const SOS: u8 = 0xDA;
@@ -314,11 +312,6 @@ pub(super) fn parse_scan_components(payload: &[u8]) -> Vec<ScanComponent> {
         });
     }
     components
-}
-
-/// True when the bytes look like a JPEG at all, used before spending effort on them.
-pub fn looks_like_jpeg(data: &[u8]) -> bool {
-    data.starts_with(&[0xFF, SOI]) || read_u32_be(data, 0).is_some_and(|w| w >> 8 == 0x00FF_D8FF >> 8)
 }
 
 #[cfg(test)]
