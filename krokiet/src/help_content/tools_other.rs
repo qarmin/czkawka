@@ -54,7 +54,7 @@ pub const BAD_NAMES: Section = Section {
             Block::Bullet("Emoji in the name. On by default."),
             Block::Bullet("Spaces at the beginning or at the end of the name. On by default."),
             Block::Bullet(
-                "Non-ASCII characters like ą, ć or ñ, replaced with ASCII equivalents, and the characters * ? [ ] are removed. On by default.",
+                "Non-ASCII characters like ą, ć or ñ, replaced with ASCII equivalents, and characters illegal in filenames or shell globs (< > : \" / \\ | ? * [ ]) are removed. On by default.",
             ),
             Block::Bullet(
                 "Limited charset: allows only ASCII letters, digits and the characters that you list, by default a space and the characters _ . , - ( ) [ ] ! ' and the quotation mark. Letters are first replaced with their ASCII equivalents and the rest is removed, in the name and in the extension. Off by default.",

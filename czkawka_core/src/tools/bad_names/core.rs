@@ -160,8 +160,28 @@ impl BadNames {
     }
 }
 
-// Check file name against NameIssues and generate a new fixed name if issues are found
+// Check file name against NameIssues and generate a new fixed name if issues are found.
+// Re-runs until a fixed point because stripping or transliterating characters can change the
+// dot layout (e.g. `photo.JPG.⋆` -> `photo.JPG` -> `photo.jpg` or `photo．JPG` -> `photo.jpg`).
 pub fn check_and_generate_new_name(path: &Path, checked_issues: &NameIssues) -> Option<String> {
+    let original = path.file_name()?.to_string_lossy();
+    let mut current = check_and_generate_new_name_once(path, checked_issues)?;
+
+    for _ in 0..4 {
+        match check_and_generate_new_name_once(Path::new(&current), checked_issues) {
+            Some(next) => current = next,
+            None => break,
+        }
+    }
+
+    if current == original.as_ref() as &str {
+        None
+    } else {
+        Some(current)
+    }
+}
+
+fn check_and_generate_new_name_once(path: &Path, checked_issues: &NameIssues) -> Option<String> {
     let file_name = path.file_name()?.to_string_lossy();
     let mut stem = path.file_stem()?.to_string_lossy().to_string();
     let mut extension = path.extension().map(|e| e.to_string_lossy().to_string());
@@ -182,30 +202,18 @@ pub fn check_and_generate_new_name(path: &Path, checked_issues: &NameIssues) -> 
     }
 
     if checked_issues.non_ascii_graphical {
-        stem = deunicode::deunicode(&stem)
-            .chars()
-            .filter(|c| (c.is_ascii_graphic() && !is_shell_glob_char(*c)) || *c == ' ')
-            .collect();
+        stem = sanitize_non_ascii_graphical(&stem);
 
         if let Some(ref mut ext) = extension {
-            *ext = deunicode::deunicode(ext)
-                .chars()
-                .filter(|e| (e.is_ascii_graphic() && !is_shell_glob_char(*e)) || *e == ' ')
-                .collect();
+            *ext = sanitize_non_ascii_graphical(ext);
         }
     }
 
     if let Some(allowed_chars) = &checked_issues.restricted_charset_allowed {
-        stem = deunicode::deunicode(&stem)
-            .chars()
-            .filter(|c| is_alphanumeric(*c) || allowed_chars.contains(c))
-            .collect();
+        stem = sanitize_restricted_charset(&stem, allowed_chars);
 
         if let Some(ref mut ext) = extension {
-            *ext = deunicode::deunicode(ext)
-                .chars()
-                .filter(|c| is_alphanumeric(*c) || allowed_chars.contains(c))
-                .collect();
+            *ext = sanitize_restricted_charset(ext, allowed_chars);
         }
     }
 
@@ -237,6 +245,12 @@ pub fn check_and_generate_new_name(path: &Path, checked_issues: &NameIssues) -> 
     };
 
     if new_name == file_name.as_ref() as &str {
+        return None;
+    }
+
+    let new_name = ensure_valid_generated_name(new_name);
+
+    if new_name == file_name.as_ref() as &str {
         None
     } else {
         Some(new_name)
@@ -247,11 +261,76 @@ fn is_alphanumeric(c: char) -> bool {
     c.is_ascii_alphanumeric()
 }
 
-// `deunicode` can transliterate symbols into shell glob metacharacters (e.g. `•` U+2022 -> `*`,
-// `¿` U+00BF -> `?`) and emits the `[?]` placeholder for unmapped code points. Keeping these would
-// turn an otherwise-cleaned name into one that breaks shell globbing, so drop them.
+fn sanitize_non_ascii_graphical(s: &str) -> String {
+    deunicode::deunicode_with_tofu_cow(s, "")
+        .chars()
+        .filter(|c| (c.is_ascii_graphic() && !is_illegal_filename_char(*c) && !is_shell_glob_char(*c)) || *c == ' ')
+        .collect()
+}
+
+fn sanitize_restricted_charset(s: &str, allowed_chars: &[char]) -> String {
+    deunicode::deunicode_with_tofu_cow(s, "")
+        .chars()
+        .filter(|c| is_alphanumeric(*c) || (allowed_chars.contains(c) && !is_illegal_filename_char(*c)))
+        .collect()
+}
+
+// Characters illegal in Windows filenames (`<`, `>`, `:`, `"`, `/`, `\`, `|`, `?`, `*`, and ASCII
+// control chars) plus Unix path separators (`/`). `deunicode` can emit them from valid Unicode
+// names (e.g. `≥` -> `>=`, `≤` -> `<=`, `⋆` -> `*`, `“` -> `"`, `½` -> `1/2`, `∖` -> `\`).
+fn is_illegal_filename_char(c: char) -> bool {
+    c.is_ascii_control() || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
+}
+
+// Shell glob metacharacters (`*`, `?`, `[`, `]`) that `non_ascii_graphical` also strips so
+// transliterated names don't break shell globbing (issue #1896).
 fn is_shell_glob_char(c: char) -> bool {
     matches!(c, '*' | '?' | '[' | ']')
+}
+
+// Guard generated names against trailing spaces/dots (invalid on Windows), `.`/`..` directory
+// references, and Windows reserved DOS device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9).
+fn ensure_valid_generated_name(name: String) -> String {
+    let trimmed = name.trim_end_matches([' ', '.']);
+    if trimmed.trim().is_empty() {
+        return "empty".to_string();
+    }
+    let name = if trimmed.len() == name.len() {
+        name
+    } else {
+        trimmed.to_string()
+    };
+    escape_windows_reserved_name(name)
+}
+
+fn is_windows_reserved_base(base: &str) -> bool {
+    match base.len() {
+        3 => {
+            base.eq_ignore_ascii_case("con")
+                || base.eq_ignore_ascii_case("prn")
+                || base.eq_ignore_ascii_case("aux")
+                || base.eq_ignore_ascii_case("nul")
+        }
+        4 => {
+            let Some((&last, prefix)) = base.as_bytes().split_last() else {
+                return false;
+            };
+            matches!(last, b'1'..=b'9') && (prefix.eq_ignore_ascii_case(b"com") || prefix.eq_ignore_ascii_case(b"lpt"))
+        }
+        _ => false,
+    }
+}
+
+fn escape_windows_reserved_name(name: String) -> String {
+    let first_part = name.split('.').next().unwrap_or(&name);
+    let base = first_part.trim_end_matches(' ');
+    if is_windows_reserved_base(base)
+        && let Some(rest) = name.strip_prefix(base)
+    {
+        format!("{base}_{rest}")
+    } else {
+        name
+    }
 }
 
 fn remove_duplicated_non_alphanumeric(s: &str) -> String {
