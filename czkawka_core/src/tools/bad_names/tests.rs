@@ -731,4 +731,33 @@ mod tests2 {
 
         assert!(errors.is_empty(), "Edge cases tests failed:\n{}", errors.join("\n"));
     }
+
+    #[test]
+    fn test_small_file_is_checked_even_with_size_limits() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let test_file = temp_dir.path().join("test.TXT");
+        fs::write(&test_file, "test").unwrap();
+
+        let params = BadNamesParameters::new(NameIssues {
+            uppercase_extension: true,
+            emoji_used: false,
+            space_at_start_or_end: false,
+            non_ascii_graphical: false,
+            restricted_charset_allowed: None,
+            remove_duplicated_non_alphanumeric: false,
+        });
+        let mut bad_names = BadNames::new(params);
+        bad_names
+            .get_cd_mut()
+            .directories
+            .set_included_paths(vec![temp_dir.path().to_path_buf()]);
+        bad_names.set_minimal_file_size(16 * 1024);
+        bad_names.set_maximal_file_size(1);
+
+        let stop_flag = Arc::new(AtomicBool::new(false));
+        bad_names.search(&stop_flag, None);
+
+        assert_eq!(bad_names.get_bad_names_files().len(), 1);
+        assert_eq!(bad_names.get_bad_names_files()[0].new_name, "test.txt");
+    }
 }

@@ -42,6 +42,9 @@ impl BadNames {
             .stop_flag(stop_flag)
             .progress_sender(progress_sender)
             .common_data(&self.common_data)
+            // Names do not depend on content, so the size filters do not apply.
+            .minimal_file_size(0)
+            .maximal_file_size(u64::MAX)
             .build()
             .run();
 
