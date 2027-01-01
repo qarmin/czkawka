@@ -288,6 +288,8 @@ The "Proper Extension" column shows the detected type and compatible extensions.
 
 Finds files with problematic names.
 
+The global size filters are ignored by this tool.
+
 **Sub-settings (options popup) - checks (defaults shown):**
 - Uppercase extension (e.g. `.JPG`) - on by default
 - Emoji in name - on by default

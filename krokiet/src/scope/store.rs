@@ -39,7 +39,7 @@ pub const fn field_applies(tool: Tool, field: ScopeField) -> bool {
         tool,
         Tool::EmptyFolders | Tool::TemporaryFiles | Tool::DiskUsage | Tool::FileSearch
     );
-    let fixed_size = own_scan || matches!(tool, Tool::BigFiles | Tool::EmptyFiles);
+    let fixed_size = own_scan || matches!(tool, Tool::BigFiles | Tool::EmptyFiles | Tool::BadNames);
     match field {
         ScopeField::Folders | ScopeField::ExcludedItems => true,
         ScopeField::AllowedExtensions | ScopeField::ExcludedExtensions => !own_scan,
@@ -415,6 +415,8 @@ mod tests {
         assert!(!field_applies(Tool::FileSearch, ScopeField::AllowedExtensions));
         assert!(field_applies(Tool::DuplicateFiles, ScopeField::MaximumSize));
         assert!(!field_applies(Tool::BigFiles, ScopeField::MaximumSize));
+        assert!(!field_applies(Tool::BadNames, ScopeField::MinimumSize));
+        assert!(!field_applies(Tool::BadNames, ScopeField::MaximumSize));
     }
 
     #[test]
