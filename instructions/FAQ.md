@@ -673,7 +673,7 @@ To prevent this in the future: always add system directories (`C:\Windows`, `/us
 
 ### Q: Does "Hide hardlinks" in scan settings prevent already-hardlinked files from appearing in results?
 
-Yes. When "Ignore same inode" (or "Hide hardlinks") is enabled, files that share the same inode number are treated as a single logical file and only one representative is shown in results. This prevents already-hardlinked files from being flagged as duplicates.
+Yes. When "Ignore same inode" (or "Hide hardlinks") is enabled, files that share the same inode number on the same disk are treated as a single logical file and only one representative is shown in results. This prevents already-hardlinked files from being flagged as duplicates.
 
 ---
 

@@ -22,7 +22,6 @@
 
 ## Bugs (from code review, not reproduced with tests yet)
 
-- Duplicates and Similar Images: `filter_hard_links` (`czkawka_core/src/tools/duplicate/mod.rs`) keys on the inode only (Unix) or the file id without the volume serial (Windows), so different files on different disks or mounts are taken for hard links and dropped from results; it is on by default (`hide_hard_links`). Key must be `(dev, ino)` / `(volume, file_id)`.
 - EXIF Remover: `write_cleaned_file` (`exif_remover/core.rs`) overwrites the original with `fs::write` (truncate first), so a crash or full disk destroys the photo; write to a temp file and rename. The non-override mode silently overwrites an existing `czkawka_cleaned_exif.*` file. `fs::read` of whole files in parallel can use a lot of RAM.
 - Empty Folders: `remove_folder_if_contains_only_empty_folders` checks and then calls `remove_dir_all` (race, a new file is deleted without trash); remove from the leaves with `remove_dir` instead.
 - Empty Folders scan: `common_get_entry_data` / `file_type()` failures use `continue` without marking the folder as not empty, so a folder with unreadable entries can be reported empty.

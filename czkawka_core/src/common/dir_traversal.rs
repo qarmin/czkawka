@@ -762,20 +762,21 @@ pub(crate) fn get_modified_time(
 }
 
 #[cfg(target_family = "windows")]
-pub(crate) fn inode(_fe: &FileEntry) -> Option<u64> {
+pub(crate) fn inode(_fe: &FileEntry) -> Option<(u64, u64)> {
     None
 }
 
+// With the device, because inode numbers repeat between disks
 #[cfg(target_family = "unix")]
-pub(crate) fn inode(fe: &FileEntry) -> Option<u64> {
+pub(crate) fn inode(fe: &FileEntry) -> Option<(u64, u64)> {
     if let Ok(meta) = fs::metadata(&fe.path) {
-        Some(meta.ino())
+        Some((meta.dev(), meta.ino()))
     } else {
         None
     }
 }
 
-pub(crate) fn take_1_per_inode((k, mut v): (Option<u64>, Vec<FileEntry>)) -> Vec<FileEntry> {
+pub(crate) fn take_1_per_inode((k, mut v): (Option<(u64, u64)>, Vec<FileEntry>)) -> Vec<FileEntry> {
     if k.is_some() {
         v.drain(1..);
     }
@@ -1130,6 +1131,17 @@ mod tests {
             }
         }
         Ok(())
+    }
+
+    // Root folders of both have inode 1, but on different devices
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn test_inode_differs_between_devices() {
+        let [proc, sys] = ["/proc", "/sys"].map(|path| FileEntry {
+            path: PathBuf::from(path),
+            ..Default::default()
+        });
+        assert_ne!(inode(&proc), inode(&sys));
     }
 
     #[cfg(target_family = "windows")]

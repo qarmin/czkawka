@@ -143,11 +143,14 @@ pub struct DuplicateFinder {
 
 #[cfg(target_family = "windows")]
 fn filter_hard_links(vec_file_entry: Vec<FileEntry>) -> Vec<FileEntry> {
-    let mut inodes: IndexSet<u128> = IndexSet::with_capacity(vec_file_entry.len());
+    let mut inodes: IndexSet<(u64, u128)> = IndexSet::with_capacity(vec_file_entry.len());
     let mut identical: Vec<FileEntry> = Vec::with_capacity(vec_file_entry.len());
     for f in vec_file_entry {
-        if let Ok(file_id::FileId::HighRes { file_id, .. }) = file_id::get_high_res_file_id(&f.path)
-            && !inodes.insert(file_id)
+        if let Ok(file_id::FileId::HighRes {
+            volume_serial_number,
+            file_id,
+        }) = file_id::get_high_res_file_id(&f.path)
+            && !inodes.insert((volume_serial_number, file_id))
         {
             continue;
         }
@@ -158,11 +161,11 @@ fn filter_hard_links(vec_file_entry: Vec<FileEntry>) -> Vec<FileEntry> {
 
 #[cfg(target_family = "unix")]
 fn filter_hard_links(vec_file_entry: Vec<FileEntry>) -> Vec<FileEntry> {
-    let mut inodes: IndexSet<u64> = IndexSet::with_capacity(vec_file_entry.len());
+    let mut inodes: IndexSet<(u64, u64)> = IndexSet::with_capacity(vec_file_entry.len());
     let mut identical: Vec<FileEntry> = Vec::with_capacity(vec_file_entry.len());
     for f in vec_file_entry {
         if let Ok(meta) = fs::metadata(&f.path)
-            && !inodes.insert(meta.ino())
+            && !inodes.insert((meta.dev(), meta.ino()))
         {
             continue;
         }
@@ -452,6 +455,17 @@ mod tests2 {
         let actual = filter_hard_links(vec![e1.clone(), e2.clone()]);
         assert_eq!(vec![e1, e2], actual);
         Ok(())
+    }
+
+    // Root folders of both have inode 1, but on different devices
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn test_filter_hard_links_same_inode_on_other_device() {
+        let entries = ["/proc", "/sys"].map(|path| FileEntry {
+            path: path.into(),
+            ..Default::default()
+        });
+        assert_eq!(entries.to_vec(), filter_hard_links(entries.to_vec()));
     }
 
     #[test]
